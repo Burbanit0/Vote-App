@@ -933,7 +933,7 @@
   "code": 120,
   "test-flaky": 13
  },
- "generated_at": "2026-11-28T16:48:01Z",
+ "generated_at": "2026-11-28T18:54:57Z",
  "grid": {
   "Backend CI": {
    "2026-10-30": {
@@ -1174,7 +1174,7 @@
     "success": 4
    },
    "2026-11-28": {
-    "success": 4
+    "success": 5
    }
   },
   "CI Health Watchdog": {
@@ -2033,8 +2033,8 @@
    },
    "2026-11-28": {
     "cancelled": 1,
-    "skipped": 4,
-    "success": 2
+    "skipped": 5,
+    "success": 3
    }
   },
   "zizmor online": {
@@ -2085,9 +2085,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-11-28T11:48:30Z",
+   "created_at": "2026-11-28T16:47:53Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46141606651"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46167062423"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2182,10 +2182,10 @@
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "skipped",
-   "created_at": "2026-11-28T16:48:05Z",
-   "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46167079312"
+   "conclusion": "success",
+   "created_at": "2026-11-28T17:38:51Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46171592803"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2195,7 +2195,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/45435969879"
   }
  },
- "runs": 7022,
+ "runs": 7026,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2343,12 +2343,12 @@
     "2026-11-25": 205.0,
     "2026-11-26": 201,
     "2026-11-27": 203.5,
-    "2026-11-28": 174.5
+    "2026-11-28": 176
    },
    "p50_s": 275,
    "p95_s": 449,
    "queue_p50_s": 0,
-   "runs": 492
+   "runs": 493
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2807,12 +2807,13 @@
     "2026-11-24": 129,
     "2026-11-25": 161,
     "2026-11-26": 155,
-    "2026-11-27": 129
+    "2026-11-27": 129,
+    "2026-11-28": 147
    },
    "p50_s": 167,
    "p95_s": 288,
    "queue_p50_s": 0,
-   "runs": 287
+   "runs": 288
   },
   "Workflow Lint": {
    "daily_p50_s": {
@@ -2883,12 +2884,12 @@
     "2026-11-25": 30,
     "2026-11-26": 33.0,
     "2026-11-27": 25,
-    "2026-11-28": 24.0
+    "2026-11-28": 24
    },
    "p50_s": 27,
    "p95_s": 53,
    "queue_p50_s": 0,
-   "runs": 693
+   "runs": 694
   },
   "zizmor online": {
    "daily_p50_s": {
