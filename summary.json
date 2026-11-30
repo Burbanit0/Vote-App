@@ -932,7 +932,7 @@
   "code": 114,
   "test-flaky": 12
  },
- "generated_at": "2026-11-30T15:51:28Z",
+ "generated_at": "2026-11-30T17:21:57Z",
  "grid": {
   "Backend CI": {
    "2026-11-01": {
@@ -1170,7 +1170,7 @@
     "success": 6
    },
    "2026-11-30": {
-    "success": 3
+    "success": 4
    }
   },
   "CI Health Watchdog": {
@@ -1790,6 +1790,9 @@
    },
    "2026-11-23": {
     "success": 1
+   },
+   "2026-11-30": {
+    "success": 1
    }
   },
   "Security Audit": {
@@ -2013,7 +2016,7 @@
     "success": 3
    },
    "2026-11-30": {
-    "success": 3
+    "success": 4
    }
   },
   "zizmor online": {
@@ -2064,9 +2067,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-11-30T13:43:39Z",
+   "created_at": "2026-11-30T15:51:20Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46431316169"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46455105070"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2141,9 +2144,9 @@
   "Schemathesis Contract Fuzzing": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-11-23T16:23:57Z",
+   "created_at": "2026-11-30T17:20:32Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/45216043667"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46472216255"
   },
   "Security Audit": {
    "branch": "develop",
@@ -2162,9 +2165,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-11-30T15:51:20Z",
+   "created_at": "2026-11-30T17:21:51Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46455105027"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46472466599"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2174,7 +2177,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/45435969879"
   }
  },
- "runs": 6923,
+ "runs": 6926,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2322,12 +2325,12 @@
     "2026-11-27": 203.5,
     "2026-11-28": 176.0,
     "2026-11-29": 183.0,
-    "2026-11-30": 197
+    "2026-11-30": 203.0
    },
    "p50_s": 266,
    "p95_s": 449,
    "queue_p50_s": 0,
-   "runs": 485
+   "runs": 486
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2749,12 +2752,13 @@
     "2026-11-17": 60.0,
     "2026-11-18": 76,
     "2026-11-19": 62,
-    "2026-11-23": 62
+    "2026-11-23": 62,
+    "2026-11-30": 75
    },
-   "p50_s": 63,
+   "p50_s": 64,
    "p95_s": 79,
    "queue_p50_s": 0,
-   "runs": 34
+   "runs": 35
   },
   "Security Audit": {
    "daily_p50_s": {
@@ -2863,12 +2867,12 @@
     "2026-11-27": 25,
     "2026-11-28": 24,
     "2026-11-29": 25,
-    "2026-11-30": 32
+    "2026-11-30": 33.5
    },
    "p50_s": 27,
    "p95_s": 54,
    "queue_p50_s": 0,
-   "runs": 687
+   "runs": 688
   },
   "zizmor online": {
    "daily_p50_s": {
