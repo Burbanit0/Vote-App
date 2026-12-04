@@ -146,26 +146,30 @@
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-38e9f2eda6",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-526851fcd7",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-710a15cb29",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-d4d236b823",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-ea78317385"
    ],
    "category": "code",
-   "count": 35,
+   "count": 38,
    "example": {
-    "job": "Backend: Tests + Coverage + Security",
+    "job": "Generated artifacts in sync",
     "lines": [
      "error: No solution found when resolving dependencies",
+     "##[error]Process completed with exit code 1.",
+     "Traceback (most recent call last):",
+     "##[error]Process completed with exit code 1.",
      "##[error]Process completed with exit code 1."
     ],
     "pr": [
-     1134
+     1144
     ],
-    "sha": "4b19a2b868d09b67264802ce7c3db3f7824371e1",
-    "step": "Install production + dev dependencies (from the lockfile)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/45955574292"
+    "sha": "ccf3ba7ee471b82a6fbd65967258f3f9d3ef399a",
+    "step": "Install backend dependencies",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47285655415"
    },
-   "last_seen": "2026-11-27T07:00:58Z",
+   "last_seen": "2026-12-04T06:59:53Z",
    "signature": "code: error: No solution found when resolving dependencies",
    "workflows": [
     "Backend CI",
@@ -175,6 +179,7 @@
   },
   {
    "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
     "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
     "feat/3d-drag-you-marker",
     "feat/lab-search-compare",
@@ -186,25 +191,25 @@
     "refactor/polity-profiles"
    ],
    "category": "code",
-   "count": 10,
+   "count": 11,
    "example": {
     "job": "Code Quality (dead code, duplication & complexity)",
     "lines": [
      "scripts/loadtest_v2_engine.py:114: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
      "scripts/loadtest_v2_engine.py:126: error: Untyped decorator makes function \"profile_simulate_default\" untyped  [untyped-decorator]",
      "scripts/loadtest_v2_engine.py:135: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
-     "npm error A complete log of this run can be found in: /home/runner/.npm/_logs/2026-11-20T06_59_56_735Z-debug-0.log",
-     "##[error]Process completed with exit code 1.",
+     "##[error]  17:24  error  Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking  sonarjs/super-linear-regex",
+     "##[error]  38:14  error  Replace this fixed wait with a synchronization on an observable condition  sonarjs/no-fixed-wait-in-tests",
      "##[error]Process completed with exit code 1."
     ],
     "pr": [
-     1119
+     1142
     ],
-    "sha": "5e94db34843f6dbea6df427ac1b15f728dcdbc8d",
-    "step": "Install frontend deps",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44691446902"
+    "sha": "4118e376a69d0feb9f50ba2b84d7e5e2e387b1a1",
+    "step": "Quality ratchet (debt may shrink, never grow)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47285414845"
    },
-   "last_seen": "2026-11-20T06:57:29Z",
+   "last_seen": "2026-12-04T06:57:53Z",
    "signature": "code: scripts/loadtest_v#_engine.py:#: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
    "workflows": [
     "Security Audit"
@@ -248,6 +253,41 @@
   },
   {
    "branches": [
+    "dependabot/docker/fast_api_voter/polity/python-498829c",
+    "dependabot/github_actions/polity/patch-and-minor-935953dc06",
+    "dependabot/github_actions/polity/patch-and-minor-bf08bb2f1a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa"
+   ],
+   "category": "code",
+   "count": 7,
+   "example": {
+    "job": "CI health check",
+    "lines": [
+     "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib",
+     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (397.4h ago)",
+     "\ud83d\udd34 CI health check failed:",
+     "  - the ci-health snapshot itself is 397.4h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
+     "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1144
+    ],
+    "sha": "ccf3ba7ee471b82a6fbd65967258f3f9d3ef399a",
+    "step": "Verify",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47285655331"
+   },
+   "last_seen": "2026-12-04T06:59:53Z",
+   "signature": "code: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
+   "workflows": [
+    "CI Health Watchdog"
+   ]
+  },
+  {
+   "branches": [
     "develop"
    ],
    "category": "test-flaky",
@@ -271,6 +311,38 @@
    "signature": "test-flaky: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
    "workflows": [
     "CI Health Watchdog"
+   ]
+  },
+  {
+   "branches": [
+    "chore/ci-health-snapshot",
+    "dependabot/docker/fast_api_voter/polity/python-498829c",
+    "dependabot/github_actions/polity/patch-and-minor-935953dc06",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa"
+   ],
+   "category": "advisory",
+   "count": 5,
+   "example": {
+    "job": "Dependencies, Containers & Misconfig",
+    "lines": [
+     "\u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524",
+     "\u2502 ws      \u2502 CVE-2026-140009 \u2502 HIGH     \u2502 fixed  \u2502 8.21.0            \u2502 5.2.8, 6.2.7, 7.5.14, 8.23.0 \u2502 ws is an open source WebSocket client and server for \u2502",
+     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 Node.js. Prior...                                    \u2502",
+     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-2026-140009          \u2502",
+     "\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1144
+    ],
+    "sha": "ccf3ba7ee471b82a6fbd65967258f3f9d3ef399a",
+    "step": "Trivy (gating)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47285655348"
+   },
+   "last_seen": "2026-12-04T06:59:53Z",
+   "signature": "advisory: \u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-#-#    ",
+   "workflows": [
+    "Security Audit"
    ]
   },
   {
@@ -303,6 +375,34 @@
   },
   {
    "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-5c97fc9a24",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cafa615b59"
+   ],
+   "category": "code",
+   "count": 4,
+   "example": {
+    "job": "Playwright/Docker image version sync",
+    "lines": [
+     "##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@1.65.1, but this workflow pins mcr.microsoft.com/playwright:v1.64.1-noble. These must match exactly -- the e2e shards and visual-regression use the image's browsers (see docs/exploration/EXP-004). Update the `&playwright-image` line in the e2e job to v1.65.1-noble with that tag's digest.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1142
+    ],
+    "sha": "4118e376a69d0feb9f50ba2b84d7e5e2e387b1a1",
+    "step": "Assert @playwright/test matches the Playwright image pin",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47285414887"
+   },
+   "last_seen": "2026-12-04T06:57:53Z",
+   "signature": "code: ##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@#.#, but this workflow pins mcr.microsoft.com/pl",
+   "workflows": [
+    "E2E Tests"
+   ]
+  },
+  {
+   "branches": [
     "feat/3d-drag-you-marker",
     "fix/ranked-pairs-river-lock-order",
     "polity"
@@ -326,64 +426,6 @@
    "signature": "code: Error: expect(received).toBeGreaterThan(expected)",
    "workflows": [
     "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-5c97fc9a24",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cafa615b59"
-   ],
-   "category": "code",
-   "count": 3,
-   "example": {
-    "job": "Playwright/Docker image version sync",
-    "lines": [
-     "##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@1.65.1, but this workflow pins mcr.microsoft.com/playwright:v1.64.1-noble. These must match exactly -- the e2e shards and visual-regression use the image's browsers (see docs/exploration/EXP-004). Update the `&playwright-image` line in the e2e job to v1.65.1-noble with that tag's digest.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1133
-    ],
-    "sha": "b30cc873e52b2ee9fc820c810c32dccf6b39259e",
-    "step": "Assert @playwright/test matches the Playwright image pin",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/45955263582"
-   },
-   "last_seen": "2026-11-27T06:58:06Z",
-   "signature": "code: ##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@#.#, but this workflow pins mcr.microsoft.com/pl",
-   "workflows": [
-    "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/github_actions/polity/patch-and-minor-bf08bb2f1a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7"
-   ],
-   "category": "code",
-   "count": 3,
-   "example": {
-    "job": "CI health check",
-    "lines": [
-     "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib",
-     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (229.5h ago)",
-     "\ud83d\udd34 CI health check failed:",
-     "  - the ci-health snapshot itself is 229.5h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
-     "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1134
-    ],
-    "sha": "4b19a2b868d09b67264802ce7c3db3f7824371e1",
-    "step": "Verify",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/45955574016"
-   },
-   "last_seen": "2026-11-27T07:00:58Z",
-   "signature": "code: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
-   "workflows": [
-    "CI Health Watchdog"
    ]
   },
   {
@@ -469,31 +511,32 @@
   },
   {
    "branches": [
-    "chore/ci-health-snapshot"
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "fix/fiche-error-boundary"
    ],
    "category": "advisory",
    "count": 2,
    "example": {
-    "job": "Dependencies, Containers & Misconfig",
+    "job": "Frontend: Tests + Coverage + Security",
     "lines": [
-     "\u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524",
-     "\u2502 ws      \u2502 CVE-2026-140009 \u2502 HIGH     \u2502 fixed  \u2502 8.21.0            \u2502 5.2.8, 6.2.7, 7.5.14, 8.23.0 \u2502 ws: Memory exhaustion DoS via unbounded automatic pong \u2502",
-     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 responses                                              \u2502",
-     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-2026-140009            \u2502",
-     "\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518",
+     "  GHSA-9hmx-4f52-v64x (high) node-tar: Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound \u2014 https://github.com/advisories/GHSA-9hmx-4f52-v64x",
+     "      at node_modules/tar",
+     "  GHSA-37g9-w4hg-h9qr (high) ws: Memory exhaustion DoS via unbounded automatic pong responses \u2014 https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+     "      at node_modules/ws",
+     "Fix: `npm audit fix --package-lock-only` with npm >= 11.10 (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an entry (until, reason, nodes) to .github/npm-audit-allowlist.json in a reviewed PR.",
      "##[error]Process completed with exit code 1."
     ],
     "pr": [
-     1140
+     1142
     ],
-    "sha": "ce460fd10c4426e8db12735e80efd59c29127d0d",
-    "step": "Trivy (gating)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47082928264"
+    "sha": "4118e376a69d0feb9f50ba2b84d7e5e2e387b1a1",
+    "step": "Security \u2014 npm audit (high CVEs block, dated allowlist)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47285415083"
    },
-   "last_seen": "2026-12-03T10:07:39Z",
-   "signature": "advisory: \u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-#-#    ",
+   "last_seen": "2026-12-04T06:57:54Z",
+   "signature": "advisory: Fix: `npm audit fix --package-lock-only` with npm >= # (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an ",
    "workflows": [
-    "Security Audit"
+    "Frontend CI"
    ]
   },
   {
@@ -523,35 +566,6 @@
    "signature": "code: ERROR: Cannot install -r requirements.txt (#) and -r requirements.txt (#) because these package versions have conflicting dependencies.",
    "workflows": [
     "Security Audit"
-   ]
-  },
-  {
-   "branches": [
-    "fix/fiche-error-boundary"
-   ],
-   "category": "advisory",
-   "count": 1,
-   "example": {
-    "job": "Frontend: Tests + Coverage + Security",
-    "lines": [
-     "> node scripts/check-npm-audit.mjs",
-     "[npm-audit] 1 high/critical advisory(ies) not covered:",
-     "  GHSA-fc5q-39xc-vjpf (high) picomatch vulnerable to ReDoS through single-branch repeated extglobs \u2014 https://github.com/advisories/GHSA-fc5q-39xc-vjpf",
-     "      at node_modules/picomatch",
-     "Fix: `npm audit fix --package-lock-only` with npm >= 11.10 (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an entry (until, reason, nodes) to .github/npm-audit-allowlist.json in a reviewed PR.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1104
-    ],
-    "sha": "38a7ccdc6004ec7d09a572bcc8290eb087b5cf7a",
-    "step": "Security \u2014 npm audit (high CVEs block, dated allowlist)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44200340000"
-   },
-   "last_seen": "2026-11-17T23:33:02Z",
-   "signature": "advisory: Fix: `npm audit fix --package-lock-only` with npm >= # (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an ",
-   "workflows": [
-    "Frontend CI"
    ]
   },
   {
@@ -933,11 +947,11 @@
   }
  ],
  "failures_by_category": {
-  "advisory": 3,
-  "code": 86,
+  "advisory": 7,
+  "code": 95,
   "test-flaky": 13
  },
- "generated_at": "2026-12-04T06:05:54Z",
+ "generated_at": "2026-12-04T07:53:33Z",
  "grid": {
   "Backend CI": {
    "2026-11-08": {
@@ -1078,7 +1092,7 @@
   },
   "CI Dashboard": {
    "2026-11-04": {
-    "success": 6
+    "success": 5
    },
    "2026-11-05": {
     "success": 7
@@ -1171,7 +1185,7 @@
     "success": 4
    },
    "2026-12-04": {
-    "success": 2
+    "success": 3
    }
   },
   "CI Health Watchdog": {
@@ -1435,6 +1449,9 @@
    },
    "2026-11-27": {
     "success": 3
+   },
+   "2026-12-04": {
+    "success": 4
    }
   },
   "E2E Tests": {
@@ -1659,6 +1676,9 @@
    },
    "2026-12-03": {
     "skipped": 1
+   },
+   "2026-12-04": {
+    "skipped": 9
    }
   },
   "Mutation Testing": {
@@ -1969,6 +1989,7 @@
     "success": 3
    },
    "2026-12-04": {
+    "skipped": 23,
     "success": 3
    }
   },
@@ -2017,9 +2038,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-04T04:18:46Z",
+   "created_at": "2026-12-04T06:05:46Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47265631529"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47278669571"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2045,9 +2066,9 @@
   "Diff Mutation comment": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-11-27T07:01:12Z",
+   "created_at": "2026-12-04T07:00:06Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/45955604089"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47285685656"
   },
   "E2E Tests": {
    "branch": "polity",
@@ -2073,9 +2094,9 @@
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-03T10:08:22Z",
+   "created_at": "2026-12-04T07:07:39Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47083045513"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47286704166"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2114,10 +2135,10 @@
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "success",
-   "created_at": "2026-12-04T06:05:46Z",
+   "conclusion": "skipped",
+   "created_at": "2026-12-04T07:08:33Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47278669752"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47286819961"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2127,7 +2148,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46777571843"
   }
  },
- "runs": 6112,
+ "runs": 6208,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2159,12 +2180,13 @@
     "2026-11-29": 10,
     "2026-11-30": 9,
     "2026-12-02": 9,
-    "2026-12-03": 10
+    "2026-12-03": 10,
+    "2026-12-04": 361
    },
-   "p50_s": 119,
+   "p50_s": 301,
    "p95_s": 553,
    "queue_p50_s": 0,
-   "runs": 246
+   "runs": 249
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2234,16 +2256,17 @@
     "2026-11-29": 11,
     "2026-11-30": 9,
     "2026-12-02": 10,
-    "2026-12-03": 10
+    "2026-12-03": 10,
+    "2026-12-04": 10.5
    },
    "p50_s": 11,
-   "p95_s": 63,
+   "p95_s": 61,
    "queue_p50_s": 0,
-   "runs": 223
+   "runs": 233
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-04": 387.0,
+    "2026-11-04": 393,
     "2026-11-05": 328,
     "2026-11-06": 305,
     "2026-11-07": 246.5,
@@ -2273,7 +2296,7 @@
     "2026-12-01": 211,
     "2026-12-02": 208.0,
     "2026-12-03": 183.5,
-    "2026-12-04": 185.5
+    "2026-12-04": 185
    },
    "p50_s": 257,
    "p95_s": 427,
@@ -2405,12 +2428,13 @@
     "2026-11-29": 14,
     "2026-11-30": 9,
     "2026-12-02": 10,
-    "2026-12-03": 9
+    "2026-12-03": 9,
+    "2026-12-04": 10.5
    },
    "p50_s": 11,
    "p95_s": 44,
    "queue_p50_s": 0,
-   "runs": 196
+   "runs": 200
   },
   "Diff Mutation": {
    "daily_p50_s": {
@@ -2426,12 +2450,13 @@
     "2026-11-17": 9.5,
     "2026-11-18": 11.0,
     "2026-11-20": 20,
-    "2026-11-27": 14
+    "2026-11-27": 14,
+    "2026-12-04": 10.5
    },
    "p50_s": 14,
    "p95_s": 333,
    "queue_p50_s": 0,
-   "runs": 156
+   "runs": 160
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
@@ -2447,12 +2472,13 @@
     "2026-11-17": 12,
     "2026-11-18": 11.0,
     "2026-11-20": 37,
-    "2026-11-27": 14
+    "2026-11-27": 14,
+    "2026-12-04": 25.5
    },
    "p50_s": 12,
    "p95_s": 92,
    "queue_p50_s": 0,
-   "runs": 172
+   "runs": 176
   },
   "E2E Tests": {
    "daily_p50_s": {
@@ -2484,12 +2510,13 @@
     "2026-11-29": 10,
     "2026-11-30": 12,
     "2026-12-02": 11,
-    "2026-12-03": 11
+    "2026-12-03": 11,
+    "2026-12-04": 619.5
    },
    "p50_s": 474,
    "p95_s": 634,
    "queue_p50_s": 0,
-   "runs": 229
+   "runs": 231
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2521,12 +2548,13 @@
     "2026-11-29": 10,
     "2026-11-30": 10,
     "2026-12-02": 11,
-    "2026-12-03": 17
+    "2026-12-03": 17,
+    "2026-12-04": 11
    },
-   "p50_s": 221,
-   "p95_s": 359,
+   "p50_s": 219,
+   "p95_s": 357,
    "queue_p50_s": 0,
-   "runs": 251
+   "runs": 254
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2558,12 +2586,13 @@
     "2026-11-29": 10,
     "2026-11-30": 9,
     "2026-12-02": 9,
-    "2026-12-03": 10
+    "2026-12-03": 10,
+    "2026-12-04": 97
    },
    "p50_s": 71,
    "p95_s": 136,
    "queue_p50_s": 0,
-   "runs": 253
+   "runs": 256
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -2664,12 +2693,13 @@
     "2026-11-29": 29,
     "2026-11-30": 24,
     "2026-12-02": 30,
-    "2026-12-03": 29
+    "2026-12-03": 29,
+    "2026-12-04": 27.5
    },
-   "p50_s": 50,
+   "p50_s": 44,
    "p95_s": 141,
    "queue_p50_s": 0,
-   "runs": 185
+   "runs": 189
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -2757,12 +2787,13 @@
     "2026-11-29": 8,
     "2026-11-30": 8,
     "2026-12-02": 9,
-    "2026-12-03": 11
+    "2026-12-03": 11,
+    "2026-12-04": 15.0
    },
    "p50_s": 11,
-   "p95_s": 75,
+   "p95_s": 74,
    "queue_p50_s": 0,
-   "runs": 270
+   "runs": 274
   },
   "polity red alert": {
    "daily_p50_s": {
