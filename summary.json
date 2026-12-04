@@ -937,7 +937,7 @@
   "code": 86,
   "test-flaky": 13
  },
- "generated_at": "2026-12-04T04:19:01Z",
+ "generated_at": "2026-12-04T06:05:54Z",
  "grid": {
   "Backend CI": {
    "2026-11-08": {
@@ -1171,7 +1171,7 @@
     "success": 4
    },
    "2026-12-04": {
-    "success": 1
+    "success": 2
    }
   },
   "CI Health Watchdog": {
@@ -1297,6 +1297,9 @@
     "success": 2
    },
    "2026-11-26": {
+    "success": 1
+   },
+   "2026-12-04": {
     "success": 1
    }
   },
@@ -1966,7 +1969,7 @@
     "success": 3
    },
    "2026-12-04": {
-    "success": 2
+    "success": 3
    }
   },
   "zizmor online": {
@@ -2014,9 +2017,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-04T03:36:31Z",
+   "created_at": "2026-12-04T04:18:46Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47260454508"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47265631529"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2028,9 +2031,9 @@
   "Coverage-Guided Fuzzing (atheris)": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-11-26T14:29:14Z",
+   "created_at": "2026-12-04T05:35:08Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/45839488754"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47274946582"
   },
   "DAST \u2014 ZAP Baseline": {
    "branch": "develop",
@@ -2112,9 +2115,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-04T04:18:46Z",
+   "created_at": "2026-12-04T06:05:46Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47265631451"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47278669752"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2124,7 +2127,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46777571843"
   }
  },
- "runs": 6109,
+ "runs": 6112,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2270,12 +2273,12 @@
     "2026-12-01": 211,
     "2026-12-02": 208.0,
     "2026-12-03": 183.5,
-    "2026-12-04": 185
+    "2026-12-04": 185.5
    },
    "p50_s": 257,
    "p95_s": 427,
    "queue_p50_s": 0,
-   "runs": 455
+   "runs": 456
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2326,12 +2329,13 @@
     "2026-11-15": 1840.5,
     "2026-11-18": 1843,
     "2026-11-19": 1841.0,
-    "2026-11-26": 1844
+    "2026-11-26": 1844,
+    "2026-12-04": 1835
    },
    "p50_s": 1843,
    "p95_s": 1855,
    "queue_p50_s": 0,
-   "runs": 14
+   "runs": 15
   },
   "DAST \u2014 ZAP Baseline": {
    "daily_p50_s": {
@@ -2792,12 +2796,12 @@
     "2026-12-01": 32.0,
     "2026-12-02": 31.5,
     "2026-12-03": 30,
-    "2026-12-04": 29.0
+    "2026-12-04": 30
    },
    "p50_s": 27,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 641
+   "runs": 642
   },
   "zizmor online": {
    "daily_p50_s": {
