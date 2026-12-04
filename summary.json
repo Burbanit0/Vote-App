@@ -951,7 +951,7 @@
   "code": 95,
   "test-flaky": 14
  },
- "generated_at": "2026-12-04T16:58:30Z",
+ "generated_at": "2026-12-04T23:54:24Z",
  "grid": {
   "Backend CI": {
    "2026-11-08": {
@@ -1088,9 +1088,6 @@
    }
   },
   "CI Dashboard": {
-   "2026-11-04": {
-    "success": 1
-   },
    "2026-11-05": {
     "success": 7
    },
@@ -1182,7 +1179,7 @@
     "success": 4
    },
    "2026-12-04": {
-    "success": 5
+    "success": 6
    }
   },
   "CI Health Watchdog": {
@@ -1848,9 +1845,6 @@
    }
   },
   "polity red alert": {
-   "2026-11-04": {
-    "success": 1
-   },
    "2026-11-05": {
     "cancelled": 1,
     "skipped": 5,
@@ -1980,7 +1974,7 @@
    },
    "2026-12-04": {
     "skipped": 29,
-    "success": 3
+    "success": 4
    }
   },
   "zizmor online": {
@@ -2028,9 +2022,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-04T16:53:31Z",
-   "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47380991524"
+   "created_at": "2026-12-04T16:58:21Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47381863066"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2125,10 +2119,10 @@
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "skipped",
-   "created_at": "2026-12-04T16:55:31Z",
-   "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47381359097"
+   "conclusion": "success",
+   "created_at": "2026-12-04T18:08:40Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47394556074"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2253,7 +2247,6 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-04": 401,
     "2026-11-05": 328,
     "2026-11-06": 305,
     "2026-11-07": 246.5,
@@ -2283,7 +2276,7 @@
     "2026-12-01": 211,
     "2026-12-02": 208.0,
     "2026-12-03": 183.5,
-    "2026-12-04": 186
+    "2026-12-04": 185.5
    },
    "p50_s": 256,
    "p95_s": 426,
@@ -2775,7 +2768,6 @@
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-04": 32,
     "2026-11-05": 28.5,
     "2026-11-06": 27,
     "2026-11-07": 28,
@@ -2805,7 +2797,7 @@
     "2026-12-01": 32.0,
     "2026-12-02": 31.5,
     "2026-12-03": 30,
-    "2026-12-04": 30
+    "2026-12-04": 29.5
    },
    "p50_s": 27,
    "p95_s": 52,
