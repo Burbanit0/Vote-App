@@ -951,7 +951,7 @@
   "code": 95,
   "test-flaky": 14
  },
- "generated_at": "2026-12-04T23:54:24Z",
+ "generated_at": "2026-12-05T07:41:17Z",
  "grid": {
   "Backend CI": {
    "2026-11-08": {
@@ -1089,7 +1089,7 @@
   },
   "CI Dashboard": {
    "2026-11-05": {
-    "success": 7
+    "success": 6
    },
    "2026-11-06": {
     "success": 7
@@ -1179,7 +1179,7 @@
     "success": 4
    },
    "2026-12-04": {
-    "success": 6
+    "success": 7
    }
   },
   "CI Health Watchdog": {
@@ -2022,9 +2022,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-04T16:58:21Z",
+   "created_at": "2026-12-04T23:54:17Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47381863066"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47450374294"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2247,7 +2247,7 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-05": 328,
+    "2026-11-05": 333.0,
     "2026-11-06": 305,
     "2026-11-07": 246.5,
     "2026-11-08": 270,
@@ -2276,9 +2276,9 @@
     "2026-12-01": 211,
     "2026-12-02": 208.0,
     "2026-12-03": 183.5,
-    "2026-12-04": 185.5
+    "2026-12-04": 185
    },
-   "p50_s": 256,
+   "p50_s": 255,
    "p95_s": 426,
    "queue_p50_s": 0,
    "runs": 454
