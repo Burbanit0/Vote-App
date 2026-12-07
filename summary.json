@@ -243,6 +243,37 @@
   },
   {
    "branches": [
+    "chore/ci-health-snapshot",
+    "dependabot/docker/fast_api_voter/polity/python-498829c",
+    "dependabot/github_actions/polity/patch-and-minor-935953dc06",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
+    "develop"
+   ],
+   "category": "advisory",
+   "count": 8,
+   "example": {
+    "job": "Dependencies, Containers & Misconfig",
+    "lines": [
+     "\u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524",
+     "\u2502 ws      \u2502 CVE-2026-140009 \u2502 HIGH     \u2502 fixed  \u2502 8.21.0            \u2502 5.2.8, 6.2.7, 7.5.14, 8.23.0 \u2502 ws is an open source WebSocket client and server for \u2502",
+     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 Node.js. Prior...                                    \u2502",
+     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-2026-140009          \u2502",
+     "\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [],
+    "sha": "2c4821b4f1da1051e786a33cf66523f50e356461",
+    "step": "Trivy (gating)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47895075652"
+   },
+   "last_seen": "2026-12-07T18:49:01Z",
+   "signature": "advisory: \u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-#-#    ",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
     "dependabot/npm_and_yarn/voter-app/polity/jsdom-31.0.0",
     "feat/lab-search-compare",
@@ -275,38 +306,6 @@
    "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
    "workflows": [
     "Frontend CI"
-   ]
-  },
-  {
-   "branches": [
-    "chore/ci-health-snapshot",
-    "dependabot/docker/fast_api_voter/polity/python-498829c",
-    "dependabot/github_actions/polity/patch-and-minor-935953dc06",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa"
-   ],
-   "category": "advisory",
-   "count": 7,
-   "example": {
-    "job": "Dependencies, Containers & Misconfig",
-    "lines": [
-     "\u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524",
-     "\u2502 ws      \u2502 CVE-2026-140009 \u2502 HIGH     \u2502 fixed  \u2502 8.21.0            \u2502 5.2.8, 6.2.7, 7.5.14, 8.23.0 \u2502 ws is an open source WebSocket client and server for \u2502",
-     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 Node.js. Prior...                                    \u2502",
-     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-2026-140009          \u2502",
-     "\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1147
-    ],
-    "sha": "c41353f227c96f5caec3bc292748ada8d6ca5360",
-    "step": "Trivy (gating)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47676345397"
-   },
-   "last_seen": "2026-12-06T16:59:29Z",
-   "signature": "advisory: \u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-#-#    ",
-   "workflows": [
-    "Security Audit"
    ]
   },
   {
@@ -974,11 +973,11 @@
   }
  ],
  "failures_by_category": {
-  "advisory": 10,
+  "advisory": 11,
   "code": 82,
   "test-flaky": 16
  },
- "generated_at": "2026-12-07T17:29:10Z",
+ "generated_at": "2026-12-07T18:51:37Z",
  "grid": {
   "Backend CI": {
    "2026-11-08": {
@@ -1116,7 +1115,7 @@
   },
   "CI Dashboard": {
    "2026-11-07": {
-    "success": 2
+    "success": 1
    },
    "2026-11-08": {
     "success": 21
@@ -1209,7 +1208,7 @@
     "success": 6
    },
    "2026-12-07": {
-    "success": 5
+    "success": 6
    }
   },
   "CI Health Watchdog": {
@@ -1828,6 +1827,9 @@
    },
    "2026-11-23": {
     "success": 1
+   },
+   "2026-12-07": {
+    "failure": 1
    }
   },
   "Workflow Lint": {
@@ -1996,7 +1998,7 @@
     "success": 3
    },
    "2026-12-07": {
-    "success": 4
+    "success": 5
    }
   },
   "zizmor online": {
@@ -2044,9 +2046,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-07T15:42:02Z",
+   "created_at": "2026-12-07T17:29:03Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47857264428"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47879297015"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2127,10 +2129,10 @@
   },
   "Security Audit": {
    "branch": "develop",
-   "conclusion": "success",
-   "created_at": "2026-11-23T17:41:55Z",
+   "conclusion": "failure",
+   "created_at": "2026-12-07T18:49:01Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/45230454006"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47895075652"
   },
   "Workflow Lint": {
    "branch": "polity",
@@ -2142,9 +2144,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-07T17:29:03Z",
+   "created_at": "2026-12-07T18:51:28Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47879297185"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47895556013"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2154,7 +2156,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46777571843"
   }
  },
- "runs": 6045,
+ "runs": 6047,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2267,7 +2269,7 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-07": 257.0,
+    "2026-11-07": 255,
     "2026-11-08": 270,
     "2026-11-09": 257.0,
     "2026-11-10": 241,
@@ -2297,7 +2299,7 @@
     "2026-12-04": 185,
     "2026-12-05": 172.5,
     "2026-12-06": 172.5,
-    "2026-12-07": 199
+    "2026-12-07": 200.5
    },
    "p50_s": 252,
    "p95_s": 426,
@@ -2804,12 +2806,12 @@
     "2026-12-04": 29.5,
     "2026-12-05": 23,
     "2026-12-06": 25,
-    "2026-12-07": 33.5
+    "2026-12-07": 33
    },
    "p50_s": 27,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 640
+   "runs": 641
   },
   "zizmor online": {
    "daily_p50_s": {
