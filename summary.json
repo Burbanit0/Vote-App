@@ -978,7 +978,7 @@
   "code": 82,
   "test-flaky": 16
  },
- "generated_at": "2026-12-07T03:28:08Z",
+ "generated_at": "2026-12-07T12:06:31Z",
  "grid": {
   "Backend CI": {
    "2026-11-08": {
@@ -1022,9 +1022,6 @@
    }
   },
   "Backend Flaky Test Hunt": {
-   "2026-11-07": {
-    "success": 1
-   },
    "2026-11-08": {
     "cancelled": 1,
     "success": 3
@@ -1116,7 +1113,7 @@
   },
   "CI Dashboard": {
    "2026-11-07": {
-    "success": 7
+    "success": 4
    },
    "2026-11-08": {
     "success": 21
@@ -1207,6 +1204,9 @@
    },
    "2026-12-06": {
     "success": 6
+   },
+   "2026-12-07": {
+    "success": 1
    }
   },
   "CI Health Watchdog": {
@@ -1336,9 +1336,6 @@
    }
   },
   "DAST \u2014 ZAP Baseline": {
-   "2026-11-07": {
-    "success": 1
-   },
    "2026-11-08": {
     "success": 6
    },
@@ -1422,6 +1419,9 @@
     "success": 1
    },
    "2026-12-06": {
+    "success": 1
+   },
+   "2026-12-07": {
     "success": 1
    }
   },
@@ -1868,7 +1868,7 @@
   "polity red alert": {
    "2026-11-07": {
     "skipped": 6,
-    "success": 3
+    "success": 1
    },
    "2026-11-08": {
     "cancelled": 25,
@@ -1995,6 +1995,9 @@
    "2026-12-06": {
     "skipped": 6,
     "success": 3
+   },
+   "2026-12-07": {
+    "success": 1
    }
   },
   "zizmor online": {
@@ -2042,9 +2045,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-06T21:51:17Z",
+   "created_at": "2026-12-07T03:28:00Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47706444398"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47742571019"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2063,9 +2066,9 @@
   "DAST \u2014 ZAP Baseline": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-06T10:50:37Z",
+   "created_at": "2026-12-07T12:03:10Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47640598874"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47816094094"
   },
   "Diff Mutation comment": {
    "branch": "develop",
@@ -2140,9 +2143,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-06T17:59:32Z",
-   "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47682434333"
+   "created_at": "2026-12-07T12:06:22Z",
+   "event": "workflow_run",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47816627353"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2152,7 +2155,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46777571843"
   }
  },
- "runs": 6061,
+ "runs": 6057,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2193,7 +2196,6 @@
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
-    "2026-11-07": 1052,
     "2026-11-08": 1137,
     "2026-11-09": 1138.5,
     "2026-11-10": 1144,
@@ -2226,7 +2228,7 @@
    "p50_s": 1028,
    "p95_s": 1163,
    "queue_p50_s": 0,
-   "runs": 53
+   "runs": 52
   },
   "Branch Policy": {
    "daily_p50_s": {
@@ -2267,7 +2269,7 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-07": 248,
+    "2026-11-07": 257.0,
     "2026-11-08": 270,
     "2026-11-09": 257.0,
     "2026-11-10": 241,
@@ -2296,12 +2298,13 @@
     "2026-12-03": 183.5,
     "2026-12-04": 185,
     "2026-12-05": 172.5,
-    "2026-12-06": 172.5
+    "2026-12-06": 172.5,
+    "2026-12-07": 177
    },
    "p50_s": 252,
-   "p95_s": 426,
+   "p95_s": 427,
    "queue_p50_s": 0,
-   "runs": 452
+   "runs": 450
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2361,7 +2364,6 @@
   },
   "DAST \u2014 ZAP Baseline": {
    "daily_p50_s": {
-    "2026-11-07": 175,
     "2026-11-08": 198.0,
     "2026-11-09": 171.5,
     "2026-11-10": 205,
@@ -2389,7 +2391,8 @@
     "2026-12-03": 190,
     "2026-12-04": 202,
     "2026-12-05": 171,
-    "2026-12-06": 191
+    "2026-12-06": 191,
+    "2026-12-07": 188
    },
    "p50_s": 203,
    "p95_s": 225,
@@ -2810,12 +2813,13 @@
     "2026-12-03": 30,
     "2026-12-04": 29.5,
     "2026-12-05": 23,
-    "2026-12-06": 25
+    "2026-12-06": 25,
+    "2026-12-07": 25
    },
    "p50_s": 27,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 639
+   "runs": 638
   },
   "zizmor online": {
    "daily_p50_s": {
