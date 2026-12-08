@@ -173,6 +173,66 @@
   },
   {
    "branches": [
+    "develop"
+   ],
+   "category": "test-flaky",
+   "count": 11,
+   "example": {
+    "job": "CI health check",
+    "lines": [
+     "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib",
+     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (506.7h ago)",
+     "\ud83d\udd34 CI health check failed:",
+     "  - the ci-health snapshot itself is 506.7h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
+     "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [],
+    "sha": "2c4821b4f1da1051e786a33cf66523f50e356461",
+    "step": "Verify",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48151832532"
+   },
+   "last_seen": "2026-12-08T20:16:25Z",
+   "signature": "test-flaky: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
+   "workflows": [
+    "CI Health Watchdog"
+   ]
+  },
+  {
+   "branches": [
+    "chore/ci-health-snapshot",
+    "dependabot/docker/fast_api_voter/polity/python-498829c",
+    "dependabot/github_actions/polity/patch-and-minor-935953dc06",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
+    "develop"
+   ],
+   "category": "advisory",
+   "count": 10,
+   "example": {
+    "job": "Dependencies, Containers & Misconfig",
+    "lines": [
+     "\u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524",
+     "\u2502 ws      \u2502 CVE-2026-140009 \u2502 HIGH     \u2502 fixed  \u2502 8.21.0            \u2502 5.2.8, 6.2.7, 7.5.14, 8.23.0 \u2502 ws is an open source WebSocket client and server for \u2502",
+     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 Node.js. Prior...                                    \u2502",
+     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-2026-140009          \u2502",
+     "\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1149
+    ],
+    "sha": "6ea3141e7198aad744c54f9f95bd606b4bdea632",
+    "step": "Trivy (gating)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48151936337"
+   },
+   "last_seen": "2026-12-08T20:16:56Z",
+   "signature": "advisory: \u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-#-#    ",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
     "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
     "feat/3d-drag-you-marker",
@@ -204,66 +264,6 @@
    },
    "last_seen": "2026-12-04T06:57:53Z",
    "signature": "code: scripts/loadtest_v#_engine.py:#: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
-   "workflows": [
-    "Security Audit"
-   ]
-  },
-  {
-   "branches": [
-    "develop"
-   ],
-   "category": "test-flaky",
-   "count": 10,
-   "example": {
-    "job": "CI health check",
-    "lines": [
-     "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib",
-     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (484.2h ago)",
-     "\ud83d\udd34 CI health check failed:",
-     "  - the ci-health snapshot itself is 484.2h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
-     "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [],
-    "sha": "2c4821b4f1da1051e786a33cf66523f50e356461",
-    "step": "Verify",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47926242178"
-   },
-   "last_seen": "2026-12-07T21:44:15Z",
-   "signature": "test-flaky: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
-   "workflows": [
-    "CI Health Watchdog"
-   ]
-  },
-  {
-   "branches": [
-    "chore/ci-health-snapshot",
-    "dependabot/docker/fast_api_voter/polity/python-498829c",
-    "dependabot/github_actions/polity/patch-and-minor-935953dc06",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
-    "develop"
-   ],
-   "category": "advisory",
-   "count": 9,
-   "example": {
-    "job": "Dependencies, Containers & Misconfig",
-    "lines": [
-     "\u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524",
-     "\u2502 ws      \u2502 CVE-2026-140009 \u2502 HIGH     \u2502 fixed  \u2502 8.21.0            \u2502 5.2.8, 6.2.7, 7.5.14, 8.23.0 \u2502 ws is an open source WebSocket client and server for \u2502",
-     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 Node.js. Prior...                                    \u2502",
-     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-2026-140009          \u2502",
-     "\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1148
-    ],
-    "sha": "2f2115485fef3fc9d6c21b8883a077bd605f955f",
-    "step": "Trivy (gating)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47926323453"
-   },
-   "last_seen": "2026-12-07T21:44:41Z",
-   "signature": "advisory: \u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-#-#    ",
    "workflows": [
     "Security Audit"
    ]
@@ -915,11 +915,11 @@
   }
  ],
  "failures_by_category": {
-  "advisory": 12,
+  "advisory": 13,
   "code": 65,
-  "test-flaky": 16
+  "test-flaky": 17
  },
- "generated_at": "2026-12-08T16:40:38Z",
+ "generated_at": "2026-12-08T20:17:06Z",
  "grid": {
   "Backend CI": {
    "2026-11-09": {
@@ -1053,7 +1053,7 @@
   },
   "CI Dashboard": {
    "2026-11-08": {
-    "success": 2
+    "success": 1
    },
    "2026-11-09": {
     "success": 16
@@ -1146,7 +1146,7 @@
     "success": 9
    },
    "2026-12-08": {
-    "success": 3
+    "success": 4
    }
   },
   "CI Health Watchdog": {
@@ -1232,6 +1232,9 @@
     "failure": 1
    },
    "2026-12-07": {
+    "failure": 1
+   },
+   "2026-12-08": {
     "failure": 1
    }
   },
@@ -1605,6 +1608,9 @@
    },
    "2026-12-07": {
     "skipped": 1
+   },
+   "2026-12-08": {
+    "skipped": 1
    }
   },
   "Mutation Testing": {
@@ -1657,6 +1663,9 @@
     "success": 1
    },
    "2026-12-02": {
+    "success": 1
+   },
+   "2026-12-08": {
     "success": 1
    }
   },
@@ -1903,7 +1912,8 @@
     "success": 6
    },
    "2026-12-08": {
-    "success": 2
+    "skipped": 6,
+    "success": 3
    }
   },
   "zizmor online": {
@@ -1927,6 +1937,9 @@
    },
    "2026-12-02": {
     "success": 1
+   },
+   "2026-12-08": {
+    "success": 1
    }
   }
  },
@@ -1948,16 +1961,16 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-08T14:25:32Z",
-   "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48081244968"
+   "created_at": "2026-12-08T16:40:29Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48108858558"
   },
   "CI Health Watchdog": {
    "branch": "develop",
    "conclusion": "failure",
-   "created_at": "2026-12-07T21:44:15Z",
+   "created_at": "2026-12-08T20:16:25Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47926242178"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48151832532"
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "branch": "develop",
@@ -2004,9 +2017,9 @@
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-07T21:45:21Z",
+   "created_at": "2026-12-08T20:17:39Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47926449385"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48152075673"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2018,9 +2031,9 @@
   "OpenSSF Scorecard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-02T04:45:54Z",
+   "created_at": "2026-12-08T19:38:02Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46812198879"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48144361212"
   },
   "Schemathesis Contract Fuzzing": {
    "branch": "develop",
@@ -2045,20 +2058,20 @@
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "success",
-   "created_at": "2026-12-08T14:25:32Z",
+   "conclusion": "skipped",
+   "created_at": "2026-12-08T20:19:04Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48081244929"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48152343788"
   },
   "zizmor online": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-02T00:17:29Z",
+   "created_at": "2026-12-08T17:08:03Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/46777571843"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48114539567"
   }
  },
- "runs": 5640,
+ "runs": 5662,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2089,12 +2102,13 @@
     "2026-12-04": 185.0,
     "2026-12-05": 9,
     "2026-12-06": 10,
-    "2026-12-07": 9
+    "2026-12-07": 9,
+    "2026-12-08": 11
    },
-   "p50_s": 61,
+   "p50_s": 55,
    "p95_s": 542,
    "queue_p50_s": 0,
-   "runs": 232
+   "runs": 233
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2162,16 +2176,17 @@
     "2026-12-04": 10,
     "2026-12-05": 11,
     "2026-12-06": 14,
-    "2026-12-07": 10
+    "2026-12-07": 10,
+    "2026-12-08": 9
    },
    "p50_s": 11,
    "p95_s": 40,
    "queue_p50_s": 0,
-   "runs": 202
+   "runs": 203
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-08": 256.5,
+    "2026-11-08": 254,
     "2026-11-09": 257.0,
     "2026-11-10": 241,
     "2026-11-11": 279,
@@ -2201,9 +2216,9 @@
     "2026-12-05": 172.5,
     "2026-12-06": 172.5,
     "2026-12-07": 202,
-    "2026-12-08": 194
+    "2026-12-08": 196.5
    },
-   "p50_s": 249,
+   "p50_s": 248,
    "p95_s": 426,
    "queue_p50_s": 0,
    "runs": 438
@@ -2237,12 +2252,13 @@
     "2026-12-04": 12,
     "2026-12-05": 17,
     "2026-12-06": 11,
-    "2026-12-07": 11
+    "2026-12-07": 11,
+    "2026-12-08": 9
    },
    "p50_s": 12,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 206
+   "runs": 207
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "daily_p50_s": {
@@ -2328,12 +2344,13 @@
     "2026-12-04": 11,
     "2026-12-05": 9,
     "2026-12-06": 9,
-    "2026-12-07": 17
+    "2026-12-07": 17,
+    "2026-12-08": 9
    },
    "p50_s": 11,
    "p95_s": 37,
    "queue_p50_s": 0,
-   "runs": 180
+   "runs": 181
   },
   "Diff Mutation": {
    "daily_p50_s": {
@@ -2404,12 +2421,13 @@
     "2026-12-04": 603,
     "2026-12-05": 10,
     "2026-12-06": 8,
-    "2026-12-07": 11
+    "2026-12-07": 11,
+    "2026-12-08": 9
    },
    "p50_s": 471,
    "p95_s": 615,
    "queue_p50_s": 0,
-   "runs": 214
+   "runs": 215
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2440,12 +2458,13 @@
     "2026-12-04": 10.0,
     "2026-12-05": 14,
     "2026-12-06": 7,
-    "2026-12-07": 7
+    "2026-12-07": 7,
+    "2026-12-08": 9
    },
-   "p50_s": 225,
+   "p50_s": 224,
    "p95_s": 351,
    "queue_p50_s": 0,
-   "runs": 228
+   "runs": 229
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2476,12 +2495,13 @@
     "2026-12-04": 55.0,
     "2026-12-05": 10,
     "2026-12-06": 10,
-    "2026-12-07": 10
+    "2026-12-07": 10,
+    "2026-12-08": 8
    },
    "p50_s": 66,
    "p95_s": 125,
    "queue_p50_s": 0,
-   "runs": 239
+   "runs": 240
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -2539,12 +2559,13 @@
     "2026-11-12": 36,
     "2026-11-17": 46,
     "2026-11-24": 53,
-    "2026-12-02": 42
+    "2026-12-02": 42,
+    "2026-12-08": 46
    },
    "p50_s": 46,
    "p95_s": 55,
    "queue_p50_s": 0,
-   "runs": 12
+   "runs": 13
   },
   "Red on base": {
    "daily_p50_s": {
@@ -2575,12 +2596,13 @@
     "2026-12-04": 27,
     "2026-12-05": 25,
     "2026-12-06": 25,
-    "2026-12-07": 29
+    "2026-12-07": 29,
+    "2026-12-08": 36
    },
    "p50_s": 43,
    "p95_s": 125,
    "queue_p50_s": 0,
-   "runs": 169
+   "runs": 170
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -2662,12 +2684,13 @@
     "2026-12-04": 14,
     "2026-12-05": 9,
     "2026-12-06": 8,
-    "2026-12-07": 8
+    "2026-12-07": 8,
+    "2026-12-08": 8
    },
    "p50_s": 11,
    "p95_s": 59,
    "queue_p50_s": 0,
-   "runs": 248
+   "runs": 249
   },
   "polity red alert": {
    "daily_p50_s": {
@@ -2700,12 +2723,12 @@
     "2026-12-05": 23,
     "2026-12-06": 25,
     "2026-12-07": 31.5,
-    "2026-12-08": 30.0
+    "2026-12-08": 28
    },
    "p50_s": 27,
    "p95_s": 51,
    "queue_p50_s": 0,
-   "runs": 599
+   "runs": 600
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2715,12 +2738,13 @@
     "2026-11-17": 17,
     "2026-11-18": 15,
     "2026-11-24": 34,
-    "2026-12-02": 15
+    "2026-12-02": 15,
+    "2026-12-08": 23
    },
    "p50_s": 18,
    "p95_s": 34,
    "queue_p50_s": 0,
-   "runs": 9
+   "runs": 10
   },
   "\ud83d\ude80 Release Vote Lab": {
    "daily_p50_s": {
