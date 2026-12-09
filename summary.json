@@ -933,7 +933,7 @@
   "code": 78,
   "test-flaky": 17
  },
- "generated_at": "2026-12-09T10:47:05Z",
+ "generated_at": "2026-12-09T10:50:12Z",
  "grid": {
   "Backend CI": {
    "2026-11-10": {
@@ -1160,7 +1160,7 @@
     "success": 5
    },
    "2026-12-09": {
-    "success": 7
+    "success": 8
    }
   },
   "CI Health Watchdog": {
@@ -1939,7 +1939,7 @@
    },
    "2026-12-09": {
     "cancelled": 1,
-    "skipped": 36,
+    "skipped": 39,
     "success": 13
    }
   },
@@ -1988,9 +1988,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-09T10:43:29Z",
+   "created_at": "2026-12-09T10:43:53Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284061605"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284129653"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2086,9 +2086,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-09T10:49:11Z",
+   "created_at": "2026-12-09T10:51:39Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48285030629"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48285453077"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2098,7 +2098,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48114539567"
   }
  },
- "runs": 5798,
+ "runs": 5805,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2245,12 +2245,12 @@
     "2026-12-06": 172.5,
     "2026-12-07": 202,
     "2026-12-08": 194,
-    "2026-12-09": 209
+    "2026-12-09": 224.5
    },
    "p50_s": 248,
    "p95_s": 420,
    "queue_p50_s": 0,
-   "runs": 436
+   "runs": 437
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2492,12 +2492,12 @@
     "2026-12-06": 7,
     "2026-12-07": 7,
     "2026-12-08": 9,
-    "2026-12-09": 10
+    "2026-12-09": 123.0
    },
    "p50_s": 221,
    "p95_s": 350,
    "queue_p50_s": 0,
-   "runs": 233
+   "runs": 234
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2530,12 +2530,12 @@
     "2026-12-06": 10,
     "2026-12-07": 10,
     "2026-12-08": 8,
-    "2026-12-09": 101
+    "2026-12-09": 101.0
    },
-   "p50_s": 66,
+   "p50_s": 69,
    "p95_s": 125,
    "queue_p50_s": 0,
-   "runs": 246
+   "runs": 247
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -2685,12 +2685,12 @@
     "2026-11-28": 147,
     "2026-11-29": 137,
     "2026-11-30": 133,
-    "2026-12-09": 170.5
+    "2026-12-09": 135
    },
    "p50_s": 165,
    "p95_s": 235,
    "queue_p50_s": 0,
-   "runs": 223
+   "runs": 224
   },
   "Workflow Lint": {
    "daily_p50_s": {
