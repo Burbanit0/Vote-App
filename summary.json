@@ -143,6 +143,7 @@
     "chore/ci-health-snapshot",
     "dependabot/docker/fast_api_voter/polity/python-498829c",
     "dependabot/github_actions/polity/patch-and-minor-935953dc06",
+    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
     "dependabot/pip/fast_api_voter/polity/syrupy-7.0.0",
     "dependabot/pip/fast_api_voter/polity/types-pyyaml-6.0.12.20261111",
@@ -150,7 +151,7 @@
     "polity"
    ],
    "category": "advisory",
-   "count": 13,
+   "count": 14,
    "example": {
     "job": "Dependencies, Containers & Misconfig",
     "lines": [
@@ -162,16 +163,56 @@
      "##[error]Process completed with exit code 1."
     ],
     "pr": [
-     1123
+     1120
     ],
-    "sha": "c855f32f1bf5af31b7bfcc021aacdd94ece14fa3",
+    "sha": "8b1866646ce5462b2e21a673b5e1ab2f5783fb42",
     "step": "Trivy (gating)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276644965"
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48278099735"
    },
-   "last_seen": "2026-12-09T10:00:39Z",
+   "last_seen": "2026-12-09T10:08:54Z",
    "signature": "advisory: \u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-#-#    ",
    "workflows": [
     "Security Audit"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/docker/fast_api_voter/polity/python-498829c",
+    "dependabot/github_actions/polity/patch-and-minor-935953dc06",
+    "dependabot/github_actions/polity/patch-and-minor-bf08bb2f1a",
+    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
+    "dependabot/pip/fast_api_voter/polity/syrupy-7.0.0",
+    "dependabot/pip/fast_api_voter/polity/types-pyyaml-6.0.12.20261111",
+    "fix/npm-audit-ws-cross-spawn"
+   ],
+   "category": "code",
+   "count": 12,
+   "example": {
+    "job": "CI health check",
+    "lines": [
+     "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib",
+     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (521.1h ago)",
+     "\ud83d\udd34 CI health check failed:",
+     "  - the ci-health snapshot itself is 521.1h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
+     "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1119
+    ],
+    "sha": "d0aed27371163126cc46a1f2a46820c0f06a09ff",
+    "step": "Verify",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283878256"
+   },
+   "last_seen": "2026-12-09T10:42:25Z",
+   "signature": "code: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
+   "workflows": [
+    "CI Health Watchdog"
    ]
   },
   {
@@ -230,44 +271,6 @@
    },
    "last_seen": "2026-12-08T20:16:25Z",
    "signature": "test-flaky: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
-   "workflows": [
-    "CI Health Watchdog"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/docker/fast_api_voter/polity/python-498829c",
-    "dependabot/github_actions/polity/patch-and-minor-935953dc06",
-    "dependabot/github_actions/polity/patch-and-minor-bf08bb2f1a",
-    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
-    "dependabot/pip/fast_api_voter/polity/syrupy-7.0.0",
-    "dependabot/pip/fast_api_voter/polity/types-pyyaml-6.0.12.20261111"
-   ],
-   "category": "code",
-   "count": 10,
-   "example": {
-    "job": "CI health check",
-    "lines": [
-     "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib",
-     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (520.6h ago)",
-     "\ud83d\udd34 CI health check failed:",
-     "  - the ci-health snapshot itself is 520.6h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
-     "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1120
-    ],
-    "sha": "8b1866646ce5462b2e21a673b5e1ab2f5783fb42",
-    "step": "Verify",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48278099475"
-   },
-   "last_seen": "2026-12-09T10:08:54Z",
-   "signature": "code: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
    "workflows": [
     "CI Health Watchdog"
    ]
@@ -375,6 +378,38 @@
   },
   {
    "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "fix/fiche-error-boundary",
+    "polity"
+   ],
+   "category": "advisory",
+   "count": 4,
+   "example": {
+    "job": "Frontend: Tests + Coverage + Security",
+    "lines": [
+     "  GHSA-343g-5v7x-x325 (high) node-tar: Uncapped linkpath drives quadratic getDirs in async path reservation causing uncatchable OOM DoS \u2014 https://github.com/advisories/GHSA-343g-5v7x-x325",
+     "      at node_modules/tar",
+     "  GHSA-37g9-w4hg-h9qr (high) ws: Memory exhaustion DoS via unbounded automatic pong responses \u2014 https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+     "      at node_modules/ws",
+     "Fix: `npm audit fix --package-lock-only` with npm >= 11.10 (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an entry (until, reason, nodes) to .github/npm-audit-allowlist.json in a reviewed PR.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1120
+    ],
+    "sha": "8b1866646ce5462b2e21a673b5e1ab2f5783fb42",
+    "step": "Security \u2014 npm audit (high CVEs block, dated allowlist)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48278099758"
+   },
+   "last_seen": "2026-12-09T10:08:54Z",
+   "signature": "advisory: Fix: `npm audit fix --package-lock-only` with npm >= # (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an ",
+   "workflows": [
+    "Frontend CI"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-5c97fc9a24",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
@@ -430,31 +465,33 @@
   },
   {
    "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
-    "fix/fiche-error-boundary",
-    "polity"
+    "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1"
    ],
-   "category": "advisory",
-   "count": 3,
+   "category": "code",
+   "count": 4,
    "example": {
     "job": "Frontend: Tests + Coverage + Security",
     "lines": [
-     "  GHSA-343g-5v7x-x325 (high) node-tar: Uncapped linkpath drives quadratic getDirs in async path reservation causing uncatchable OOM DoS \u2014 https://github.com/advisories/GHSA-343g-5v7x-x325",
-     "      at node_modules/tar",
-     "  GHSA-37g9-w4hg-h9qr (high) ws: Memory exhaustion DoS via unbounded automatic pong responses \u2014 https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
-     "      at node_modules/ws",
-     "Fix: `npm audit fix --package-lock-only` with npm >= 11.10 (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an entry (until, reason, nodes) to .github/npm-audit-allowlist.json in a reviewed PR.",
+     "npm error code ERESOLVE",
+     "npm error ERESOLVE could not resolve",
+     "npm error",
+     "npm error /home/runner/.npm/_logs/2026-12-09T10_42_57_625Z-eresolve-report.txt",
+     "npm error A complete log of this run can be found in: /home/runner/.npm/_logs/2026-12-09T10_42_57_625Z-debug-0.log",
      "##[error]Process completed with exit code 1."
     ],
-    "pr": [],
-    "sha": "af07772f25421a6ae2aaaaf133783a7298c5941f",
-    "step": "Security \u2014 npm audit (high CVEs block, dated allowlist)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926187"
+    "pr": [
+     1119
+    ],
+    "sha": "d0aed27371163126cc46a1f2a46820c0f06a09ff",
+    "step": "Install dependencies",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283878257"
    },
-   "last_seen": "2026-12-09T09:56:25Z",
-   "signature": "advisory: Fix: `npm audit fix --package-lock-only` with npm >= # (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an ",
+   "last_seen": "2026-12-09T10:42:25Z",
+   "signature": "code: npm error code ERESOLVE",
    "workflows": [
-    "Frontend CI"
+    "E2E Tests",
+    "Frontend CI",
+    "Generated Artifacts Contract"
    ]
   },
   {
@@ -482,37 +519,6 @@
    "signature": "code: Ran # rules on # files: # finding.",
    "workflows": [
     "Security Audit"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1"
-   ],
-   "category": "code",
-   "count": 3,
-   "example": {
-    "job": "Visual regression (screenshots)",
-    "lines": [
-     "npm error code ERESOLVE",
-     "npm error ERESOLVE could not resolve",
-     "npm error",
-     "npm error /github/home/.npm/_logs/2026-11-20T06_59_21_767Z-eresolve-report.txt",
-     "npm error A complete log of this run can be found in: /github/home/.npm/_logs/2026-11-20T06_59_21_767Z-debug-0.log",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1119
-    ],
-    "sha": "5e94db34843f6dbea6df427ac1b15f728dcdbc8d",
-    "step": "Install frontend dependencies",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44691447215"
-   },
-   "last_seen": "2026-11-20T06:57:29Z",
-   "signature": "code: npm error code ERESOLVE",
-   "workflows": [
-    "E2E Tests",
-    "Frontend CI",
-    "Generated Artifacts Contract"
    ]
   },
   {
@@ -920,11 +926,11 @@
   }
  ],
  "failures_by_category": {
-  "advisory": 17,
-  "code": 68,
+  "advisory": 19,
+  "code": 71,
   "test-flaky": 17
  },
- "generated_at": "2026-12-09T10:06:57Z",
+ "generated_at": "2026-12-09T10:40:38Z",
  "grid": {
   "Backend CI": {
    "2026-11-10": {
@@ -1058,7 +1064,7 @@
   },
   "CI Dashboard": {
    "2026-11-09": {
-    "success": 8
+    "success": 7
    },
    "2026-11-10": {
     "success": 9
@@ -1151,7 +1157,7 @@
     "success": 5
    },
    "2026-12-09": {
-    "success": 4
+    "success": 5
    }
   },
   "CI Health Watchdog": {
@@ -1274,9 +1280,6 @@
    }
   },
   "DAST \u2014 ZAP Baseline": {
-   "2026-11-09": {
-    "success": 1
-   },
    "2026-11-10": {
     "success": 1
    },
@@ -1361,6 +1364,9 @@
    },
    "2026-12-08": {
     "success": 1
+   },
+   "2026-12-09": {
+    "success": 1
    }
   },
   "Diff Mutation comment": {
@@ -1401,7 +1407,7 @@
     "success": 4
    },
    "2026-12-09": {
-    "success": 2
+    "success": 5
    }
   },
   "E2E Tests": {
@@ -1517,7 +1523,7 @@
     "success": 1
    },
    "2026-12-09": {
-    "success": 1
+    "success": 2
    }
   },
   "Human review attestation": {
@@ -1617,7 +1623,7 @@
     "skipped": 1
    },
    "2026-12-09": {
-    "skipped": 3,
+    "skipped": 5,
     "success": 2
    }
   },
@@ -1793,13 +1799,13 @@
     "success": 1
    },
    "2026-12-09": {
-    "success": 1
+    "success": 2
    }
   },
   "polity red alert": {
    "2026-11-09": {
     "skipped": 6,
-    "success": 6
+    "success": 5
    },
    "2026-11-10": {
     "cancelled": 3,
@@ -1928,8 +1934,8 @@
    },
    "2026-12-09": {
     "cancelled": 1,
-    "skipped": 12,
-    "success": 6
+    "skipped": 25,
+    "success": 8
    }
   },
   "zizmor online": {
@@ -1977,9 +1983,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-09T10:02:48Z",
+   "created_at": "2026-12-09T10:04:17Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48277027675"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48277285907"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -1996,18 +2002,18 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47274946582"
   },
   "DAST \u2014 ZAP Baseline": {
-   "branch": "develop",
+   "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-08T13:39:40Z",
-   "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48072565964"
+   "created_at": "2026-12-09T10:39:53Z",
+   "event": "push",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439819"
   },
   "Diff Mutation comment": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-09T10:00:53Z",
+   "created_at": "2026-12-09T10:42:37Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276690421"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283912313"
   },
   "E2E Tests": {
    "branch": "polity",
@@ -2026,16 +2032,16 @@
   "Generated Artifacts Contract": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-09T09:56:25Z",
+   "created_at": "2026-12-09T10:39:53Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926218"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439924"
   },
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-09T09:59:48Z",
+   "created_at": "2026-12-09T10:15:57Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276489591"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48279333811"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2068,16 +2074,16 @@
   "Workflow Lint": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-09T09:56:25Z",
+   "created_at": "2026-12-09T10:39:53Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926207"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439879"
   },
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-09T10:09:08Z",
+   "created_at": "2026-12-09T10:42:53Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48278140834"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283957772"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2087,7 +2093,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48114539567"
   }
  },
- "runs": 5696,
+ "runs": 5749,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2120,12 +2126,12 @@
     "2026-12-06": 10,
     "2026-12-07": 9,
     "2026-12-08": 11,
-    "2026-12-09": 354.0
+    "2026-12-09": 170.0
    },
-   "p50_s": 61,
+   "p50_s": 45,
    "p95_s": 542,
    "queue_p50_s": 0,
-   "runs": 236
+   "runs": 238
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2195,16 +2201,16 @@
     "2026-12-06": 14,
     "2026-12-07": 10,
     "2026-12-08": 9,
-    "2026-12-09": 11
+    "2026-12-09": 11.0
    },
    "p50_s": 11,
    "p95_s": 40,
    "queue_p50_s": 0,
-   "runs": 206
+   "runs": 209
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-09": 284.5,
+    "2026-11-09": 285,
     "2026-11-10": 241,
     "2026-11-11": 279,
     "2026-11-12": 263.0,
@@ -2234,7 +2240,7 @@
     "2026-12-06": 172.5,
     "2026-12-07": 202,
     "2026-12-08": 194,
-    "2026-12-09": 215.0
+    "2026-12-09": 240
    },
    "p50_s": 248,
    "p95_s": 420,
@@ -2297,7 +2303,6 @@
   },
   "DAST \u2014 ZAP Baseline": {
    "daily_p50_s": {
-    "2026-11-09": 186,
     "2026-11-10": 205,
     "2026-11-11": 192,
     "2026-11-12": 210,
@@ -2325,7 +2330,8 @@
     "2026-12-05": 171,
     "2026-12-06": 191,
     "2026-12-07": 188,
-    "2026-12-08": 210
+    "2026-12-08": 210,
+    "2026-12-09": 184
    },
    "p50_s": 204,
    "p95_s": 225,
@@ -2368,7 +2374,7 @@
    "p50_s": 11,
    "p95_s": 37,
    "queue_p50_s": 0,
-   "runs": 184
+   "runs": 186
   },
   "Diff Mutation": {
    "daily_p50_s": {
@@ -2389,7 +2395,7 @@
    "p50_s": 11,
    "p95_s": 345,
    "queue_p50_s": 0,
-   "runs": 143
+   "runs": 145
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
@@ -2405,12 +2411,12 @@
     "2026-11-20": 37,
     "2026-11-27": 14,
     "2026-12-04": 25.5,
-    "2026-12-09": 19.0
+    "2026-12-09": 12
    },
    "p50_s": 12,
    "p95_s": 67,
    "queue_p50_s": 0,
-   "runs": 158
+   "runs": 161
   },
   "E2E Tests": {
    "daily_p50_s": {
@@ -2443,12 +2449,12 @@
     "2026-12-06": 8,
     "2026-12-07": 11,
     "2026-12-08": 9,
-    "2026-12-09": 477.5
+    "2026-12-09": 474
    },
    "p50_s": 471,
    "p95_s": 615,
    "queue_p50_s": 0,
-   "runs": 216
+   "runs": 219
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2481,12 +2487,12 @@
     "2026-12-06": 7,
     "2026-12-07": 7,
     "2026-12-08": 9,
-    "2026-12-09": 9.0
+    "2026-12-09": 10
    },
-   "p50_s": 219,
-   "p95_s": 351,
+   "p50_s": 221,
+   "p95_s": 350,
    "queue_p50_s": 0,
-   "runs": 230
+   "runs": 231
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2519,12 +2525,12 @@
     "2026-12-06": 10,
     "2026-12-07": 10,
     "2026-12-08": 8,
-    "2026-12-09": 9
+    "2026-12-09": 99.0
    },
-   "p50_s": 59,
+   "p50_s": 66,
    "p95_s": 125,
    "queue_p50_s": 0,
-   "runs": 242
+   "runs": 245
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -2627,7 +2633,7 @@
    "p50_s": 43,
    "p95_s": 121,
    "queue_p50_s": 0,
-   "runs": 173
+   "runs": 175
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -2673,12 +2679,13 @@
     "2026-11-27": 129,
     "2026-11-28": 147,
     "2026-11-29": 137,
-    "2026-11-30": 133
+    "2026-11-30": 133,
+    "2026-12-09": 131
    },
-   "p50_s": 165,
+   "p50_s": 164,
    "p95_s": 235,
    "queue_p50_s": 0,
-   "runs": 221
+   "runs": 222
   },
   "Workflow Lint": {
    "daily_p50_s": {
@@ -2711,16 +2718,16 @@
     "2026-12-06": 8,
     "2026-12-07": 8,
     "2026-12-08": 8,
-    "2026-12-09": 19.0
+    "2026-12-09": 25
    },
    "p50_s": 11,
-   "p95_s": 59,
+   "p95_s": 58,
    "queue_p50_s": 0,
-   "runs": 250
+   "runs": 253
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-09": 31.5,
+    "2026-11-09": 31,
     "2026-11-10": 28,
     "2026-11-11": 27.0,
     "2026-11-12": 27,
@@ -2750,12 +2757,12 @@
     "2026-12-06": 25,
     "2026-12-07": 31.5,
     "2026-12-08": 28.0,
-    "2026-12-09": 27.0
+    "2026-12-09": 28.0
    },
    "p50_s": 27,
    "p95_s": 51,
    "queue_p50_s": 0,
-   "runs": 597
+   "runs": 598
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2909,7 +2916,7 @@
    }
   },
   "polity": {
-   "sha": "af07772f25421a6ae2aaaaf133783a7298c5941f",
+   "sha": "ffacdd386c69cb35a3f7f07a9519de789868e591",
    "workflows": {
     "Backend CI": {
      "conclusion": "success",
@@ -2931,9 +2938,9 @@
     },
     "DAST \u2014 ZAP Baseline": {
      "conclusion": "success",
-     "created_at": "2026-11-19T01:43:05Z",
-     "sha": "1557a6ff581597c4b5f73e9248d6880e84c3b7f6",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44438994584"
+     "created_at": "2026-12-09T10:39:53Z",
+     "sha": "ffacdd386c69cb35a3f7f07a9519de789868e591",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439819"
     },
     "E2E Tests": {
      "conclusion": "success",
@@ -2949,9 +2956,9 @@
     },
     "Generated Artifacts Contract": {
      "conclusion": "success",
-     "created_at": "2026-12-09T09:56:25Z",
-     "sha": "af07772f25421a6ae2aaaaf133783a7298c5941f",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926218"
+     "created_at": "2026-12-09T10:39:53Z",
+     "sha": "ffacdd386c69cb35a3f7f07a9519de789868e591",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439924"
     },
     "Mutation Testing": {
      "conclusion": "success",
@@ -2973,9 +2980,9 @@
     },
     "Workflow Lint": {
      "conclusion": "success",
-     "created_at": "2026-12-09T09:56:25Z",
-     "sha": "af07772f25421a6ae2aaaaf133783a7298c5941f",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926207"
+     "created_at": "2026-12-09T10:39:53Z",
+     "sha": "ffacdd386c69cb35a3f7f07a9519de789868e591",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439879"
     },
     "zizmor online": {
      "conclusion": "success",
