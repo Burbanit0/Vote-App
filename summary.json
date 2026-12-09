@@ -144,11 +144,12 @@
     "dependabot/docker/fast_api_voter/polity/python-498829c",
     "dependabot/github_actions/polity/patch-and-minor-935953dc06",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
+    "dependabot/pip/fast_api_voter/polity/syrupy-7.0.0",
     "develop",
     "polity"
    ],
    "category": "advisory",
-   "count": 11,
+   "count": 12,
    "example": {
     "job": "Dependencies, Containers & Misconfig",
     "lines": [
@@ -159,12 +160,14 @@
      "\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518",
      "##[error]Process completed with exit code 1."
     ],
-    "pr": [],
-    "sha": "af07772f25421a6ae2aaaaf133783a7298c5941f",
+    "pr": [
+     1124
+    ],
+    "sha": "72a2a32b000929b95ed285038ac96b33e164cf49",
     "step": "Trivy (gating)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926190"
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276494697"
    },
-   "last_seen": "2026-12-09T09:56:25Z",
+   "last_seen": "2026-12-09T09:59:50Z",
    "signature": "advisory: \u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-#-#    ",
    "workflows": [
     "Security Audit"
@@ -269,6 +272,43 @@
   },
   {
    "branches": [
+    "dependabot/docker/fast_api_voter/polity/python-498829c",
+    "dependabot/github_actions/polity/patch-and-minor-935953dc06",
+    "dependabot/github_actions/polity/patch-and-minor-bf08bb2f1a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
+    "dependabot/pip/fast_api_voter/polity/syrupy-7.0.0",
+    "dependabot/pip/fast_api_voter/polity/types-pyyaml-6.0.12.20261111"
+   ],
+   "category": "code",
+   "count": 9,
+   "example": {
+    "job": "CI health check",
+    "lines": [
+     "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib",
+     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (520.5h ago)",
+     "\ud83d\udd34 CI health check failed:",
+     "  - the ci-health snapshot itself is 520.5h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
+     "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1123
+    ],
+    "sha": "c855f32f1bf5af31b7bfcc021aacdd94ece14fa3",
+    "step": "Verify",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276645010"
+   },
+   "last_seen": "2026-12-09T10:00:39Z",
+   "signature": "code: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
+   "workflows": [
+    "CI Health Watchdog"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
     "dependabot/npm_and_yarn/voter-app/polity/jsdom-31.0.0",
     "feat/lab-search-compare",
@@ -301,41 +341,6 @@
    "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
    "workflows": [
     "Frontend CI"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/docker/fast_api_voter/polity/python-498829c",
-    "dependabot/github_actions/polity/patch-and-minor-935953dc06",
-    "dependabot/github_actions/polity/patch-and-minor-bf08bb2f1a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa"
-   ],
-   "category": "code",
-   "count": 7,
-   "example": {
-    "job": "CI health check",
-    "lines": [
-     "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib",
-     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (397.4h ago)",
-     "\ud83d\udd34 CI health check failed:",
-     "  - the ci-health snapshot itself is 397.4h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
-     "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1144
-    ],
-    "sha": "ccf3ba7ee471b82a6fbd65967258f3f9d3ef399a",
-    "step": "Verify",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47285655331"
-   },
-   "last_seen": "2026-12-04T06:59:53Z",
-   "signature": "code: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
-   "workflows": [
-    "CI Health Watchdog"
    ]
   },
   {
@@ -913,11 +918,11 @@
   }
  ],
  "failures_by_category": {
-  "advisory": 15,
-  "code": 65,
+  "advisory": 16,
+  "code": 67,
   "test-flaky": 17
  },
- "generated_at": "2026-12-09T09:57:08Z",
+ "generated_at": "2026-12-09T10:00:15Z",
  "grid": {
   "Backend CI": {
    "2026-11-10": {
@@ -951,6 +956,9 @@
     "success": 3
    },
    "2026-11-19": {
+    "success": 1
+   },
+   "2026-12-09": {
     "success": 1
    }
   },
@@ -1141,7 +1149,7 @@
     "success": 5
    },
    "2026-12-09": {
-    "success": 1
+    "success": 2
    }
   },
   "CI Health Watchdog": {
@@ -1389,6 +1397,9 @@
    },
    "2026-12-04": {
     "success": 4
+   },
+   "2026-12-09": {
+    "success": 2
    }
   },
   "E2E Tests": {
@@ -1601,8 +1612,8 @@
     "skipped": 1
    },
    "2026-12-09": {
-    "skipped": 1,
-    "success": 1
+    "skipped": 3,
+    "success": 2
    }
   },
   "Mutation Testing": {
@@ -1911,7 +1922,9 @@
     "success": 4
    },
    "2026-12-09": {
-    "success": 2
+    "cancelled": 1,
+    "skipped": 6,
+    "success": 4
    }
   },
   "zizmor online": {
@@ -1945,9 +1958,9 @@
   "Backend CI": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-11-19T01:43:05Z",
+   "created_at": "2026-12-09T09:56:25Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44438994439"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926237"
   },
   "Backend Flaky Test Hunt": {
    "branch": "develop",
@@ -1959,9 +1972,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-09T02:35:26Z",
-   "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48214309417"
+   "created_at": "2026-12-09T09:57:00Z",
+   "event": "workflow_run",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276026386"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -1987,9 +2000,9 @@
   "Diff Mutation comment": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-04T07:00:06Z",
+   "created_at": "2026-12-09T10:00:53Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47285685656"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276690421"
   },
   "E2E Tests": {
    "branch": "polity",
@@ -2014,10 +2027,10 @@
   },
   "Human review attestation": {
    "branch": "develop",
-   "conclusion": "success",
-   "created_at": "2026-12-09T09:58:32Z",
+   "conclusion": "skipped",
+   "created_at": "2026-12-09T09:59:48Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276282344"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276489591"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2056,10 +2069,10 @@
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "success",
-   "created_at": "2026-12-09T09:58:19Z",
+   "conclusion": "skipped",
+   "created_at": "2026-12-09T10:02:20Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276244622"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276946760"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2069,7 +2082,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48114539567"
   }
  },
- "runs": 5640,
+ "runs": 5674,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2101,12 +2114,13 @@
     "2026-12-05": 9,
     "2026-12-06": 10,
     "2026-12-07": 9,
-    "2026-12-08": 11
+    "2026-12-08": 11,
+    "2026-12-09": 379
    },
    "p50_s": 55,
    "p95_s": 542,
    "queue_p50_s": 0,
-   "runs": 232
+   "runs": 233
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2175,12 +2189,13 @@
     "2026-12-05": 11,
     "2026-12-06": 14,
     "2026-12-07": 10,
-    "2026-12-08": 9
+    "2026-12-08": 9,
+    "2026-12-09": 17.0
    },
    "p50_s": 11,
    "p95_s": 40,
    "queue_p50_s": 0,
-   "runs": 203
+   "runs": 205
   },
   "CI Dashboard": {
    "daily_p50_s": {
@@ -2214,12 +2229,12 @@
     "2026-12-06": 172.5,
     "2026-12-07": 202,
     "2026-12-08": 194,
-    "2026-12-09": 169
+    "2026-12-09": 179.5
    },
    "p50_s": 249,
    "p95_s": 420,
    "queue_p50_s": 0,
-   "runs": 431
+   "runs": 432
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2342,12 +2357,13 @@
     "2026-12-05": 9,
     "2026-12-06": 9,
     "2026-12-07": 17,
-    "2026-12-08": 9
+    "2026-12-08": 9,
+    "2026-12-09": 13.5
    },
    "p50_s": 11,
    "p95_s": 37,
    "queue_p50_s": 0,
-   "runs": 181
+   "runs": 183
   },
   "Diff Mutation": {
    "daily_p50_s": {
@@ -2362,12 +2378,13 @@
     "2026-11-18": 11.0,
     "2026-11-20": 20,
     "2026-11-27": 14,
-    "2026-12-04": 10.5
+    "2026-12-04": 10.5,
+    "2026-12-09": 9.0
    },
    "p50_s": 11,
    "p95_s": 345,
    "queue_p50_s": 0,
-   "runs": 140
+   "runs": 142
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
@@ -2382,12 +2399,13 @@
     "2026-11-18": 11.0,
     "2026-11-20": 37,
     "2026-11-27": 14,
-    "2026-12-04": 25.5
+    "2026-12-04": 25.5,
+    "2026-12-09": 19.0
    },
    "p50_s": 12,
    "p95_s": 67,
    "queue_p50_s": 0,
-   "runs": 156
+   "runs": 158
   },
   "E2E Tests": {
    "daily_p50_s": {
@@ -2456,12 +2474,13 @@
     "2026-12-05": 14,
     "2026-12-06": 7,
     "2026-12-07": 7,
-    "2026-12-08": 9
+    "2026-12-08": 9,
+    "2026-12-09": 9.0
    },
-   "p50_s": 224,
+   "p50_s": 219,
    "p95_s": 351,
    "queue_p50_s": 0,
-   "runs": 228
+   "runs": 230
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2494,12 +2513,12 @@
     "2026-12-06": 10,
     "2026-12-07": 10,
     "2026-12-08": 8,
-    "2026-12-09": 110
+    "2026-12-09": 9
    },
-   "p50_s": 66,
+   "p50_s": 59,
    "p95_s": 125,
    "queue_p50_s": 0,
-   "runs": 240
+   "runs": 242
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -2526,12 +2545,12 @@
     "2026-11-29": 17,
     "2026-11-30": 24,
     "2026-12-02": 21,
-    "2026-12-09": 10
+    "2026-12-09": 9.5
    },
    "p50_s": 23,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 248
+   "runs": 249
   },
   "Mutation Testing": {
    "daily_p50_s": {
@@ -2596,12 +2615,13 @@
     "2026-12-05": 25,
     "2026-12-06": 25,
     "2026-12-07": 29,
-    "2026-12-08": 36
+    "2026-12-08": 36,
+    "2026-12-09": 39.5
    },
    "p50_s": 43,
-   "p95_s": 125,
+   "p95_s": 121,
    "queue_p50_s": 0,
-   "runs": 170
+   "runs": 172
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -2685,12 +2705,12 @@
     "2026-12-06": 8,
     "2026-12-07": 8,
     "2026-12-08": 8,
-    "2026-12-09": 30
+    "2026-12-09": 19.0
    },
    "p50_s": 11,
    "p95_s": 59,
    "queue_p50_s": 0,
-   "runs": 249
+   "runs": 250
   },
   "polity red alert": {
    "daily_p50_s": {
@@ -2724,12 +2744,12 @@
     "2026-12-06": 25,
     "2026-12-07": 31.5,
     "2026-12-08": 28.0,
-    "2026-12-09": 25.0
+    "2026-12-09": 27.0
    },
    "p50_s": 27,
    "p95_s": 51,
    "queue_p50_s": 0,
-   "runs": 593
+   "runs": 595
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2887,9 +2907,9 @@
    "workflows": {
     "Backend CI": {
      "conclusion": "success",
-     "created_at": "2026-11-19T01:43:05Z",
-     "sha": "1557a6ff581597c4b5f73e9248d6880e84c3b7f6",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44438994439"
+     "created_at": "2026-12-09T09:56:25Z",
+     "sha": "af07772f25421a6ae2aaaaf133783a7298c5941f",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926237"
     },
     "Backend Flaky Test Hunt": {
      "conclusion": "success",
