@@ -250,6 +250,43 @@
   },
   {
    "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
+    "feat/3d-drag-you-marker",
+    "feat/lab-search-compare",
+    "feat/map-click-add-entrant",
+    "fix/3d-scene-lens-camera",
+    "fix/e2e-3d-camera-flake",
+    "fix/ties-ranked-rules",
+    "refactor/polity-profiles"
+   ],
+   "category": "code",
+   "count": 11,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "scripts/loadtest_v2_engine.py:114: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
+     "scripts/loadtest_v2_engine.py:126: error: Untyped decorator makes function \"profile_simulate_default\" untyped  [untyped-decorator]",
+     "scripts/loadtest_v2_engine.py:135: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
+     "npm error A complete log of this run can be found in: /home/runner/.npm/_logs/2026-12-09T10_43_43_858Z-debug-0.log",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1119
+    ],
+    "sha": "d0aed27371163126cc46a1f2a46820c0f06a09ff",
+    "step": "Install frontend deps",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283878342"
+   },
+   "last_seen": "2026-12-09T10:42:25Z",
+   "signature": "code: scripts/loadtest_v#_engine.py:#: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
     "develop"
    ],
    "category": "test-flaky",
@@ -273,43 +310,6 @@
    "signature": "test-flaky: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
    "workflows": [
     "CI Health Watchdog"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
-    "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
-    "feat/3d-drag-you-marker",
-    "feat/lab-search-compare",
-    "feat/map-click-add-entrant",
-    "fix/3d-scene-lens-camera",
-    "fix/e2e-3d-camera-flake",
-    "fix/ties-ranked-rules",
-    "refactor/polity-profiles"
-   ],
-   "category": "code",
-   "count": 10,
-   "example": {
-    "job": "Code Quality (dead code, duplication & complexity)",
-    "lines": [
-     "scripts/loadtest_v2_engine.py:114: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
-     "scripts/loadtest_v2_engine.py:126: error: Untyped decorator makes function \"profile_simulate_default\" untyped  [untyped-decorator]",
-     "scripts/loadtest_v2_engine.py:135: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
-     "##[error]  17:24  error  Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking  sonarjs/super-linear-regex",
-     "##[error]  38:14  error  Replace this fixed wait with a synchronization on an observable condition  sonarjs/no-fixed-wait-in-tests",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1142
-    ],
-    "sha": "4118e376a69d0feb9f50ba2b84d7e5e2e387b1a1",
-    "step": "Quality ratchet (debt may shrink, never grow)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47285414845"
-   },
-   "last_seen": "2026-12-04T06:57:53Z",
-   "signature": "code: scripts/loadtest_v#_engine.py:#: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
-   "workflows": [
-    "Security Audit"
    ]
   },
   {
@@ -346,6 +346,37 @@
    "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
    "workflows": [
     "Frontend CI"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1"
+   ],
+   "category": "code",
+   "count": 6,
+   "example": {
+    "job": "Playwright E2E (shard 1/2)",
+    "lines": [
+     "npm error code ERESOLVE",
+     "npm error ERESOLVE could not resolve",
+     "npm error",
+     "npm error A complete log of this run can be found in: /github/home/.npm/_logs/2026-12-09T10_43_32_185Z-debug-0.log",
+     "##[error]Process completed with exit code 1.",
+     "##[error]No files were found with the provided path: voter-app/blob-report/. No artifacts will be uploaded."
+    ],
+    "pr": [
+     1119
+    ],
+    "sha": "d0aed27371163126cc46a1f2a46820c0f06a09ff",
+    "step": "Install frontend dependencies",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283878260"
+   },
+   "last_seen": "2026-12-09T10:42:25Z",
+   "signature": "code: npm error code ERESOLVE",
+   "workflows": [
+    "E2E Tests",
+    "Frontend CI",
+    "Generated Artifacts Contract"
    ]
   },
   {
@@ -461,37 +492,6 @@
    "signature": "code: Error: expect(received).toBeGreaterThan(expected)",
    "workflows": [
     "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1"
-   ],
-   "category": "code",
-   "count": 4,
-   "example": {
-    "job": "Frontend: Tests + Coverage + Security",
-    "lines": [
-     "npm error code ERESOLVE",
-     "npm error ERESOLVE could not resolve",
-     "npm error",
-     "npm error /home/runner/.npm/_logs/2026-12-09T10_42_57_625Z-eresolve-report.txt",
-     "npm error A complete log of this run can be found in: /home/runner/.npm/_logs/2026-12-09T10_42_57_625Z-debug-0.log",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1119
-    ],
-    "sha": "d0aed27371163126cc46a1f2a46820c0f06a09ff",
-    "step": "Install dependencies",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283878257"
-   },
-   "last_seen": "2026-12-09T10:42:25Z",
-   "signature": "code: npm error code ERESOLVE",
-   "workflows": [
-    "E2E Tests",
-    "Frontend CI",
-    "Generated Artifacts Contract"
    ]
   },
   {
@@ -927,10 +927,10 @@
  ],
  "failures_by_category": {
   "advisory": 19,
-  "code": 71,
+  "code": 74,
   "test-flaky": 17
  },
- "generated_at": "2026-12-09T10:40:38Z",
+ "generated_at": "2026-12-09T10:43:59Z",
  "grid": {
   "Backend CI": {
    "2026-11-10": {
@@ -1157,7 +1157,7 @@
     "success": 5
    },
    "2026-12-09": {
-    "success": 5
+    "success": 6
    }
   },
   "CI Health Watchdog": {
@@ -1488,7 +1488,8 @@
     "success": 1
    },
    "2026-12-09": {
-    "failure": 1
+    "failure": 1,
+    "success": 1
    }
   },
   "Generated Artifacts Contract": {
@@ -1623,7 +1624,7 @@
     "skipped": 1
    },
    "2026-12-09": {
-    "skipped": 5,
+    "skipped": 6,
     "success": 2
    }
   },
@@ -1764,7 +1765,8 @@
     "failure": 1
    },
    "2026-12-09": {
-    "failure": 1
+    "failure": 1,
+    "success": 1
    }
   },
   "Workflow Lint": {
@@ -1934,8 +1936,8 @@
    },
    "2026-12-09": {
     "cancelled": 1,
-    "skipped": 25,
-    "success": 8
+    "skipped": 29,
+    "success": 11
    }
   },
   "zizmor online": {
@@ -1983,9 +1985,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-09T10:04:17Z",
+   "created_at": "2026-12-09T10:40:32Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48277285907"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283556503"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2024,10 +2026,10 @@
   },
   "Frontend CI": {
    "branch": "polity",
-   "conclusion": "failure",
-   "created_at": "2026-12-09T09:56:25Z",
+   "conclusion": "success",
+   "created_at": "2026-12-09T10:39:53Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926187"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439850"
   },
   "Generated Artifacts Contract": {
    "branch": "polity",
@@ -2039,9 +2041,9 @@
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-09T10:15:57Z",
+   "created_at": "2026-12-09T10:45:05Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48279333811"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284333779"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2066,10 +2068,10 @@
   },
   "Security Audit": {
    "branch": "polity",
-   "conclusion": "failure",
-   "created_at": "2026-12-09T09:56:25Z",
+   "conclusion": "success",
+   "created_at": "2026-12-09T10:39:53Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926190"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439830"
   },
   "Workflow Lint": {
    "branch": "polity",
@@ -2081,9 +2083,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-09T10:42:53Z",
+   "created_at": "2026-12-09T10:44:36Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283957772"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284251013"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2093,7 +2095,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48114539567"
   }
  },
- "runs": 5749,
+ "runs": 5764,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2240,12 +2242,12 @@
     "2026-12-06": 172.5,
     "2026-12-07": 202,
     "2026-12-08": 194,
-    "2026-12-09": 240
+    "2026-12-09": 220.0
    },
    "p50_s": 248,
    "p95_s": 420,
    "queue_p50_s": 0,
-   "runs": 434
+   "runs": 435
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2487,12 +2489,12 @@
     "2026-12-06": 7,
     "2026-12-07": 7,
     "2026-12-08": 9,
-    "2026-12-09": 10
+    "2026-12-09": 123.0
    },
-   "p50_s": 221,
+   "p50_s": 224,
    "p95_s": 350,
    "queue_p50_s": 0,
-   "runs": 231
+   "runs": 232
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2680,12 +2682,12 @@
     "2026-11-28": 147,
     "2026-11-29": 137,
     "2026-11-30": 133,
-    "2026-12-09": 131
+    "2026-12-09": 170.5
    },
-   "p50_s": 164,
+   "p50_s": 165,
    "p95_s": 235,
    "queue_p50_s": 0,
-   "runs": 222
+   "runs": 223
   },
   "Workflow Lint": {
    "daily_p50_s": {
@@ -2757,12 +2759,12 @@
     "2026-12-06": 25,
     "2026-12-07": 31.5,
     "2026-12-08": 28.0,
-    "2026-12-09": 28.0
+    "2026-12-09": 27
    },
    "p50_s": 27,
    "p95_s": 51,
    "queue_p50_s": 0,
-   "runs": 598
+   "runs": 601
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2949,10 +2951,10 @@
      "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926182"
     },
     "Frontend CI": {
-     "conclusion": "failure",
-     "created_at": "2026-12-09T09:56:25Z",
-     "sha": "af07772f25421a6ae2aaaaf133783a7298c5941f",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926187"
+     "conclusion": "success",
+     "created_at": "2026-12-09T10:39:53Z",
+     "sha": "ffacdd386c69cb35a3f7f07a9519de789868e591",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439850"
     },
     "Generated Artifacts Contract": {
      "conclusion": "success",
@@ -2973,10 +2975,10 @@
      "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44438994387"
     },
     "Security Audit": {
-     "conclusion": "failure",
-     "created_at": "2026-12-09T09:56:25Z",
-     "sha": "af07772f25421a6ae2aaaaf133783a7298c5941f",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926190"
+     "conclusion": "success",
+     "created_at": "2026-12-09T10:39:53Z",
+     "sha": "ffacdd386c69cb35a3f7f07a9519de789868e591",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439830"
     },
     "Workflow Lint": {
      "conclusion": "success",
