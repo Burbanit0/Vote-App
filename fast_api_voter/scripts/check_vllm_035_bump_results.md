@@ -8,6 +8,15 @@ Run by `scripts/vllm_bump_protocol.sh v0.35.0` (`NEED_GB=30`; the image was alre
 **Verdict: a DRAFT pin, with open items that moved and were not resolved.** Nothing crashed and the
 gate passes; the owner decides whether the two open items matter.
 
+## Release notes (v0.35.0, read 2026-12-09)
+
+Read in full for what touches this stack: Python 3.14 and CUDA 13.2.1 become the image default, `xgrammar==0.2.9`,
+`transformers >= 5.16.1, < 5.26.0`. Removed: the `lm-format-enforcer` structured-outputs backend (we use xgrammar),
+Mamba1 models, `--mamba-cache-mode`, `--log-config-file`, `--disable-cascade-attn` (none is in our compose flags).
+Added: several structured-output backends on one server under `backend=auto`. Nothing in them mentions Qwen3, AWQ,
+EAGLE-3, `disable_any_whitespace` or the `--model` option. The compact-separators code was read in
+`backend_xgrammar.py` at the tag (line 133).
+
 ## The gate
 
 The client sends each schema as its xgrammar grammar (ADR-041), so the compact-JSON change that sank 0.32 to 0.34
@@ -46,7 +55,7 @@ The 2-year A/B runs are NOT the same work: the simulation takes another path on 
 runs of each arm agree: `pressure_action` 177 calls in both 0.35.0 runs against 157 in both 0.31.0 runs, 111
 against 98 in the warm-up; `chamber_deliberation` 114 and 113 against 110 and 111). So the wall times differ
 because the calls do, and one call grows by itself: the single `campaign_positioning` call takes 41.5 s and
-5,232 tokens against 24.4 s and 3,236 on 0.31.0. Throughput is 4 to 9% lower (430 to 437 tok/s against 448 to
+5,232 tokens against 24.4 s and 3,236 on 0.31.0. Throughput is 2 to 9% lower (430 to 437 tok/s against 448 to
 472). Whether that is the server or the path was not separated.
 
 | run | calls | wall | tok/s |
