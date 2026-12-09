@@ -236,6 +236,44 @@
   },
   {
    "branches": [
+    "dependabot/docker/fast_api_voter/polity/python-498829c",
+    "dependabot/github_actions/polity/patch-and-minor-935953dc06",
+    "dependabot/github_actions/polity/patch-and-minor-bf08bb2f1a",
+    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
+    "dependabot/pip/fast_api_voter/polity/syrupy-7.0.0",
+    "dependabot/pip/fast_api_voter/polity/types-pyyaml-6.0.12.20261111"
+   ],
+   "category": "code",
+   "count": 10,
+   "example": {
+    "job": "CI health check",
+    "lines": [
+     "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib",
+     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (520.6h ago)",
+     "\ud83d\udd34 CI health check failed:",
+     "  - the ci-health snapshot itself is 520.6h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
+     "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1120
+    ],
+    "sha": "8b1866646ce5462b2e21a673b5e1ab2f5783fb42",
+    "step": "Verify",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48278099475"
+   },
+   "last_seen": "2026-12-09T10:08:54Z",
+   "signature": "code: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
+   "workflows": [
+    "CI Health Watchdog"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
     "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
     "feat/3d-drag-you-marker",
@@ -269,43 +307,6 @@
    "signature": "code: scripts/loadtest_v#_engine.py:#: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
    "workflows": [
     "Security Audit"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/docker/fast_api_voter/polity/python-498829c",
-    "dependabot/github_actions/polity/patch-and-minor-935953dc06",
-    "dependabot/github_actions/polity/patch-and-minor-bf08bb2f1a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
-    "dependabot/pip/fast_api_voter/polity/syrupy-7.0.0",
-    "dependabot/pip/fast_api_voter/polity/types-pyyaml-6.0.12.20261111"
-   ],
-   "category": "code",
-   "count": 9,
-   "example": {
-    "job": "CI health check",
-    "lines": [
-     "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib",
-     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (520.5h ago)",
-     "\ud83d\udd34 CI health check failed:",
-     "  - the ci-health snapshot itself is 520.5h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
-     "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1123
-    ],
-    "sha": "c855f32f1bf5af31b7bfcc021aacdd94ece14fa3",
-    "step": "Verify",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276645010"
-   },
-   "last_seen": "2026-12-09T10:00:39Z",
-   "signature": "code: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
-   "workflows": [
-    "CI Health Watchdog"
    ]
   },
   {
@@ -920,10 +921,10 @@
  ],
  "failures_by_category": {
   "advisory": 17,
-  "code": 67,
+  "code": 68,
   "test-flaky": 17
  },
- "generated_at": "2026-12-09T10:03:38Z",
+ "generated_at": "2026-12-09T10:06:57Z",
  "grid": {
   "Backend CI": {
    "2026-11-10": {
@@ -1150,7 +1151,7 @@
     "success": 5
    },
    "2026-12-09": {
-    "success": 3
+    "success": 4
    }
   },
   "CI Health Watchdog": {
@@ -1927,7 +1928,7 @@
    },
    "2026-12-09": {
     "cancelled": 1,
-    "skipped": 8,
+    "skipped": 12,
     "success": 6
    }
   },
@@ -1976,9 +1977,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-09T09:59:19Z",
+   "created_at": "2026-12-09T10:02:48Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48276409965"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48277027675"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2074,9 +2075,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-09T10:05:24Z",
+   "created_at": "2026-12-09T10:09:08Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48277485841"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48278140834"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2086,7 +2087,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48114539567"
   }
  },
- "runs": 5682,
+ "runs": 5696,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2121,10 +2122,10 @@
     "2026-12-08": 11,
     "2026-12-09": 354.0
    },
-   "p50_s": 55,
+   "p50_s": 61,
    "p95_s": 542,
    "queue_p50_s": 0,
-   "runs": 234
+   "runs": 236
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2194,12 +2195,12 @@
     "2026-12-06": 14,
     "2026-12-07": 10,
     "2026-12-08": 9,
-    "2026-12-09": 17.0
+    "2026-12-09": 11
    },
    "p50_s": 11,
    "p95_s": 40,
    "queue_p50_s": 0,
-   "runs": 205
+   "runs": 206
   },
   "CI Dashboard": {
    "daily_p50_s": {
@@ -2233,12 +2234,12 @@
     "2026-12-06": 172.5,
     "2026-12-07": 202,
     "2026-12-08": 194,
-    "2026-12-09": 190
+    "2026-12-09": 215.0
    },
-   "p50_s": 249,
+   "p50_s": 248,
    "p95_s": 420,
    "queue_p50_s": 0,
-   "runs": 433
+   "runs": 434
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2362,12 +2363,12 @@
     "2026-12-06": 9,
     "2026-12-07": 17,
     "2026-12-08": 9,
-    "2026-12-09": 13.5
+    "2026-12-09": 12
    },
    "p50_s": 11,
    "p95_s": 37,
    "queue_p50_s": 0,
-   "runs": 183
+   "runs": 184
   },
   "Diff Mutation": {
    "daily_p50_s": {
@@ -2383,12 +2384,12 @@
     "2026-11-20": 20,
     "2026-11-27": 14,
     "2026-12-04": 10.5,
-    "2026-12-09": 9.0
+    "2026-12-09": 9
    },
    "p50_s": 11,
    "p95_s": 345,
    "queue_p50_s": 0,
-   "runs": 142
+   "runs": 143
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
@@ -2442,12 +2443,12 @@
     "2026-12-06": 8,
     "2026-12-07": 11,
     "2026-12-08": 9,
-    "2026-12-09": 469
+    "2026-12-09": 477.5
    },
-   "p50_s": 470,
+   "p50_s": 471,
    "p95_s": 615,
    "queue_p50_s": 0,
-   "runs": 215
+   "runs": 216
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2621,12 +2622,12 @@
     "2026-12-06": 25,
     "2026-12-07": 29,
     "2026-12-08": 36,
-    "2026-12-09": 39.5
+    "2026-12-09": 31
    },
    "p50_s": 43,
    "p95_s": 121,
    "queue_p50_s": 0,
-   "runs": 172
+   "runs": 173
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
