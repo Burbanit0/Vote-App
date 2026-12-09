@@ -183,6 +183,7 @@
     "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81",
     "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
@@ -191,28 +192,66 @@
     "fix/npm-audit-ws-cross-spawn"
    ],
    "category": "code",
-   "count": 12,
+   "count": 14,
    "example": {
     "job": "CI health check",
     "lines": [
      "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib",
-     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (521.1h ago)",
+     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (521.2h ago)",
      "\ud83d\udd34 CI health check failed:",
-     "  - the ci-health snapshot itself is 521.1h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
+     "  - the ci-health snapshot itself is 521.2h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
      "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
      "##[error]Process completed with exit code 1."
     ],
     "pr": [
-     1119
+     1144
     ],
-    "sha": "d0aed27371163126cc46a1f2a46820c0f06a09ff",
+    "sha": "00f94961d970b878c5c8cd273672ebf7be9ad88c",
     "step": "Verify",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283878256"
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284901075"
    },
-   "last_seen": "2026-12-09T10:42:25Z",
+   "last_seen": "2026-12-09T10:48:24Z",
    "signature": "code: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
    "workflows": [
     "CI Health Watchdog"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81",
+    "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
+    "feat/3d-drag-you-marker",
+    "feat/lab-search-compare",
+    "feat/map-click-add-entrant",
+    "fix/3d-scene-lens-camera",
+    "fix/e2e-3d-camera-flake",
+    "fix/ties-ranked-rules",
+    "refactor/polity-profiles"
+   ],
+   "category": "code",
+   "count": 12,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "scripts/loadtest_v2_engine.py:114: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
+     "scripts/loadtest_v2_engine.py:126: error: Untyped decorator makes function \"profile_simulate_default\" untyped  [untyped-decorator]",
+     "scripts/loadtest_v2_engine.py:135: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
+     "##[error]  17:24  error  Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking  sonarjs/super-linear-regex",
+     "##[error]  38:14  error  Replace this fixed wait with a synchronization on an observable condition  sonarjs/no-fixed-wait-in-tests",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1152
+    ],
+    "sha": "df762dcc2b7b945c5f1b0c37528616faa1ed52a1",
+    "step": "Quality ratchet (debt may shrink, never grow)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284620143"
+   },
+   "last_seen": "2026-12-09T10:46:43Z",
+   "signature": "code: scripts/loadtest_v#_engine.py:#: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
+   "workflows": [
+    "Security Audit"
    ]
   },
   {
@@ -246,43 +285,6 @@
     "Backend CI",
     "E2E Tests",
     "Generated Artifacts Contract"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
-    "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
-    "feat/3d-drag-you-marker",
-    "feat/lab-search-compare",
-    "feat/map-click-add-entrant",
-    "fix/3d-scene-lens-camera",
-    "fix/e2e-3d-camera-flake",
-    "fix/ties-ranked-rules",
-    "refactor/polity-profiles"
-   ],
-   "category": "code",
-   "count": 11,
-   "example": {
-    "job": "Code Quality (dead code, duplication & complexity)",
-    "lines": [
-     "scripts/loadtest_v2_engine.py:114: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
-     "scripts/loadtest_v2_engine.py:126: error: Untyped decorator makes function \"profile_simulate_default\" untyped  [untyped-decorator]",
-     "scripts/loadtest_v2_engine.py:135: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
-     "npm error A complete log of this run can be found in: /home/runner/.npm/_logs/2026-12-09T10_43_43_858Z-debug-0.log",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1119
-    ],
-    "sha": "d0aed27371163126cc46a1f2a46820c0f06a09ff",
-    "step": "Install frontend deps",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283878342"
-   },
-   "last_seen": "2026-12-09T10:42:25Z",
-   "signature": "code: scripts/loadtest_v#_engine.py:#: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
-   "workflows": [
-    "Security Audit"
    ]
   },
   {
@@ -381,6 +383,35 @@
   },
   {
    "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-5c97fc9a24",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cafa615b59",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81"
+   ],
+   "category": "code",
+   "count": 5,
+   "example": {
+    "job": "Playwright/Docker image version sync",
+    "lines": [
+     "##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@1.65.2, but this workflow pins mcr.microsoft.com/playwright:v1.64.1-noble. These must match exactly -- the e2e shards and visual-regression use the image's browsers (see docs/exploration/EXP-004). Update the `&playwright-image` line in the e2e job to v1.65.2-noble with that tag's digest.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1152
+    ],
+    "sha": "df762dcc2b7b945c5f1b0c37528616faa1ed52a1",
+    "step": "Assert @playwright/test matches the Playwright image pin",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284620144"
+   },
+   "last_seen": "2026-12-09T10:46:43Z",
+   "signature": "code: ##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@#.#, but this workflow pins mcr.microsoft.com/pl",
+   "workflows": [
+    "E2E Tests"
+   ]
+  },
+  {
+   "branches": [
     "feat/lab-search-compare",
     "feat/playground-candidate-editor",
     "feat/playground-why-line",
@@ -437,34 +468,6 @@
    "signature": "advisory: Fix: `npm audit fix --package-lock-only` with npm >= # (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an ",
    "workflows": [
     "Frontend CI"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-5c97fc9a24",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cafa615b59"
-   ],
-   "category": "code",
-   "count": 4,
-   "example": {
-    "job": "Playwright/Docker image version sync",
-    "lines": [
-     "##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@1.65.1, but this workflow pins mcr.microsoft.com/playwright:v1.64.1-noble. These must match exactly -- the e2e shards and visual-regression use the image's browsers (see docs/exploration/EXP-004). Update the `&playwright-image` line in the e2e job to v1.65.1-noble with that tag's digest.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1142
-    ],
-    "sha": "4118e376a69d0feb9f50ba2b84d7e5e2e387b1a1",
-    "step": "Assert @playwright/test matches the Playwright image pin",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47285414887"
-   },
-   "last_seen": "2026-12-04T06:57:53Z",
-   "signature": "code: ##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@#.#, but this workflow pins mcr.microsoft.com/pl",
-   "workflows": [
-    "E2E Tests"
    ]
   },
   {
@@ -927,10 +930,10 @@
  ],
  "failures_by_category": {
   "advisory": 19,
-  "code": 74,
+  "code": 78,
   "test-flaky": 17
  },
- "generated_at": "2026-12-09T10:43:59Z",
+ "generated_at": "2026-12-09T10:47:05Z",
  "grid": {
   "Backend CI": {
    "2026-11-10": {
@@ -967,7 +970,7 @@
     "success": 1
    },
    "2026-12-09": {
-    "success": 1
+    "success": 2
    }
   },
   "Backend Flaky Test Hunt": {
@@ -1157,7 +1160,7 @@
     "success": 5
    },
    "2026-12-09": {
-    "success": 6
+    "success": 7
    }
   },
   "CI Health Watchdog": {
@@ -1407,7 +1410,7 @@
     "success": 4
    },
    "2026-12-09": {
-    "success": 5
+    "success": 7
    }
   },
   "E2E Tests": {
@@ -1450,7 +1453,7 @@
     "success": 1
    },
    "2026-12-09": {
-    "success": 1
+    "success": 2
    }
   },
   "Frontend CI": {
@@ -1624,7 +1627,7 @@
     "skipped": 1
    },
    "2026-12-09": {
-    "skipped": 6,
+    "skipped": 7,
     "success": 2
    }
   },
@@ -1936,8 +1939,8 @@
    },
    "2026-12-09": {
     "cancelled": 1,
-    "skipped": 29,
-    "success": 11
+    "skipped": 36,
+    "success": 13
    }
   },
   "zizmor online": {
@@ -1971,9 +1974,9 @@
   "Backend CI": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-09T09:56:25Z",
+   "created_at": "2026-12-09T10:39:53Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926237"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283440052"
   },
   "Backend Flaky Test Hunt": {
    "branch": "develop",
@@ -1985,9 +1988,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-09T10:40:32Z",
+   "created_at": "2026-12-09T10:43:29Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283556503"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284061605"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2013,16 +2016,16 @@
   "Diff Mutation comment": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-09T10:42:37Z",
+   "created_at": "2026-12-09T10:48:41Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283912313"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284947463"
   },
   "E2E Tests": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-09T09:56:25Z",
+   "created_at": "2026-12-09T10:39:53Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926182"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439935"
   },
   "Frontend CI": {
    "branch": "polity",
@@ -2041,9 +2044,9 @@
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-09T10:45:05Z",
+   "created_at": "2026-12-09T10:47:19Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284333779"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284719901"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2083,9 +2086,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-09T10:44:36Z",
+   "created_at": "2026-12-09T10:49:11Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284251013"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48285030629"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2095,7 +2098,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48114539567"
   }
  },
- "runs": 5764,
+ "runs": 5798,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2130,10 +2133,10 @@
     "2026-12-08": 11,
     "2026-12-09": 170.0
    },
-   "p50_s": 45,
+   "p50_s": 55,
    "p95_s": 542,
    "queue_p50_s": 0,
-   "runs": 238
+   "runs": 240
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2208,7 +2211,7 @@
    "p50_s": 11,
    "p95_s": 40,
    "queue_p50_s": 0,
-   "runs": 209
+   "runs": 211
   },
   "CI Dashboard": {
    "daily_p50_s": {
@@ -2242,12 +2245,12 @@
     "2026-12-06": 172.5,
     "2026-12-07": 202,
     "2026-12-08": 194,
-    "2026-12-09": 220.0
+    "2026-12-09": 209
    },
    "p50_s": 248,
    "p95_s": 420,
    "queue_p50_s": 0,
-   "runs": 435
+   "runs": 436
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2371,12 +2374,12 @@
     "2026-12-06": 9,
     "2026-12-07": 17,
     "2026-12-08": 9,
-    "2026-12-09": 12
+    "2026-12-09": 11
    },
    "p50_s": 11,
    "p95_s": 37,
    "queue_p50_s": 0,
-   "runs": 186
+   "runs": 188
   },
   "Diff Mutation": {
    "daily_p50_s": {
@@ -2397,7 +2400,7 @@
    "p50_s": 11,
    "p95_s": 345,
    "queue_p50_s": 0,
-   "runs": 145
+   "runs": 147
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
@@ -2418,7 +2421,7 @@
    "p50_s": 12,
    "p95_s": 67,
    "queue_p50_s": 0,
-   "runs": 161
+   "runs": 163
   },
   "E2E Tests": {
    "daily_p50_s": {
@@ -2451,12 +2454,12 @@
     "2026-12-06": 8,
     "2026-12-07": 11,
     "2026-12-08": 9,
-    "2026-12-09": 474
+    "2026-12-09": 480.0
    },
-   "p50_s": 471,
+   "p50_s": 472,
    "p95_s": 615,
    "queue_p50_s": 0,
-   "runs": 219
+   "runs": 220
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2489,12 +2492,12 @@
     "2026-12-06": 7,
     "2026-12-07": 7,
     "2026-12-08": 9,
-    "2026-12-09": 123.0
+    "2026-12-09": 10
    },
-   "p50_s": 224,
+   "p50_s": 221,
    "p95_s": 350,
    "queue_p50_s": 0,
-   "runs": 232
+   "runs": 233
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2527,12 +2530,12 @@
     "2026-12-06": 10,
     "2026-12-07": 10,
     "2026-12-08": 8,
-    "2026-12-09": 99.0
+    "2026-12-09": 101
    },
    "p50_s": 66,
    "p95_s": 125,
    "queue_p50_s": 0,
-   "runs": 245
+   "runs": 246
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -2630,12 +2633,12 @@
     "2026-12-06": 25,
     "2026-12-07": 29,
     "2026-12-08": 36,
-    "2026-12-09": 31
+    "2026-12-09": 27
    },
-   "p50_s": 43,
+   "p50_s": 42,
    "p95_s": 121,
    "queue_p50_s": 0,
-   "runs": 175
+   "runs": 177
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -2720,12 +2723,12 @@
     "2026-12-06": 8,
     "2026-12-07": 8,
     "2026-12-08": 8,
-    "2026-12-09": 25
+    "2026-12-09": 11
    },
    "p50_s": 11,
    "p95_s": 58,
    "queue_p50_s": 0,
-   "runs": 253
+   "runs": 255
   },
   "polity red alert": {
    "daily_p50_s": {
@@ -2764,7 +2767,7 @@
    "p50_s": 27,
    "p95_s": 51,
    "queue_p50_s": 0,
-   "runs": 601
+   "runs": 603
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2922,9 +2925,9 @@
    "workflows": {
     "Backend CI": {
      "conclusion": "success",
-     "created_at": "2026-12-09T09:56:25Z",
-     "sha": "af07772f25421a6ae2aaaaf133783a7298c5941f",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926237"
+     "created_at": "2026-12-09T10:39:53Z",
+     "sha": "ffacdd386c69cb35a3f7f07a9519de789868e591",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283440052"
     },
     "Backend Flaky Test Hunt": {
      "conclusion": "success",
@@ -2946,9 +2949,9 @@
     },
     "E2E Tests": {
      "conclusion": "success",
-     "created_at": "2026-12-09T09:56:25Z",
-     "sha": "af07772f25421a6ae2aaaaf133783a7298c5941f",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48275926182"
+     "created_at": "2026-12-09T10:39:53Z",
+     "sha": "ffacdd386c69cb35a3f7f07a9519de789868e591",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439935"
     },
     "Frontend CI": {
      "conclusion": "success",
