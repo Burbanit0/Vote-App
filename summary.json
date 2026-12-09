@@ -352,6 +352,37 @@
   },
   {
    "branches": [
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
+    "feat/lab-search-compare",
+    "feat/playground-candidate-editor",
+    "feat/playground-why-line",
+    "feat/shareable-scenario-link",
+    "polity"
+   ],
+   "category": "code",
+   "count": 6,
+   "example": {
+    "job": "Visual regression (screenshots)",
+    "lines": [
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1144
+    ],
+    "sha": "00f94961d970b878c5c8cd273672ebf7be9ad88c",
+    "step": "Run visual regression tests",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284900974"
+   },
+   "last_seen": "2026-12-09T10:48:24Z",
+   "signature": "code: Error: expect(page).toHaveScreenshot(expected) failed",
+   "workflows": [
+    "E2E Tests"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1"
    ],
    "category": "code",
@@ -406,34 +437,6 @@
    },
    "last_seen": "2026-12-09T10:46:43Z",
    "signature": "code: ##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@#.#, but this workflow pins mcr.microsoft.com/pl",
-   "workflows": [
-    "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
-    "feat/lab-search-compare",
-    "feat/playground-candidate-editor",
-    "feat/playground-why-line",
-    "feat/shareable-scenario-link",
-    "polity"
-   ],
-   "category": "code",
-   "count": 5,
-   "example": {
-    "job": "Visual regression (screenshots)",
-    "lines": [
-     "    Error: expect(page).toHaveScreenshot(expected) failed",
-     "    Error: expect(page).toHaveScreenshot(expected) failed",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [],
-    "sha": "cd0a2fcdeee44bd08c07a25e5b97c21e2f18917a",
-    "step": "Run visual regression tests",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/43994037941"
-   },
-   "last_seen": "2026-11-17T01:14:29Z",
-   "signature": "code: Error: expect(page).toHaveScreenshot(expected) failed",
    "workflows": [
     "E2E Tests"
    ]
@@ -545,6 +548,36 @@
    "signature": "test-flaky: Traceback (most recent call last):",
    "workflows": [
     "CI Dashboard"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
+    "docs/polity-founding-follows-the-gate"
+   ],
+   "category": "code",
+   "count": 2,
+   "example": {
+    "job": "Backend: Tests + Coverage + Security",
+    "lines": [
+     "[gw1] [ 96%] FAILED api/tests/test_worker_dispatch.py::TestRunWorkerBounded::test_passes_through_a_normal_result",
+     "[gw1] [ 96%] FAILED api/tests/test_worker_dispatch.py::TestRunBounded::test_raises_timeout_error_when_exceeded",
+     "[gw1] [ 96%] FAILED api/tests/test_worker_dispatch.py::TestRunBounded::test_returns_the_callable_result",
+     "FAILED api/tests/test_worker_dispatch.py::TestRunBounded::test_raises_timeout_error_when_exceeded - RuntimeError: <asyncio.locks.Semaphore object at 0x7ef18f179e80 [locked]> is bound to a different event loop",
+     "FAILED api/tests/test_worker_dispatch.py::TestRunBounded::test_returns_the_callable_result - RuntimeError: <asyncio.locks.Semaphore object at 0x7ef18f179e80 [locked]> is bound to a different event loop",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1144
+    ],
+    "sha": "00f94961d970b878c5c8cd273672ebf7be9ad88c",
+    "step": "Tests with coverage (90% minimum)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284900953"
+   },
+   "last_seen": "2026-12-09T10:48:24Z",
+   "signature": "code: [gw#] [ #%] FAILED api/tests/test_worker_dispatch.py::TestRunWorkerBounded::test_passes_through_a_normal_result",
+   "workflows": [
+    "Backend CI"
    ]
   },
   {
@@ -794,33 +827,6 @@
   },
   {
    "branches": [
-    "docs/polity-founding-follows-the-gate"
-   ],
-   "category": "code",
-   "count": 1,
-   "example": {
-    "job": "Backend: Tests + Coverage + Security",
-    "lines": [
-     "[gw1] [ 92%] FAILED api/tests/test_worker_dispatch.py::TestRunWorkerBounded::test_passes_through_a_normal_result",
-     "E           RuntimeError: <asyncio.locks.Semaphore object at 0x7a1372c08440 [locked]> is bound to a different event loop",
-     "FAILED api/tests/test_worker_dispatch.py::TestRunWorkerBounded::test_passes_through_a_normal_result - RuntimeError: <asyncio.locks.Semaphore object at 0x7a1372c08440 [locked]> is bound to a different event loop",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1111
-    ],
-    "sha": "f04557c5bf473fae77215209c58a5d628f304785",
-    "step": "Tests with coverage (90% minimum)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44210434316"
-   },
-   "last_seen": "2026-11-18T00:45:31Z",
-   "signature": "code: [gw#] [ #%] FAILED api/tests/test_worker_dispatch.py::TestRunWorkerBounded::test_passes_through_a_normal_result",
-   "workflows": [
-    "Backend CI"
-   ]
-  },
-  {
-   "branches": [
     "fix/versioned-local-storage"
    ],
    "category": "code",
@@ -930,10 +936,10 @@
  ],
  "failures_by_category": {
   "advisory": 19,
-  "code": 78,
+  "code": 80,
   "test-flaky": 17
  },
- "generated_at": "2026-12-09T10:50:12Z",
+ "generated_at": "2026-12-09T15:30:10Z",
  "grid": {
   "Backend CI": {
    "2026-11-10": {
@@ -974,9 +980,6 @@
    }
   },
   "Backend Flaky Test Hunt": {
-   "2026-11-09": {
-    "success": 1
-   },
    "2026-11-10": {
     "success": 1
    },
@@ -1067,7 +1070,7 @@
   },
   "CI Dashboard": {
    "2026-11-09": {
-    "success": 7
+    "success": 4
    },
    "2026-11-10": {
     "success": 9
@@ -1160,7 +1163,7 @@
     "success": 5
    },
    "2026-12-09": {
-    "success": 8
+    "success": 9
    }
   },
   "CI Health Watchdog": {
@@ -1369,7 +1372,7 @@
     "success": 1
    },
    "2026-12-09": {
-    "success": 1
+    "success": 2
    }
   },
   "Diff Mutation comment": {
@@ -1627,14 +1630,11 @@
     "skipped": 1
    },
    "2026-12-09": {
-    "skipped": 7,
+    "skipped": 9,
     "success": 2
    }
   },
   "Mutation Testing": {
-   "2026-11-09": {
-    "success": 1
-   },
    "2026-11-11": {
     "success": 2
    },
@@ -1688,9 +1688,6 @@
    }
   },
   "Schemathesis Contract Fuzzing": {
-   "2026-11-09": {
-    "success": 1
-   },
    "2026-11-11": {
     "success": 2
    },
@@ -1810,7 +1807,7 @@
   "polity red alert": {
    "2026-11-09": {
     "skipped": 6,
-    "success": 5
+    "success": 2
    },
    "2026-11-10": {
     "cancelled": 3,
@@ -1939,7 +1936,7 @@
    },
    "2026-12-09": {
     "cancelled": 1,
-    "skipped": 39,
+    "skipped": 41,
     "success": 13
    }
   },
@@ -1988,9 +1985,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-09T10:43:53Z",
+   "created_at": "2026-12-09T10:48:39Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284129653"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284942452"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2007,11 +2004,11 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47274946582"
   },
   "DAST \u2014 ZAP Baseline": {
-   "branch": "polity",
+   "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-09T10:39:53Z",
-   "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48283439819"
+   "created_at": "2026-12-09T15:26:57Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48336418826"
   },
   "Diff Mutation comment": {
    "branch": "develop",
@@ -2044,9 +2041,9 @@
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-09T10:47:19Z",
+   "created_at": "2026-12-09T10:56:57Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284719901"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48286344016"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2086,9 +2083,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-09T10:51:39Z",
+   "created_at": "2026-12-09T10:56:02Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48285453077"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48286192682"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2098,7 +2095,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48114539567"
   }
  },
- "runs": 5805,
+ "runs": 5804,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2140,7 +2137,6 @@
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
-    "2026-11-09": 1145,
     "2026-11-10": 1144,
     "2026-11-11": 713,
     "2026-11-12": 1094,
@@ -2173,7 +2169,7 @@
    "p50_s": 1025,
    "p95_s": 1163,
    "queue_p50_s": 0,
-   "runs": 50
+   "runs": 49
   },
   "Branch Policy": {
    "daily_p50_s": {
@@ -2215,7 +2211,7 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-09": 285,
+    "2026-11-09": 284.5,
     "2026-11-10": 241,
     "2026-11-11": 279,
     "2026-11-12": 263.0,
@@ -2245,12 +2241,12 @@
     "2026-12-06": 172.5,
     "2026-12-07": 202,
     "2026-12-08": 194,
-    "2026-12-09": 224.5
+    "2026-12-09": 240
    },
    "p50_s": 248,
    "p95_s": 420,
    "queue_p50_s": 0,
-   "runs": 437
+   "runs": 435
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2336,12 +2332,12 @@
     "2026-12-06": 191,
     "2026-12-07": 188,
     "2026-12-08": 210,
-    "2026-12-09": 184
+    "2026-12-09": 181.5
    },
    "p50_s": 204,
    "p95_s": 225,
    "queue_p50_s": 0,
-   "runs": 80
+   "runs": 81
   },
   "Dependency Review": {
    "daily_p50_s": {
@@ -2571,7 +2567,6 @@
   },
   "Mutation Testing": {
    "daily_p50_s": {
-    "2026-11-09": 1146,
     "2026-11-11": 1442.5,
     "2026-11-13": 1169,
     "2026-11-14": 1308,
@@ -2582,10 +2577,10 @@
     "2026-11-30": 1393,
     "2026-12-07": 1158
    },
-   "p50_s": 1308,
+   "p50_s": 1393,
    "p95_s": 1478,
    "queue_p50_s": 0,
-   "runs": 13
+   "runs": 12
   },
   "OpenSSF Scorecard": {
    "daily_p50_s": {
@@ -2642,7 +2637,6 @@
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
-    "2026-11-09": 69,
     "2026-11-11": 52.5,
     "2026-11-12": 63.0,
     "2026-11-13": 61,
@@ -2656,10 +2650,10 @@
     "2026-11-30": 75,
     "2026-12-07": 67
    },
-   "p50_s": 62,
+   "p50_s": 61,
    "p95_s": 79,
    "queue_p50_s": 0,
-   "runs": 28
+   "runs": 27
   },
   "Security Audit": {
    "daily_p50_s": {
@@ -2732,7 +2726,7 @@
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-09": 31,
+    "2026-11-09": 30.5,
     "2026-11-10": 28,
     "2026-11-11": 27.0,
     "2026-11-12": 27,
@@ -2767,7 +2761,7 @@
    "p50_s": 27,
    "p95_s": 51,
    "queue_p50_s": 0,
-   "runs": 603
+   "runs": 600
   },
   "zizmor online": {
    "daily_p50_s": {
