@@ -74,9 +74,9 @@ services:
     # (scripts/check_vllm_031_bump_results.md). It passes the two-minute probe (48/50) only because the
     # client sends each schema as its grammar (ADR-041): v0.32.0 to v0.34.0 failed it, since with
     # `disable_any_whitespace` (below) they emit fully compact JSON (EXP-025, EXP-026), and v0.35.0
-    # still does for a schema. Two things moved against 0.31.0 and are not resolved, see the
-    # results doc: 2 of 10 chamber calls run their reasoning to the length limit, and a 256-token
-    # thinking budget no longer leaves room for the answer on the checked case. Rollback: v0.31.0.
+    # still does for a schema. Things moved against 0.31.0 that are not resolved, see the
+    # results doc: a 256-token thinking budget no longer leaves room for the answer (2048 is fine), and
+    # the chamber answers move under the production cap. Rollback: v0.31.0.
     # It still warns that `--model` will be removed in a future version: move to the positional form
     # when a release does.
     # Run the two-minute probe before any bump.

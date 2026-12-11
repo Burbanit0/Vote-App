@@ -5,7 +5,7 @@ Image `vllm/vllm-openai:v0.35.0` (`sha256:626d4b152473`, pushed 2026-12-08; Pyth
 Run by `scripts/vllm_bump_protocol.sh v0.35.0` (`NEED_GB=30`; the image was already pulled). Data:
 `~/Documents/Dev/polity-runs/vllm-v0.35.0-full/` (`chain.log`, `bank/scorecard.md`, `order/`).
 
-**Verdict: a DRAFT pin, with open items that moved and were not resolved.** Nothing crashed and the
+**Verdict: a DRAFT pin; the two items that were open are now measured (below), what remains is the trajectory and chamber drift.** Nothing crashed and the
 gate passes; the owner decides whether the two open items matter.
 
 ## Release notes (v0.35.0, read 2026-12-09)
@@ -64,22 +64,33 @@ because the calls do, and one call grows by itself: the single `campaign_positio
 | 2-year, 0.35.0 | 324, 323 | 280 s, 275 s | 430, 437 |
 | 2-year, 0.31.0 | 300, 301 | 233 s, 249 s | 472, 448 |
 
+## The two open items, run on both servers the same day (2026-12-10 local)
+
+`~/Documents/Dev/polity-runs/vllm-v0.35.0-open-items/` (one detached script, 03:07 to 03:21 UTC next day by the
+machine's clock): the thinking-budget step twice per server, then `run_bakeoff.py --arm thinking_budget_2048
+--families vote_first_choice chamber_poles` per server.
+
+1. **The 256-token thinking budget is a real regression, repeatable.** v0.35.0: 256 stops at 256 and the answer does
+   not decode, twice, and "Not shown to be honoured". v0.31.0: honoured, 256 decodes, twice (972 reasoning tokens
+   with no budget on 0.31.0, 1,052 on 0.35.0). A budget of 64 decodes on both. The production budget is 2048:
+   with it, all 14 `vote_first_choice` cases and all 10 `chamber_poles` cases decode on both servers, and
+   `vote_first_choice` is identical answers and text on 14 of 14. So a smaller budget than 2048 must not be
+   adopted on 0.35.0 without re-checking.
+2. **The chamber runaways need the missing cap.** Under the production 2048 cap, 0 of 10 `chamber_poles` calls
+   reach `finish_reason=length` on either server, and all 10 decode. The 2 of 10 runaways above are real but only
+   without the cap.
+3. **The chamber answers still moved, with the cap.** 4 of 10 chamber cases give another answer on 0.35.0 (in all four
+   0.35.0 picks motif 701 with delta 0 for more units). The family's drift sensitivity reads flat on 0.31.0
+   (separation +0.000, P 0.577 at both levels) and moves on 0.35.0 (separation +0.578). This family flips both ways
+   between bumps; there is no truth to score it against here, so it is a difference, not a verdict.
+
 ## Not settled
 
-1. **Two of ten `chamber_poles` calls run their reasoning to the length limit** (13,296 and 14,061 reasoning tokens
-   of a 16,384 context, `finish_reason=length`, no answer: `LlmResponseError: content is None`). The 0.31.0
-   control had none; the family's mean cost went from 13.5 s to 38.1 s. Output is deterministic, so this is
-   the server's drift, not noise. But this family flipped both ways at earlier bumps (0.31.0 had two runaway generations that
-   0.30.0 did not, 0.34.0 had one), so it is one session against one session, not a proven rate. Those bank cases carry no thinking
-   cap; production caps `vote_cast` and `chamber` at 2048 thinking tokens (`docker-compose.llm.yml`, which says the
-   runaways appear only without it), and the 2-year runs on 0.35.0 show no `finish_reason=length` call. So this
-   is a risk to the bank, not yet shown for a production run.
-2. **A 256-token thinking budget no longer leaves room for the answer** on the checked case (`vote_first_choice`
-   `68bf7b06c7662e6f`): reasoning stops at exactly 256, `finish_reason=stop`, and the answer does not decode.
-   The tracked `check_thinking_token_budget_results.md` (0.31.0) has it decoding (972 reasoning tokens with no
-   budget; 1034 now). The protocol does not run this step on the control, so the same-day comparison was not made;
-   a budget of 64 still decodes. The production cap of 2048 was not run on 0.35.0 at all.
-3. **The trajectory shift** above (more `pressure_action` calls, a slower `campaign_positioning` call): not explained.
+1. **Two of ten `chamber_poles` calls run their reasoning to the length limit without the cap** (13,296 and 14,061
+   reasoning tokens of a 16,384 context, no answer). The cap removes it (item 2 above).
+2. **The simulation takes another trajectory on 0.35.0** (more `pressure_action` calls, a slower
+   `campaign_positioning` call): not explained.
+3. **The chamber answers move under the cap** (item 3 above): whether it changes a run's outcome was not measured.
 4. OBS-020 is unchanged: one same-seed pair, xfail as before.
 
 ## Not verified
@@ -89,6 +100,8 @@ because the calls do, and one call grows by itself: the single `campaign_positio
   stack" and follow it; gemma4 and granite are probes.
 - `docker-compose.llm-h100.yml` and the rented-pod template (`plan-rented-gpu-runs.md`) stay on v0.31.0: this
   image is CUDA 13.2.1 and was only run here, on an RTX 5070 Ti.
+- The only production budget is `llm.thinking_token_budget: 2048` (`polity_config.yaml:668`, a config grep), sent on
+  `vote_cast` and `chamber_deliberation`; the budget runs above used the bank's cases, not a full simulation.
 - The full startup log was read only through the protocol's grep, not line by line.
 
 ## Field order (ADR-030)
