@@ -198,7 +198,7 @@ jobs:
     # Playwright runs it as root. --user 1001 is the runner's uid: Firefox will not start as
     # root under a $HOME owned by another user, and the workspace stays the runner's.
     container:
-      image: &playwright-image mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+      image: &playwright-image mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
       options: --ipc=host --user 1001
     defaults:
       run:
@@ -224,7 +224,7 @@ jobs:
           python-version: '3.14'
       # No `python-version` here — see backend-ci-cd-pipeline.yml's comment on
       # this same pairing (`--system` rejects a uv-managed interpreter).
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: 'fast_api_voter/requirements*.txt'
@@ -253,7 +253,7 @@ jobs:
 
       # Node from setup-node, like every other Node job (and its npm cache); the browsers
       # from the image, so no browser cache and no `playwright install`.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: voter-app/.nvmrc
           cache: 'npm'
@@ -303,7 +303,7 @@ jobs:
           persist-credentials: false
 
       # merge-reports comes with @playwright/test, so the locked install.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: voter-app/.nvmrc
           cache: 'npm'
@@ -422,7 +422,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14'
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: 'fast_api_voter/requirements*.txt'

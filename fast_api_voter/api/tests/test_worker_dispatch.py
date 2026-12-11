@@ -17,6 +17,26 @@ def _sleepy(seconds: float):
     return worker
 
 
+async def _saturate_the_global_semaphore() -> None:
+    # One more caller than slots: the last one has to *wait*, which is what binds an asyncio
+    # Semaphore to the running loop.
+    await asyncio.gather(*[wd.run_bounded(time.sleep, 0.05) for _ in range(wd.MAX_CONCURRENT_WORKERS + 1)])
+
+
+class TestSemaphoreDoesNotLeakAcrossLoops:
+    """conftest's `_fresh_worker_semaphore` gives every test its own semaphore. Without it the
+    second of these two (each on its own pytest-asyncio loop) raised "is bound to a different
+    event loop", in either order."""
+
+    @pytest.mark.asyncio
+    async def test_first_burst_that_has_to_wait(self):
+        await _saturate_the_global_semaphore()
+
+    @pytest.mark.asyncio
+    async def test_second_burst_on_another_loop(self):
+        await _saturate_the_global_semaphore()
+
+
 class TestRunBounded:
     @pytest.mark.asyncio
     async def test_returns_the_callable_result(self):
