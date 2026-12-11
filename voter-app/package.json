@@ -83,7 +83,7 @@
     "eslint-plugin-unused-imports": "^4.4.1",
     "fast-check": "^4.10.2",
     "globals": "^17.14.0",
-    "i18next-cli": "^1.85.1",
+    "i18next-cli": "^1.96.1",
     "jiti": "^2.7.0",
     "jsdom": "^31.0.0",
     "knip": "^6.44.1",
