@@ -131,9 +131,6 @@ extend_exclude = [
 DEP002 = [
     "python-dotenv",  # never `import dotenv` directly; used internally by
                        # pydantic-settings' `SettingsConfigDict(env_file=...)`.
-    "uvicorn",         # not `import`ed by api/ or api/tests/ (also excluded
-                       # above) — invoked as a CLI process (Dockerfile CMD /
-                       # workflow `run:` steps), never as a library.
 ]
 DEP003 = [
     "starlette",  # imported directly in api/main.py, but deliberately left as
@@ -288,6 +285,8 @@ pytest_add_cli_args_test_selection = [
     "api/tests/test_plurality.py",
     "api/tests/test_positional_score.py",
     "api/tests/test_ranked_pairs_random_ballot.py",
+    "api/tests/test_ranked_rules_tie_lot.py",
+    "api/tests/test_worker_tally_lot.py",
     "api/tests/test_raynaud.py",
     "api/tests/test_river.py",
     "api/tests/test_schulze_beatpath.py",
@@ -297,6 +296,7 @@ pytest_add_cli_args_test_selection = [
     "api/tests/test_tally_ties_by_name.py",
     "api/tests/test_theory_pure.py",
     "api/tests/test_tie_lot.py",
+    "api/tests/test_truncated_ballots_as_is.py",
     "api/tests/test_two_round.py",
     "api/tests/test_workers_behavioral.py",
 ]

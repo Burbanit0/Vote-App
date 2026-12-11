@@ -8,6 +8,15 @@ const pgEn: PlaygroundKeys = {
     subtitle:
       'One instrument, from simple to complex: pick the question, then move moment by moment and read the effects live.',
   },
+  share: {
+    button: 'Share this scenario',
+    copied: 'Link copied',
+    manual: 'Link to this scenario, to copy',
+    opened:
+      'You are looking at a scenario opened from a link. Yours is kept until you leave this page: the button brings it back.',
+    restore: 'Back to my scenario',
+    keep: 'Keep this one',
+  },
   mode: {
     leader: 'Leader',
     assembly: 'Assembly',
@@ -71,7 +80,7 @@ const pgEn: PlaygroundKeys = {
         irv: 'Switch to instant-runoff: Carol wins, with exactly the same ballots.',
         approval: 'Switch to approval voting: this time it is Bob. Three methods, three winners.',
         condorcet:
-          'Head-to-head, no one beats both others: Alice beats Bob, Bob beats Carol, but Carol beats Alice. There is no Condorcet winner — this is Condorcet’s paradox. The “Condorcet (Copeland)” rule must still pick someone: each candidate wins one duel, so a tie-break (here, list order) names Alice. When the majority goes in circles, the method does the choosing.',
+          'Head-to-head, no one beats both others: Alice beats Bob, Bob beats Carol, but Carol beats Alice. There is no Condorcet winner — this is Condorcet’s paradox. The “Condorcet (Copeland)” rule must still pick someone: each candidate wins one duel, so a tie-break (here, a seeded draw over the names, not the order of the list) names Carol. When the majority goes in circles, the method does the choosing.',
       },
     },
     utile: {
@@ -215,6 +224,7 @@ const pgEn: PlaygroundKeys = {
   },
   scene: {
     drag: 'Drag to rotate',
+    dragYou: 'Drag the diamond to move yourself',
     pauseSpin: '⏸ rotation',
     playSpin: '▶ rotation',
     aria: '3D view of the electorate',
@@ -415,6 +425,24 @@ const pgEn: PlaygroundKeys = {
     capDims3Plane:
       'x–y plane (set z by slider); the winner is computed in full 3-D, but the overlay is only a z=0 slice.',
   },
+  candidates: {
+    title: 'Candidates',
+    titleParty: 'Parties',
+    subtitle: '{{count}} of {{max}} · rename, add, remove',
+    hint: 'The map, the winner and every method follow. Between {{min}} and {{max}}, each with its own name. Double-click an empty spot of the map to add one there.',
+    nameLabel: 'Name of candidate {{n}}',
+    nameLabelParty: 'Name of party {{n}}',
+    defaultName: 'Candidate',
+    defaultParty: 'Party',
+    add: '+ Add a candidate',
+    addParty: '+ Add a party',
+    addMax: 'At most {{max}}.',
+    remove: 'Remove {{name}}',
+    removeMin: 'At least {{min}} are needed.',
+    err_empty: 'A name is needed.',
+    err_duplicate: 'Another one already has this name.',
+    err_tooLong: 'At most {{max}} characters.',
+  },
   electorate: {
     composeTitle: 'Compose the electorate',
     composeSubComposed: '{{count}} communities · mixture',
@@ -571,6 +599,8 @@ const pgEn: PlaygroundKeys = {
     svIntro:
       'Share of voters who could improve their outcome by voting insincerely (Gibbard–Satterthwaite, brute force). The lower, the more resistant the method. Heavy compute — on demand, outside the real-time read-out.',
     svComputing: 'Computing… (a few seconds)',
+    youTitle: '◆ Should you vote by conviction?',
+    youSubtitle: 'Drag the diamond on the map: each method is judged for you.',
     svRun: '▶ Compute strategic vulnerability',
     svError: 'Compute unavailable (backend). Retry after a restart.',
     svFooter: 'Bar = share of voters with a profitable lie (0 % = nobody gains).',
@@ -1018,6 +1048,8 @@ const pgEn: PlaygroundKeys = {
       'The composed electorate feeds the leader view (map, regions, verdict, coloured by community), the parliament (seats, assembly verdict) and the paradox rate (the true spatial cycle rate, resampled). The 3rd axis only acts in 3D map mode; measurement noise simulates polling uncertainty.',
   },
   sincerity: {
+    fewCandidates:
+      'With fewer than three candidates there is no strategic dilemma: every method is conviction-safe by construction.',
     typeCompromise: 'tactical vote (compromise)',
     typeBurying: 'burying a rival',
     intro:
@@ -1158,6 +1190,7 @@ const pgEn: PlaygroundKeys = {
     announce: '{{rule}}: {{name}} wins',
     announceStrategic: '{{rule}}, strategic votes: {{name}} wins',
     announceNone: '{{rule}}: no fixed winner',
+    flip: 'The winner changed: {{from}} → {{to}}.',
   },
   instrument: {
     labelLeader: 'Ideology map — leader',
@@ -1215,8 +1248,9 @@ const pgEn: PlaygroundKeys = {
     nash: 'Nash (product of utilities)',
     raynaud: 'Raynaud',
   },
-  // Plain-language method labels (plain-language mode). Bounded to the methods a
-  // newcomer actually meets; anything absent falls back to its technical name.
+  // Plain-language method labels (plain-language mode): one per rule, all 29. A rule added to the
+  // engine needs its plain name here (useVotingLabels.test.tsx fails until it has one), in both
+  // languages, short enough for a checkbox row (34 characters).
   rulesPlain: {
     plurality: 'Most votes',
     two_round: 'Two rounds',
@@ -1228,6 +1262,25 @@ const pgEn: PlaygroundKeys = {
     score: 'Average ratings',
     star: 'Rate, then duel',
     cumulative: 'Points to spread',
+    minimax: 'Smallest worst defeat',
+    schulze: 'Strongest chain of wins',
+    bucklin: 'Add choices till a majority',
+    nanson: 'Drop the below-average',
+    baldwin: 'Drop the lowest points',
+    ranked_pairs: 'Lock in the biggest wins',
+    random_ballot: 'Draw a ballot at random',
+    majority_judgment: 'Best median grade',
+    anti_plurality: 'Fewest last places',
+    dowdall: 'Shrinking points by rank',
+    black: 'Duel winner, else points',
+    smith_irv: 'Top group, then round-by-round',
+    split_cycle: 'Cut each cycle’s weakest win',
+    kemeny: 'Best overall ranking',
+    maximin: 'Best for the least happy',
+    benham: 'Round-by-round, duel winner wins',
+    river: 'Strongest wins, no loops',
+    nash: 'Best product of ratings',
+    raynaud: 'Drop the heaviest defeat',
   },
   structures: {
     pr: 'Proportional (lists)',
@@ -1442,6 +1495,18 @@ const pgEn: PlaygroundKeys = {
     comparePick: 'Compare the same fiche on:',
     compareStop: 'Close the comparison',
     elecCurrent: 'Current electorate',
+    elecIndependent: 'Same on any electorate mix',
+    elecIndependentNote:
+      'Runs on the candidates, the number of voters and the ideology preset, not on the electorate you compose: comparing electorates would change nothing here.',
+    search: 'Search the fiches…',
+    searchResults_one: '{{count}} fiche matches',
+    searchResults_other: '{{count}} fiches match',
+    searchEmpty: 'No fiche matches “{{q}}”.',
+    ficheError: {
+      title: 'This fiche hit an error',
+      body: 'The rest of the Laboratoire still works: pick another fiche, or try this one again.',
+      retry: 'Try again',
+    },
     matrix: {
       title: 'Method comparison',
       colMethod: 'Method',

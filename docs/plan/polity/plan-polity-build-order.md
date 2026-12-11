@@ -1,6 +1,6 @@
 # Polity build order — execution plan
 
-> **status:** live — several steps have no closing commit yet. (Set 2026-10-08; `docs/README.md` lists every plan.)
+> **status:** superseded — by [`plan-scenarios-v1.md`](plan-scenarios-v1.md) and [`polity-state-2026-11.md`](polity-state-2026-11.md). A record of the 2026-09-13 execution steps; the steps whose "closed by" cell is empty were not closed here and are not being closed. (Set 2026-11-15; `docs/README.md` lists every plan.)
 
 **What this is.** The executable form of the 2026-09-13 research synthesis ("Polity Build
 Order": five tracks — simulation model, inference speed, model evaluation, research
@@ -143,7 +143,7 @@ recorded here, with the date.
   S0.7); 95% prediction interval for one new seed 0.81–1.05 (past the ceiling);
   "alert on 2 of 10 seeds" 2.5–55.6% (Clopper–Pearson); 8 of 10 seeds within ±0.05.
 - Remove the unused `sorted_candidates` import (ruff F401) in
-  `scripts/check_party_nomination_position_logprobs.py`.
+  `scripts/archive/check_party_nomination_position_logprobs.py`.
 - SessionStart hook (`.claude/hooks/notify_run_digest.py`): look in every `*_runs`
   directory, not only `flagship_runs`.
 

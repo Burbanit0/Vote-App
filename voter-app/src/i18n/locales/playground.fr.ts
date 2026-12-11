@@ -12,6 +12,15 @@ const pgFr = {
     subtitle:
       'Un seul appareil, du simple au complexe : choisissez la question, puis avancez moment par moment et lisez les effets en direct.',
   },
+  share: {
+    button: 'Partager ce scénario',
+    copied: 'Lien copié',
+    manual: 'Lien vers ce scénario, à copier',
+    opened:
+      'Vous regardez un scénario ouvert depuis un lien. Le vôtre est gardé jusqu’à ce que vous quittiez la page : le bouton le ramène.',
+    restore: 'Revenir à mon scénario',
+    keep: 'Garder celui-ci',
+  },
   mode: {
     leader: 'Dirigeant',
     assembly: 'Assemblée',
@@ -76,7 +85,7 @@ const pgFr = {
         approval:
           'Passez au vote par approbation : cette fois, c’est Bob. Trois méthodes, trois vainqueurs.',
         condorcet:
-          'En duel un-contre-un, personne ne bat les deux autres : Alice bat Bob, Bob bat Carol, mais Carol bat Alice. Il n’y a pas de vainqueur de Condorcet — c’est le paradoxe de Condorcet. La règle « Condorcet (Copeland) » doit pourtant trancher : chacun gagne un duel, et c’est le départage (ici, l’ordre de la liste) qui désigne Alice. Quand la majorité tourne en rond, c’est la méthode qui choisit.',
+          'En duel un-contre-un, personne ne bat les deux autres : Alice bat Bob, Bob bat Carol, mais Carol bat Alice. Il n’y a pas de vainqueur de Condorcet — c’est le paradoxe de Condorcet. La règle « Condorcet (Copeland) » doit pourtant trancher : chacun gagne un duel, et c’est le départage (ici, un tirage au sort sur les noms, pas l’ordre de la liste) qui désigne Carol. Quand la majorité tourne en rond, c’est la méthode qui choisit.',
       },
     },
     utile: {
@@ -220,6 +229,7 @@ const pgFr = {
   },
   scene: {
     drag: 'Glissez pour pivoter',
+    dragYou: 'Glissez le losange pour vous déplacer',
     pauseSpin: '⏸ rotation',
     playSpin: '▶ rotation',
     aria: 'Vue 3D de l’électorat',
@@ -421,6 +431,24 @@ const pgFr = {
     capDims3Plane:
       'Plan x–y (réglez z au curseur) ; le calcul du vainqueur est bien en 3-D, mais l’overlay n’est qu’une tranche z=0.',
   },
+  candidates: {
+    title: 'Candidats',
+    titleParty: 'Partis',
+    subtitle: '{{count}} sur {{max}} · renommer, ajouter, retirer',
+    hint: 'La carte, le gagnant et chaque méthode suivent. Entre {{min}} et {{max}}, chacun avec son propre nom. Double-cliquez sur un endroit vide de la carte pour en ajouter un là.',
+    nameLabel: 'Nom du candidat {{n}}',
+    nameLabelParty: 'Nom du parti {{n}}',
+    defaultName: 'Candidat',
+    defaultParty: 'Parti',
+    add: '+ Ajouter un candidat',
+    addParty: '+ Ajouter un parti',
+    addMax: '{{max}} au plus.',
+    remove: 'Retirer {{name}}',
+    removeMin: 'Il en faut au moins {{min}}.',
+    err_empty: 'Un nom est nécessaire.',
+    err_duplicate: 'Un autre porte déjà ce nom.',
+    err_tooLong: '{{max}} caractères au plus.',
+  },
   electorate: {
     composeTitle: 'Composer l’électorat',
     composeSubComposed: '{{count}} communautés · mélange',
@@ -581,6 +609,8 @@ const pgFr = {
     svIntro:
       'Part des électeurs qui pourraient améliorer leur résultat en votant insincèrement (Gibbard–Satterthwaite, par force brute). Plus c’est bas, plus la méthode résiste. Calcul lourd — à la demande, hors lecture temps-réel.',
     svComputing: 'Calcul… (quelques secondes)',
+    youTitle: '◆ Faut-il voter selon vos convictions ?',
+    youSubtitle: 'Glissez le losange sur la carte : chaque méthode est jugée pour vous.',
     svRun: '▶ Calculer la vulnérabilité stratégique',
     svError: 'Calcul indisponible (backend). Réessayez après redémarrage.',
     svFooter: 'Barre = part d’électeurs avec un mensonge profitable (0 % = aucun n’y gagne).',
@@ -1039,6 +1069,8 @@ const pgFr = {
       'L’électorat composé alimente la vue dirigeant (carte, zones, bilan, coloré par communauté), le parlement (sièges, bilan d’assemblée) et le taux de paradoxe (vrai taux de cycle spatial, ré-échantillonné). Le 3ᵉ axe n’agit qu’en mode carte 3D ; le bruit de mesure simule l’incertitude d’un sondage.',
   },
   sincerity: {
+    fewCandidates:
+      'Avec moins de trois candidats, il n’y a pas de dilemme stratégique : toutes les méthodes sont sûres par construction.',
     typeCompromise: 'vote utile (compromis)',
     typeBurying: 'enterrement d’un rival',
     intro:
@@ -1181,6 +1213,7 @@ const pgFr = {
     announce: '{{rule}} : victoire de {{name}}',
     announceStrategic: '{{rule}}, votes stratégiques : victoire de {{name}}',
     announceNone: '{{rule}} : pas de vainqueur fixe',
+    flip: 'Le vainqueur a changé : {{from}} → {{to}}.',
   },
   instrument: {
     labelLeader: 'Carte idéologique — dirigeant',
@@ -1238,8 +1271,9 @@ const pgFr = {
     nash: 'Nash (produit d’utilités)',
     raynaud: 'Raynaud',
   },
-  // Plain-language method labels (mode « sans jargon »). Bounded to the methods a
-  // newcomer actually meets; anything absent falls back to its technical name.
+  // Plain-language method labels (mode « sans jargon ») : un par règle, les 29. Une règle ajoutée au
+  // moteur doit avoir son nom simple ici (useVotingLabels.test.tsx échoue tant qu'il manque), dans
+  // les deux langues, assez court pour une ligne de case à cocher (34 caractères).
   rulesPlain: {
     plurality: 'Le plus de voix',
     two_round: 'À deux tours',
@@ -1251,6 +1285,25 @@ const pgFr = {
     score: 'Notes moyennes',
     star: 'Notes, puis duel',
     cumulative: 'Points à répartir',
+    minimax: 'La plus petite pire défaite',
+    schulze: 'La plus forte chaîne de victoires',
+    bucklin: 'Choix ajoutés jusqu’à la majorité',
+    nanson: 'Éliminer ceux sous la moyenne',
+    baldwin: 'Éliminer le moins de points',
+    ranked_pairs: 'Les plus larges victoires d’abord',
+    random_ballot: 'Tirer un bulletin au sort',
+    majority_judgment: 'La meilleure mention médiane',
+    anti_plurality: 'Le moins de dernières places',
+    dowdall: 'Points dégressifs par rang',
+    black: 'Duel gagné, sinon des points',
+    smith_irv: 'Le groupe de tête, puis par tours',
+    split_cycle: 'Couper le maillon faible du cycle',
+    kemeny: 'Le meilleur classement d’ensemble',
+    maximin: 'Au mieux pour le moins satisfait',
+    benham: 'Par tours, mais le duel prime',
+    river: 'Plus fortes victoires, sans boucle',
+    nash: 'Le meilleur produit des notes',
+    raynaud: 'Éliminer la plus lourde défaite',
   },
   structures: {
     pr: 'Proportionnelle (listes)',
@@ -1465,6 +1518,18 @@ const pgFr = {
     comparePick: 'Comparer la même fiche sur :',
     compareStop: 'Fermer la comparaison',
     elecCurrent: 'Électorat actuel',
+    elecIndependent: 'Identique quel que soit l’électorat',
+    elecIndependentNote:
+      'Tourne sur les candidats, le nombre d’électeurs et le préréglage d’idéologie, pas sur l’électorat composé : comparer des électorats ne changerait rien ici.',
+    search: 'Chercher une fiche…',
+    searchResults_one: '{{count}} fiche correspond',
+    searchResults_other: '{{count}} fiches correspondent',
+    searchEmpty: 'Aucune fiche ne correspond à « {{q}} ».',
+    ficheError: {
+      title: 'Cette fiche a rencontré une erreur',
+      body: 'Le reste du Laboratoire fonctionne : choisissez une autre fiche, ou réessayez celle-ci.',
+      retry: 'Réessayer',
+    },
     matrix: {
       title: 'Comparaison des méthodes',
       colMethod: 'Méthode',

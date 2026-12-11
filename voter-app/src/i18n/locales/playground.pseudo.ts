@@ -9,6 +9,15 @@ const pgPseudo: PlaygroundKeys = {
     subtitle:
       '⟦Úñ~ séúl~~ áppáréíl,~~~~ dú~ símplé~~~ áú~ çómpléxé~~~ :~ çhóísísséz~~~~ lá~ qúéstíóñ,~~~~ púís~~ áváñçéz~~~ móméñt~~~ pár~~ móméñt~~~ ét~ líséz~~ lés~~ éfféts~~~ éñ~ díréçt.~~~⟧',
   },
+  share: {
+    button: '⟦Pártágér~~~ çé~ sçéñáríó~~~⟧',
+    copied: '⟦Líéñ~~ çópíé~~⟧',
+    manual: '⟦Líéñ~~ vérs~~ çé~ sçéñáríó,~~~~ à~ çópíér~~~⟧',
+    opened:
+      '⟦Vóús~~ régárdéz~~~ úñ~ sçéñáríó~~~ óúvért~~~ dépúís~~~ úñ~ líéñ.~~ Lé~ vôtré~~ ést~~ gárdé~~ júsqú’à~~~ çé~ qúé~~ vóús~~ qúíttíéz~~~ lá~ págé~~ :~ lé~ bóútóñ~~~ lé~ rámèñé.~~~⟧',
+    restore: '⟦Révéñír~~~ à~ móñ~~ sçéñáríó~~~⟧',
+    keep: '⟦Gárdér~~~ çélúí-çí~~~⟧',
+  },
   mode: {
     leader: '⟦Dírígéáñt~~~~⟧',
     assembly: '⟦Ássémbléé~~~~⟧',
@@ -91,7 +100,7 @@ const pgPseudo: PlaygroundKeys = {
         approval:
           '⟦Pásséz~~~ áú~ vóté~~ pár~~ áppróbátíóñ~~~~ :~ çétté~~ fóís,~~ ç’ést~~ Bób.~~ Tróís~~ méthódés,~~~~ tróís~~ váíñqúéúrs.~~~~⟧',
         condorcet:
-          '⟦Éñ~ dúél~~ úñ-çóñtré-úñ,~~~~~ pérsóññé~~~ ñé~ bát~~ lés~~ déúx~~ áútrés~~~ :~ Álíçé~~ bát~~ Bób,~~ Bób~~ bát~~ Cáról,~~~ máís~~ Cáról~~ bát~~ Álíçé.~~~ Íl~ ñ’y~~ á~ pás~~ dé~ váíñqúéúr~~~~ dé~ Cóñdórçét~~~~ —~ ç’ést~~ lé~ párádóxé~~~ dé~ Cóñdórçét.~~~~ Lá~ règlé~~ «~ Cóñdórçét~~~~ (Cópéláñd)~~~~ »~ dóít~~ póúrtáñt~~~ tráñçhér~~~ :~ çháçúñ~~~ gágñé~~ úñ~ dúél,~~ ét~ ç’ést~~ lé~ dépártágé~~~~ (íçí,~~ l’órdré~~~ dé~ lá~ lísté)~~~ qúí~~ désígñé~~~ Álíçé.~~~ Qúáñd~~ lá~ májóríté~~~ tóúrñé~~~ éñ~ róñd,~~ ç’ést~~ lá~ méthódé~~~ qúí~~ çhóísít.~~~⟧',
+          '⟦Éñ~ dúél~~ úñ-çóñtré-úñ,~~~~~ pérsóññé~~~ ñé~ bát~~ lés~~ déúx~~ áútrés~~~ :~ Álíçé~~ bát~~ Bób,~~ Bób~~ bát~~ Cáról,~~~ máís~~ Cáról~~ bát~~ Álíçé.~~~ Íl~ ñ’y~~ á~ pás~~ dé~ váíñqúéúr~~~~ dé~ Cóñdórçét~~~~ —~ ç’ést~~ lé~ párádóxé~~~ dé~ Cóñdórçét.~~~~ Lá~ règlé~~ «~ Cóñdórçét~~~~ (Cópéláñd)~~~~ »~ dóít~~ póúrtáñt~~~ tráñçhér~~~ :~ çháçúñ~~~ gágñé~~ úñ~ dúél,~~ ét~ ç’ést~~ lé~ dépártágé~~~~ (íçí,~~ úñ~ tírágé~~~ áú~ sórt~~ súr~~ lés~~ ñóms,~~ pás~~ l’órdré~~~ dé~ lá~ lísté)~~~ qúí~~ désígñé~~~ Cáról.~~~ Qúáñd~~ lá~ májóríté~~~ tóúrñé~~~ éñ~ róñd,~~ ç’ést~~ lá~ méthódé~~~ qúí~~ çhóísít.~~~⟧',
       },
     },
     utile: {
@@ -242,6 +251,7 @@ const pgPseudo: PlaygroundKeys = {
   },
   scene: {
     drag: '⟦Glísséz~~~ póúr~~ pívótér~~~⟧',
+    dragYou: '⟦Glísséz~~~ lé~ lósáñgé~~~ póúr~~ vóús~~ dépláçér~~~⟧',
     pauseSpin: '⟦⏸~ rótátíóñ~~~⟧',
     playSpin: '⟦▶~ rótátíóñ~~~⟧',
     aria: '⟦Vúé~~ 3D~ dé~ l’éléçtórát~~~~⟧',
@@ -449,6 +459,24 @@ const pgPseudo: PlaygroundKeys = {
     capDims3Plane:
       '⟦Pláñ~~ x–y~~ (régléz~~~ z~ áú~ çúrséúr)~~~ ;~ lé~ çálçúl~~~ dú~ váíñqúéúr~~~~ ést~~ bíéñ~~ éñ~ 3-D,~~ máís~~ l’óvérláy~~~~ ñ’ést~~ qú’úñé~~~ tráñçhé~~~ z=0.~~⟧',
   },
+  candidates: {
+    title: '⟦Cáñdídáts~~~~⟧',
+    titleParty: '⟦Pártís~~~⟧',
+    subtitle: '⟦{{count}} súr~~ {{max}} ·~ réñómmér,~~~~ ájóútér,~~~ rétírér~~~⟧',
+    hint: '⟦Lá~ çárté,~~~ lé~ gágñáñt~~~ ét~ çháqúé~~~ méthódé~~~ súívéñt.~~~ Éñtré~~ {{min}} ét~ {{max}},~ çháçúñ~~~ ávéç~~ sóñ~~ própré~~~ ñóm.~~ Dóúblé-çlíqúéz~~~~~ súr~~ úñ~ éñdróít~~~ vídé~~ dé~ lá~ çárté~~ póúr~~ éñ~ ájóútér~~~ úñ~ là.~~⟧',
+    nameLabel: '⟦Nóm~~ dú~ çáñdídát~~~ {{n}}⟧',
+    nameLabelParty: '⟦Nóm~~ dú~ pártí~~ {{n}}⟧',
+    defaultName: '⟦Cáñdídát~~~⟧',
+    defaultParty: '⟦Pártí~~⟧',
+    add: '⟦+~ Ájóútér~~~ úñ~ çáñdídát~~~⟧',
+    addParty: '⟦+~ Ájóútér~~~ úñ~ pártí~~⟧',
+    addMax: '⟦{{max}} áú~ plús.~~⟧',
+    remove: '⟦Rétírér~~~ {{name}}⟧',
+    removeMin: '⟦Íl~ éñ~ fáút~~ áú~ móíñs~~ {{min}}.~⟧',
+    err_empty: '⟦Úñ~ ñóm~~ ést~~ ñéçéssáíré.~~~~⟧',
+    err_duplicate: '⟦Úñ~ áútré~~ pórté~~ déjà~~ çé~ ñóm.~~⟧',
+    err_tooLong: '⟦{{max}} çáráçtèrés~~~~ áú~ plús.~~⟧',
+  },
   electorate: {
     composeTitle: '⟦Cómpósér~~~ l’éléçtórát~~~~⟧',
     composeSubComposed: '⟦{{count}} çómmúñáútés~~~~ ·~ méláñgé~~~⟧',
@@ -615,6 +643,9 @@ const pgPseudo: PlaygroundKeys = {
     svIntro:
       '⟦Párt~~ dés~~ éléçtéúrs~~~~ qúí~~ póúrráíéñt~~~~ ámélíórér~~~~ léúr~~ résúltát~~~ éñ~ vótáñt~~~ íñsíñçèréméñt~~~~~ (Gíbbárd–Sáttérthwáíté,~~~~~~~~~ pár~~ fórçé~~ brúté).~~~ Plús~~ ç’ést~~ bás,~~ plús~~ lá~ méthódé~~~ résísté.~~~ Cálçúl~~~ lóúrd~~ —~ à~ lá~ démáñdé,~~~ hórs~~ léçtúré~~~ témps-réél.~~~~⟧',
     svComputing: '⟦Cálçúl…~~~ (qúélqúés~~~~ séçóñdés)~~~~⟧',
+    youTitle: '⟦◆~ Fáút-íl~~~ vótér~~ sélóñ~~ vós~~ çóñvíçtíóñs~~~~ ?~⟧',
+    youSubtitle:
+      '⟦Glísséz~~~ lé~ lósáñgé~~~ súr~~ lá~ çárté~~ :~ çháqúé~~~ méthódé~~~ ést~~ júgéé~~ póúr~~ vóús.~~⟧',
     svRun: '⟦▶~ Cálçúlér~~~ lá~ vúlñérábílíté~~~~~ strátégíqúé~~~~⟧',
     svError: '⟦Cálçúl~~~ íñdíspóñíblé~~~~~ (báçkéñd).~~~~ Rééssáyéz~~~~ áprès~~ rédémárrágé.~~~~~⟧',
     svFooter:
@@ -1113,6 +1144,8 @@ const pgPseudo: PlaygroundKeys = {
       '⟦L’éléçtórát~~~~ çómpósé~~~ álíméñté~~~ lá~ vúé~~ dírígéáñt~~~~ (çárté,~~~ zóñés,~~~ bíláñ,~~~ çólóré~~~ pár~~ çómmúñáúté),~~~~~ lé~ párléméñt~~~~ (síègés,~~~ bíláñ~~ d’ássémbléé)~~~~~ ét~ lé~ táúx~~ dé~ párádóxé~~~ (vráí~~ táúx~~ dé~ çyçlé~~ spátíál,~~~ ré-éçháñtíllóññé).~~~~~~~ Lé~ 3ᵉ~ áxé~~ ñ’ágít~~~ qú’éñ~~ módé~~ çárté~~ 3D~ ;~ lé~ brúít~~ dé~ mésúré~~~ símúlé~~~ l’íñçértítúdé~~~~~ d’úñ~~ sóñdágé.~~~⟧',
   },
   sincerity: {
+    fewCandidates:
+      '⟦Ávéç~~ móíñs~~ dé~ tróís~~ çáñdídáts,~~~~ íl~ ñ’y~~ á~ pás~~ dé~ dílémmé~~~ strátégíqúé~~~~ :~ tóútés~~~ lés~~ méthódés~~~ sóñt~~ sûrés~~ pár~~ çóñstrúçtíóñ.~~~~~⟧',
     typeCompromise: '⟦vóté~~ útílé~~ (çómprómís)~~~~⟧',
     typeBurying: '⟦éñtérréméñt~~~~ d’úñ~~ rívál~~⟧',
     intro:
@@ -1259,6 +1292,7 @@ const pgPseudo: PlaygroundKeys = {
     announce: '⟦{{rule}} :~ víçtóíré~~~ dé~ {{name}}⟧',
     announceStrategic: '⟦{{rule}},~ vótés~~ strátégíqúés~~~~~ :~ víçtóíré~~~ dé~ {{name}}⟧',
     announceNone: '⟦{{rule}} :~ pás~~ dé~ váíñqúéúr~~~~ fíxé~~⟧',
+    flip: '⟦Lé~ váíñqúéúr~~~~ á~ çháñgé~~~ :~ {{from}} →~ {{to}}.~⟧',
   },
   instrument: {
     labelLeader: '⟦Cárté~~ ídéólógíqúé~~~~ —~ dírígéáñt~~~~⟧',
@@ -1328,6 +1362,25 @@ const pgPseudo: PlaygroundKeys = {
     score: '⟦Nótés~~ móyéññés~~~⟧',
     star: '⟦Nótés,~~~ púís~~ dúél~~⟧',
     cumulative: '⟦Póíñts~~~ à~ répártír~~~⟧',
+    minimax: '⟦Lá~ plús~~ pétíté~~~ píré~~ défáíté~~~⟧',
+    schulze: '⟦Lá~ plús~~ fórté~~ çháîñé~~~ dé~ víçtóírés~~~~⟧',
+    bucklin: '⟦Chóíx~~ ájóútés~~~ júsqú’à~~~ lá~ májóríté~~~⟧',
+    nanson: '⟦Élímíñér~~~ çéúx~~ sóús~~ lá~ móyéññé~~~⟧',
+    baldwin: '⟦Élímíñér~~~ lé~ móíñs~~ dé~ póíñts~~~⟧',
+    ranked_pairs: '⟦Lés~~ plús~~ lárgés~~~ víçtóírés~~~~ d’ábórd~~~⟧',
+    random_ballot: '⟦Tírér~~ úñ~ búllétíñ~~~ áú~ sórt~~⟧',
+    majority_judgment: '⟦Lá~ méílléúré~~~~ méñtíóñ~~~ médíáñé~~~⟧',
+    anti_plurality: '⟦Lé~ móíñs~~ dé~ dérñíèrés~~~~ pláçés~~~⟧',
+    dowdall: '⟦Póíñts~~~ dégréssífs~~~~ pár~~ ráñg~~⟧',
+    black: '⟦Dúél~~ gágñé,~~~ síñóñ~~ dés~~ póíñts~~~⟧',
+    smith_irv: '⟦Lé~ gróúpé~~~ dé~ têté,~~ púís~~ pár~~ tóúrs~~⟧',
+    split_cycle: '⟦Cóúpér~~~ lé~ máíllóñ~~~ fáíblé~~~ dú~ çyçlé~~⟧',
+    kemeny: '⟦Lé~ méílléúr~~~ çlásséméñt~~~~ d’éñsémblé~~~~⟧',
+    maximin: '⟦Áú~ míéúx~~ póúr~~ lé~ móíñs~~ sátísfáít~~~~⟧',
+    benham: '⟦Pár~~ tóúrs,~~~ máís~~ lé~ dúél~~ prímé~~⟧',
+    river: '⟦Plús~~ fórtés~~~ víçtóírés,~~~~ sáñs~~ bóúçlé~~~⟧',
+    nash: '⟦Lé~ méílléúr~~~ pródúít~~~ dés~~ ñótés~~⟧',
+    raynaud: '⟦Élímíñér~~~ lá~ plús~~ lóúrdé~~~ défáíté~~~⟧',
   },
   structures: {
     pr: '⟦Própórtíóññéllé~~~~~~ (lístés)~~~⟧',
@@ -1622,6 +1675,18 @@ const pgPseudo: PlaygroundKeys = {
     comparePick: '⟦Cómpárér~~~ lá~ mêmé~~ fíçhé~~ súr~~ :~⟧',
     compareStop: '⟦Férmér~~~ lá~ çómpáráísóñ~~~~⟧',
     elecCurrent: '⟦Éléçtórát~~~~ áçtúél~~~⟧',
+    elecIndependent: '⟦Ídéñtíqúé~~~~ qúél~~ qúé~~ sóít~~ l’éléçtórát~~~~⟧',
+    elecIndependentNote:
+      '⟦Tóúrñé~~~ súr~~ lés~~ çáñdídáts,~~~~ lé~ ñómbré~~~ d’éléçtéúrs~~~~ ét~ lé~ préréglágé~~~~ d’ídéólógíé,~~~~~ pás~~ súr~~ l’éléçtórát~~~~ çómpósé~~~ :~ çómpárér~~~ dés~~ éléçtóráts~~~~ ñé~ çháñgéráít~~~~ ríéñ~~ íçí.~~⟧',
+    search: '⟦Chérçhér~~~ úñé~~ fíçhé…~~~⟧',
+    searchResults_one: '⟦{{count}} fíçhé~~ çórréspóñd~~~~⟧',
+    searchResults_other: '⟦{{count}} fíçhés~~~ çórréspóñdéñt~~~~~⟧',
+    searchEmpty: '⟦Áúçúñé~~~ fíçhé~~ ñé~ çórréspóñd~~~~ à~ «~ {{q}} ».~⟧',
+    ficheError: {
+      title: '⟦Cétté~~ fíçhé~~ á~ réñçóñtré~~~~ úñé~~ érréúr~~~⟧',
+      body: '⟦Lé~ résté~~ dú~ Lábórátóíré~~~~ fóñçtíóññé~~~~ :~ çhóísísséz~~~~ úñé~~ áútré~~ fíçhé,~~~ óú~ rééssáyéz~~~~ çéllé-çí.~~~~⟧',
+      retry: '⟦Rééssáyér~~~~⟧',
+    },
     matrix: {
       title: '⟦Cómpáráísóñ~~~~ dés~~ méthódés~~~⟧',
       colMethod: '⟦Méthódé~~~⟧',

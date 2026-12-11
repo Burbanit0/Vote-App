@@ -11,7 +11,7 @@
 # ──────────────────────────────────────────────────────────────────────────────
 
 # ── Stage 1: frontend build (Vite → /voter-app/build) ───────────────────────
-FROM node:26-slim@sha256:36793bcbb160a6a16cede1e62b93f84e26b78a972a8a4c0b879c1c12f22761ec AS frontend
+FROM node:26-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS frontend
 WORKDIR /voter-app
 # Install exactly what the committed lockfile pins (same as CI's `npm ci`);
 # .npmrc carries engine-strict.
@@ -36,7 +36,7 @@ WORKDIR /app
 COPY fast_api_voter/requirements.lock.txt .
 # pip itself is removed afterwards: it bundles its own copies of urllib3,
 # msgpack and setuptools that Trivy flags, and nothing needs pip at runtime.
-RUN pip install --no-cache-dir --only-binary=:all: -r requirements.lock.txt \
+RUN pip install --no-cache-dir --only-binary=:all: --require-hashes -r requirements.lock.txt \
     && pip uninstall -y pip
 
 # Backend code, then the built frontend.

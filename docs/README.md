@@ -15,6 +15,7 @@ of discipline, is what made them drift.
 | `docs/exploration/README.md` | Index of every verdict. | Each time an experiment closes |
 | `docs/adr/` | Binding architecture decisions, with the alternatives that were rejected. Indexed in [`adr/README.md`](adr/README.md). | Rarely |
 | `docs/spec/behaviors.md` | Polity's behaviour catalogue: each invariant, with the test that locks it (`@pytest.mark.behavior`). | With the code |
+| `docs/spec/truncated-ballots.md` | What the two voting engines do today with a truncated ballot and with equal ranks, rule by rule, each cell checked by a test; the disagreements are question D4. | When a rule or the ballot handling changes |
 | `docs/journal/commits.jsonl` | Generated machine trace of every commit, for archaeology. | Per commit, in the polity worktree only (`scripts/git_commit_capture.py`); enable it once per clone with `pre-commit install --hook-type post-commit` |
 | `…/run/<run>/digest.json` + `digest.jsonl` | Machine trace of a simulation run: outcome (finished, crashed or interrupted), ticks reached, counts of every event type per year, population impact. Generated, never written by hand. | At **every** run end, crashes and interruptions included (`api/domain/polity/run_digest.py`) |
 | `…/run/<run>/progress.json` | Live state of a running run: the completed tick **and the one in progress**, decisions by type, fallbacks, and an **LLM heartbeat** (`last_llm_response_at`). The only surface that answers "is this run alive?"; read it with `fast_api_voter/scripts/check_run_liveness.py`. | Per tick **and** on every LLM response (throttled to 5 s) |
@@ -55,12 +56,12 @@ Every plan's first lines say its status: **live** (being executed or maintained)
 | Live | Reference |
 |---|---|
 | [`PLAN_BEYOND_CI.md`](plan/PLAN_BEYOND_CI.md), the current plan | [`polity/polity-simulation-design-v2.md`](plan/polity/polity-simulation-design-v2.md), the authority on intent |
-| [`polity/plan-polity-agency-roadmap.md`](plan/polity/plan-polity-agency-roadmap.md) | [`polity/polity-llm-reference.md`](plan/polity/polity-llm-reference.md), what the simulator does today |
-| [`polity/plan-polity-build-order.md`](plan/polity/plan-polity-build-order.md) | [`polity/polity-decision-contracts.md`](plan/polity/polity-decision-contracts.md) |
+| [`polity/polity-state-2026-11.md`](plan/polity/polity-state-2026-11.md), **where Polity stands** and the plan to February 2027: read it first | [`polity/polity-llm-reference.md`](plan/polity/polity-llm-reference.md), what the simulator does today |
+| | [`polity/polity-decision-contracts.md`](plan/polity/polity-decision-contracts.md) |
 | [`vote-app/PLAN_SOLIDITE_TECHNIQUE.md`](plan/vote-app/PLAN_SOLIDITE_TECHNIQUE.md) | [`polity/observations.md`](plan/polity/observations.md), the OBS log |
 | [`vote-app/PLAN_SURFACE_EXTERIEURE.md`](plan/vote-app/PLAN_SURFACE_EXTERIEURE.md) | [`polity/fit-for-inference.md`](plan/polity/fit-for-inference.md) |
 | [`vote-app/LISTING_ORDER_TIES.md`](plan/vote-app/LISTING_ORDER_TIES.md) | [`polity/polity-run-explorer.md`](plan/polity/polity-run-explorer.md), [`polity/tech-radar.md`](plan/polity/tech-radar.md) |
-| [`vote-app/PLAN_GLOBAL_2026-11.md`](plan/vote-app/PLAN_GLOBAL_2026-11.md), the audit's plan for the app (Polity excluded) | |
+| [`vote-app/PLAN_GLOBAL_2026-11.md`](plan/vote-app/PLAN_GLOBAL_2026-11.md), the audit's plan for the app (Polity excluded), and [`vote-app/WORK_ORDERS_2026-11.md`](plan/vote-app/WORK_ORDERS_2026-11.md), what is left of it as work orders for one session at a time | |
 | [`polity/plan-rented-gpu-runs.md`](plan/polity/plan-rented-gpu-runs.md), the rented-GPU runbook and first 27B probes | |
 | [`polity/plan-scenarios-v1.md`](plan/polity/plan-scenarios-v1.md), from a world to an instrument: trajectories, archetypes, the divergence test | |
 
@@ -70,7 +71,9 @@ Every plan's first lines say its status: **live** (being executed or maintained)
   plan-calibration-ambition, plan-coalition-negotiation-v7,
   plan-distribution-positions-seeds, plan-full-run, plan-llm-decision-audit-sampling,
   plan-rupture-candidacy-threshold, plan-vllm-switch-readiness.
-- **Superseded (1):** `polity/plan-flagship-30y-run.md` (by plan-full-run).
+- **Superseded (3):** `polity/plan-flagship-30y-run.md` (by plan-full-run);
+  `polity/plan-polity-agency-roadmap.md` and `polity/plan-polity-build-order.md` (by
+  plan-scenarios-v1 and polity-state-2026-11).
 - **History (10):** `vote-app/` CODE_AUDIT, RETROSPECTIVE, cihardeningplanv2;
   `polity/` audit-precision-plan, plan-adversarial-framing-collapse,
   plan-decision-quality-validation, plan-llm-protocol-and-theory-program,

@@ -22,6 +22,42 @@ test.describe('HomePage hero — the thesis, live', () => {
     // different laureate. One winner for all three rules means it is broken.
     expect(seen.size).toBeGreaterThan(1);
   });
+
+  test('on a first visit, "open the instrument" carries the home example (three candidates)', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.locator('[data-testid="home-open"]').click();
+    await expect(page.locator('[data-testid="playground-page"]')).toBeVisible();
+    await page.locator('[data-testid="module-candidates-toggle"]').click();
+    // The page taught Alice, Bob and Carol; it used to open on eight French candidates.
+    for (const [i, name] of ['Alice', 'Bob', 'Carol'].entries()) {
+      await expect(page.locator(`[data-testid="candidate-name-${i}"]`)).toHaveValue(name);
+    }
+    await expect(page.locator('[data-testid="candidate-row-3"]')).toHaveCount(0);
+  });
+
+  test('a returning visitor keeps their own candidates when they open the instrument', async ({
+    page,
+  }) => {
+    await page.goto('/playground');
+    await page.locator('[data-testid="module-candidates-toggle"]').click();
+    const first = page.locator('[data-testid="candidate-name-0"]');
+    await first.fill('Zed');
+    await first.press('Enter');
+    // Saved a moment after the edit (the store writes once a gesture ends).
+    await expect
+      .poll(() =>
+        page.evaluate(() => localStorage.getItem('votelab_election_config')?.includes('Zed'))
+      )
+      .toBe(true);
+
+    await page.goto('/');
+    await page.locator('[data-testid="home-open"]').click();
+    await expect(page.locator('[data-testid="playground-page"]')).toBeVisible();
+    await page.locator('[data-testid="module-candidates-toggle"]').click();
+    await expect(page.locator('[data-testid="candidate-name-0"]')).toHaveValue('Zed');
+  });
 });
 
 test.describe('Playground — the instrument', () => {
@@ -70,6 +106,37 @@ test.describe('Playground — the instrument', () => {
 
     await page.locator('[data-testid="mode-toggle-parliament"]').click();
     await expect(page.locator('[data-testid="winner-strip"]')).toHaveCount(0);
+  });
+
+  test("the winner strip says why the winner wins, in the method's own words", async ({ page }) => {
+    const why = page.locator('[data-testid="winner-why"]');
+    await expect(why).toBeVisible();
+    const plurality = (await why.textContent()) ?? '';
+    expect(plurality).not.toBe('');
+    // The sentence is about the winner the strip names, not another candidate.
+    const winner = async () =>
+      (
+        (await page.locator('[data-testid="winner-strip-current"] strong').textContent()) ?? ''
+      ).trim();
+    const pluralityWinner = await winner();
+    expect(pluralityWinner).not.toBe('');
+    // It opens on the winner (the runner-up is named later in it, so a mere "contains" would pass
+    // a sentence that swapped the two).
+    expect(plurality.trim().startsWith(pluralityWinner)).toBe(true);
+    // Another method, another reason: the sentence follows the rule the map is under.
+    await page.locator('[data-testid="moment-method"]').click();
+    await page.locator('[data-testid="rule-select"]').selectOption('condorcet');
+    await expect(why).not.toHaveText(plurality);
+    // ...and another winner here (as the known-winner table of playground-method.spec.ts has
+    // it): the sentence names the new one.
+    await expect(page.locator('[data-testid="winner-strip-current"] strong')).not.toHaveText(
+      pluralityWinner
+    );
+    const condorcetWinner = await winner();
+    await expect(why).toContainText(condorcetWinner);
+    expect(((await why.textContent()) ?? '').trim().startsWith(condorcetWinner)).toBe(true);
+    // No flip is announced for a first reading, or for a change of method.
+    await expect(page.locator('[data-testid="winner-flip"]')).toHaveCount(0);
   });
 
   test('the Bilan moment reports which methods elect whom', async ({ page }) => {
