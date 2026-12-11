@@ -154,7 +154,7 @@
    "text": "Index the run into <code>metrics.json</code>",
    "ref": {
     "file": "scripts/run_polity_flagship.py",
-    "line": 726,
+    "line": 445,
     "label": null,
     "expect": "metrics = index_run(journal_path, config)"
    }
@@ -193,7 +193,7 @@
      ],
      "ref": {
       "file": "config.py",
-      "line": 1411,
+      "line": 1391,
       "label": null,
       "expect": "# must hold for a config built in code with dataclasses.replace, which never passes"
      }
@@ -351,7 +351,7 @@
      "calls": [],
      "ref": {
       "file": "llm_client.py",
-      "line": 222,
+      "line": 225,
       "label": null,
       "expect": "WIRE_ORDER: Mapping[str, tuple[str, ...]] = {"
      }
@@ -1172,7 +1172,7 @@
     },
     {
      "file": "llm_behavior_engine.py",
-     "line": 2018,
+     "line": 1943,
      "label": "decide_candidacies",
      "expect": "def decide_candidacies("
     },
@@ -1511,7 +1511,7 @@
     },
     {
      "file": "llm_behavior_engine.py",
-     "line": 5209,
+     "line": 4918,
      "label": "decide_coalition",
      "expect": "def decide_coalition("
     },
@@ -1590,7 +1590,7 @@
     },
     {
      "file": "llm_behavior_engine.py",
-     "line": 4715,
+     "line": 4510,
      "label": "decide_chamber_deliberation",
      "expect": "def decide_chamber_deliberation("
     }
@@ -1790,7 +1790,7 @@
     },
     {
      "file": "llm_behavior_engine.py",
-     "line": 4356,
+     "line": 4151,
      "label": "decide_reaction_to_event",
      "expect": "def decide_reaction_to_event("
     },
@@ -2044,7 +2044,7 @@
    "refs": [
     {
      "file": "llm_behavior_engine.py",
-     "line": 3978,
+     "line": 3773,
      "label": "decide_pressure_actions",
      "expect": "def decide_pressure_actions("
     },
@@ -3054,16 +3054,16 @@
    "expect": "def is_presidential_election(self, tick: int) -> bool:"
   },
   "flagship": {
-   "file": "scripts/run_polity_flagship.py",
-   "line": 123,
+   "file": "api/domain/polity/profiles.py",
+   "line": 30,
    "label": "flagship",
-   "expect": "def _flagship_config("
+   "expect": "def flagship_config("
   },
   "exploration": {
-   "file": "scripts/run_polity_flagship.py",
-   "line": 334,
+   "file": "api/domain/polity/profiles.py",
+   "line": 241,
    "label": "exploration",
-   "expect": "def _exploration_config(config: PolityConfig) -> PolityConfig:"
+   "expect": "def exploration_config(config: PolityConfig) -> PolityConfig:"
   }
  },
  "loop_nodes": [

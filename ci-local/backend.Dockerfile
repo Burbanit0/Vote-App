@@ -10,11 +10,11 @@
 #    directly (those are still present for pip-audit/license-compliance/freshness).
 #
 # CI checks run as CMD, so `docker run` exits non-zero exactly when the PR would fail.
-FROM python:3.14-slim-bookworm
+FROM python:3.14-slim-bookworm@sha256:3fe1a0b6c2d6b2ebb572906cdabeca75aeb558c0c17db5ffefbcf8094871c32b
 
 # uv (Lot 1, PLAN_SOLIDITE_TECHNIQUE.md) — matches the CI workflow, which uses
 # astral-sh/setup-uv instead of pip.
-COPY --from=ghcr.io/astral-sh/uv:0.12.11 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.12.11@sha256:79c6f4776b851471cc73b7d21d0cc834bb94383c292e83640d27eff512864df7 /uv /usr/local/bin/uv
 
 ENV PYTHONDONTWRITEBYTECODE=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN apt-get update \
@@ -31,7 +31,7 @@ WORKDIR /app
 # reads requirements.txt directly, and the freshness check below compares them
 # with the lockfiles.
 COPY fast_api_voter/requirements.txt fast_api_voter/requirements-dev.txt fast_api_voter/requirements-dev.lock.txt fast_api_voter/
-RUN uv pip install --system -r fast_api_voter/requirements-dev.lock.txt
+RUN uv pip install --system --require-hashes -r fast_api_voter/requirements-dev.lock.txt
 
 # Source layer.
 COPY fast_api_voter/ fast_api_voter/
@@ -70,6 +70,8 @@ COPY docs/spec/ docs/spec/
 # test_method_criteria_registry.py reads the criteria registry and the bibliography.
 COPY voter-app/src/data/method_criteria.json voter-app/src/data/
 COPY docs/research/bibliography.bib docs/research/
+# test_truncated_ballots_fixture.py reads the fixture the client's test shares, and runs the generator.
+COPY voter-app/src/lib/__fixtures__/truncatedBallots.json voter-app/src/lib/__fixtures__/
 
 # Mirror the workflow steps in order (matches GitHub CI gating).
 # Lockfile freshness, ruff (replaces flake8, Lot 1), bandit and pip-audit (on

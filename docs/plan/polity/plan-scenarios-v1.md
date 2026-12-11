@@ -1,6 +1,6 @@
 # Scenarios v1: from a world to an instrument
 
-> **status:** live — steps 1 (trajectory metrics, archetypes, the divergence test; #979), 1b (the crowd, live, in the engine atlas; #981) and 2 (the scenario profile; the rule-only twin fails the divergence test, the baseline for steps 3–4), 3a (the radicalisation channel, ADR-033), 3b (economic voting and scripted events, ADR-034) and 3c part 1 (cohort replacement, ADR-035) built; the model arm of step 2 still to time; 3c part 2 (rewiring) and steps 4–7 to do. (Set 2026-10-21; `docs/README.md` lists every plan.)
+> **status:** live — the plan that says what to build and under which gate; [`polity-state-2026-11.md`](polity-state-2026-11.md) says in which order. Built: steps 1, 1b, 2 (the scenario profile), 3a, 3b, 3c part 1 and part 2 (rewiring, off), 4's ADR-032 option D (off), 6 (the catalogue, gate met on the rule path) and 7's leader rules (off). Not run: everything that needs the model (step 2's timing, ADR-031 option B, the catalogue's GPU stage, step 7's classification of the LLM president). Not started: step 5. (Set 2026-11-15; `docs/README.md` lists every plan.)
 
 **What this is.** The assessment of 2026-10-21 of why the polity engine, after phases 0–5 of
 `plan-polity-agency-roadmap.md`, still does not hand the researcher *different scenarios of an
@@ -25,7 +25,7 @@ speakers per tick.
 | Research question | How do electoral system, electorate, candidate strategy, pressure levers and constitutional rules interact to produce stability or instability over decades? | `polity-simulation-design-v2.md` §0 |
 | "Scenario" | Never defined. | this plan, §4 |
 | Institutional variety run | None: all 151 run configs on record use two-round, D'Hondt, a 5% threshold and a 0.2 floor. 13 ranked methods and 3 seat rules are usable; score methods are refused; term length is not an article; no districts. | investigation of 2026-10-21, Q8 |
-| Exogenous shocks | On in the flagship and exploration profiles (scandal 0.05 per tick, AR(1) economy), but they move attention (`event_salience`) and anxiety only: never a position, never a welfare outcome. | `run_polity_flagship.py` (`_flagship_config`), `shock.py` |
+| Exogenous shocks | On in the flagship and exploration profiles (scandal 0.05 per tick, AR(1) economy), but they move attention (`event_salience`) and anxiety only: never a position, never a welfare outcome. | `api/domain/polity/profiles.py` (`flagship_config`), `shock.py` |
 | What the world produces | Nothing a citizen feels: bills move a policy vector; `policy_retrospection` has nothing to be retrospective about. | ADR-009, ADR-011 |
 | Electorate | Immortal (`birth_enabled`/`death_enabled` parsed, not built), 20 issues fixed at t=0, a static graph (`evolving` refused), personas templated from numbers. | roadmap §1.2, `social_graph.py` |
 | Accountability | Since ADR-025: 0 recalls in 48 runs, 0 lost confidence votes, approval never below 0.57 and moving about 0.06 per term. | ADR-031 (proposed) |

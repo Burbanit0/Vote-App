@@ -12,8 +12,12 @@ a constitution that can be amended, recalls, petitions, street pressure and a fo
 open-weights LLM takes some of the decisions; a deterministic kernel takes the rest and applies
 all of them.
 
-**Where it is going.** The current era's plan, the agency roadmap
-([`plan-polity-agency-roadmap.md`](../plan/polity/plan-polity-agency-roadmap.md), set 2026-09-27),
+**Where it is going.** Since 2026-11-15 the page to read is
+[`polity-state-2026-11.md`](../plan/polity/polity-state-2026-11.md), with
+[`plan-scenarios-v1.md`](../plan/polity/plan-scenarios-v1.md) for what to build. The plan of the era
+this page describes, the agency roadmap
+([`plan-polity-agency-roadmap.md`](../plan/polity/plan-polity-agency-roadmap.md), set 2026-09-27,
+now superseded),
 is titled *from classified citizens to a polity that rewrites itself*: from a model that classifies
 batches of citizens into closed codes, to citizens and leaders who act in the first person inside
 institutions they can change. Its phases (leaders, constitution, public sphere, parties, extra-legal
@@ -111,10 +115,10 @@ agency era: what it says about frozen parties, never-moving positions and three 
 true of the shipped defaults (dynamics and mutable parties off), not of the exploration profile.
 
 **Two profiles.** The shipped `polity_config.yaml` turns the LLM and the whole accountability
-layer off. The flagship profile (`_flagship_config`) turns on the LLM, legitimacy, petitions,
+layer off. The flagship profile (`flagship_config`) turns on the LLM, legitimacy, petitions,
 street pressure, awakening, events, the social graph and the chamber, but leaves emotions, opinion
-dynamics and legislation off. The exploration profile (`_exploration_config`) adds those and the
-agency mechanisms. The scenario profile (`_scenario_config`, [plan-scenarios-v1](../plan/polity/plan-scenarios-v1.md) step 2) is the exploration profile with `llm.crowd` off, so the rules
+dynamics and legislation off. The exploration profile (`exploration_config`) adds those and the
+agency mechanisms. The scenario profile (`scenario_config`, [plan-scenarios-v1](../plan/polity/plan-scenarios-v1.md) step 2) is the exploration profile with `llm.crowd` off, so the rules
 decide the nine batch decisions and the model plays only the agents, the forum capped at 10, views that drift and radicalise ([ADR-033](../adr/ADR-033-radicalisation.md)), voters who weigh the economy ([ADR-034](../adr/ADR-034-economic-voting-and-scripted-events.md)) and 3% of the citizens a year replaced by newcomers ([ADR-035](../adr/ADR-035-generational-replacement.md)). Results always name their profile; see
 [`polity-llm-reference.md` §0](../plan/polity/polity-llm-reference.md#0-the-one-thing-to-understand-first).
 

@@ -190,7 +190,7 @@ def _iia_rate_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         for _ in range(n_trials):
             n_voters = rng.randint(3, 7)
             profile = [rng.sample(cands, n) for _ in range(n_voters)]
-            winner_full = rule_winner(rule, profile)
+            winner_full = rule_winner(rule, profile, seed=seed)
             if winner_full is None:
                 continue
             others = [c for c in cands if c != winner_full]
@@ -198,7 +198,7 @@ def _iia_rate_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
                 continue
             removed = rng.choice(others)
             reduced = [[c for c in v if c != removed] for v in profile]
-            winner_red = rule_winner(rule, reduced)
+            winner_red = rule_winner(rule, reduced, seed=seed)
             if winner_full != winner_red:
                 hits += 1
         return round(hits / n_trials, 4)
@@ -966,10 +966,10 @@ def _manipulation_analysis_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any],
     def _run(rnks: List[List[str]]) -> Optional[str]:
         # Ballots go in as cast. They used to be padded back to full rankings
         # in candidate-list order first, which undid the "truncating" strategy
-        # before IRV ever saw it. And an exact tie stays None: `or
-        # cand_names[0]` used to elect the first-listed candidate instead, so a
-        # tied sincere result became "manipulated" by any ballot that decided it.
-        return rule_winner(method, rnks)
+        # before IRV ever saw it. And an exact tie is drawn by the request's seed, the same draw
+        # on every rerun: `or cand_names[0]` used to elect the first-listed candidate instead,
+        # so a tied sincere result became "manipulated" by any ballot that decided it.
+        return rule_winner(method, rnks, seed=seed)
 
     sincere_winner = _run(sincere_rankings)
 
@@ -1816,6 +1816,18 @@ def _intergenerational_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
 
 import statistics as _stats_ep  # noqa: E402
 
+def _tally_winner_index(tally: List[float], names: List[str], seed: object) -> int:
+    """The index of the candidate with the most votes. A tie for it is drawn by the seeded lot
+    over the candidates' names (`tie_lot.best`), where `tally.index(max(tally))` gave it to
+    whoever was listed first. Two candidates may share a name: the name's best tally counts, and
+    the index is that of its highest."""
+    top: Dict[str, float] = {}
+    for name, votes in zip(names, tally):
+        top[name] = max(votes, top.get(name, votes))
+    drawn = tie_lot.best(list(top), top.__getitem__, seed)
+    return max((i for i, name in enumerate(names) if name == drawn), key=lambda i: tally[i])
+
+
 def _epistocracy_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     """Pure worker for /epistocracy — extracted for FastAPI v2."""
     candidates_raw: List[Dict[str, Any]] = data.get("candidates") or [
@@ -1889,6 +1901,7 @@ def _epistocracy_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     best_cand_idx = min(range(n_cands),
                         key=lambda i: abs(candidates_raw[i].get("x", 0.0)))
     best_cand_name = candidates_raw[best_cand_idx]["name"]
+    cand_names = [c["name"] for c in candidates_raw]
 
     # ── Simulate multiple elections per scheme across many trials ─────────────
     n_trials = 40   # Monte Carlo over voter preference noise
@@ -1943,7 +1956,9 @@ def _epistocracy_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
                         weight = 1.0
                     tally[vote] += weight
 
-                winner_idx = tally.index(max(tally))
+                # Drawn with the trial's own seed (derived from the request's), so a tie that
+                # recurs is not settled the same way in all 40 trials, whatever the lot says.
+                winner_idx = _tally_winner_index(tally, cand_names, trial_seed)
 
             # Regret: 0 if best, 1/n_cands baseline for random
             if winner_idx == best_cand_idx:
@@ -2104,10 +2119,13 @@ def _identity_generate_voters(
     return voters
 
 
-def _identity_plurality(votes: List[str], cand_names: List[str]) -> str:
+def _identity_plurality(votes: List[str], cand_names: List[str], seed: int) -> str:
+    """Plurality over `votes`; an exact tie is drawn by the seeded lot, never by name or by
+    listing order. Every call of one request passes the same seed, so a tied profile draws
+    the same way wherever it recurs and a changed winner is a changed profile."""
     from collections import Counter as _C
     vc = _C(votes)
-    return min(vc, key=lambda c: (-vc[c], c)) if votes else cand_names[0]
+    return tie_lot.best(vc, vc.__getitem__, seed) if votes else cand_names[0]
 
 
 def _identity_group_results(
@@ -2153,7 +2171,7 @@ def _identity_weight_curve(
             vote_c  = v["identity_vote"] if use_id else v["ideo_vote"]
             if not (cross_pressure and v["abstains"]):
                 curve_votes.append(vote_c)
-        w_winner = _identity_plurality(curve_votes, cand_names)
+        w_winner = _identity_plurality(curve_votes, cand_names, seed)
         # Agreement: fraction who would vote same under both identity=0 and identity=1
         ideo_tally   = {n: sincere_votes.count(n) for n in cand_names}
         id_tally     = {n: identity_votes.count(n) for n in cand_names}
@@ -2189,6 +2207,32 @@ def _identity_pedagogical_note(
     return note
 
 
+def _nearest_candidate(candidates: List[Dict[str, Any]], centre: float, seed: object) -> str:
+    """The candidate whose x is nearest `centre` (the axis the voters judge candidates on); an
+    exact tie is drawn by the request's seeded lot over the names. (A voter's own tie is drawn
+    per voter; this is one choice for a whole group.) Candidates sharing a name count once."""
+    distance = {c["name"]: abs(float(c.get("x", 0.0)) - centre) for c in candidates}
+    return str(tie_lot.best(list(distance), lambda name: -distance[name], seed))
+
+
+# (name, share of the electorate, ideology centre, loyalty) of the three default groups.
+_DEFAULT_IDENTITY_GROUPS = (
+    ("Groupe A", 0.40, -0.3, 0.75),
+    ("Groupe B", 0.35, 0.1, 0.60),
+    ("Groupe C", 0.25, 0.4, 0.80),
+)
+
+
+def _default_identity_groups(candidates: List[Dict[str, Any]], seed: object) -> List[Dict[str, Any]]:
+    """The default groups, each backing the candidate nearest its centre: not the first, second
+    and third listed, which made the pairing follow the order the candidates came in."""
+    return [
+        {"name": name, "pct": pct, "ideology_center": centre, "loyalty": loyalty,
+         "candidate_affiliation": _nearest_candidate(candidates, centre, seed)}
+        for name, pct, centre, loyalty in _DEFAULT_IDENTITY_GROUPS
+    ]
+
+
 def _identity_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     """Pure worker for /identity-voting — extracted for FastAPI v2.
 
@@ -2207,15 +2251,9 @@ def _identity_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     identity_weight: float = max(0.0, min(float(data.get("identity_weight", 0.5)), 1.0))
     cross_pressure:  bool  = bool(data.get("cross_pressure", True))
 
-    default_groups = [
-        {"name": "Groupe A", "pct": 0.40, "ideology_center": -0.3,
-         "loyalty": 0.75, "candidate_affiliation": candidates_raw[0]["name"]},
-        {"name": "Groupe B", "pct": 0.35, "ideology_center":  0.1,
-         "loyalty": 0.60, "candidate_affiliation": candidates_raw[1]["name"]},
-        {"name": "Groupe C", "pct": 0.25, "ideology_center":  0.4,
-         "loyalty": 0.80, "candidate_affiliation": candidates_raw[2]["name"]},
-    ]
-    groups_raw: List[Dict[str, Any]] = data.get("identity_groups") or default_groups
+    groups_raw: List[Dict[str, Any]] = (
+        data.get("identity_groups") or _default_identity_groups(candidates_raw, seed)
+    )
 
     rng = _rnd.Random(seed)
     cand_names = [c["name"] for c in candidates_raw]
@@ -2231,9 +2269,9 @@ def _identity_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     mixed_votes    = [v["final_vote"]    for v in voters
                       if not (cross_pressure and v["abstains"])]
 
-    sincere_winner  = _identity_plurality(sincere_votes, cand_names)
-    identity_winner = _identity_plurality(identity_votes, cand_names)
-    mixed_winner    = _identity_plurality(mixed_votes, cand_names)
+    sincere_winner  = _identity_plurality(sincere_votes, cand_names, seed)
+    identity_winner = _identity_plurality(identity_votes, cand_names, seed)
+    mixed_winner    = _identity_plurality(mixed_votes, cand_names, seed)
 
     group_results = _identity_group_results(voters, groups)
 
@@ -2317,7 +2355,7 @@ def _assumption_testing_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], in
     # ── Baseline: standard spatial model ─────────────────────────────────────
     base_positions = _voter_positions(seed, num_voters, ideology)
     baseline_votes = [_nearest(p, {}) for p in base_positions]
-    baseline_winner = _identity_plurality(baseline_votes, cand_names)
+    baseline_winner = _identity_plurality(baseline_votes, cand_names, seed)
 
     # ── Simulate each assumption violation ───────────────────────────────────
     relaxed_results: Dict[str, Any] = {}
@@ -2370,7 +2408,7 @@ def _assumption_testing_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], in
                 else:
                     votes.append(_nearest(pos, {}))
 
-            trial_winners.append(_identity_plurality(votes, cand_names))
+            trial_winners.append(_identity_plurality(votes, cand_names, seed))
 
         # Statistics across trials
         from collections import Counter as _Ctr
@@ -2540,10 +2578,10 @@ def _collective_will_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         "borda":        get_borda_winner,
         "irv":          get_irv_winner,
         # The engine's default threshold is 2, which at 2 candidates approves the
-        # whole field -- a dead tie it then breaks alphabetically, so approval
+        # whole field -- a dead tie it then draws by lot, so approval
         # would stop reading the votes at all. The panel's own rule (top ~40%,
         # at least 1) is kept, which is also plurality at 2 candidates.
-        "approval":     lambda r: get_approval_winner(r, _approval_threshold),
+        "approval":     lambda r, seed=0: get_approval_winner(r, _approval_threshold, seed=seed),
         "schulze":      get_schulze_winner,
         "minimax":      get_minimax_winner,
         "kemeny_young": get_kemeny_young_winner,
@@ -2561,9 +2599,9 @@ def _collective_will_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     def _run_method(
         method: str, rankings: List[List[str]], util_matrix: List[List[float]]
     ) -> Optional[str]:
-        """The winner, or None when the rule genuinely elects nobody (an exact
-        tie IRV cannot break). Reporting a name there is what this worker used to
-        do for four methods; `winner_by_method` omits the method instead.
+        """The winner (an exact tie is drawn by the request's seed), or None when there is
+        nothing to count. Reporting the first-listed candidate on a tie is what this worker
+        used to do for four methods; `winner_by_method` omits a method that has no winner.
 
         `util_matrix` must be the one the rankings came from: a score rule reads
         it rather than the rankings, and the multi-simulation loop below hands
@@ -2571,7 +2609,7 @@ def _collective_will_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         if method in _SCORED:
             winner = _SCORED[method](_score_votes(util_matrix), seed=seed)["winner"]
             return str(winner) if winner else None
-        return _RANKED[method](rankings)
+        return _RANKED[method](rankings, seed=seed)
 
     # ── Binary elimination for agenda comparison ───────────────────────────────
     def _binary_elim(agenda_order: List[str], pair_matrix: Dict[str, Dict[str, float]]) -> str:
@@ -2608,8 +2646,8 @@ def _collective_will_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
 
     for method in methods_used:
         w = _run_method(method, sincere_rankings, utilities)
-        # A rule that elects nobody (IRV on an exact tie) is reported by its
-        # absence rather than by a name it did not choose.
+        # A rule with no winner (nothing to count) is reported by its absence rather than
+        # by a name it did not choose.
         if w is not None:
             winner_by_method[method] = w
             all_results.append(w)

@@ -17,6 +17,25 @@ What is here:
 - **The one-off LLM spikes and calibrations** (`check_vllm_*`, `check_pressure_*`,
   `stage4_llm_*`, …). Apart from their own `_results.md` and the journal, nothing refers to them.
 
+- **The `check_*` experiments of the prompt-and-chunk-size era, archived 2026-11-15** (25 scripts: the
+  `check_pressure_action_*` and `*_collapse_signature` studies, the chunk-size and positional-bias checks,
+  the vote-cast cache checks). No code, workflow or script referenced them; their results are in their
+  `_results.md` and the plan docs. `check_vllm_speculation_ab` was meant to go with them and was kept: it is
+  the measuring step of the vLLM bump protocol (the 0.29-0.31 bump notes and EXP-019 all run it).
+- **`place_model_runs_on_catalogue.py`** (EXP-028, Stage 2b): places the ten model-led scenario runs on the rule catalogue's
+  per-feature envelope. It imports `run_polity_catalogue` from `scripts/`, so it runs from `fast_api_voter/` as its docstring says.
+- **`classify_model_leaders_against_rules.py`** (EXP-029, Stage 2c): reads the model's presidents' and nominees' moves in the EXP-028 runs
+  against ADR-040's four leader rules, from their journals and snapshots; CPU only.
+- **`read_founding_against_the_gate.py`** (EXP-030): reads each forum turn's `found` against the co-founder count its prompt showed,
+  from the EXP-028 runs' logged prompts; CPU only.
+- **`run_rule_forum_founding.py`, `compare_rule_forum_arm.py`** (EXP-031): the scenario profile with the forum answered by a rule client
+  (no model, no engine change), ten seeds in about a minute, and its comparison with the model arm and the rule twin.
+- **Four prompt builders and their tests, archived 2026-11-16** (`polity_archived_builders.py`,
+  `test_archived_prompt_builders.py`): `build_candidacy_system_prompt_toon_calibrated`,
+  `build_coalition_system_prompt_calibrated` and the TOON pressure pair, moved out of
+  `llm_behavior_engine.py` because no live code calls them. Only the three experiment scripts above
+  import them. The 18 tests are not collected by CI: `pytest scripts/archive/test_archived_prompt_builders.py -o addopts=""`.
+
 Other files still mention these scripts. Where a path was written out (`scripts/<name>.py`),
 it now reads `scripts/archive/<name>.py`. Where only the file name is given (in docstrings,
 ADRs, plan docs and `_results.md` files), it stays as written: look for it here. The journal
@@ -24,7 +43,7 @@ keeps its dated paths.
 
 They are not maintained:
 
-- Nothing imports them.
+- Nothing outside the archive imports them.
 - The import smoke test (`api/tests/test_scripts_import.py`) and the `mypy_scripts` ratchet only
   cover `scripts/*.py`.
 - They are not type-checked.
