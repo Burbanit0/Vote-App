@@ -92,7 +92,7 @@ flowchart TB
   deployment that was the server-hosting option).
 - **Static site:** `npm run build:static` (`VITE_ENGINE=browser`). Built, and live from the first
   release that carries its workflow edits ([`STATUS.md`](../STATUS.md)).
-- **GPU:** vLLM `v0.31.0` serving `Qwen/Qwen3-8B-AWQ` with EAGLE-3 speculative decoding
+- **GPU:** vLLM `v0.35.0` serving `Qwen/Qwen3-8B-AWQ` with EAGLE-3 speculative decoding
   (`fast_api_voter/docker-compose.llm.yml`; variants `docker-compose.llm-*.yml`).
 
 ## Reading paths
