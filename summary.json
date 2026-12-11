@@ -999,7 +999,7 @@
   "code": 83,
   "test-flaky": 28
  },
- "generated_at": "2026-12-11T03:29:21Z",
+ "generated_at": "2026-12-11T03:32:11Z",
  "grid": {
   "Backend CI": {
    "2026-11-11": {
@@ -1232,7 +1232,7 @@
     "success": 7
    },
    "2026-12-11": {
-    "success": 16
+    "success": 17
    }
   },
   "CI Health Watchdog": {
@@ -2034,7 +2034,7 @@
    },
    "2026-12-11": {
     "cancelled": 14,
-    "skipped": 108,
+    "skipped": 109,
     "success": 37
    }
   },
@@ -2083,9 +2083,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-11T03:23:16Z",
+   "created_at": "2026-12-11T03:27:56Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48705400270"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48705973267"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2180,10 +2180,10 @@
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "success",
-   "created_at": "2026-12-11T03:30:48Z",
+   "conclusion": "skipped",
+   "created_at": "2026-12-11T03:33:41Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48706338880"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48706704008"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2193,7 +2193,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48705887911"
   }
  },
- "runs": 6293,
+ "runs": 6296,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2226,12 +2226,12 @@
     "2026-12-08": 11,
     "2026-12-09": 329,
     "2026-12-10": 537,
-    "2026-12-11": 396
+    "2026-12-11": 386.5
    },
-   "p50_s": 119,
+   "p50_s": 301,
    "p95_s": 547,
    "queue_p50_s": 0,
-   "runs": 262
+   "runs": 263
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2340,12 +2340,12 @@
     "2026-12-08": 194,
     "2026-12-09": 227,
     "2026-12-10": 191,
-    "2026-12-11": 208.5
+    "2026-12-11": 212
    },
    "p50_s": 246,
    "p95_s": 426,
    "queue_p50_s": 0,
-   "runs": 445
+   "runs": 446
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
