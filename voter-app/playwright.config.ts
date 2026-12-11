@@ -18,10 +18,12 @@ export const STATIC_BASE = '/Vote-App/';
 // and size-limit gate the build job, not this one. Its own outDir, so it never overwrites
 // or races `npm run build`'s build/ (a coverage build left there failed size-limit).
 // `vite preview` keeps server.proxy, so /api (Socket.IO included) still reaches :4434.
+// vite >= 8.4 refuses a second `vite preview` for the same project; this config runs two on purpose
+// (:3000 the app, :3002 the static build), hence --bypass-lock on both.
 export const buildServer = {
   command:
     'npx vite build --outDir node_modules/.e2e-build && ' +
-    'npx vite preview --outDir node_modules/.e2e-build --port 3000 --strictPort',
+    'npx vite preview --outDir node_modules/.e2e-build --port 3000 --strictPort --bypass-lock',
   // A production build reads .env.local / .env.production too: blank the
   // tracker so a maintainer's Umami config never counts test page views.
   env: { VITE_UMAMI_SRC: '', VITE_UMAMI_WEBSITE_ID: '' },
@@ -117,7 +119,7 @@ export default defineConfig({
       // folder on each request. Ready when the port answers: the folder is empty until then.
       command:
         'mkdir -p node_modules/.e2e-static && ' +
-        'npx vite preview --outDir node_modules/.e2e-static --port 3002 --strictPort',
+        'npx vite preview --outDir node_modules/.e2e-static --port 3002 --strictPort --bypass-lock',
       env: { VITE_BASE: STATIC_BASE },
       port: 3002,
       reuseExistingServer: !process.env.CI,
