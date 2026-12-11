@@ -140,6 +140,43 @@
  "failure_groups": [
   {
    "branches": [
+    "dependabot/pip/fast_api_voter/polity/opentelemetry-exporter-http-transport-0.66b3",
+    "dependabot/pip/fast_api_voter/polity/opentelemetry-instrumentation-asgi-0.66b3",
+    "dependabot/pip/fast_api_voter/polity/opentelemetry-util-http-0.66b3",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-710a15cb29",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-bb1a5c1bf1",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-ea78317385"
+   ],
+   "category": "code",
+   "count": 23,
+   "example": {
+    "job": "Generated artifacts in sync",
+    "lines": [
+     "error: No solution found when resolving dependencies",
+     "##[error]Process completed with exit code 1.",
+     "Traceback (most recent call last):",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1165
+    ],
+    "sha": "05f3bf648a5c7cf8004e1960e960d8c848a9133d",
+    "step": "Install backend dependencies",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48732689891"
+   },
+   "last_seen": "2026-12-11T06:59:54Z",
+   "signature": "code: error: No solution found when resolving dependencies",
+   "workflows": [
+    "Backend CI",
+    "E2E Tests",
+    "Generated Artifacts Contract"
+   ]
+  },
+  {
+   "branches": [
     "chore/polity-vllm-035",
     "chore/sync-polity-into-develop-2026-12-10",
     "dependabot/docker/fast_api_voter/polity/python-498829c",
@@ -251,39 +288,6 @@
    "signature": "code: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
    "workflows": [
     "CI Health Watchdog"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-710a15cb29",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-ea78317385"
-   ],
-   "category": "code",
-   "count": 11,
-   "example": {
-    "job": "Generated artifacts in sync",
-    "lines": [
-     "error: No solution found when resolving dependencies",
-     "##[error]Process completed with exit code 1.",
-     "Traceback (most recent call last):",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1144
-    ],
-    "sha": "ccf3ba7ee471b82a6fbd65967258f3f9d3ef399a",
-    "step": "Install backend dependencies",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47285655415"
-   },
-   "last_seen": "2026-12-04T06:59:53Z",
-   "signature": "code: error: No solution found when resolving dependencies",
-   "workflows": [
-    "Backend CI",
-    "E2E Tests",
-    "Generated Artifacts Contract"
    ]
   },
   {
@@ -699,6 +703,118 @@
   },
   {
    "branches": [
+    "dependabot/pip/fast_api_voter/polity/opentelemetry-exporter-http-transport-0.66b3"
+   ],
+   "category": "code",
+   "count": 1,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2194) and opentelemetry-exporter-http-transport==0.66b3 because these package versions have conflicting dependencies.",
+     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1165
+    ],
+    "sha": "05f3bf648a5c7cf8004e1960e960d8c848a9133d",
+    "step": "Install backend dependencies (hashed lockfile)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48732689854"
+   },
+   "last_seen": "2026-12-11T06:59:54Z",
+   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and opentelemetry-exporter-http-transport==#b# because these package versions have co",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/pip/fast_api_voter/polity/opentelemetry-instrumentation-asgi-0.66b3"
+   ],
+   "category": "code",
+   "count": 1,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2207) and opentelemetry-instrumentation==0.66b2 because these package versions have conflicting dependencies.",
+     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1163
+    ],
+    "sha": "4e08168a2e1eab5c64da93dd901b108593e43c73",
+    "step": "Install backend dependencies (hashed lockfile)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48732661703"
+   },
+   "last_seen": "2026-12-11T06:59:41Z",
+   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and opentelemetry-instrumentation==#b# because these package versions have conflictin",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-bb1a5c1bf1"
+   ],
+   "category": "code",
+   "count": 1,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2226) and opentelemetry-semantic-conventions==0.66b2 because these package versions have conflicting dependencies.",
+     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1162
+    ],
+    "sha": "d26812142fe72e834f4de7262b608667ec5bcc0b",
+    "step": "Install backend dependencies (hashed lockfile)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48732634110"
+   },
+   "last_seen": "2026-12-11T06:59:28Z",
+   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and opentelemetry-semantic-conventions==#b# because these package versions have confl",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/pip/fast_api_voter/polity/opentelemetry-util-http-0.66b3"
+   ],
+   "category": "code",
+   "count": 1,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2207) and opentelemetry-util-http==0.66b3 because these package versions have conflicting dependencies.",
+     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1164
+    ],
+    "sha": "baf6bd36843acd43dedff2631d0e879f1cbf8d86",
+    "step": "Install backend dependencies (hashed lockfile)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48732676011"
+   },
+   "last_seen": "2026-12-11T06:59:48Z",
+   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and opentelemetry-util-http==#b# because these package versions have conflicting depe",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7"
    ],
    "category": "code",
@@ -996,15 +1112,14 @@
  ],
  "failures_by_category": {
   "advisory": 22,
-  "code": 83,
+  "code": 99,
   "test-flaky": 28
  },
- "generated_at": "2026-12-11T04:26:07Z",
+ "generated_at": "2026-12-11T13:58:17Z",
  "grid": {
   "Backend CI": {
    "2026-11-11": {
-    "cancelled": 1,
-    "success": 11
+    "success": 8
    },
    "2026-11-12": {
     "success": 10
@@ -1044,7 +1159,7 @@
   },
   "Backend Flaky Test Hunt": {
    "2026-11-11": {
-    "success": 3
+    "success": 1
    },
    "2026-11-12": {
     "success": 3
@@ -1140,7 +1255,7 @@
   },
   "CI Dashboard": {
    "2026-11-11": {
-    "success": 41
+    "success": 28
    },
    "2026-11-12": {
     "success": 40
@@ -1233,7 +1348,7 @@
     "success": 7
    },
    "2026-12-11": {
-    "success": 30
+    "success": 31
    }
   },
   "CI Health Watchdog": {
@@ -1328,7 +1443,7 @@
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "2026-11-11": {
-    "success": 2
+    "success": 1
    },
    "2026-11-12": {
     "success": 1
@@ -1365,7 +1480,7 @@
   },
   "DAST \u2014 ZAP Baseline": {
    "2026-11-11": {
-    "success": 6
+    "success": 3
    },
    "2026-11-12": {
     "success": 9
@@ -1458,7 +1573,7 @@
   },
   "Diff Mutation comment": {
    "2026-11-11": {
-    "success": 14
+    "success": 4
    },
    "2026-11-12": {
     "success": 18
@@ -1494,13 +1609,12 @@
     "success": 9
    },
    "2026-12-11": {
-    "success": 19
+    "success": 28
    }
   },
   "E2E Tests": {
    "2026-11-11": {
-    "cancelled": 1,
-    "success": 11
+    "success": 8
    },
    "2026-11-12": {
     "success": 10
@@ -1545,8 +1659,7 @@
   },
   "Frontend CI": {
    "2026-11-11": {
-    "cancelled": 1,
-    "success": 11
+    "success": 8
    },
    "2026-11-12": {
     "success": 10
@@ -1587,7 +1700,7 @@
   },
   "Generated Artifacts Contract": {
    "2026-11-11": {
-    "success": 12
+    "success": 8
    },
    "2026-11-12": {
     "success": 9
@@ -1620,13 +1733,13 @@
     "success": 1
    },
    "2026-12-11": {
-    "success": 8
+    "success": 9
    }
   },
   "Human review attestation": {
    "2026-11-11": {
-    "skipped": 33,
-    "success": 8
+    "skipped": 19,
+    "success": 4
    },
    "2026-11-12": {
     "skipped": 34,
@@ -1718,13 +1831,13 @@
     "success": 2
    },
    "2026-12-11": {
-    "skipped": 21,
-    "success": 5
+    "skipped": 35,
+    "success": 6
    }
   },
   "Mutation Testing": {
    "2026-11-11": {
-    "success": 2
+    "success": 1
    },
    "2026-11-13": {
     "success": 1
@@ -1780,7 +1893,7 @@
   },
   "Schemathesis Contract Fuzzing": {
    "2026-11-11": {
-    "success": 2
+    "success": 1
    },
    "2026-11-12": {
     "success": 2
@@ -1825,7 +1938,7 @@
   },
   "Security Audit": {
    "2026-11-11": {
-    "success": 12
+    "success": 8
    },
    "2026-11-12": {
     "success": 10
@@ -1869,7 +1982,7 @@
   },
   "Workflow Lint": {
    "2026-11-11": {
-    "success": 12
+    "success": 8
    },
    "2026-11-12": {
     "success": 10
@@ -1902,14 +2015,14 @@
     "success": 1
    },
    "2026-12-11": {
-    "success": 8
+    "success": 9
    }
   },
   "polity red alert": {
    "2026-11-11": {
-    "cancelled": 37,
-    "skipped": 105,
-    "success": 71
+    "cancelled": 22,
+    "skipped": 60,
+    "success": 48
    },
    "2026-11-12": {
     "cancelled": 16,
@@ -2036,13 +2149,13 @@
    },
    "2026-12-11": {
     "cancelled": 24,
-    "skipped": 117,
-    "success": 66
+    "skipped": 163,
+    "success": 67
    }
   },
   "zizmor online": {
    "2026-11-11": {
-    "success": 3
+    "success": 2
    },
    "2026-11-13": {
     "success": 1
@@ -2085,9 +2198,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-11T04:14:11Z",
+   "created_at": "2026-12-11T04:25:59Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48711695753"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48713180689"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2113,9 +2226,9 @@
   "Diff Mutation comment": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-11T03:47:14Z",
+   "created_at": "2026-12-11T13:59:21Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48708390184"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48797530915"
   },
   "E2E Tests": {
    "branch": "polity",
@@ -2134,16 +2247,16 @@
   "Generated Artifacts Contract": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-11T03:55:05Z",
+   "created_at": "2026-12-11T13:57:23Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48709341823"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48797205007"
   },
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-11T03:42:13Z",
+   "created_at": "2026-12-11T13:58:16Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48707763185"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48797351175"
   },
   "Mutation Testing": {
    "branch": "polity",
@@ -2176,16 +2289,16 @@
   "Workflow Lint": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-11T03:55:05Z",
+   "created_at": "2026-12-11T13:57:23Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48709341554"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48797204978"
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "success",
-   "created_at": "2026-12-11T04:25:59Z",
+   "conclusion": "skipped",
+   "created_at": "2026-12-11T13:59:10Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48713180698"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48797500703"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2195,11 +2308,11 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48707040599"
   }
  },
- "runs": 6418,
+ "runs": 6318,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
-    "2026-11-11": 105.0,
+    "2026-11-11": 14,
     "2026-11-12": 11.0,
     "2026-11-13": 335.5,
     "2026-11-14": 15,
@@ -2228,12 +2341,12 @@
     "2026-12-08": 11,
     "2026-12-09": 329,
     "2026-12-10": 537,
-    "2026-12-11": 439.0
+    "2026-12-11": 396
    },
-   "p50_s": 324,
+   "p50_s": 319,
    "p95_s": 547,
    "queue_p50_s": 0,
-   "runs": 269
+   "runs": 259
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2269,9 +2382,9 @@
     "2026-12-11": 939.5
    },
    "p50_s": 1025,
-   "p95_s": 1148,
+   "p95_s": 1163,
    "queue_p50_s": 0,
-   "runs": 53
+   "runs": 51
   },
   "Branch Policy": {
    "daily_p50_s": {
@@ -2306,13 +2419,13 @@
     "2026-12-11": 16.0
    },
    "p50_s": 11,
-   "p95_s": 46,
+   "p95_s": 47,
    "queue_p50_s": 0,
    "runs": 237
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-11": 279,
+    "2026-11-11": 278.5,
     "2026-11-12": 263.0,
     "2026-11-13": 274.0,
     "2026-11-14": 257,
@@ -2342,16 +2455,16 @@
     "2026-12-08": 194,
     "2026-12-09": 227,
     "2026-12-10": 191,
-    "2026-12-11": 224.0
+    "2026-12-11": 220
    },
    "p50_s": 245,
    "p95_s": 420,
    "queue_p50_s": 0,
-   "runs": 459
+   "runs": 447
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
-    "2026-11-11": 12.5,
+    "2026-11-11": 11.5,
     "2026-11-12": 10.5,
     "2026-11-13": 11,
     "2026-11-14": 11.0,
@@ -2379,16 +2492,16 @@
     "2026-12-07": 11,
     "2026-12-08": 9,
     "2026-12-09": 11.0,
-    "2026-12-11": 15.0
+    "2026-12-11": 15
    },
    "p50_s": 12,
-   "p95_s": 55,
+   "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 225
+   "runs": 224
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "daily_p50_s": {
-    "2026-11-11": 1842.5,
+    "2026-11-11": 1844,
     "2026-11-12": 1843,
     "2026-11-13": 1861,
     "2026-11-14": 1847,
@@ -2403,11 +2516,11 @@
    "p50_s": 1844,
    "p95_s": 1852,
    "queue_p50_s": 0,
-   "runs": 15
+   "runs": 14
   },
   "DAST \u2014 ZAP Baseline": {
    "daily_p50_s": {
-    "2026-11-11": 199.5,
+    "2026-11-11": 207,
     "2026-11-12": 210,
     "2026-11-13": 202,
     "2026-11-14": 196,
@@ -2441,11 +2554,11 @@
    "p50_s": 203,
    "p95_s": 228,
    "queue_p50_s": 0,
-   "runs": 88
+   "runs": 85
   },
   "Dependency Review": {
    "daily_p50_s": {
-    "2026-11-11": 15.0,
+    "2026-11-11": 11.5,
     "2026-11-12": 11.0,
     "2026-11-13": 12,
     "2026-11-14": 9.0,
@@ -2473,16 +2586,16 @@
     "2026-12-07": 17,
     "2026-12-08": 9,
     "2026-12-09": 12.0,
-    "2026-12-11": 20.5
+    "2026-12-11": 21
    },
    "p50_s": 11,
-   "p95_s": 45,
+   "p95_s": 47,
    "queue_p50_s": 0,
-   "runs": 210
+   "runs": 209
   },
   "Diff Mutation": {
    "daily_p50_s": {
-    "2026-11-11": 19.0,
+    "2026-11-11": 46.0,
     "2026-11-12": 106.5,
     "2026-11-13": 26,
     "2026-11-14": 267,
@@ -2494,16 +2607,16 @@
     "2026-11-27": 14,
     "2026-12-04": 10.5,
     "2026-12-09": 9.0,
-    "2026-12-11": 17
+    "2026-12-11": 17.5
    },
-   "p50_s": 12,
-   "p95_s": 333,
+   "p50_s": 14,
+   "p95_s": 294,
    "queue_p50_s": 0,
-   "runs": 165
+   "runs": 164
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
-    "2026-11-11": 16.0,
+    "2026-11-11": 12.0,
     "2026-11-12": 11.0,
     "2026-11-13": 12.5,
     "2026-11-14": 11,
@@ -2515,16 +2628,16 @@
     "2026-11-27": 14,
     "2026-12-04": 25.5,
     "2026-12-09": 12,
-    "2026-12-11": 56
+    "2026-12-11": 21.5
    },
    "p50_s": 12,
-   "p95_s": 115,
+   "p95_s": 75,
    "queue_p50_s": 0,
-   "runs": 182
+   "runs": 181
   },
   "E2E Tests": {
    "daily_p50_s": {
-    "2026-11-11": 538,
+    "2026-11-11": 516,
     "2026-11-12": 483,
     "2026-11-13": 508.0,
     "2026-11-14": 468.5,
@@ -2553,16 +2666,16 @@
     "2026-12-08": 9,
     "2026-12-09": 474,
     "2026-12-10": 438,
-    "2026-12-11": 496.5
+    "2026-12-11": 493
    },
-   "p50_s": 474,
-   "p95_s": 634,
+   "p50_s": 471,
+   "p95_s": 630,
    "queue_p50_s": 0,
-   "runs": 247
+   "runs": 238
   },
   "Frontend CI": {
    "daily_p50_s": {
-    "2026-11-11": 268.5,
+    "2026-11-11": 230,
     "2026-11-12": 271,
     "2026-11-13": 272,
     "2026-11-14": 269.0,
@@ -2591,16 +2704,16 @@
     "2026-12-08": 9,
     "2026-12-09": 11,
     "2026-12-10": 276,
-    "2026-12-11": 142.5
+    "2026-12-11": 77.5
    },
-   "p50_s": 216,
-   "p95_s": 352,
+   "p50_s": 211,
+   "p95_s": 350,
    "queue_p50_s": 0,
-   "runs": 264
+   "runs": 259
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
-    "2026-11-11": 81,
+    "2026-11-11": 80,
     "2026-11-12": 11.0,
     "2026-11-13": 85,
     "2026-11-14": 12.5,
@@ -2629,16 +2742,16 @@
     "2026-12-08": 8,
     "2026-12-09": 97,
     "2026-12-10": 73,
-    "2026-12-11": 97.5
+    "2026-12-11": 100
    },
    "p50_s": 73,
-   "p95_s": 136,
+   "p95_s": 132,
    "queue_p50_s": 0,
-   "runs": 276
+   "runs": 267
   },
   "Human review attestation": {
    "daily_p50_s": {
-    "2026-11-11": 22.0,
+    "2026-11-11": 21.5,
     "2026-11-12": 21,
     "2026-11-13": 21,
     "2026-11-14": 22.5,
@@ -2660,16 +2773,16 @@
     "2026-11-30": 24,
     "2026-12-02": 21,
     "2026-12-09": 9.5,
-    "2026-12-11": 28.0
+    "2026-12-11": 29
    },
    "p50_s": 23,
    "p95_s": 55,
    "queue_p50_s": 0,
-   "runs": 266
+   "runs": 263
   },
   "Mutation Testing": {
    "daily_p50_s": {
-    "2026-11-11": 1442.5,
+    "2026-11-11": 1422,
     "2026-11-13": 1169,
     "2026-11-14": 1308,
     "2026-11-15": 1143.0,
@@ -2683,7 +2796,7 @@
    "p50_s": 1393,
    "p95_s": 1482,
    "queue_p50_s": 0,
-   "runs": 14
+   "runs": 13
   },
   "OpenSSF Scorecard": {
    "daily_p50_s": {
@@ -2702,7 +2815,7 @@
   },
   "Red on base": {
    "daily_p50_s": {
-    "2026-11-11": 67,
+    "2026-11-11": 48,
     "2026-11-12": 86,
     "2026-11-13": 74,
     "2026-11-14": 83.0,
@@ -2730,16 +2843,16 @@
     "2026-12-07": 29,
     "2026-12-08": 36,
     "2026-12-09": 27.5,
-    "2026-12-11": 53
+    "2026-12-11": 54.5
    },
    "p50_s": 42,
-   "p95_s": 124,
+   "p95_s": 121,
    "queue_p50_s": 0,
-   "runs": 198
+   "runs": 197
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
-    "2026-11-11": 52.5,
+    "2026-11-11": 47,
     "2026-11-12": 63.0,
     "2026-11-13": 61,
     "2026-11-14": 50,
@@ -2757,11 +2870,11 @@
    "p50_s": 62,
    "p95_s": 78,
    "queue_p50_s": 0,
-   "runs": 32
+   "runs": 31
   },
   "Security Audit": {
    "daily_p50_s": {
-    "2026-11-11": 173.5,
+    "2026-11-11": 171.5,
     "2026-11-12": 165,
     "2026-11-13": 172,
     "2026-11-14": 157.5,
@@ -2783,16 +2896,16 @@
     "2026-11-30": 133,
     "2026-12-09": 161,
     "2026-12-10": 170,
-    "2026-12-11": 172.5
+    "2026-12-11": 169.0
    },
-   "p50_s": 165,
-   "p95_s": 262,
+   "p50_s": 164,
+   "p95_s": 250,
    "queue_p50_s": 0,
-   "runs": 250
+   "runs": 240
   },
   "Workflow Lint": {
    "daily_p50_s": {
-    "2026-11-11": 35,
+    "2026-11-11": 17,
     "2026-11-12": 10,
     "2026-11-13": 11.0,
     "2026-11-14": 11.0,
@@ -2821,16 +2934,16 @@
     "2026-12-08": 8,
     "2026-12-09": 11.0,
     "2026-12-10": 35,
-    "2026-12-11": 35
+    "2026-12-11": 34.0
    },
-   "p50_s": 12,
-   "p95_s": 75,
+   "p50_s": 11,
+   "p95_s": 74,
    "queue_p50_s": 0,
-   "runs": 283
+   "runs": 278
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-11": 27,
+    "2026-11-11": 27.0,
     "2026-11-12": 27,
     "2026-11-13": 27.0,
     "2026-11-14": 25.0,
@@ -2860,16 +2973,16 @@
     "2026-12-08": 28.0,
     "2026-12-09": 27.0,
     "2026-12-10": 26,
-    "2026-12-11": 26.5
+    "2026-12-11": 27
    },
    "p50_s": 27,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 662
+   "runs": 640
   },
   "zizmor online": {
    "daily_p50_s": {
-    "2026-11-11": 21,
+    "2026-11-11": 19.5,
     "2026-11-13": 32,
     "2026-11-17": 17,
     "2026-11-18": 15,
@@ -2878,10 +2991,10 @@
     "2026-12-08": 23,
     "2026-12-11": 19
    },
-   "p50_s": 21,
-   "p95_s": 32,
+   "p50_s": 19,
+   "p95_s": 34,
    "queue_p50_s": 0,
-   "runs": 12
+   "runs": 11
   },
   "\ud83d\ude80 Release Vote Lab": {
    "daily_p50_s": {
@@ -3025,7 +3138,7 @@
    }
   },
   "polity": {
-   "sha": "8d14ed0a4ac29aed9af83828cba223fcfa7f6e62",
+   "sha": "d8717ae46daeb201afd65545b4bcbd8e2443e0fa",
    "workflows": {
     "Backend CI": {
      "conclusion": "success",
@@ -3065,9 +3178,9 @@
     },
     "Generated Artifacts Contract": {
      "conclusion": "success",
-     "created_at": "2026-12-11T03:55:05Z",
-     "sha": "8d14ed0a4ac29aed9af83828cba223fcfa7f6e62",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48709341823"
+     "created_at": "2026-12-11T13:57:23Z",
+     "sha": "d8717ae46daeb201afd65545b4bcbd8e2443e0fa",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48797205007"
     },
     "Mutation Testing": {
      "conclusion": "success",
@@ -3089,9 +3202,9 @@
     },
     "Workflow Lint": {
      "conclusion": "success",
-     "created_at": "2026-12-11T03:55:05Z",
-     "sha": "8d14ed0a4ac29aed9af83828cba223fcfa7f6e62",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48709341554"
+     "created_at": "2026-12-11T13:57:23Z",
+     "sha": "d8717ae46daeb201afd65545b4bcbd8e2443e0fa",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48797204978"
     },
     "zizmor online": {
      "conclusion": "success",
