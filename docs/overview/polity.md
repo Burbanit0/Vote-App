@@ -292,7 +292,7 @@ kernel, keeping the model as an audit; that shift and its reason are recorded th
 
 | Piece | Choice | Why |
 |---|---|---|
-| Server | vLLM `v0.31.0` pinned today (the full runs used 0.30.0), OpenAI-compatible API on `:8000` | Throughput and structured outputs; moved from Ollama ([ADR-001](../adr/ADR-001-serving-layer-ollama-vs-llama-server.md), [`plan-vllm-switch-readiness.md`](../plan/polity/plan-vllm-switch-readiness.md)) |
+| Server | vLLM `v0.35.0` pinned today (the full runs used 0.30.0), OpenAI-compatible API on `:8000` | Throughput and structured outputs; moved from Ollama ([ADR-001](../adr/ADR-001-serving-layer-ollama-vs-llama-server.md), [`plan-vllm-switch-readiness.md`](../plan/polity/plan-vllm-switch-readiness.md)) |
 | Model | `Qwen/Qwen3-8B-AWQ` (served as `qwen3:8b`); others are probes only | Open weights (roadmap D5), fits a 16 GB GPU; table in [`polity-llm-reference.md` §4.1](../plan/polity/polity-llm-reference.md#41-summary) |
 | Structured outputs | xgrammar, JSON schema per decision | Every answer parses; the schema is the contract |
 | Thinking | Qwen3 reasoning parser; a per-decision switch; a 2,048-token reasoning budget on `vote_cast` and `chamber_deliberation` (`llm.thinking_token_budget`) | Halved chamber time with no loss of agreement (config comment, 2026-09-16); the budget binds on most `vote_cast` calls at population 500 ([OBS-023](../plan/polity/observations.md#obs-023)). Not to be confused with the profile's per-call `max_tokens` allowances |
