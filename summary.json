@@ -150,24 +150,21 @@
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-ea78317385"
    ],
    "category": "code",
-   "count": 23,
+   "count": 32,
    "example": {
-    "job": "Generated artifacts in sync",
+    "job": "Backend: Tests + Coverage + Security",
     "lines": [
      "error: No solution found when resolving dependencies",
-     "##[error]Process completed with exit code 1.",
-     "Traceback (most recent call last):",
-     "##[error]Process completed with exit code 1.",
      "##[error]Process completed with exit code 1."
     ],
     "pr": [
      1165
     ],
-    "sha": "05f3bf648a5c7cf8004e1960e960d8c848a9133d",
-    "step": "Install backend dependencies",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48732689891"
+    "sha": "de06dc55605ec79c85ecb5336db09d8ef6968efb",
+    "step": "Install production + dev dependencies (from the lockfile)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48823496016"
    },
-   "last_seen": "2026-12-11T06:59:54Z",
+   "last_seen": "2026-12-11T16:18:45Z",
    "signature": "code: error: No solution found when resolving dependencies",
    "workflows": [
     "Backend CI",
@@ -564,6 +561,90 @@
   },
   {
    "branches": [
+    "dependabot/pip/fast_api_voter/polity/opentelemetry-exporter-http-transport-0.66b3"
+   ],
+   "category": "code",
+   "count": 2,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2194) and opentelemetry-exporter-http-transport==0.66b3 because these package versions have conflicting dependencies.",
+     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1165
+    ],
+    "sha": "de06dc55605ec79c85ecb5336db09d8ef6968efb",
+    "step": "Install backend dependencies (hashed lockfile)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48823495855"
+   },
+   "last_seen": "2026-12-11T16:18:45Z",
+   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and opentelemetry-exporter-http-transport==#b# because these package versions have co",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/pip/fast_api_voter/polity/opentelemetry-instrumentation-asgi-0.66b3"
+   ],
+   "category": "code",
+   "count": 2,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2207) and opentelemetry-instrumentation==0.66b2 because these package versions have conflicting dependencies.",
+     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1163
+    ],
+    "sha": "9d4d3219909419a7a242d9948646f55788b84224",
+    "step": "Install backend dependencies (hashed lockfile)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48823483578"
+   },
+   "last_seen": "2026-12-11T16:18:41Z",
+   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and opentelemetry-instrumentation==#b# because these package versions have conflictin",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/pip/fast_api_voter/polity/opentelemetry-util-http-0.66b3"
+   ],
+   "category": "code",
+   "count": 2,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2207) and opentelemetry-util-http==0.66b3 because these package versions have conflicting dependencies.",
+     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1164
+    ],
+    "sha": "b76e4f5ebb36a2d8e5f3b9119bdf79b3121b2008",
+    "step": "Install backend dependencies (hashed lockfile)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48823481137"
+   },
+   "last_seen": "2026-12-11T16:18:40Z",
+   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and opentelemetry-util-http==#b# because these package versions have conflicting depe",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
     "docs/polity-founding-follows-the-gate"
    ],
@@ -678,62 +759,6 @@
   },
   {
    "branches": [
-    "dependabot/pip/fast_api_voter/polity/opentelemetry-exporter-http-transport-0.66b3"
-   ],
-   "category": "code",
-   "count": 1,
-   "example": {
-    "job": "Code Quality (dead code, duplication & complexity)",
-    "lines": [
-     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2194) and opentelemetry-exporter-http-transport==0.66b3 because these package versions have conflicting dependencies.",
-     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1165
-    ],
-    "sha": "05f3bf648a5c7cf8004e1960e960d8c848a9133d",
-    "step": "Install backend dependencies (hashed lockfile)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48732689854"
-   },
-   "last_seen": "2026-12-11T06:59:54Z",
-   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and opentelemetry-exporter-http-transport==#b# because these package versions have co",
-   "workflows": [
-    "Security Audit"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/pip/fast_api_voter/polity/opentelemetry-instrumentation-asgi-0.66b3"
-   ],
-   "category": "code",
-   "count": 1,
-   "example": {
-    "job": "Code Quality (dead code, duplication & complexity)",
-    "lines": [
-     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2207) and opentelemetry-instrumentation==0.66b2 because these package versions have conflicting dependencies.",
-     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1163
-    ],
-    "sha": "4e08168a2e1eab5c64da93dd901b108593e43c73",
-    "step": "Install backend dependencies (hashed lockfile)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48732661703"
-   },
-   "last_seen": "2026-12-11T06:59:41Z",
-   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and opentelemetry-instrumentation==#b# because these package versions have conflictin",
-   "workflows": [
-    "Security Audit"
-   ]
-  },
-  {
-   "branches": [
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-bb1a5c1bf1"
    ],
    "category": "code",
@@ -756,34 +781,6 @@
    },
    "last_seen": "2026-12-11T06:59:28Z",
    "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and opentelemetry-semantic-conventions==#b# because these package versions have confl",
-   "workflows": [
-    "Security Audit"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/pip/fast_api_voter/polity/opentelemetry-util-http-0.66b3"
-   ],
-   "category": "code",
-   "count": 1,
-   "example": {
-    "job": "Code Quality (dead code, duplication & complexity)",
-    "lines": [
-     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2207) and opentelemetry-util-http==0.66b3 because these package versions have conflicting dependencies.",
-     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1164
-    ],
-    "sha": "baf6bd36843acd43dedff2631d0e879f1cbf8d86",
-    "step": "Install backend dependencies (hashed lockfile)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48732676011"
-   },
-   "last_seen": "2026-12-11T06:59:48Z",
-   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and opentelemetry-util-http==#b# because these package versions have conflicting depe",
    "workflows": [
     "Security Audit"
    ]
@@ -1087,10 +1084,10 @@
  ],
  "failures_by_category": {
   "advisory": 22,
-  "code": 98,
+  "code": 110,
   "test-flaky": 28
  },
- "generated_at": "2026-12-11T16:17:21Z",
+ "generated_at": "2026-12-11T16:21:06Z",
  "grid": {
   "Backend CI": {
    "2026-11-11": {
@@ -1320,7 +1317,7 @@
     "success": 7
    },
    "2026-12-11": {
-    "success": 44
+    "success": 45
    }
   },
   "CI Health Watchdog": {
@@ -1578,7 +1575,7 @@
     "success": 9
    },
    "2026-12-11": {
-    "success": 30
+    "success": 33
    }
   },
   "E2E Tests": {
@@ -1664,7 +1661,7 @@
     "success": 1
    },
    "2026-12-11": {
-    "success": 11
+    "success": 12
    }
   },
   "Generated Artifacts Contract": {
@@ -1800,7 +1797,7 @@
     "success": 2
    },
    "2026-12-11": {
-    "skipped": 37,
+    "skipped": 38,
     "success": 7
    }
   },
@@ -1940,7 +1937,7 @@
    },
    "2026-12-11": {
     "failure": 1,
-    "success": 10
+    "success": 11
    }
   },
   "Workflow Lint": {
@@ -2111,9 +2108,9 @@
     "success": 11
    },
    "2026-12-11": {
-    "cancelled": 31,
-    "skipped": 184,
-    "success": 93
+    "cancelled": 38,
+    "skipped": 196,
+    "success": 95
    }
   },
   "zizmor online": {
@@ -2158,9 +2155,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-11T15:00:08Z",
-   "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48808508570"
+   "created_at": "2026-12-11T16:17:07Z",
+   "event": "workflow_run",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48823188724"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2186,9 +2183,9 @@
   "Diff Mutation comment": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-11T14:14:17Z",
+   "created_at": "2026-12-11T16:20:59Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48800179917"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48823920889"
   },
   "E2E Tests": {
    "branch": "polity",
@@ -2200,9 +2197,9 @@
   "Frontend CI": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-11T14:22:39Z",
+   "created_at": "2026-12-11T16:16:35Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48801676064"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48823086612"
   },
   "Generated Artifacts Contract": {
    "branch": "polity",
@@ -2214,9 +2211,9 @@
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-11T16:06:53Z",
+   "created_at": "2026-12-11T16:22:13Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48821239639"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48824158469"
   },
   "Mutation Testing": {
    "branch": "polity",
@@ -2242,9 +2239,9 @@
   "Security Audit": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-11T14:22:39Z",
+   "created_at": "2026-12-11T16:16:35Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48801676060"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48823086668"
   },
   "Workflow Lint": {
    "branch": "polity",
@@ -2255,10 +2252,10 @@
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "success",
-   "created_at": "2026-12-11T16:18:17Z",
+   "conclusion": "skipped",
+   "created_at": "2026-12-11T16:22:36Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48823406384"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48824232643"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2268,7 +2265,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48798760903"
   }
  },
- "runs": 6303,
+ "runs": 6364,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2375,12 +2372,12 @@
     "2026-12-07": 10,
     "2026-12-08": 9,
     "2026-12-09": 11,
-    "2026-12-11": 16.5
+    "2026-12-11": 17.0
    },
    "p50_s": 11,
-   "p95_s": 47,
+   "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 239
+   "runs": 243
   },
   "CI Dashboard": {
    "daily_p50_s": {
@@ -2414,12 +2411,12 @@
     "2026-12-08": 194,
     "2026-12-09": 227,
     "2026-12-10": 191,
-    "2026-12-11": 218.0
+    "2026-12-11": 220
    },
    "p50_s": 241,
    "p95_s": 413,
    "queue_p50_s": 0,
-   "runs": 445
+   "runs": 446
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2451,12 +2448,12 @@
     "2026-12-07": 11,
     "2026-12-08": 9,
     "2026-12-09": 11.0,
-    "2026-12-11": 14
+    "2026-12-11": 15
    },
    "p50_s": 12,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 220
+   "runs": 222
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "daily_p50_s": {
@@ -2544,12 +2541,12 @@
     "2026-12-07": 17,
     "2026-12-08": 9,
     "2026-12-09": 12.0,
-    "2026-12-11": 19
+    "2026-12-11": 21
    },
    "p50_s": 11,
    "p95_s": 45,
    "queue_p50_s": 0,
-   "runs": 208
+   "runs": 210
   },
   "Diff Mutation": {
    "daily_p50_s": {
@@ -2565,12 +2562,12 @@
     "2026-11-27": 14,
     "2026-12-04": 10.5,
     "2026-12-09": 9.0,
-    "2026-12-11": 17.5
+    "2026-12-11": 18.5
    },
    "p50_s": 14,
    "p95_s": 294,
    "queue_p50_s": 0,
-   "runs": 166
+   "runs": 168
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
@@ -2586,12 +2583,12 @@
     "2026-11-27": 14,
     "2026-12-04": 25.5,
     "2026-12-09": 12,
-    "2026-12-11": 21.5
+    "2026-12-11": 22
    },
    "p50_s": 12,
    "p95_s": 75,
    "queue_p50_s": 0,
-   "runs": 181
+   "runs": 184
   },
   "E2E Tests": {
    "daily_p50_s": {
@@ -2664,10 +2661,10 @@
     "2026-12-10": 276,
     "2026-12-11": 199
    },
-   "p50_s": 213,
+   "p50_s": 211,
    "p95_s": 350,
    "queue_p50_s": 0,
-   "runs": 260
+   "runs": 262
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2731,12 +2728,12 @@
     "2026-11-30": 24,
     "2026-12-02": 21,
     "2026-12-09": 9.5,
-    "2026-12-11": 34.0
+    "2026-12-11": 37
    },
    "p50_s": 23,
-   "p95_s": 67,
+   "p95_s": 75,
    "queue_p50_s": 0,
-   "runs": 264
+   "runs": 269
   },
   "Mutation Testing": {
    "daily_p50_s": {
@@ -2800,12 +2797,12 @@
     "2026-12-07": 29,
     "2026-12-08": 36,
     "2026-12-09": 27.5,
-    "2026-12-11": 53
+    "2026-12-11": 58.0
    },
    "p50_s": 42,
-   "p95_s": 124,
+   "p95_s": 128,
    "queue_p50_s": 0,
-   "runs": 195
+   "runs": 198
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -2852,12 +2849,12 @@
     "2026-11-30": 133,
     "2026-12-09": 161,
     "2026-12-10": 170,
-    "2026-12-11": 168
+    "2026-12-11": 168.0
    },
    "p50_s": 164,
    "p95_s": 250,
    "queue_p50_s": 0,
-   "runs": 239
+   "runs": 240
   },
   "Workflow Lint": {
    "daily_p50_s": {
@@ -2893,9 +2890,9 @@
     "2026-12-11": 33
    },
    "p50_s": 11,
-   "p95_s": 73,
+   "p95_s": 74,
    "queue_p50_s": 0,
-   "runs": 277
+   "runs": 279
   },
   "polity red alert": {
    "daily_p50_s": {
@@ -2934,7 +2931,7 @@
    "p50_s": 27,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 641
+   "runs": 643
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -3127,9 +3124,9 @@
     },
     "Frontend CI": {
      "conclusion": "success",
-     "created_at": "2026-12-11T14:22:39Z",
-     "sha": "2137f17095cfa3d7f1c722f709e6bb7fdd8f486d",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48801676064"
+     "created_at": "2026-12-11T16:16:35Z",
+     "sha": "cdb8c32d9cf7907e2e4a9704c1dd7a88a30aca0c",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48823086612"
     },
     "Generated Artifacts Contract": {
      "conclusion": "success",
@@ -3151,9 +3148,9 @@
     },
     "Security Audit": {
      "conclusion": "success",
-     "created_at": "2026-12-11T14:22:39Z",
-     "sha": "2137f17095cfa3d7f1c722f709e6bb7fdd8f486d",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48801676060"
+     "created_at": "2026-12-11T16:16:35Z",
+     "sha": "cdb8c32d9cf7907e2e4a9704c1dd7a88a30aca0c",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48823086668"
     },
     "Workflow Lint": {
      "conclusion": "success",
