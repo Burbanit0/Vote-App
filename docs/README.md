@@ -64,6 +64,7 @@ Every plan's first lines say its status: **live** (being executed or maintained)
 | [`vote-app/PLAN_GLOBAL_2026-11.md`](plan/vote-app/PLAN_GLOBAL_2026-11.md), the audit's plan for the app (Polity excluded), and [`vote-app/WORK_ORDERS_2026-11.md`](plan/vote-app/WORK_ORDERS_2026-11.md), what is left of it as work orders for one session at a time | |
 | [`polity/plan-rented-gpu-runs.md`](plan/polity/plan-rented-gpu-runs.md), the rented-GPU runbook and first 27B probes | |
 | [`polity/plan-scenarios-v1.md`](plan/polity/plan-scenarios-v1.md), from a world to an instrument: trajectories, archetypes, the divergence test | |
+| [`PLAN_AI_TOOLING_2026-12.md`](plan/PLAN_AI_TOOLING_2026-12.md), AI tooling, correctness oracles and the LLM stack, from six research documents of December 2026 (a draft: each track starts on the owner's go) | |
 
 - **Done (16):** `vote-app/` PLAN, PLAN_A_VOUS_DE_JOUER, PLAN_CI_STRUCTURAL_GAPS,
   PLAN_METHODES_HISTOIRES_ATLAS, PLAN_REMEDIATION_CI_CD, PLAN_UX_ACCESSIBILITE,

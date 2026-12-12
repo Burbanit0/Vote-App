@@ -1,0 +1,274 @@
+# AI tooling, oracles and the LLM stack: one plan from the December 2026 research
+
+> **status:** live — a draft for the owner's decision; nothing here has started. Written 2026-12-11 on `polity` at `5f913b75`
+> from six research documents in `~/Downloads` (listed in §1). Each track starts on the owner's go, and every GPU or
+> rented step is asked for separately (`polity-state-2026-11.md`, rules for the period). (`docs/README.md` lists every plan.)
+
+**What this is.** Six research documents of 2026-12-08 to 2026-12-11 propose about eighty ideas between them. This page
+keeps the ones that fit this repository, drops the ones it already has, orders the rest, and says how each is
+measured. It does not replace [`polity-state-2026-11.md`](polity/polity-state-2026-11.md) (Polity's own order) or
+[`WORK_ORDERS_2026-11.md`](vote-app/WORK_ORDERS_2026-11.md) (the correctness and process work orders). Where they
+disagree, they win and this page is to be fixed.
+
+---
+
+## 1. Sources, and what was left out
+
+| Document (in `~/Downloads`) | What it is | Used for |
+|---|---|---|
+| `Using AI to Accelerate Vote-App and La Fourmilière…` (+ French twin, + a byte-identical `(1)` copy) | Agents, techniques, a 13-step plan, tool matrix | Tracks A, B, F |
+| `Claude Code Skills, Plugins and Hooks for Vote-App…` | What to adopt, borrow or skip in the Claude Code ecosystem | Track B |
+| `Reddit-Recommended GitHub Repos…` (+ French twin) | Repos by category; the Reddit signal is second-hand only | Tracks A, C, F |
+| `Vote-App · Outils innovants pour le projet` | Inference, replay cache, Numba/Rust, OTel, ty, CI hardening, backlog | Tracks D, E, G |
+| `plan-bench-llamacpp-vs-vllm` | A test plan for the LLM server and model (11 Dec) | Track D |
+| `Vote-App · Plan de mise en place de la veille` | A seven-phase weekly radar (collector, triage, Notion) | Track H |
+
+Not used: `PLAN_BEYOND_CI.md` (a 2026-10-09 draft of the file already in `docs/plan/`, which has moved on) and
+`market-finance-labs/` (a finance course, unrelated). The French twins were not diffed line by line; the first
+paragraphs match their English originals.
+
+## 2. Rules this plan obeys
+
+These are the owner's, already written elsewhere; the research documents do not know them.
+
+1. **One variable at a time.** At most one new tool per evaluation cycle (also the research's own advice).
+2. **No new Polity mechanism or ADR without a diversity measurement, and no arm-vs-control design** (`polity-state-2026-11.md`).
+   The bench plan's server-against-server contrast (A2 vs B1) is an *infrastructure* comparison, not a mechanism control;
+   say so in its report and ask before running it.
+3. **Compute is the local 16 GB card plus about $50 of rented GPU for the whole period**, and Stage 3c already claims
+   $15 to $25 of it. Track D shares that budget; it does not add to it.
+4. **High-risk paths are held for the owner's `/reviewed <sha>`**: the engine, baselines, workflows, lockfiles. I never post it.
+5. **Third-party skills, plugins and MCP servers are executable code.** The vetting procedure of §6 applies to every one.
+6. **Each PR: `/code-review high`, then `/verify "<request>"`, before it is opened**, and a PR I open is queued within minutes.
+
+## 3. What the repository already has (so the plan skips it)
+
+Checked against `origin/polity` on 2026-12-11. The research documents were written for a project that looks similar but
+is not this one, and propose several things that exist here.
+
+| Idea in the documents | Already here |
+|---|---|
+| A durable **replay cache** for LLM calls (the largest item, effort L) | `llm_call_log.py` + `llm_replay.py`: every call is logged and a run replays byte-identical, 86 s at full scale (EXP-020). What is open is only whether the key is complete (§D2). |
+| Hooks that protect gates (`guard.py`) | `.claude/hooks/`: `bash_guard`, `edit_guard`, `github_guard`, a block on the parity fixture, a Stop check on parity, with their own tests |
+| A spec/lot reviewer subagent | `spec-checker`, run by `/verify`; plus `axiom-checker`, `parity-guardian`, `flake-hunter`, `ci-doctor`, `dep-triage`, `doc-drift` |
+| `pref_voting` as an independent oracle | Used for Smith set, Copeland and others (Lot 4.2); not for all 29 methods |
+| `zizmor`, `permissions`, workflow lint | The required `Workflow lint` job (actionlint + zizmor); the `pull_request_target` policy is fixed (Actions policy 29570) |
+| Pin the vLLM image | vLLM v0.35.0 is pinned and merged (#1154, ADR-041); by tag, not by digest |
+| `SeedSequence` for seeds | Used in `run_polity_simulation.py` (named sub-streams per mechanism) |
+| OpenTelemetry | `api/core/tracing.py`, tested; not on LLM calls specifically (§E) |
+| Mutation testing | `mutmut` (EXP-015) and Stryker on the frontend; the LLM triage loop is the new part |
+| Model IDs from retired models | `git grep` finds no `claude-sonnet-4*` / `opus-4*` outside docs |
+
+**Premises I could not find in this repo**, so the plan does not build on them: a "lot ledger", `/lot-start`, `/handoff`,
+`/repro-check`, a `theory-curator`, `llm-stack-pins-2026-10.md`, `stop_gate`. They look like the sister project
+("La Fourmilière") or a Notion blueprint. If any is wanted here, say so; it is a new feature, not an adoption.
+
+---
+
+## 4. Tracks
+
+Effort: **S** under a day, **M** one to three days, **L** a week or more. "Measure" is what shows the item worked.
+
+### Track A. Measure the agent before changing it (week 1)
+
+The research's strongest point: nothing below can be judged without a baseline.
+
+- **A1. Baseline of cost and rework (S).** `ccusage` pinned, run for two weeks beside normal work. Record tokens and
+  cost per merged PR. *Measure:* a number per PR; this is the control for B and C. Read its source first (§6).
+- **A2. A small home eval (M, 1 to 2 days).** 15 to 25 replayable tasks taken from merged PRs (a bug, a new rule, a doc
+  fix, a CI break), each with an acceptance check the gates already provide (pytest, mypy, `fast-gate`, parity).
+  Store them as a list of base commit + request + check, under `scripts/agent_eval/`. *Measure:* pass rate, tokens and
+  review minutes per task on the current setup. Without this, B1 to B4 are opinions.
+- **A3. Hygiene (S).** Record model ID, effort level and engine version on every AI-generated artifact and experiment
+  (a retired model silently breaks reproducibility: Sonnet 4.5 went on 2026-11-30). Check `claude -p` and the Stop hook
+  on the current Claude Code (2.1.346 here). *Measure:* run provenance already stamps vLLM and prompt hash; add the Claude
+  model for agent-written artifacts only if the owner wants it (one line in the PR template is the lazy version).
+
+### Track B. Harness: fill the gaps, install little (weeks 1 to 3)
+
+The repo's harness is ahead of the documents' blueprint. The gaps are narrow.
+
+- **B1. `REVIEW.md` for `/code-review` (S).** The list of things a reviewer must check here: parity, ratchets, i18n keys
+  mirrored, seeds, high-risk paths. Cheapest item with a direct effect on every PR. *Measure:* findings per review that are real, from the PR notes.
+- **B2. Fast lane after each edit (S).** A `PostToolUse` hook running `mypy` and the touched test file, non-blocking (the
+  research's step 6; `bash_guard` already blocks, nothing runs checks). *Measure:* red CI runs per PR (`ci-status` counts).
+- **B3. A Semgrep rule against unseeded randomness (S).** `.semgrep/` exists: add `random.`/`np.random.` without a seed
+  in `api/domain/polity/` and the engine. *Measure:* zero hits on `polity`, then it guards.
+- **B4. A minimal third-party set, one at a time (M).** In this order, each judged on the A2 eval before the next:
+  `security-guidance` (official; add a threat-model file: ballot secrecy, input validation), `pr-review-toolkit` (already
+  available here as agents), `systematic-debugging` and `verification-before-completion` copied as single skill folders
+  at a pinned commit, Trail of Bits `property-based-testing` for Hypothesis. `hookify` only if B2 shows warn-level
+  rules are missing. *Measure:* eval pass rate, tokens, and `/context` description budget after each install.
+- **B5. Read and borrow, do not install:** the whole of `superpowers`, `wshobson/agents`, K-Dense, Trail of Bits
+  `claude-code-config` and `supply-chain-risk-auditor`. Mine them for deny-lists and prompts.
+- **Skip:** `ralph-loop` (conflicts with review-before-apply), `cc-safe-setup` (an `npx github:` hook surface),
+  `document-skills`, the 300k-star "everything" repos, `Sequential Thinking` MCP.
+- **B6. Code navigation A/B (S each, optional).** LSP plugin first, Serena second (GPL-3.0: check it suits an MIT repo
+  before using it as more than a tool). Keep only what wins on the eval. The savings figures are vendor-run.
+- **B7. A second reviewer on PRs (S).** CodeRabbit is free on public repos. Count true positives against noise for four
+  weeks and keep it only if precision is acceptable. *Caveat:* a bot's comment is not `/reviewed`, and I will not treat it as one.
+
+### Track C. Correctness oracles for the engine (weeks 3 to 8; high-risk)
+
+The documents rank this the highest scientific value, and it fits the repo's own plan (Phase 3 of `WORK_ORDERS_2026-11.md`).
+
+- **C1. Differential tests against independent libraries (M to L).** Extend `pref_voting` from the few rules it already
+  checks to the rest it implements, and add `apportionment` for D'Hondt, Sainte-Laguë and largest remainder. Hypothesis
+  generates 10,000 profiles per method; a disagreement must end as a fixed bug or a `THEORY.md` entry that names the
+  definitional difference. *Measure:* disagreements found and how each resolved. Pin the library versions and check
+  their licences before they enter a lockfile (Reddit report: not verified). `abcvoting` is for committee voting, which
+  the app does not offer: skip until it does.
+- **C2. Mutation triage on `simulation_score_utils.py` (M, 2 to 3 days).** Survivors go to a classifier subagent, then to
+  the owner's sign-off, then to a killing test for "killable" survivors only. The research's own caveat applies: the best
+  model wrote correct property tests for only 21% of properties, so the human gate stays. Log each classification.
+  *Measure:* mutation-score change, share of classifications the owner overturns, tests accepted.
+- **C3. Axiom properties and a small-n exhaustive oracle (L).** From the cited axioms, and a 3 to 4 candidate
+  satisfy/violate matrix per method. `test_voting_criteria_matrix.py` and the `axiom-checker` agent are the base; this
+  fills partial rows. Fan out per method with a workflow only for the audit, then review sequentially.
+- **C4. Bootstrap intervals for Monte Carlo tallies (M).** Report a confidence interval and the election count needed for a
+  target precision wherever the scorecard shows a rate.
+
+Every engine change here re-runs `gen_engine_parity.py` and the parity test (CLAUDE.md), and is held for `/reviewed`.
+
+### Track D. The LLM stack for Polity (weeks 4 to 10; GPU, shared with Stage 3)
+
+`plan-bench-llamacpp-vs-vllm.md` is a careful plan, but three of its premises are out of date after the scenario work.
+It must be revised before it is run.
+
+1. **The crowd is decided by rule in the scenario profile.** Its corpus is 25-citizen cohorts of vote, candidacy,
+   nomination and coalition decisions. The model now plays only the leaders (nominees, presidents, forum speakers).
+   *Revision:* build the frozen corpus from **leader decisions** and the Stage 3a family (ground-truth cases for agent
+   turns), not from citizen cohorts. Throughput at "1,000 personas" is not the question until the crowd is back on the model.
+2. **The baseline moved.** The bench's A0 is `Qwen3-8B-AWQ` on a pinned vLLM; the repo now pins v0.35.0 with grammars sent
+   by the client (ADR-041). *Revision:* A0 is whatever `polity` pins on the day the corpus is frozen.
+3. **It overlaps Stage 3c.** The rented 27B-vs-8B session and the standing probe (3d) are the same decision seen from
+   two sides. *Revision:* one session, one report, one budget line.
+
+Steps, in order:
+
+- **D1. Revise the bench plan (S).** Apply the three revisions, decide its open points (§10 of the plan), and move it into `docs/plan/polity/` as a dated plan. No GPU.
+- **D2. Replay-key audit (S, CPU).** Check that the key of `llm_replay.py` covers model revision, server and image,
+  sampler and seed, prompt hash and grammar. The research asks for a "strict mode with a complete key"; the repo may
+  already have it. *Measure:* a test that changes each field and expects a miss.
+- **D3. Profile one run with `py-spy` (S, CPU).** Publish the split between model calls, aggregation and I/O. This is the
+  evidence that decides whether Numba or Rust (Track G) is worth a line.
+- **D4. The 1-hour gate for a new engine, then the bench phases 1 to 3 on the leader corpus (M, GPU).** Concurrency,
+  enforced structured output, byte determinism, on A0 first. Local GPU only after asking; never while another session may use it.
+- **D5. Qwen4-35B-A3B in shadow (M, GPU).** Only after D4 shows the harness works. Schema conformity, non-French
+  characters in French answers, vote distribution. vLLM 16 GB cannot hold it; the llama.cpp arm is the only one.
+- **D6. SGLang vs vLLM (M, GPU).** Lower priority than the research ranks it: Polity's blocking constraint is the compact-JSON
+  behaviour, which ADR-041 already works around. Run it only if D4 leaves a throughput or determinism question open.
+- **D7. Basalt, Strata: not before D4's gate.** Young engines whose README documents neither concurrency, structured
+  output nor determinism. Out of scope unless a model the repo uses is confirmed served.
+- **Decision rules** are the bench plan's §7, proposals the owner adjusts. A change of server or model also changes the
+  calibrations (they do not transfer), so "replace" needs a clear win, not a tie.
+
+### Track E. Observability and experiment records (weeks 6 to 10)
+
+- **E1. LLM spans with `experiment_id`, `cache_hit` and fallback type (M).** `tracing.py` exists; wire the polity LLM
+  client into it. *Measure:* one run's calls reconstructed from traces match the call log (the log stays the authority).
+- **E2. A viewer (M, optional).** Phoenix or Langfuse self-hosted. The repo already has the atlas (`engine_atlas`) and
+  the explorer; add a viewer only if E1 shows they do not answer a question you actually ask.
+- **E3. Inspect AI for pre-registered LLM evals (M, optional).** Fits Stage 3a's case family. Adopt only if the bank
+  needs more than the current scripts after 3a is built. Not before.
+- **E4. Parquet export with a version manifest (S to M).** DuckDB is in `compaction.py` and `indexer.py`; the research
+  warns of a DuckDB 1.5 end of support (2027-03-01) and asks for a test of 2.0.1 on a copy. *Measure:* the golden journal byte-identical after the move. The date is from the research and was not re-verified.
+
+### Track F. Research and citations (weeks 3 to 6)
+
+- **F1. A citation check in CI (M).** Every key cited in `THEORY.md` and the preprint resolves in
+  `docs/research/bibliography.bib` and `docs/preprint/references.bib`. A pinned verifier script run by the check, a
+  report read by the owner; no tool edits a `.bib` file. *Measure:* zero unresolved keys on `polity`.
+- **F2. Zotero and DBLP via MCP (S, optional).** Only if the owner already uses Zotero.
+- **F3. Persona calibration against public surveys (M, Stage 4 material).** Calibrate and publish the gaps. This is
+  Polity science, so it needs the owner's go and a diversity measurement first.
+- **Not now:** NotebookLM, Undermind, Consensus, Elicit (free-tier conveniences; no repo change).
+
+### Track G. Performance (conditional)
+
+- **G1. Numba or Rust only if D3 shows aggregation above about 10% of a run.** The research says Rust only if Numba
+  leaves a 3x gain. The Polity profile today is dominated by model calls, so the likely outcome is "no".
+- **G2. Pyodide against Rust WASM for the browser demo (M).** The static site runs the engine under Pyodide 314.0.8
+  already. Revisit only if the bundle or start-up time becomes a user complaint.
+
+### Track H. The weekly radar ("veille") (three weeks, separate repository)
+
+The French plan is complete and its own text recommends **a separate `vote-app-radar` repository**, so it does not enter this
+repo's `.mcp.json` or gates. It is the only track with no dependency on Vote-App's code.
+
+- Phases 0 to 6 as written: frozen list of about 25 repos, a deterministic collector into DuckDB with no LLM, deduplication and
+  a quarantined triage session with no tools, read-only MCP for exploration only, a self-hosted Miniflux, arXiv and
+  Semantic Scholar, and a weekly orchestration that drafts into Notion from verified JSON only.
+- **Non-negotiable:** every unattended `claude -p` run uses `--strict-mcp-config --mcp-config <dedicated file>`, because
+  project MCP servers load without a prompt in `-p`; a session that reads third-party text has no Notion token and no write access.
+- Needs three owner decisions (§5): where it lives, what schedules it, and whether it may write to Notion unattended.
+- Reddit and X are out (no new Reddit API access since 2026-10-31; X bills per post read). A 10-minute manual read of
+  r/LocalLLaMA per week, labelled "community, unverified".
+- **Overlap to avoid:** this repo already has a Tech Radar in Notion and `docs/exploration/tech-radar.md`; the collector
+  should feed them, not replace them.
+
+### Track I. CI and supply chain (lowest priority: Phase 6 "process diet")
+
+CI work is frozen to maintenance in `STATUS.md`; these wait for that freeze to lift, except the first.
+
+- **I1. Pin the vLLM image by digest (S).** v0.35.0 is pinned by tag; a digest closes the last gap. (The Playwright image is already by digest.)
+- **I2. `pip-audit` and hash-pinning for the vLLM wheel in the image build (S).** Only if the image build is repo-owned.
+- **I3. SBOM (CycloneDX) and build attestations on releases (M).** `cyclonedx` appears only in the lock; nothing emits one. Add to the `release` skill.
+- **I4. `ty` non-blocking next to mypy strict (S).** No `ty` in the lock; trial in a branch, report the delta, never gate on it. *Measure:* issues `ty` finds that mypy does not, over a month.
+- **Already done or not needed:** `zizmor`, `permissions`, and the `pull_request_target` fix. `actions.lock` is a research idea whose repo meaning was not checked: read first.
+
+### Track J. Horizon (parked, with the reason)
+
+Concordia, TinyTroupe, Mesa-LLM, OASIS (a rewrite of the Polity agent layer, which contradicts "finish what exists");
+A2A (aimed at cross-vendor agents, not a solo repo); Lean or SAT axiom proofs (a longer-term differentiator; SAT oracle
+only after C3); spec-driven development with OpenSpec on D'Hondt (a pilot for one feature, after A2 can measure it);
+fine-tuning (Polity v8, no such version here); an OpenCode/Ollama fallback agent (only if the A1 baseline shows limit pressure).
+
+---
+
+## 5. Order of work
+
+Weeks are from the owner's go; they are an order, not a measured duration. No track runs while a Polity stage needs the same GPU.
+
+| Wave | Weeks | Items | Needs |
+|---|---|---|---|
+| 0 | 1 | A1, A3, B1, B3, I1, D1, D2 | nothing (all small; D1 and D2 are CPU and docs) |
+| 1 | 1 to 3 | A2 (the eval), B2, F1; then B4 one tool at a time | A2 must exist before B4 |
+| 2 | 3 to 6 | C2, C1 (the engine, held for `/reviewed`), E4 | the owner's review on each engine PR |
+| 3 | 4 to 8 | D3, D4 | the GPU, asked for; after Stage 2's gate G2 |
+| 4 | 6 to 10 | C3, C4, D5, E1; D6 and E2 if still wanted | D4 passed |
+| 5 | 8 to 12 | I3, I4, G1 if D3 says so, B7 verdict, the radar's weeks 2 to 3 | CI freeze lifted |
+| any | 3 weeks | Track H, on its own schedule | the §6 decisions |
+
+## 6. Vetting procedure for anything third-party
+
+Taken from the research and the Snyk and Koi findings it cites (1,467 of 3,984 skills with a flaw; a clean history did
+not protect postmark-mcp). For every skill, plugin, hook or MCP server:
+
+1. Read `SKILL.md`, every script, any `hooks/` and `.mcp.json`. Look for network calls, `curl | sh`, `eval`, base64,
+   broad `allowed-tools`, instructions to ignore the user.
+2. Pin a tag or commit; never `@latest`; no auto-update outside the official marketplace.
+3. Copy one skill folder rather than adding a marketplace. Try it in a throwaway worktree with no credentials.
+4. Check `/context` for description-budget warnings; re-run `.claude/hooks/tests` after anything that ships hooks.
+5. Install at project scope so it is versioned; record the pin and the licence in the PR.
+
+## 7. Decisions needed from the owner
+
+1. **Go on Wave 0 and 1?** They are small and CPU-only.
+2. **Track H: where does it live** (separate repo, recommended), **what runs it** (local cron, GitHub Actions, or a Claude
+   scheduled task: each needs secrets for an unattended run), and **may it write to Notion unattended?**
+3. **Track D:** run the revised bench inside Stage 3, or after it? Is a server comparison acceptable under "no arm-vs-control"?
+4. **Third-party installs (B4):** one at a time on the eval, or none until A2 exists? (Recommended: the latter.)
+5. **La Fourmilière items** (lot ledger, `/repro-check`, theory-curator): wanted in this repo, or a different project?
+6. **A reviewer bot (B7):** acceptable on the public repo?
+
+## Not verified
+
+- No research claim was re-checked against its source: prices, dates, versions, star counts and benchmark figures are the
+  documents' own, many second-hand (the Reddit report says it could not open one Reddit thread).
+- The "already here" column of §3 comes from a `git grep` of `origin/polity` and names; I did not run the hooks, the replay or
+  the tracing. `ty`, `numba`, `sglang`, `phoenix`, `langfuse`, `ccusage`, `context7` have no hit outside docs and lockfiles.
+- Licences of `ccusage`, `Context7`, `pref_voting`, `apportionment`, `llama-swap` and others were not checked.
+- DuckDB's end-of-support date, the Claude Code release notes, and the vLLM 0.35.0 release notes are quoted from the radar documents.
+- The six documents contain a number of Vote-App facts (`llm-stack-pins`, lots, `/repro-check`) that do not match this repository; I
+  did not look in Notion or the sister project for them.
