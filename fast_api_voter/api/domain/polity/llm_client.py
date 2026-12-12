@@ -100,6 +100,19 @@ from api.domain.polity.llm_schemas import (
 
 _logger = logging.getLogger(__name__)
 
+
+def structured_output_mode() -> Literal["grammar", "schema"]:
+    """How a `VllmJsonClient.from_config` client sends its schema: 'grammar' (default, ADR-041) or 'schema'.
+
+    An env switch, not a config key: a key moves the config hash and every golden. 'schema' is for a server with
+    no vLLM `structured_outputs.grammar` field, i.e. llama-server (bench plan 2026-12, EXP in
+    polity-runs/bench/REPORT-feasibility.md). Process-wide: it reaches every caller of from_config, so it logs a
+    warning and `code_and_server_provenance` records it. An empty value counts as unset."""
+    mode = os.environ.get("POLITY_LLM_STRUCTURED_OUTPUT") or "grammar"
+    if mode == "grammar" or mode == "schema":
+        return mode
+    raise ValueError(f"POLITY_LLM_STRUCTURED_OUTPUT must be 'grammar' or 'schema', got {mode!r}")
+
 _THINK_TAG_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
 _TRANSPORT_RETRY_ATTEMPTS = 3  # 1 initial + 2 retries -- see module docstring on why
 
@@ -730,19 +743,18 @@ class VllmJsonClient:
         once a GPU host is available (see the vLLM switch plan).
 
         A client built here sends each schema as its grammar (`structured_output`), so a run's JSON
-        spacing does not depend on the server's version."""
+        spacing does not depend on the server's version. EXCEPT when `POLITY_LLM_STRUCTURED_OUTPUT=schema`
+        is set (see `structured_output_mode`): then it sends `response_format` and the server's own spacing
+        applies, so the guarantee above does not hold; the run's provenance records the mode."""
+        mode = structured_output_mode()  # before the client exists: a bad value must not leak an open httpx client
         client = cls(
             llm.base_url, llm.model, llm.temperature, seed, timeout,
             thinking=model_profile(llm.provider, llm.model).thinking,
         )
-        # ponytail: an env switch, not a config key (a key moves the config hash and every golden). "schema" is for a
-        # server that has no vLLM `structured_outputs.grammar` field, i.e. llama-server (bench plan, 2026-12): it sends
-        # `response_format` and the server's own JSON spacing applies. Read it in the run's notes, not in the config.
-        mode = os.environ.get("POLITY_LLM_STRUCTURED_OUTPUT", "grammar")
-        if mode not in ("grammar", "schema"):
-            raise ValueError(f"POLITY_LLM_STRUCTURED_OUTPUT must be 'grammar' or 'schema', got {mode!r}")
         if mode == "grammar":
             _wire_grammars()  # a missing or unreadable artifact stops the run here, not at its first decision
+        else:
+            _logger.warning("POLITY_LLM_STRUCTURED_OUTPUT=schema: sending response_format, not the wire grammar (ADR-041 does not hold)")
         client.structured_output = mode
         return client
 
