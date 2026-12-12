@@ -59,3 +59,6 @@ git switch --detach "$moved^"   # the script is back at fast_api_voter/scripts/<
 
 Any rerun command still quoted in a `_results.md` (for example
 `ollama_structured_output_results.md`) works only from that commit.
+- **`check_pressure_missing_threshold.py`** (2026-09-10, found unreferenced by Stage 1's survey, 2026-12-11): the test that `pressure_action`'s
+  prompt never told the model its own `blank_threshold`. Its result stays in `scripts/check_pressure_missing_threshold_results.md`, which the
+  preprint and `polity-decision-contracts.md` cite; no code, workflow or script ran it.

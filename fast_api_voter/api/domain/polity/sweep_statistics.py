@@ -24,8 +24,9 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
+from api.domain.polity.run_digest import FALLBACK_ALERT_THRESHOLD
+
 OCCUPANCY_BAR = 0.70
-FALLBACK_ALERT_RATE = 0.10
 
 # run_metadata.json fields (S0.4) that must agree across a batch for its runs to
 # be one experiment: same code, same prompts, same server and weights.
@@ -228,11 +229,11 @@ def _fallback_flag(runs: Sequence[SweepRun]) -> RedFlag:
         return RedFlag(_FALLBACK_FLAG, "not evaluable", "no completed run")
     over = [
         f"{r.run_id} {decision_type} {rate:.1%}"
-        for r in completed for decision_type, rate in r.fallback_rates().items() if rate > FALLBACK_ALERT_RATE
+        for r in completed for decision_type, rate in r.fallback_rates().items() if rate > FALLBACK_ALERT_THRESHOLD
     ]
     if over:
-        return RedFlag(_FALLBACK_FLAG, "raised", f"alert {FALLBACK_ALERT_RATE:.0%}: {'; '.join(over)}")
-    return RedFlag(_FALLBACK_FLAG, "clear", f"no type above {FALLBACK_ALERT_RATE:.0%} in {len(completed)} completed runs")
+        return RedFlag(_FALLBACK_FLAG, "raised", f"alert {FALLBACK_ALERT_THRESHOLD:.0%}: {'; '.join(over)}")
+    return RedFlag(_FALLBACK_FLAG, "clear", f"no type above {FALLBACK_ALERT_THRESHOLD:.0%} in {len(completed)} completed runs")
 
 
 def _repeat_divergences(runs: Sequence[SweepRun], first_by_seed: dict[int, float]) -> dict[str, float]:
