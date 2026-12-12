@@ -109,8 +109,10 @@ def structured_output_mode() -> Literal["grammar", "schema"]:
     polity-runs/bench/REPORT-feasibility.md). Process-wide: it reaches every caller of from_config, so it logs a
     warning and `code_and_server_provenance` records it. An empty value counts as unset."""
     mode = os.environ.get("POLITY_LLM_STRUCTURED_OUTPUT") or "grammar"
-    if mode == "grammar" or mode == "schema":
-        return mode
+    if mode == "grammar":
+        return "grammar"
+    if mode == "schema":
+        return "schema"
     raise ValueError(f"POLITY_LLM_STRUCTURED_OUTPUT must be 'grammar' or 'schema', got {mode!r}")
 
 _THINK_TAG_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
