@@ -697,7 +697,7 @@ Ordered by how much they would change things.
      `form_coalition` fallback) is a live option.
    - **Fallbacks are silent degradation unless someone reads `llm_fallback`.** *Partly closed.* The digest
      reports a fallback rate per decision type and flags any above 10% (`run_digest.llm_fallback_alerts`), and the
-     sweep summary raises a red flag at the same rate (`sweep_statistics.FALLBACK_ALERT_RATE`). Still open: nothing
+     sweep summary raises a red flag at the same rate (`run_digest.FALLBACK_ALERT_THRESHOLD`, which `sweep_statistics` imports). Still open: nothing
      stops a run, and while it runs `progress.json` shows only the counts (`fallback_count`, `fallback_by_type`), not a
      rate or an alert.
 3. **`candidacy_considered` fails the C3 contract** — `ambition_score` is sent with no population
