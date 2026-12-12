@@ -64,6 +64,7 @@ import functools
 import hashlib
 import json
 import logging
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -734,8 +735,15 @@ class VllmJsonClient:
             llm.base_url, llm.model, llm.temperature, seed, timeout,
             thinking=model_profile(llm.provider, llm.model).thinking,
         )
-        _wire_grammars()  # a missing or unreadable artifact stops the run here, not at its first decision
-        client.structured_output = "grammar"
+        # ponytail: an env switch, not a config key (a key moves the config hash and every golden). "schema" is for a
+        # server that has no vLLM `structured_outputs.grammar` field, i.e. llama-server (bench plan, 2026-12): it sends
+        # `response_format` and the server's own JSON spacing applies. Read it in the run's notes, not in the config.
+        mode = os.environ.get("POLITY_LLM_STRUCTURED_OUTPUT", "grammar")
+        if mode not in ("grammar", "schema"):
+            raise ValueError(f"POLITY_LLM_STRUCTURED_OUTPUT must be 'grammar' or 'schema', got {mode!r}")
+        if mode == "grammar":
+            _wire_grammars()  # a missing or unreadable artifact stops the run here, not at its first decision
+        client.structured_output = mode
         return client
 
     def complete_json(

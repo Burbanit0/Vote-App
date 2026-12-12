@@ -164,3 +164,15 @@ def test_a_non_qwen_profile_changes_only_the_thinking_fields(monkeypatch: pytest
     strip = {"chat_template_kwargs", "reasoning_effort", "model"}
     assert [{k: v for k, v in b.items() if k not in strip} for b in with_effort] == [{k: v for k, v in b.items() if k not in strip} for b in qwen]
     assert VllmJsonClient.from_config(_llm_config(model="effort:20b").llm, seed=1)._thinking == effort.thinking
+
+
+def test_structured_output_env_switch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Default is the grammar route (ADR-041); POLITY_LLM_STRUCTURED_OUTPUT=schema is for llama-server."""
+    cfg = _llm_config().llm
+    monkeypatch.delenv("POLITY_LLM_STRUCTURED_OUTPUT", raising=False)
+    assert VllmJsonClient.from_config(cfg, seed=1).structured_output == "grammar"
+    monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "schema")
+    assert VllmJsonClient.from_config(cfg, seed=1).structured_output == "schema"
+    monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "nonsense")
+    with pytest.raises(ValueError, match="POLITY_LLM_STRUCTURED_OUTPUT"):
+        VllmJsonClient.from_config(cfg, seed=1)
