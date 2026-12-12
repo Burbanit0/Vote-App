@@ -53,7 +53,7 @@ is not this one, and propose several things that exist here.
 | A spec/lot reviewer subagent | `spec-checker`, run by `/verify`; plus `axiom-checker`, `parity-guardian`, `flake-hunter`, `ci-doctor`, `dep-triage`, `doc-drift` |
 | `pref_voting` as an independent oracle | Ran once in Lot 4.2 over the 21 ordinal methods (3,000 profiles; two real bugs found and fixed, one oracle artefact), in a throwaway Python 3.11 venv. It is **not a dependency**: it needs `numba`, which does not install on the project's Python 3.14 (`PLAN_SOLIDITE_TECHNIQUE.md` §4.2) |
 | `zizmor`, `permissions`, workflow lint | The required `Workflow lint` job (actionlint + zizmor); the `pull_request_target` block of 2026-12-02 was handled by a repository Actions policy set in GitHub settings, which no file in the repo records |
-| Pin the vLLM image | vLLM v0.35.0 is pinned and merged (#1154, ADR-041); by tag, not by digest, in six `fast_api_voter/docker-compose.llm*.yml` files and `wire_grammars.json` |
+| Pin the vLLM image | vLLM v0.35.0 is pinned and merged (#1154, ADR-041); by tag, not by digest, in five `fast_api_voter/docker-compose.llm*.yml` files (the `-h100` one stays on v0.31.0, on purpose) and `wire_grammars.json` |
 | `SeedSequence` for seeds | Used in `run_polity_simulation.py` (named sub-streams per mechanism) |
 | OpenTelemetry | `api/core/tracing.py`, tested; not on LLM calls specifically (§E) |
 | DuckDB 2.0 | Already on `duckdb==2.0.1` in all three requirements files, so the research's 1.5 end-of-support item is moot |
@@ -96,8 +96,8 @@ The repo's harness is ahead of the documents' blueprint. The gaps are narrow.
 - **B3. A Semgrep rule against unseeded randomness (S).** `.semgrep/` exists: add `random.`/`np.random.` without a seed
   in `api/domain/polity/` and the engine. *Measure:* zero hits on `polity`, then it guards.
 - **B4. A minimal third-party set, one at a time (M).** In this order, each judged on the A2 eval before the next:
-  `security-guidance` (official; add a threat-model file: ballot secrecy, input validation), `pr-review-toolkit` (already
-  available here as agents), `systematic-debugging` and `verification-before-completion` copied as single skill folders
+  `security-guidance` (official; add a threat-model file: ballot secrecy, input validation), `pr-review-toolkit` (installed as a user-level plugin in
+  the owner's sessions, not declared in this repo's `.claude/`: pin it in project settings if it stays), `systematic-debugging` and `verification-before-completion` copied as single skill folders
   at a pinned commit, Trail of Bits `property-based-testing` for Hypothesis. `hookify` only if B2 shows warn-level
   rules are missing. *Measure:* eval pass rate, tokens, and `/context` description budget after each install.
 - **B5. Read and borrow, do not install:** the whole of `superpowers`, `wshobson/agents`, K-Dense, Trail of Bits
@@ -216,7 +216,7 @@ repo's `.mcp.json` or gates. It is the only track with no dependency on Vote-App
 
 CI work is frozen to maintenance in `STATUS.md`, and the owner's current priority for process is `PLAN_GLOBAL_2026-11.md` Phase 6, the **process diet** (fewer observer workflows, a narrower hold list, less CI volume). Everything in this track adds surface, so it waits for Phase 6 and is sized against it: an SBOM or `ty` is added only where it replaces something. B2, B7 and E1 to E3 carry the same condition.
 
-- **I1. Pin the vLLM image by digest, at the next bump (S).** v0.35.0 is pinned by tag in `docker-compose.llm.yml`, `-4b`, `-gemma4`, `-granite`, `-h100` and `-nvfp4`, in `wire_grammars.json` and in `scripts/check_llm_stack_versions.py`; some carry "identical server build" comments, so a digest goes in all of them together, through `scripts/vllm_bump_protocol.sh`, not as a one-file edit. Not a Wave 0 item.
+- **I1. Pin the vLLM image by digest, at the next bump (S).** v0.35.0 is pinned by tag in `docker-compose.llm.yml`, `-4b`, `-gemma4`, `-granite` and `-nvfp4` (`-h100` is on v0.31.0 and follows its own pod template), in `wire_grammars.json` and in `scripts/check_llm_stack_versions.py`; some carry "identical server build" comments, so a digest goes in all of them together, through `scripts/vllm_bump_protocol.sh`, not as a one-file edit. Not a Wave 0 item.
 - **I2. `pip-audit` and hash-pinning for the vLLM wheel in the image build (S).** Only if the image build is repo-owned.
 - **I3. SBOM (CycloneDX) and build attestations on releases (M).** `cyclonedx` appears only in the lock; nothing emits one. Add to the `release` skill.
 - **I4. `ty` non-blocking next to mypy strict (S).** No `ty` in the lock; trial in a branch, report the delta, never gate on it. *Measure:* issues `ty` finds that mypy does not, over a month.
@@ -230,6 +230,23 @@ only after C3); spec-driven development with OpenSpec on D'Hondt (a pilot for on
 fine-tuning (Polity v8, no such version here); an OpenCode/Ollama fallback agent (only if the A1 baseline shows limit pressure).
 
 ---
+
+### Ideas from the sources that this plan drops or folds in
+
+Listed so that "a whole plan" does not hide a silent trim. Each is a one-line decision the owner can reverse.
+
+| Idea (source) | Decision |
+|---|---|
+| AGENTS.md canonical + nested context files + four own skills (add-voting-method, classify-survivors, pre-register-experiment, theory-sync) | **Dropped for now.** `CLAUDE.md` plus five `voter-*`/`release` skills already carry the context; a restructure is judged by the A2 eval, then decided. Re-open if A2 shows rule violations that context would have prevented. |
+| Test every Pydantic `pattern=` against xgrammar's regex syntax; lm-format-enforcer and removed-flags check for vLLM 0.35.0 | **Folded into D4** (output-contract phase) as a CPU check; 0.35.0 is already pinned and ADR-041 sends grammars from the client. |
+| Batch-invariance replay (same batch twice, with and without it) | **Folded into D4** (determinism at concurrency 1 and 8). Needs the GPU. |
+| `ccstatusline`, Repomix, `claude-code-setup` audit, the mutation-feedback slash command (mutagent) | **Dropped:** conveniences, not gaps; C2 is the mutation loop. Read `claude-code-setup` once, read-only, if B4 starts. |
+| Codex or OpenCode as a second agent | **Parked** (Track J). |
+| marimo, MLflow, promptfoo, DeepEval | **Parked** behind E3: the Stage 3a case family decides whether any eval framework is needed. |
+| `dcg` / `git-guardrails` deny-pattern lists | **Folded into B5** (borrow patterns for `bash_guard.py`). |
+| `mesa-skills` ODD write-up of the simulator | **Parked:** documentation of Polity; a candidate for Stage 5 only. |
+| The radar's "watch" list (vLLM 0.35.1, Qwen4 in pip vLLM, SGLang determinism fixes, Haiku 4.5 deprecation) | **Left to Track H** once it runs; today the repo's own `tech-radar.md` log tracks them. |
+| Budget guidance (Claude Pro vs Max) | **Dropped:** the owner's choice; the A1 baseline is what would show whether limits bind. |
 
 ## 5. Order of work
 
