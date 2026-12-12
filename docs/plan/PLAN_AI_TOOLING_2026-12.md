@@ -1,6 +1,6 @@
 # AI tooling, oracles and the LLM stack: one plan from the December 2026 research
 
-> **status:** live — a draft for the owner's decision; nothing here has started. Written 2026-12-11 on `polity` at `5f913b75`
+> **status:** reference — a proposal for the owner's decision; no track has started, and the page becomes live when one does. Written 2026-12-11 on `polity` at `5f913b75`
 > from six research documents in `~/Downloads` (listed in §1). Each track starts on the owner's go, and every GPU or
 > rented step is asked for separately (`polity-state-2026-11.md`, rules for the period). (`docs/README.md` lists every plan.)
 
@@ -51,11 +51,12 @@ is not this one, and propose several things that exist here.
 | A durable **replay cache** for LLM calls (the largest item, effort L) | `llm_call_log.py` + `llm_replay.py`: every call is logged and a run replays byte-identical, 86 s at full scale (EXP-020). What is open is only whether the key is complete (§D2). |
 | Hooks that protect gates (`guard.py`) | `.claude/hooks/`: `bash_guard`, `edit_guard`, `github_guard`, a block on the parity fixture, a Stop check on parity, with their own tests |
 | A spec/lot reviewer subagent | `spec-checker`, run by `/verify`; plus `axiom-checker`, `parity-guardian`, `flake-hunter`, `ci-doctor`, `dep-triage`, `doc-drift` |
-| `pref_voting` as an independent oracle | Used for Smith set, Copeland and others (Lot 4.2); not for all 29 methods |
-| `zizmor`, `permissions`, workflow lint | The required `Workflow lint` job (actionlint + zizmor); the `pull_request_target` policy is fixed (Actions policy 29570) |
-| Pin the vLLM image | vLLM v0.35.0 is pinned and merged (#1154, ADR-041); by tag, not by digest |
+| `pref_voting` as an independent oracle | Ran once in Lot 4.2 over the 21 ordinal methods (3,000 profiles; two real bugs found and fixed, one oracle artefact), in a throwaway Python 3.11 venv. It is **not a dependency**: it needs `numba`, which does not install on the project's Python 3.14 (`PLAN_SOLIDITE_TECHNIQUE.md` §4.2) |
+| `zizmor`, `permissions`, workflow lint | The required `Workflow lint` job (actionlint + zizmor); the `pull_request_target` block of 2026-12-02 was handled by a repository Actions policy set in GitHub settings, which no file in the repo records |
+| Pin the vLLM image | vLLM v0.35.0 is pinned and merged (#1154, ADR-041); by tag, not by digest, in six `fast_api_voter/docker-compose.llm*.yml` files and `wire_grammars.json` |
 | `SeedSequence` for seeds | Used in `run_polity_simulation.py` (named sub-streams per mechanism) |
 | OpenTelemetry | `api/core/tracing.py`, tested; not on LLM calls specifically (§E) |
+| DuckDB 2.0 | Already on `duckdb==2.0.1` in all three requirements files, so the research's 1.5 end-of-support item is moot |
 | Mutation testing | `mutmut` (EXP-015) and Stryker on the frontend; the LLM triage loop is the new part |
 | Model IDs from retired models | `git grep` finds no `claude-sonnet-4*` / `opus-4*` outside docs |
 
@@ -112,12 +113,15 @@ The repo's harness is ahead of the documents' blueprint. The gaps are narrow.
 
 The documents rank this the highest scientific value, and it fits the repo's own plan (Phase 3 of `WORK_ORDERS_2026-11.md`).
 
-- **C1. Differential tests against independent libraries (M to L).** Extend `pref_voting` from the few rules it already
-  checks to the rest it implements, and add `apportionment` for D'Hondt, Sainte-Laguë and largest remainder. Hypothesis
-  generates 10,000 profiles per method; a disagreement must end as a fixed bug or a `THEORY.md` entry that names the
-  definitional difference. *Measure:* disagreements found and how each resolved. Pin the library versions and check
-  their licences before they enter a lockfile (Reddit report: not verified). `abcvoting` is for committee voting, which
-  the app does not offer: skip until it does.
+- **C1. Repeat the Lot 4.2 comparison, then decide what stays (M).** `pref_voting` cannot be a lockfile dependency while
+  it needs `numba` and the project is on Python 3.14, so the comparison stays a script run in a scratch venv (as in Lot 4.2),
+  not a CI test. First check whether a numba-free or 3.14-compatible release now exists (one command, no repo change). If
+  it does, rerun on the methods added since Lot 4.2 and on the 28 parity-locked methods with the same 3,000-profile
+  protocol; if not, say so here and stop. A disagreement ends as a fixed bug or a `THEORY.md` entry naming the definitional
+  difference. **Apportionment is not in scope:** `STATUS.md` records that "the apportionment comparison is by design" and
+  #945 added property tests, so an `apportionment` library with another quota convention would disagree exactly where the
+  repo chose differently. Reopen only if the owner wants a convention review. `abcvoting` is for committee voting, which
+  the app does not offer: skip. *Measure:* disagreements found and how each resolved.
 - **C2. Mutation triage on `simulation_score_utils.py` (M, 2 to 3 days).** Survivors go to a classifier subagent, then to
   the owner's sign-off, then to a killing test for "killable" survivors only. The research's own caveat applies: the best
   model wrote correct property tests for only 21% of properties, so the human gate stays. Log each classification.
@@ -171,8 +175,9 @@ Steps, in order:
   the explorer; add a viewer only if E1 shows they do not answer a question you actually ask.
 - **E3. Inspect AI for pre-registered LLM evals (M, optional).** Fits Stage 3a's case family. Adopt only if the bank
   needs more than the current scripts after 3a is built. Not before.
-- **E4. Parquet export with a version manifest (S to M).** DuckDB is in `compaction.py` and `indexer.py`; the research
-  warns of a DuckDB 1.5 end of support (2027-03-01) and asks for a test of 2.0.1 on a copy. *Measure:* the golden journal byte-identical after the move. The date is from the research and was not re-verified.
+- **E4. Parquet export with a version manifest (S to M).** DuckDB is in `compaction.py` and `indexer.py` and already on
+  2.0.1, so the research's migration item is done. What remains is an export of the cache and traces with a manifest of
+  versions. *Measure:* the golden journal byte-identical.
 
 ### Track F. Research and citations (weeks 3 to 6)
 
@@ -187,7 +192,7 @@ Steps, in order:
 ### Track G. Performance (conditional)
 
 - **G1. Numba or Rust only if D3 shows aggregation above about 10% of a run.** The research says Rust only if Numba
-  leaves a 3x gain. The Polity profile today is dominated by model calls, so the likely outcome is "no".
+  leaves a 3x gain. The Polity profile today is dominated by model calls, so the likely outcome is "no". **Numba is a blocker here, not an option:** Lot 4.2 found it does not install on the project's Python 3.14; check its current release first, and read G1 as "Rust/PyO3 or nothing" until then.
 - **G2. Pyodide against Rust WASM for the browser demo (M).** The static site runs the engine under Pyodide 314.0.8
   already. Revisit only if the bundle or start-up time becomes a user complaint.
 
@@ -204,18 +209,18 @@ repo's `.mcp.json` or gates. It is the only track with no dependency on Vote-App
 - Needs three owner decisions (§5): where it lives, what schedules it, and whether it may write to Notion unattended.
 - Reddit and X are out (no new Reddit API access since 2026-10-31; X bills per post read). A 10-minute manual read of
   r/LocalLLaMA per week, labelled "community, unverified".
-- **Overlap to avoid:** this repo already has a Tech Radar in Notion and `docs/exploration/tech-radar.md`; the collector
+- **Overlap to avoid:** this repo already has a Tech Radar in Notion and `docs/plan/polity/tech-radar.md` (a log a scheduled session appends to); the collector
   should feed them, not replace them.
 
 ### Track I. CI and supply chain (lowest priority: Phase 6 "process diet")
 
-CI work is frozen to maintenance in `STATUS.md`; these wait for that freeze to lift, except the first.
+CI work is frozen to maintenance in `STATUS.md`, and the owner's current priority for process is `PLAN_GLOBAL_2026-11.md` Phase 6, the **process diet** (fewer observer workflows, a narrower hold list, less CI volume). Everything in this track adds surface, so it waits for Phase 6 and is sized against it: an SBOM or `ty` is added only where it replaces something. B2, B7 and E1 to E3 carry the same condition.
 
-- **I1. Pin the vLLM image by digest (S).** v0.35.0 is pinned by tag; a digest closes the last gap. (The Playwright image is already by digest.)
+- **I1. Pin the vLLM image by digest, at the next bump (S).** v0.35.0 is pinned by tag in `docker-compose.llm.yml`, `-4b`, `-gemma4`, `-granite`, `-h100` and `-nvfp4`, in `wire_grammars.json` and in `scripts/check_llm_stack_versions.py`; some carry "identical server build" comments, so a digest goes in all of them together, through `scripts/vllm_bump_protocol.sh`, not as a one-file edit. Not a Wave 0 item.
 - **I2. `pip-audit` and hash-pinning for the vLLM wheel in the image build (S).** Only if the image build is repo-owned.
 - **I3. SBOM (CycloneDX) and build attestations on releases (M).** `cyclonedx` appears only in the lock; nothing emits one. Add to the `release` skill.
 - **I4. `ty` non-blocking next to mypy strict (S).** No `ty` in the lock; trial in a branch, report the delta, never gate on it. *Measure:* issues `ty` finds that mypy does not, over a month.
-- **Already done or not needed:** `zizmor`, `permissions`, and the `pull_request_target` fix. `actions.lock` is a research idea whose repo meaning was not checked: read first.
+- **Already done or not needed:** `zizmor` and `permissions` (the `pull_request_target` policy is in GitHub settings; not re-verified). `actions.lock` is a research idea whose repo meaning was not checked: read first.
 
 ### Track J. Horizon (parked, with the reason)
 
@@ -232,12 +237,12 @@ Weeks are from the owner's go; they are an order, not a measured duration. No tr
 
 | Wave | Weeks | Items | Needs |
 |---|---|---|---|
-| 0 | 1 | A1, A3, B1, B3, I1, D1, D2 | nothing (all small; D1 and D2 are CPU and docs) |
+| 0 | 1 | A1, A3, B1, B3, D1, D2 | nothing (all small; D1 and D2 are CPU and docs) |
 | 1 | 1 to 3 | A2 (the eval), B2, F1; then B4 one tool at a time | A2 must exist before B4 |
-| 2 | 3 to 6 | C2, C1 (the engine, held for `/reviewed`), E4 | the owner's review on each engine PR |
+| 2 | 3 to 6 | C1 (script only), E4, and C2 **after** the three Phase 3 correctness items of `WORK_ORDERS_2026-11.md` (truncated-ballot convention, shared pairwise-defeat, one electorate) have merged | the owner's review on each engine PR; C2 touches `simulation_score_utils.py` and the parity fixture, so it must not run beside those items |
 | 3 | 4 to 8 | D3, D4 | the GPU, asked for; after Stage 2's gate G2 |
 | 4 | 6 to 10 | C3, C4, D5, E1; D6 and E2 if still wanted | D4 passed |
-| 5 | 8 to 12 | I3, I4, G1 if D3 says so, B7 verdict, the radar's weeks 2 to 3 | CI freeze lifted |
+| 5 | 8 to 12 | I1 (with the next vLLM bump), I3, I4, G1 if D3 says so, B2, B7 verdict, E1 to E3 | Phase 6 process diet done; CI freeze lifted |
 | any | 3 weeks | Track H, on its own schedule | the §6 decisions |
 
 ## 6. Vetting procedure for anything third-party
@@ -268,6 +273,7 @@ not protect postmark-mcp). For every skill, plugin, hook or MCP server:
   documents' own, many second-hand (the Reddit report says it could not open one Reddit thread).
 - The "already here" column of §3 comes from a `git grep` of `origin/polity` and names; I did not run the hooks, the replay or
   the tracing. `ty`, `numba`, `sglang`, `phoenix`, `langfuse`, `ccusage`, `context7` have no hit outside docs and lockfiles.
+- The Actions policy, Claude Code 2.1.346, the Sonnet 4.5 retirement date and the "cost per merged PR" idea come from my session or the research, not from a file in the repo.
 - Licences of `ccusage`, `Context7`, `pref_voting`, `apportionment`, `llama-swap` and others were not checked.
 - DuckDB's end-of-support date, the Claude Code release notes, and the vLLM 0.35.0 release notes are quoted from the radar documents.
 - The six documents contain a number of Vote-App facts (`llm-stack-pins`, lots, `/repro-check`) that do not match this repository; I
