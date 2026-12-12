@@ -35,6 +35,9 @@ What is here:
   `build_coalition_system_prompt_calibrated` and the TOON pressure pair, moved out of
   `llm_behavior_engine.py` because no live code calls them. Only the three experiment scripts above
   import them. The 18 tests are not collected by CI: `pytest scripts/archive/test_archived_prompt_builders.py -o addopts=""`.
+- **`check_pressure_missing_threshold.py`** (2026-09-10, found unreferenced by Stage 1's survey, 2026-12-11): the test that `pressure_action`'s
+  prompt never told the model its own `blank_threshold`. Its result stays in `scripts/check_pressure_missing_threshold_results.md`, which the
+  preprint and `polity-decision-contracts.md` cite; no code, workflow or script ran it.
 
 Other files still mention these scripts. Where a path was written out (`scripts/<name>.py`),
 it now reads `scripts/archive/<name>.py`. Where only the file name is given (in docstrings,
@@ -59,6 +62,3 @@ git switch --detach "$moved^"   # the script is back at fast_api_voter/scripts/<
 
 Any rerun command still quoted in a `_results.md` (for example
 `ollama_structured_output_results.md`) works only from that commit.
-- **`check_pressure_missing_threshold.py`** (2026-09-10, found unreferenced by Stage 1's survey, 2026-12-11): the test that `pressure_action`'s
-  prompt never told the model its own `blank_threshold`. Its result stays in `scripts/check_pressure_missing_threshold_results.md`, which the
-  preprint and `polity-decision-contracts.md` cite; no code, workflow or script ran it.

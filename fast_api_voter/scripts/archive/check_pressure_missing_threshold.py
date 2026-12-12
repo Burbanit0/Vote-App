@@ -1,5 +1,5 @@
 """
-scripts/check_pressure_missing_threshold.py
+scripts/archive/check_pressure_missing_threshold.py
 
 Tests a plainer explanation for pressure_action's collapse than anything
 §2 or §3.A considered: **the discriminating information may simply not be
@@ -42,7 +42,7 @@ genuine SPREAD: mean p(1-p), and how many decisions actually change.
 
 Usage:
     docker compose -f fast_api_voter/docker-compose.llm.yml up -d
-    python fast_api_voter/scripts/check_pressure_missing_threshold.py
+    python fast_api_voter/scripts/archive/check_pressure_missing_threshold.py
 """
 from __future__ import annotations
 
