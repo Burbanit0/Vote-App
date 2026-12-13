@@ -181,6 +181,12 @@ the LLM engine.
 
 *What would settle it.* As OBS-001.
 
+*Update 2026-12-12: the same five again, on the 27B with a rule crowd (OBS-055).* `b4-8y-seed42` (seed 42, 8 years, p100, scenario profile):
+the dominant-path nominees are citizens 93, 55, 13, 8 and 21 at ticks 0, 16 and 32 (`candidacy_declared`, `payload.path == "dominant"`);
+`check_observations.py elections <run dir>` reports the same field at 2 of 2 election pairs. The winner changed each time (13, 36, 14),
+because the winners after the first were rupture candidates (36 declared at tick 12, 14 at tick 32; `payload.path == "rupture"`), not nominees.
+No snap election occurred in this run.
+
 ### OBS-003
 
 **A recalled president usually wins the election that follows the recall.**
@@ -2204,6 +2210,11 @@ references and the explorer fixture run at cost 0 and do not move.
 
 *Status: fixed.*
 
+*Update 2026-12-12: abstention under the shipped rule, with a rule crowd.* `b4-8y-seed42` has `vote.turnout_cost` 0.04 and `llm.crowd` false
+(`config.json`): 11, 14 and 8 of 100 citizens abstained at the three presidential elections (`elected` payload `abstained`, ticks 0, 16, 32),
+turnout 0.89, 0.86, 0.92. That is the recovered level, not the 66 of this entry. The digest now fails the plausibility check on the other side
+(`trajectory.plausibility_failed` is `["turnout"]`: above the band's ceiling), the over-turnout the scenario sweeps also saw (ADR-039).
+
 ### OBS-043
 
 **Agents were told a citizen's own party counts for more at the ballot; in every run it counted for nothing.**
@@ -2293,6 +2304,12 @@ threshold amendments make seeds incomparable with each other on fragmentation; W
 exactly that reason, but it stopped at its gate ([OBS-045](#obs-045)).
 
 *Status: recorded.*
+
+*Update 2026-12-12: turnout again, fragmentation not, in one 27B run.* `b4-8y-seed42` (seed 42; scenario profile, so the crowd is rule-driven
+and the comparison with phase11 is loose): abstained 11, 14, 8 at the three elections, against phase11's median of 15, so turnout
+holds. Effective parties by seats 4.64 at tick 8 and 4.14 at tick 24 with 5 parties standing and none founded, against phase11's median
+8.47; 0 amendments ratified of 6 resolved (one on the electoral threshold: 15%, 5 yes of 15 at tick 24), against 11 ratified over ten seeds. The
+fragmentation phase11 left in place did not appear here; the run does not say whether the model, the profile or the seed is why.
 
 ### OBS-045
 
@@ -2747,6 +2764,12 @@ in force elects them too. Final states leave little room for a real gain (21 of 
 win), so the probe cannot say whether presidents who could gain choose the method that gives it.
 
 *Status: cause found.*
+
+*Update 2026-12-12: the forecast again did not know the winner, in a different run.* `b4-8y-seed42`: the vote-intention poll lists the same five
+nominees at ticks 0, 16 and 32 (e5, e591, e1052). The poll's leader (citizens 21, 55, 21) won none of the three elections. The winners at
+ticks 16 and 32 (citizens 36 and 14) were not in the poll at all: 36 declared as a rupture candidate at tick 12 (e447), 14 at tick 32 (e1046).
+Reproduce with `check_observations.py president <run dir>` (election section). The poll here is `vote_intention_poll`, not
+`ballots_today`, but it shares the cause named above: it ranks only the nominees the parties put forward.
 
 ### OBS-050
 
