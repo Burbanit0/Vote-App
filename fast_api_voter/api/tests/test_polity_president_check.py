@@ -51,6 +51,9 @@ def test_president_joins_bills_by_id_skips_government_bills_and_pairs_each_amend
     out = _president(run)
     assert "      e10 repeats a rejected value; rejection in the prompt: yes" in out
     assert "  1 of 3 proposals repeat a rejected value; rejection in the prompt: yes 1, no 0, n/a 0" in out
+    prompts[0]["text"] = shown.replace('"value": 1', '"value": 2')  # another value's rejection is not this one's
+    (run / "llm_prompts.jsonl").write_text("".join(json.dumps(row) + "\n" for row in prompts), encoding="utf-8")
+    assert "      e10 repeats a rejected value; rejection in the prompt: no" in _president(run)
     assert "    0   7 1 False" in out  # the poll's leader was citizen 1; the winner was not in the poll
     assert "    1   2 7 0 0 [1] False" in out  # first reading: party 0 did not vote yes
     assert out.count("      reason: low-risk coalition bill") == 2  # the drafting turn's reason, under both readings
