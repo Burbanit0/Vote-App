@@ -26,6 +26,7 @@ import argparse
 import collections
 import dataclasses
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -541,40 +542,49 @@ def amendments(arms: list[str]) -> None:
 
 
 def president(run_dir: Path) -> None:
-    """Per election: the poll's leader against the winner. Per bill: whether the proposing president's party voted
-    for it. Per amendment article: the president's proposals and how the chamber answered each."""
+    """Per election: the poll's leader against the winner. Per bill the president proposed: whether the president's party
+    voted for it. Per amendment article: each proposal and the chamber's tally on it."""
     events = list(_jsonl(run_dir / "events.jsonl"))
-    party: dict[tuple[int, int], int] = {}
-    for row in _jsonl(run_dir / "snapshots.jsonl"):
-        party[(row["tick"], row["citizen_id"])] = row["party_affiliation"]
+    census: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)  # citizen -> [(tick, party)], ascending
+    snapshots = run_dir / "snapshots.jsonl"
+    for row in _jsonl(snapshots) if snapshots.exists() else ():
+        census[row["citizen_id"]].append((row["tick"], row["party_affiliation"]))
 
-    def party_of(tick: int, citizen: int) -> int | None:
-        return next((party[(t, citizen)] for t in range(tick, -1, -1) if (t, citizen) in party), None)
+    def party_of(tick: int, citizen: int) -> int | None:  # the last year-start census at or before the tick
+        return next((party for t, party in reversed(census.get(citizen, [])) if t <= tick), None)
 
-    polls = {e["tick"]: e["payload"]["shares"] for e in events if e["event_type"] == "vote_intention_poll"}
-    print("election: tick winner poll_leader winner_in_poll")
+    polls = collections.defaultdict(list)
+    for e in events:
+        if e["event_type"] == "vote_intention_poll":
+            polls[e["tick"]].append(e["payload"]["shares"])
+    print("election: tick winner poll_leader winner_in_poll (n/a: no poll that tick)")
     for e in (e for e in events if e["event_type"] == "elected" and e["payload"].get("office") == "president"):
-        shares = polls.get(e["tick"], [])
-        leader = max(shares, key=lambda s: s["share"])["citizen_id"] if shares else None
-        print(f"  {e['tick']:>3} {e['citizen_id']:>3} {leader} {any(s['citizen_id'] == e['citizen_id'] for s in shares)}")
-    proposer = {e["tick"]: e["citizen_id"] for e in events if e["event_type"] == "bill_proposed"}
-    print("bill: id tick proposer proposer_party passed yes_parties party_voted_yes")
-    own_yes = total = 0
-    for e in (e for e in events if e["event_type"] == "bill_voted"):
-        who = proposer.get(e["tick"])
-        mine = party_of(e["tick"], who) if who is not None else None
-        yes = mine in e["payload"]["yes_parties"]
-        own_yes, total = own_yes + yes, total + 1
-        print(f"  {e['payload']['bill_id']:>3} {e['tick']:>3} {who} {mine} {e['payload']['passed']} {e['payload']['yes_parties']} {yes}")
-    print(f"  proposer's party voted yes on {own_yes} of {total}")
+        shares = polls[e["tick"]][-1] if polls[e["tick"]] else []
+        leader = max(shares, key=lambda s: s["share"])["citizen_id"] if shares else "n/a"
+        listed = any(s["citizen_id"] == e["citizen_id"] for s in shares) if shares else "n/a"
+        print(f"  {e['tick']:>3} {e['citizen_id']:>3} {leader} {listed}")
+    own = {e["payload"]["bill_id"]: e["payload"]["proposer"] for e in events
+           if e["event_type"] == "bill_proposed" and e["payload"]["agenda_setter"] == "president"}
+    print("president's bills: id tick proposer census_party passed yes_parties party_voted_yes (n/a: party unknown)")
+    yes_count = known = 0
+    for e in (e for e in events if e["event_type"] == "bill_voted" and e["payload"]["bill_id"] in own):
+        who = own[e["payload"]["bill_id"]]
+        mine = party_of(e["tick"], who)
+        voted = "n/a" if mine is None else mine in e["payload"]["yes_parties"]
+        yes_count, known = yes_count + (voted is True), known + (mine is not None)
+        print(f"  {e['payload']['bill_id']:>3} {e['tick']:>3} {who} {mine} {e['payload']['passed']} {e['payload']['yes_parties']} {voted}")
+    print(f"  the proposer's party voted yes on {yes_count} of {known} votes with a known party")
     proposals = [e for e in events if e["event_type"] == "amendment_proposed"]
     answers = [e for e in events if e["event_type"] == "amendment_resolved"]
-    print("amendment: article proposals (event_id tick proposer) -> chamber yes/members")
+    print("amendments: article: each proposal (event_id tick proposer) -> yes/members ratified, in order (pending: none yet)")
     for article in dict.fromkeys(e["payload"]["article"] for e in proposals):
         mine = [e for e in proposals if e["payload"]["article"] == article]
         theirs = [e for e in answers if e["payload"]["article"] == article]
-        print(f"  {article}: " + ", ".join(f"(e{m['event_id']} t{m['tick']} c{m['citizen_id']})" for m in mine)
-              + " -> " + ", ".join(f"{a['payload']['yes']}/{a['payload']['members']}" for a in theirs))
+        pairs = itertools.zip_longest(mine, theirs)
+        print(f"  {article}: " + ", ".join(
+            f"(e{m['event_id']} t{m['tick']} c{m['citizen_id']}) -> "
+            + (f"{a['payload']['yes']}/{a['payload']['members']} ratified={a['payload']['ratified']}" if a else "pending")
+            for m, a in pairs if m))
 
 
 def main(argv: list[str] | None = None) -> int:
