@@ -3046,13 +3046,15 @@ All three: 3 terms, 0 recalls, 0 confidence votes, 0 snap elections, 0 scandals,
 with the `digest.json` of each run (`event_counts_by_year` summed over years; `elected` from `events.jsonl`).
 
 *Suspected cause.* Not settled. The runs differ in model, profile and crowd, so the table is not a controlled comparison;
-what it shows is that none of the three moved off a calm regime. In the llama.cpp run the rule crowd and the sortition
-chamber explain part of it what differs here is the rule crowd, the forum capped at 10 speakers, and the sortition chamber's deliberation, which did not
-run (`chamber_deliberation` events: 495 in each reference run, 0 in this one; it votes amendments in all three) and the four petitions that resolved
-stalled at a signed ratio of 0.07 or less against 0.25 (the fifth was still open at tick 32, at 0.02); the chamber rejected 6 of 6 amendments (yes 2, 1, 9, 2, 3, 5 of 15).
+what it shows is that, on this seed, none of the three moved off a calm regime. What differs in the llama.cpp run, and may
+explain part of it (not tested): the rule crowd, the forum capped at 10 speakers, and the sortition chamber's deliberation,
+which did not run (`chamber_deliberation` events: 495 in each reference run, 0 in this one; it votes amendments in all
+three). The four petitions that resolved stalled at a signed ratio of 0.07 or less against 0.25 (the fifth was still open at
+tick 32, at 0.02); the chamber rejected 6 of 6 amendments (yes 2, 1, 9, 2, 3, 5 of 15).
 
-*Consequence.* A larger leader model changed what the leaders write (the 27B's party founding fell from 47 to 2 or 0; OBS-052) and not
-which institutions fire. That bears on gate G2 of `polity-state-2026-11.md`: one seed per arm is no distribution.
+*Consequence.* On seed 42, a larger leader model changed what the leaders write (the 27B's party founding fell from 47 to 2
+or 0; OBS-052) and not the regime. The amendment and confidence-vote counts do not carry to other seeds (below). That bears
+on gate G2 of `polity-state-2026-11.md`: one seed per arm is no distribution.
 
 *Update 2026-12-13: seeds 1-3 of the llama.cpp arm, and the rule-only twin on the same code (`e9a670b9`).* Same setup as
 `b4-8y-seed42`; a first attempt at seed 1 was interrupted at tick 6 and restarted.
@@ -3074,17 +3076,27 @@ The divergence test (`plan-scenarios-v1.md` asks for N >= 10, so four seeds are 
 | model, seeds 42, 1, 2, 3 | stasis 3, alternation 1 | 0.81 bits | 1.77 to 5.47 | yes / no / no / no (2 of 4 inside the band) |
 | twin, seeds 42, 1, 2, 3 | stasis 2, alternation 2 | 1.00 bits | 1.70 to 4.91 | yes / yes / yes / yes |
 | twin, seeds 1-10 | stasis 5, alternation 5 | 1.00 bits | 1.83 to 4.32 | yes / yes / yes / yes |
+| twin at turnout cost 0.04, seeds 42, 1, 2, 3 | stasis 2, alternation 2 | 1.00 bits | 1.73 to 5.03 | yes / yes / yes / yes |
+| twin at turnout cost 0.04, seeds 1-10 | stasis 5, alternation 5 | 1.00 bits | 1.73 to 4.34 | yes / yes / yes / yes |
 
-The gap between the two four-seed rows is one label: on seed 3 the model run re-elects citizen 84 at tick 16 and elects
-citizen 0 at tick 32, the twin elects 57 then 84. The model arm adds no variety that these four seeds can show (mean
-pairwise distance 3.34 against 3.27 for the twin). What does move the same way in all four pairs: mean legitimacy is higher
+The twin is not a matched control. Its `config.json` differs from the model arm's in more than who decides: besides the model
+and the agent switches, party birth and death and regime acts are off, campaigns reach nobody (`campaign.max_reached` 0),
+stances do not step (`agents.stance_step` 0) and the turnout cost is 0.02 against 0.04. The last one is a plain setting, so the
+two 0.04 rows re-run the twin with it matched; the others need the model and stay unmatched.
+
+The model and twin rows differ on two counts. The labels differ on seed 3 only: the model run re-elects citizen 84 at tick 16
+and elects citizen 0 at tick 32, the twin elects 57 then 84. That one label decides "varied" and "no dominant story". And 2 of
+4 model runs are inside the band (turnout fails on seeds 42 and 1) against 3 of 4 for the twin, matched or not, which decides
+"plausible". The model arm adds no variety that these four seeds can show (mean pairwise distance 3.34 against 3.27, 3.31
+matched). What does move the same way in all four pairs: mean legitimacy is higher
 with the model (0.86/0.82, 0.75/0.74, 0.76/0.67, 0.57/0.51) and mean pressure acts per citizen per tick lower (0.026/0.036,
-0.064/0.074, 0.038/0.096, 0.22/0.29). The arms differ in every agent decision, the forum included (the twin has none), so
-this does not say which decision does it. The twin reading of 2026-10-21 in `plan-scenarios-v1.md` (stasis 7, alternation 3;
+0.064/0.074, 0.038/0.096, 0.22/0.29). With the arms differing as listed above (the forum
+included: the twin has none), this does not say what does it. The twin reading of 2026-10-21 in `plan-scenarios-v1.md` (stasis 7, alternation 3;
 fails) no longer describes this profile: ten seeds now meet all four.
 
 Twin: `run_polity_flagship.py --engine deterministic --profile scenario --years 8 --population 100 --seats 15 --seed <s>`;
-the test is `diversity` and `divergence_verdict` (`api/domain/polity/trajectory.py`) over each `digest.json`'s `trajectory`.
+the test is `diversity` and `divergence_verdict` (`api/domain/polity/trajectory.py`) over each `digest.json`'s `trajectory`,
+read by a one-off script that is not committed (the sweep script only reads its own directory layout).
 
 *What would settle it.* Ten seeds per arm for gate G2 (about 2 h a model seed), and an arm that isolates the leaders from
 the forum and the citizens' reactions.
@@ -3135,7 +3147,8 @@ from tick 4 to 12, at tick 15 from tick 8 to 14), and this entry first gave that
 had already rejected. In 12 the rejection was no longer in the prompt; in 5 it was printed there and the president proposed it
 again (seed 1, ticks 7 and 17: the petition threshold at 0.5; seed 2, tick 16: term limit 3; seed 3, ticks 8 and 15: recall
 floor 0.1 and petition threshold 0.4). Read from `llm_prompts.jsonl` joined to each `president_turn` decision of
-`llm_calls.jsonl` (`POLITY_LOG_PROMPTS=1`). Kin of OBS-028 and OBS-048.
+`llm_calls.jsonl` (`POLITY_LOG_PROMPTS=1`). `python scripts/check_observations.py president <run_dir>` prints both counts for a
+run. Kin of OBS-028 and OBS-048.
 
 *Consequence.* Amendment turns spent on proposals already refused: on seed 3, 8 of 18.
 

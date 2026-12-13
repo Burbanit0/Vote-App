@@ -32,17 +32,25 @@ def test_president_joins_bills_by_id_skips_government_bills_and_pairs_each_amend
         _event(7, 3, "bill_voted", {"bill_id": 2, "passed": 1, "yes_parties": [0], "yes_seats": 60, "reading": 1}),
         # one amendment proposed twice on one article, answered twice; a third proposal still pending
         _event(8, 1, "amendment_proposed", {"article": "a", "value": 1, "reason": "approval remains high"}, 7),
-        _event(9, 2, "amendment_resolved", {"article": "a", "yes": 2, "members": 15, "ratified": 0}),
+        _event(9, 2, "amendment_resolved", {"article": "a", "value": 1, "yes": 2, "members": 15, "ratified": 0}),
         _event(10, 4, "amendment_proposed", {"article": "a", "value": 1}, 7),
-        _event(11, 5, "amendment_resolved", {"article": "a", "yes": 9, "members": 15, "ratified": 0}),
-        _event(12, 6, "amendment_proposed", {"article": "a", "value": 1}, 7),
+        _event(11, 5, "amendment_resolved", {"article": "a", "value": 1, "yes": 9, "members": 15, "ratified": 0}),
+        _event(12, 6, "amendment_proposed", {"article": "a", "value": 2}, 7),  # a new value: not a repeat
     ]
     run = tmp_path / "run"
     run.mkdir()
     (run / "events.jsonl").write_text("".join(lines), encoding="utf-8")
     census = [{"tick": 0, "citizen_id": 7, "party_affiliation": 0}]  # a census exists: the president is in party 0
     (run / "snapshots.jsonl").write_text("".join(json.dumps(row) + "\n" for row in census), encoding="utf-8")
+    # the repeat's prompt (tick 4) printed the rejection
+    shown = '- t2 amendment_resolved: {"article": "a", "value": 1, "ratified": 0}'
+    prompts = [{"blob": "u", "text": f"Recent public events:\n{shown}"}, {"call_id": "c", "user": "u"}]
+    (run / "llm_prompts.jsonl").write_text("".join(json.dumps(row) + "\n" for row in prompts), encoding="utf-8")
+    call = {"call_id": "c", "kind": "decision", "decision_type": "president_turn", "tick": 4, "unit_ids": [7]}
+    (run / "llm_calls.jsonl").write_text(json.dumps(call) + "\n", encoding="utf-8")
     out = _president(run)
+    assert "      e10 repeats a rejected value; rejection in the prompt: yes" in out
+    assert "  1 of 3 proposals repeat a rejected value; rejection in the prompt: yes 1, no 0, n/a 0" in out
     assert "    0   7 1 False" in out  # the poll's leader was citizen 1; the winner was not in the poll
     assert "    1   2 7 0 0 [1] False" in out  # first reading: party 0 did not vote yes
     assert out.count("      reason: low-risk coalition bill") == 2  # the drafting turn's reason, under both readings
@@ -51,7 +59,7 @@ def test_president_joins_bills_by_id_skips_government_bills_and_pairs_each_amend
     assert "  the proposer's party voted yes on 1 of 2 votes with a known party" in out
     assert "      e8 reason: approval remains high" in out  # the stated reason is printed under its proposal
     assert "      e10 reason: n/a" in out  # a proposal with no reason says so
-    assert ("  a: (e8 t1 c7) -> 2/15 ratified=0, (e10 t4 c7) -> 9/15 ratified=0, (e12 t6 c7) -> pending") in out
+    assert ("  a: (e8 t1 c7) 1 -> 2/15 ratified=0, (e10 t4 c7) 1 -> 9/15 ratified=0, (e12 t6 c7) 2 -> pending") in out
 
 
 def test_president_reads_a_run_without_a_poll_or_a_census(tmp_path: Path) -> None:

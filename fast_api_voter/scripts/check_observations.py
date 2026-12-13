@@ -543,7 +543,7 @@ def amendments(arms: list[str]) -> None:
 
 def president(run_dir: Path) -> None:
     """Per election: the poll's leader against the winner. Per bill the president proposed: whether the president's party
-    voted for it, and the reason the president gave when drafting it. Per amendment article: each proposal, the chamber's tally on it, and the reason the proposer gave."""
+    voted for it, and the reason the president gave when drafting it. Per amendment article: each proposal's value, the chamber's tally on it, the reason the proposer gave, and whether it repeats a value already rejected (and, with prompts logged, whether that rejection was in the proposer's prompt)."""
     events = list(_jsonl(run_dir / "events.jsonl"))
     census: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)  # citizen -> [(tick, party)], ascending
     snapshots = run_dir / "snapshots.jsonl"
@@ -578,6 +578,15 @@ def president(run_dir: Path) -> None:
         print(f"  {e['payload']['bill_id']:>3} {e['tick']:>3} {who} {mine} {e['payload']['passed']} {e['payload']['yes_parties']} {voted}")
         print(f"      reason: {why.get(drafted[e['payload']['bill_id']]) or 'n/a'}")
     print(f"  the proposer's party voted yes on {yes_count} of {known} votes with a known party")
+    asked: dict[tuple[int, int], str] = {}  # (tick, president) -> the user prompt of their last decision call
+    if (run_dir / "llm_prompts.jsonl").exists():
+        rows = list(_jsonl(run_dir / "llm_prompts.jsonl"))
+        blobs = {r["blob"]: r["text"] for r in rows if "blob" in r}
+        user = {r["call_id"]: r["user"] for r in rows if "call_id" in r}
+        for call in _jsonl(run_dir / "llm_calls.jsonl"):
+            if call["kind"] == "decision" and call["decision_type"] == "president_turn" and call["call_id"] in user:
+                asked.update({(call["tick"], unit): blobs[user[call["call_id"]]] for unit in call["unit_ids"]})
+    repeats: collections.Counter[str] = collections.Counter()  # rejection in the prompt: yes / no / n/a
     proposals = [e for e in events if e["event_type"] == "amendment_proposed"]
     answers = [e for e in events if e["event_type"] == "amendment_resolved"]
     print("amendments: article: each proposal (event_id tick proposer) -> yes/members ratified, in order (pending: none yet)")
@@ -586,11 +595,23 @@ def president(run_dir: Path) -> None:
         theirs = [e for e in answers if e["payload"]["article"] == article]
         pairs = itertools.zip_longest(mine, theirs)
         print(f"  {article}: " + ", ".join(
-            f"(e{m['event_id']} t{m['tick']} c{m['citizen_id']}) -> "
+            f"(e{m['event_id']} t{m['tick']} c{m['citizen_id']}) {m['payload']['value']} -> "
             + (f"{a['payload']['yes']}/{a['payload']['members']} ratified={a['payload']['ratified']}" if a else "pending")
             for m, a in pairs if m))
         for m in mine:  # the stated reason, next to the outcome above it
             print(f"      e{m['event_id']} reason: {m['payload'].get('reason', 'n/a')}")
+            value = m["payload"]["value"]
+            if not any(a["event_id"] < m["event_id"] and not a["payload"]["ratified"] and a["payload"]["value"] == value
+                       for a in theirs):
+                continue
+            prompt = asked.get((m["tick"], m["citizen_id"]))
+            shown = "n/a" if prompt is None else "yes" if any(
+                (r := json.loads(line[line.index("{"):]))["article"] == article and r["value"] == value and not r["ratified"]
+                for line in prompt.splitlines() if " amendment_resolved" in line) else "no"
+            repeats[shown] += 1
+            print(f"      e{m['event_id']} repeats a rejected value; rejection in the prompt: {shown}")
+    print(f"  {repeats.total()} of {len(proposals)} proposals repeat a rejected value; rejection in the prompt: "
+          f"yes {repeats['yes']}, no {repeats['no']}, n/a {repeats['n/a']}")
 
 
 def main(argv: list[str] | None = None) -> int:
