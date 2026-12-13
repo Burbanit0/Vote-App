@@ -543,7 +543,7 @@ def amendments(arms: list[str]) -> None:
 
 def president(run_dir: Path) -> None:
     """Per election: the poll's leader against the winner. Per bill the president proposed: whether the president's party
-    voted for it. Per amendment article: each proposal, the chamber's tally on it, and the reason the proposer gave."""
+    voted for it, and the reason the president gave when drafting it. Per amendment article: each proposal, the chamber's tally on it, and the reason the proposer gave."""
     events = list(_jsonl(run_dir / "events.jsonl"))
     census: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)  # citizen -> [(tick, party)], ascending
     snapshots = run_dir / "snapshots.jsonl"
@@ -565,6 +565,9 @@ def president(run_dir: Path) -> None:
         print(f"  {e['tick']:>3} {e['citizen_id']:>3} {leader} {listed}")
     own = {e["payload"]["bill_id"]: e["payload"]["proposer"] for e in events
            if e["event_type"] == "bill_proposed" and e["payload"]["agenda_setter"] == "president"}
+    why = {(e["tick"], e["citizen_id"]): e["payload"].get("rationale") for e in events
+           if e["event_type"] == "agent_turn" and e["payload"].get("bill")}
+    drafted = {e["payload"]["bill_id"]: (e["tick"], e["payload"]["proposer"]) for e in events if e["event_type"] == "bill_proposed"}
     print("president's bills: id tick proposer census_party passed yes_parties party_voted_yes (n/a: party unknown)")
     yes_count = known = 0
     for e in (e for e in events if e["event_type"] == "bill_voted" and e["payload"]["bill_id"] in own):
@@ -573,6 +576,7 @@ def president(run_dir: Path) -> None:
         voted = "n/a" if mine is None else mine in e["payload"]["yes_parties"]
         yes_count, known = yes_count + (voted is True), known + (mine is not None)
         print(f"  {e['payload']['bill_id']:>3} {e['tick']:>3} {who} {mine} {e['payload']['passed']} {e['payload']['yes_parties']} {voted}")
+        print(f"      reason: {why.get(drafted[e['payload']['bill_id']]) or 'n/a'}")
     print(f"  the proposer's party voted yes on {yes_count} of {known} votes with a known party")
     proposals = [e for e in events if e["event_type"] == "amendment_proposed"]
     answers = [e for e in events if e["event_type"] == "amendment_resolved"]

@@ -85,8 +85,9 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-053](#obs-053) | The 27B rebuilds the JSON schema in its reasoning on nearly every thinking call, because the prompts say "the schema given" and never show it; its forum never changes a mind | 2026-10-21 | cause found |
 | [OBS-054](#obs-054) | The 8B votes blank against the prompt's own rule, in half the units when the thinking budget cuts it; the 27B never does | 2026-10-21 | effect of the budget shown, verdict unresolved, budget to adopt open |
 | [OBS-055](#obs-055) | Same seed, three runs of two models, one regime: three terms, no recall, no confidence vote, no snap election; the 27B ratifies no amendment | 2026-12-12 | open |
-| [OBS-056](#obs-056) | The president's own party voted no on 11 of the president's 13 bills; the two bills that passed had party 2 in the coalition | 2026-12-12 | open |
-| [OBS-057](#obs-057) | The president re-proposed the two amendments the chamber rejected, 10 and 11 ticks later; one stated reason says the opposite of what the article does | 2026-12-12 | open |
+| [OBS-056](#obs-056) | The president's own party voted no on 11 of the president's 13 bills; only the two it backed passed | 2026-12-12 | open |
+| [OBS-057](#obs-057) | The president re-proposed the two amendments the chamber rejected, once the rejection had left the prompt's recent-events list | 2026-12-12 | cause found |
+| [OBS-058](#obs-058) | A llama.cpp run of the 27B is recorded as `qwen3:8b` on `vllm`, with the 8B's measured model profile | 2026-12-13 | open |
 
 ---
 
@@ -3046,20 +3047,22 @@ with the `digest.json` of each run (`event_counts_by_year` summed over years; `e
 
 *Suspected cause.* Not settled. The runs differ in model, profile and crowd, so the table is not a controlled comparison;
 what it shows is that none of the three moved off a calm regime. In the llama.cpp run the rule crowd and the sortition
-chamber explain part of it (the sortition chamber is on in all three runs; the rule crowd and the forum capped at 10 speakers are what differ here) and the four petitions that resolved
+chamber explain part of it what differs here is the rule crowd, the forum capped at 10 speakers, and the sortition chamber's deliberation, which did not
+run (`chamber_deliberation` events: 495 in each reference run, 0 in this one; it votes amendments in all three) and the four petitions that resolved
 stalled at a signed ratio of 0.07 or less against 0.25 (the fifth was still open at tick 32, at 0.02); the chamber rejected 6 of 6 amendments (yes 2, 1, 9, 2, 3, 5 of 15).
 
 *Consequence.* A larger leader model changed what the leaders write (the 27B's party founding fell from 47 to 2 or 0; OBS-052) and not
 which institutions fire. That bears on gate G2 of `polity-state-2026-11.md`: one seed per arm is no distribution.
 
 *What would settle it.* The same comparison over several seeds per arm, and the divergence test
-(`plan-scenarios-v1.md`) on each arm's ensemble: 27B llama.cpp seeds 1-3 are running on 2026-12-12.
+(`plan-scenarios-v1.md`) on each arm's ensemble. 27B llama.cpp seeds 1-3 were queued on 2026-12-12; a first attempt at seed 1
+was interrupted at tick 6 and restarted on 2026-12-13.
 
 *Status: open.*
 
 ### OBS-056
 
-**The president's own party voted no on 11 of the president's 13 bills; the two bills that passed had party 2 in the coalition.**
+**The president's own party voted no on 11 of the president's 13 bills; only the two it backed passed.**
 
 *Seen.* `b4-8y-seed42` (PR #1172): `bill_voted` events e334, e408, e462, e530, e618, e679, e738, e796, e882, e925, e973,
 e1019, e1080. Party 2 is in `yes_parties` only for bill 1 (e334, tick 8) and bill 8 (e796, tick 22), both passed with 53
@@ -3080,24 +3083,41 @@ on the other llama.cpp seeds (1-3) and on the rule-only twin.
 
 ### OBS-057
 
-**The president re-proposed the two amendments the chamber rejected, 10 and 11 ticks later; one stated reason says the opposite of what the article does.**
+**The president re-proposed the two amendments the chamber rejected, once the rejection had left the prompt's recent-events list.**
 
 *Seen.* `b4-8y-seed42`: citizen 13 proposed the petition-threshold increase to 0.5 at tick 1 (e61), the chamber rejected it at tick 2 with
 2 yes of 15 (e112), and the president proposed it again at tick 13 (e478, 2 yes). The recall-floor cut to 0.1: proposed at tick 4
 (e182), rejected at tick 5 with 1 yes (e228), proposed again at tick 15 (e544, 3 yes). The Borda switch (e320, tick 8) got 9 yes against
-a bar of 0.6 and was not re-proposed. No amendment was ratified in the run (0 of 6 resolved). The reason in e61 says raising the
-signature threshold would "force a confidence vote": it does the opposite (it makes a petition need more signatures before a
-confidence vote), and e61 and e182 add "approval remains high". That second phrase is not contradicted: approval, the per-tick poll the
-president's prompt defines, ranged 0.67 to 0.84 over ticks 0-15 (`legitimacy_updated` payload `approval`); it is legitimacy, a different
-quantity, that fell every tick, 0.824 to 0.721. Show with `python scripts/check_observations.py president <run_dir>`
-(amendments section) and the `approval` and `legitimacy` of the `legitimacy_updated` events.
+a bar of 0.6 and was not re-proposed. No amendment was ratified in the run (0 of 6 resolved). The reasons in e61 and e182 add "approval
+remains high", which the data does not contradict: approval, the per-tick poll the president's prompt defines, ranged 0.67 to 0.84 over
+ticks 0-15 (`legitimacy_updated` payload `approval`). Show with `python scripts/check_observations.py president <run_dir>`
+(amendments section).
 
-*Suspected cause.* Suspicion: the president's prompt may not carry the chamber's earlier refusal; kin of OBS-028 and OBS-048. Not read
-in the prompts yet.
+*Cause (shown).* The president's prompt lists "Recent public events" over a short window, and nothing else in it records an earlier
+refusal. At tick 13 the window runs from tick 4 to 12, so the tick-2 rejection of the petition threshold is gone; at tick 15 it runs from
+tick 8 to 14, so the tick-5 rejection of the recall floor is gone. From `llm_prompts.jsonl` joined to the `president_turn` calls of
+ticks 13 and 15 in `llm_calls.jsonl` (`POLITY_LOG_PROMPTS=1`). Kin of OBS-028 and OBS-048.
 
 *Consequence.* None on who governs here (the chamber rejects them); the amendment path stays unexercised.
 
-*What would settle it.* Check whether the president's prompt at ticks 13 and 15 lists the earlier resolved amendments
-(`llm_prompts.jsonl`, `POLITY_LOG_PROMPTS=1`), and count re-proposals over the llama.cpp seeds 1-3.
+*What would settle it.* Whether a president who is told of the refusal re-proposes less: count re-proposals over the llama.cpp seeds 1-3
+first, then an arm with the past refusals in the prompt.
+
+*Status: cause found.*
+
+### OBS-058
+
+**A llama.cpp run of the 27B is recorded as `qwen3:8b` on `vllm`, with the 8B's measured model profile.**
+
+*Seen.* `b4-8y-seed42` (PR #1172): `digest.json` `shape.llm_provider` is `vllm` and `shape.llm_model` is `qwen3:8b`. `run_metadata.json`
+`vllm_command` is `/app/llama-server -m /models/Qwen3.8-27B-IQ3_S-3.23bpw.gguf ... -c 65536 --parallel 4`, while its `model_profile`
+has `weights: Qwen/Qwen3-8B-AWQ`, `context_limit: 16384`, `measured: true`. A reader of the digest alone credits the run to the 8B.
+
+*Cause.* The run passed `--provider vllm --model qwen3:8b` and llama-server was started with `--alias qwen3:8b`, so the client took the
+8B's profile (profiles are keyed by provider and model). Only the launch command says what served it.
+
+*Consequence.* Any table built from digests mixes the two models; the 8B's budgets and context limit were applied to the 27B.
+
+*What would settle it.* A decision: a profile and an alias of its own for a llama.cpp model, or the served model file in the digest.
 
 *Status: open.*

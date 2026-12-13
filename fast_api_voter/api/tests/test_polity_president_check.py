@@ -26,6 +26,7 @@ def test_president_joins_bills_by_id_skips_government_bills_and_pairs_each_amend
         _event(3, 2, "bill_proposed", {"agenda_setter": "president", "bill_id": 1, "proposer": 7}, 7),
         _event(4, 2, "bill_voted", {"bill_id": 1, "passed": 0, "yes_parties": [1], "yes_seats": 20, "reading": 1}),
         _event(5, 3, "bill_voted", {"bill_id": 1, "passed": 1, "yes_parties": [0], "yes_seats": 60, "reading": 2}),
+        _event(13, 2, "agent_turn", {"bill": [{"delta": 0.1, "dimension": 0}], "rationale": "low-risk coalition bill"}, 7),
         # bill 2: the government's, proposed by a party id: not the president's, so not counted
         _event(6, 3, "bill_proposed", {"agenda_setter": "government", "bill_id": 2, "proposer": 0}),
         _event(7, 3, "bill_voted", {"bill_id": 2, "passed": 1, "yes_parties": [0], "yes_seats": 60, "reading": 1}),
@@ -44,6 +45,7 @@ def test_president_joins_bills_by_id_skips_government_bills_and_pairs_each_amend
     out = _president(run)
     assert "    0   7 1 False" in out  # the poll's leader was citizen 1; the winner was not in the poll
     assert "    1   2 7 0 0 [1] False" in out  # first reading: party 0 did not vote yes
+    assert out.count("      reason: low-risk coalition bill") == 2  # the drafting turn's reason, under both readings
     assert "    1   3 7 0 1 [0] True" in out  # second reading: matched by bill id, not lost for want of a proposal that tick
     assert not any(line.split()[:1] == ["2"] for line in out)  # the government's bill is not the president's
     assert "  the proposer's party voted yes on 1 of 2 votes with a known party" in out
