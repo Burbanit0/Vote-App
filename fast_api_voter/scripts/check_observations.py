@@ -15,6 +15,7 @@ Usage (from fast_api_voter/):
     python scripts/check_observations.py founders scripts/check_agent_prompt_neutrality_d2_answers/*.jsonl  # OBS-045
     python scripts/check_observations.py recalls ~/Documents/Dev/polity-runs/phase11                # OBS-047
     python scripts/check_observations.py amendments both-off=~/Documents/Dev/polity-runs/phase13/runs  # OBS-048
+    python scripts/check_observations.py president <run_dir>                        # OBS-049, 056, 057
 
 <run_dir> is the directory holding events.jsonl (and llm_calls.jsonl, for calls logged
 since S0.5). A run still in progress can be read; a torn final line is skipped.
@@ -539,6 +540,43 @@ def amendments(arms: list[str]) -> None:
               f"a reason naming their own interest {own} ({own / n:.0%})")
 
 
+def president(run_dir: Path) -> None:
+    """Per election: the poll's leader against the winner. Per bill: whether the proposing president's party voted
+    for it. Per amendment article: the president's proposals and how the chamber answered each."""
+    events = list(_jsonl(run_dir / "events.jsonl"))
+    party: dict[tuple[int, int], int] = {}
+    for row in _jsonl(run_dir / "snapshots.jsonl"):
+        party[(row["tick"], row["citizen_id"])] = row["party_affiliation"]
+
+    def party_of(tick: int, citizen: int) -> int | None:
+        return next((party[(t, citizen)] for t in range(tick, -1, -1) if (t, citizen) in party), None)
+
+    polls = {e["tick"]: e["payload"]["shares"] for e in events if e["event_type"] == "vote_intention_poll"}
+    print("election: tick winner poll_leader winner_in_poll")
+    for e in (e for e in events if e["event_type"] == "elected" and e["payload"].get("office") == "president"):
+        shares = polls.get(e["tick"], [])
+        leader = max(shares, key=lambda s: s["share"])["citizen_id"] if shares else None
+        print(f"  {e['tick']:>3} {e['citizen_id']:>3} {leader} {any(s['citizen_id'] == e['citizen_id'] for s in shares)}")
+    proposer = {e["tick"]: e["citizen_id"] for e in events if e["event_type"] == "bill_proposed"}
+    print("bill: id tick proposer proposer_party passed yes_parties party_voted_yes")
+    own_yes = total = 0
+    for e in (e for e in events if e["event_type"] == "bill_voted"):
+        who = proposer.get(e["tick"])
+        mine = party_of(e["tick"], who) if who is not None else None
+        yes = mine in e["payload"]["yes_parties"]
+        own_yes, total = own_yes + yes, total + 1
+        print(f"  {e['payload']['bill_id']:>3} {e['tick']:>3} {who} {mine} {e['payload']['passed']} {e['payload']['yes_parties']} {yes}")
+    print(f"  proposer's party voted yes on {own_yes} of {total}")
+    proposals = [e for e in events if e["event_type"] == "amendment_proposed"]
+    answers = [e for e in events if e["event_type"] == "amendment_resolved"]
+    print("amendment: article proposals (event_id tick proposer) -> chamber yes/members")
+    for article in dict.fromkeys(e["payload"]["article"] for e in proposals):
+        mine = [e for e in proposals if e["payload"]["article"] == article]
+        theirs = [e for e in answers if e["payload"]["article"] == article]
+        print(f"  {article}: " + ", ".join(f"(e{m['event_id']} t{m['tick']} c{m['citizen_id']})" for m in mine)
+              + " -> " + ", ".join(f"{a['payload']['yes']}/{a['payload']['members']}" for a in theirs))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -554,6 +592,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("founders").add_argument("logs", nargs="+", type=Path)
     sub.add_parser("recalls").add_argument("roots", nargs="+", type=Path)
     sub.add_parser("amendments").add_argument("arms", nargs="+", help="label=root[,root...]: the runs of one arm")
+    sub.add_parser("president").add_argument("run_dir", type=Path)
     kernel_run = sub.add_parser("_kernel-run")
     kernel_run.add_argument("seed", type=int)
     kernel_run.add_argument("population", type=int)
@@ -580,6 +619,8 @@ def main(argv: list[str] | None = None) -> int:
         recalls(args.roots)
     elif args.command == "amendments":
         amendments(args.arms)
+    elif args.command == "president":
+        president(args.run_dir)
     else:
         print(json.dumps(_kernel_run(args.seed, args.population, args.engine)))
     return 0
