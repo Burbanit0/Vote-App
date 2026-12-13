@@ -30,7 +30,7 @@ def test_president_joins_bills_by_id_skips_government_bills_and_pairs_each_amend
         _event(6, 3, "bill_proposed", {"agenda_setter": "government", "bill_id": 2, "proposer": 0}),
         _event(7, 3, "bill_voted", {"bill_id": 2, "passed": 1, "yes_parties": [0], "yes_seats": 60, "reading": 1}),
         # one amendment proposed twice on one article, answered twice; a third proposal still pending
-        _event(8, 1, "amendment_proposed", {"article": "a", "value": 1}, 7),
+        _event(8, 1, "amendment_proposed", {"article": "a", "value": 1, "reason": "approval remains high"}, 7),
         _event(9, 2, "amendment_resolved", {"article": "a", "yes": 2, "members": 15, "ratified": 0}),
         _event(10, 4, "amendment_proposed", {"article": "a", "value": 1}, 7),
         _event(11, 5, "amendment_resolved", {"article": "a", "yes": 9, "members": 15, "ratified": 0}),
@@ -47,6 +47,8 @@ def test_president_joins_bills_by_id_skips_government_bills_and_pairs_each_amend
     assert "    1   3 7 0 1 [0] True" in out  # second reading: matched by bill id, not lost for want of a proposal that tick
     assert not any(line.split()[:1] == ["2"] for line in out)  # the government's bill is not the president's
     assert "  the proposer's party voted yes on 1 of 2 votes with a known party" in out
+    assert "      e8 reason: approval remains high" in out  # the stated reason is printed under its proposal
+    assert "      e10 reason: n/a" in out  # a proposal with no reason says so
     assert ("  a: (e8 t1 c7) -> 2/15 ratified=0, (e10 t4 c7) -> 9/15 ratified=0, (e12 t6 c7) -> pending") in out
 
 

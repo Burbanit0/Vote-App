@@ -543,7 +543,7 @@ def amendments(arms: list[str]) -> None:
 
 def president(run_dir: Path) -> None:
     """Per election: the poll's leader against the winner. Per bill the president proposed: whether the president's party
-    voted for it. Per amendment article: each proposal and the chamber's tally on it."""
+    voted for it. Per amendment article: each proposal, the chamber's tally on it, and the reason the proposer gave."""
     events = list(_jsonl(run_dir / "events.jsonl"))
     census: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)  # citizen -> [(tick, party)], ascending
     snapshots = run_dir / "snapshots.jsonl"
@@ -585,6 +585,8 @@ def president(run_dir: Path) -> None:
             f"(e{m['event_id']} t{m['tick']} c{m['citizen_id']}) -> "
             + (f"{a['payload']['yes']}/{a['payload']['members']} ratified={a['payload']['ratified']}" if a else "pending")
             for m, a in pairs if m))
+        for m in mine:  # the stated reason, next to the outcome above it
+            print(f"      e{m['event_id']} reason: {m['payload'].get('reason', 'n/a')}")
 
 
 def main(argv: list[str] | None = None) -> int:
