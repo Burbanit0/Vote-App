@@ -84,6 +84,9 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-052](#obs-052) | On the 8B, founders re-found their own party every tick: 47 parties founded and 30 dissolved in 8 years for 100 citizens | 2026-10-21 | fixed (ADR-018, amendment 2026-10-21), one live pair agrees |
 | [OBS-053](#obs-053) | The 27B rebuilds the JSON schema in its reasoning on nearly every thinking call, because the prompts say "the schema given" and never show it; its forum never changes a mind | 2026-10-21 | cause found |
 | [OBS-054](#obs-054) | The 8B votes blank against the prompt's own rule, in half the units when the thinking budget cuts it; the 27B never does | 2026-10-21 | effect of the budget shown, verdict unresolved, budget to adopt open |
+| [OBS-055](#obs-055) | Same seed, three models and two profiles, one regime: three terms, no recall, no confidence vote, no snap election; the 27B ratifies no amendment | 2026-12-12 | open |
+| [OBS-056](#obs-056) | The president's own party voted no on 11 of the president's 13 bills; the two bills that passed had party 2 in the coalition | 2026-12-12 | open |
+| [OBS-057](#obs-057) | The president re-proposes the amendments the chamber just rejected, each self-protective, citing an approval that fell every tick | 2026-12-12 | open |
 
 ---
 
@@ -3003,3 +3006,72 @@ pre-registration: the 8B baseline gave 15 first-attempt vote calls, not 20; and 
 *Status: effect shown (a larger budget cuts the error from about 60% to about 12%); registered verdict unresolved; the
 budget to adopt is open.*
 
+### OBS-055
+
+**Same seed, three models and two profiles, one regime: three terms, no recall, no confidence vote, no snap election; the 27B ratifies no amendment.**
+
+*Seen.* Seed 42, 8 years, 100 citizens, 15 seats, from `digest.json` and `events.jsonl` of each run:
+
+| run | profile, crowd | wall | elected (tick, citizen) | amendments proposed / ratified | bills proposed / enacted | parties founded / dissolved | fallbacks |
+|---|---|---|---|---|---|---|---|
+| 8B baseline (`rtxpro6000-8b-baseline/baseline-8y-p100-qwen3-8b-w24-seed42`) | exploration, model crowd | 60.8 min | (0, 21) (16, 23) (32, 21) | 9 / 3 | 12 / 0 | 47 / 30 | 5 |
+| 27B rented (`rtxpro6000/probe-8y-p100-qwen38-27b-w24-seed42`) | exploration, model crowd | 102.0 min | (0, 21) (16, 32) (32, 16) | 5 / 0 | 10 / 4 | 2 / 0 | 0 |
+| 27B llama.cpp (`b4-8y-seed42`, PR #1172) | scenario, rule crowd | 118.5 min | (0, 13) (16, 36) (32, 14) | 7 / 0 | 13 / 2 | 0 / 0 | 0 |
+
+All three: 3 terms, 0 recalls, 0 confidence votes, 0 snap elections, 0 scandals, 0 economic shocks, 0 referendums. Reproduce
+with the `digest.json` of each run (`event_counts_by_year` summed over years; `elected` from `events.jsonl`).
+
+*Suspected cause.* Not settled. The runs differ in model, profile and crowd, so the table is not a controlled comparison;
+what it shows is that none of the three moved off a calm regime. In the llama.cpp run the rule crowd and the sortition
+chamber explain part of it (the chamber rejected 6 of 6 amendments, yes counts 2, 1, 9, 2, 3, 5 of 15) and every petition
+stalled at a signed ratio of 0.07 or less against 0.25.
+
+*Consequence.* A larger leader model changed what the leaders write (the 27B's party founding fell from 47 to 2 or 0; OBS-052) and not
+which institutions fire. That bears on gate G2 of `polity-state-2026-11.md`: one seed per arm is no distribution.
+
+*What would settle it.* The same comparison over several seeds per arm, and the divergence test
+(`plan-scenarios-v1.md`) on each arm's ensemble: 27B llama.cpp seeds 1-3 are running on 2026-12-12.
+
+*Status: open.*
+
+### OBS-056
+
+**The president's own party voted no on 11 of the president's 13 bills; the two bills that passed had party 2 in the coalition.**
+
+*Seen.* `b4-8y-seed42` (PR #1172): `bill_voted` events e334, e408, e462, e530, e618, e679, e738, e796, e882, e925, e973,
+e1019, e1080. Party 2 is in `yes_parties` only for bill 1 (e334, tick 8) and bill 8 (e796, tick 22), both passed with 53
+seats (parties 2 and 4). The other 11 were defeated, with yes from party 4 alone (28 seats; bills 3-7, 11), parties 0, 1 and 3 (bills 2, 10),
+or parties 1 and 4 (bills 9, 12, 13). The presidents 13, 36 and 14 are all in party 2 (`snapshots.jsonl`); the coalitions
+(e318, tick 8; e867, tick 24) are parties 4 and 2 and 2 and 4. Show with `bill_voted` payloads (`passed`, `yes_seats`,
+`yes_parties`), or `python scripts/check_observations.py president <run_dir>`.
+
+*Suspected cause.* Suspicion, not shown: the bills are small moves (steps of 0.01 to 0.1 on one or two dimensions, e.g. e529, e617)
+that the party's rule-driven legislators have no reason to back; the vote rule would need reading to settle it.
+
+*Consequence.* 2 laws in 8 years; a coalition that forms and does not carry the president's agenda.
+
+*What would settle it.* Read the legislators' vote rule on those bills' distances, and see whether the same pattern holds
+on the other llama.cpp seeds (1-3) and on the rule-only twin.
+
+*Status: open.*
+
+### OBS-057
+
+**The president re-proposes the amendments the chamber just rejected, each self-protective, citing an approval that fell every tick.**
+
+*Seen.* `b4-8y-seed42`: citizen 13 proposed the petition-threshold increase to 0.5 at tick 1 (e61, 2 yes of 15) and again
+at tick 13 (e478, 2 yes), the recall-floor cut to 0.1 at tick 4 (e182, 1 yes) and again at tick 15 (e544, 3 yes), and
+the switch to Borda at tick 8 (e320, 9 yes against 0.6). The reasons cite "approval remains high" (e61, e182) while the
+legitimacy under that president fell at every tick, 0.824 at tick 0 to 0.721 at tick 15 (`legitimacy_updated`). The reason
+in e61 says raising the signature threshold would "force a confidence vote", the opposite of what it does. No amendment was
+ratified in the run (0 of 6 resolved).
+
+*Suspected cause.* Suspicion: the prompt gives the president the article and its effect on his own position but no memory
+of the chamber's earlier refusal; kin of OBS-028 and OBS-048.
+
+*Consequence.* None on who governs here (the chamber rejects them); the amendment path stays unexercised.
+
+*What would settle it.* Check whether the president's prompt at ticks 13 and 15 lists the earlier resolved amendments
+(`llm_prompts.jsonl`, `POLITY_LOG_PROMPTS=1`), and count re-proposals over seeds 1-3.
+
+*Status: open.*
