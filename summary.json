@@ -148,11 +148,10 @@
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-710a15cb29",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-98d5f6ff5a",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-bb1a5c1bf1",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-ea78317385"
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-bb1a5c1bf1"
    ],
    "category": "code",
-   "count": 37,
+   "count": 34,
    "example": {
     "job": "Generated artifacts in sync",
     "lines": [
@@ -299,11 +298,10 @@
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81",
     "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
     "feat/map-click-add-entrant",
-    "fix/ties-ranked-rules",
     "refactor/polity-profiles"
    ],
    "category": "code",
-   "count": 8,
+   "count": 7,
    "example": {
     "job": "Code Quality (dead code, duplication & complexity)",
     "lines": [
@@ -361,69 +359,6 @@
   {
    "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
-    "dependabot/npm_and_yarn/voter-app/polity/jsdom-31.0.0",
-    "fix/ranked-pairs-river-lock-order",
-    "fix/tie-lot-finalised",
-    "fix/ties-ranked-rules",
-    "refactor/retire-level-switch"
-   ],
-   "category": "code",
-   "count": 6,
-   "example": {
-    "job": "Frontend: Tests + Coverage + Security",
-    "lines": [
-     "     \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  788ms",
-     "##[error]src/components/lab/BlankVotePanel.tsx(300,34): error TS2345: Argument of type 'TFunction<\"playground\", undefined>' is not assignable to parameter of type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
-     "##[error]src/components/playground/ParliamentCanvas.tsx(255,36): error TS2345: Argument of type 'TFunction<\"playground\", undefined>' is not assignable to parameter of type '(key: string, opts?: Record<string, unknown> | undefined) => string'.",
-     "##[error]src/components/shared/results/MethodGroupDonut.tsx(125,13): error TS2322: Type 'TFunction<\"translation\", undefined>' is not assignable to type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
-     "##[error]src/components/shared/results/MethodGroupDonut.tsx(182,81): error TS2322: Type 'TFunction<\"translation\", undefined>' is not assignable to type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
-     "##[error]Process completed with exit code 2."
-    ],
-    "pr": [
-     1120
-    ],
-    "sha": "08e1ba0e37f3a23d0458dcbf316457bed8da9dc8",
-    "step": "Build",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44691465741"
-   },
-   "last_seen": "2026-11-20T06:57:39Z",
-   "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
-   "workflows": [
-    "Frontend CI"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-5c97fc9a24",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cafa615b59",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81"
-   ],
-   "category": "code",
-   "count": 5,
-   "example": {
-    "job": "Playwright/Docker image version sync",
-    "lines": [
-     "##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@1.65.2, but this workflow pins mcr.microsoft.com/playwright:v1.64.1-noble. These must match exactly -- the e2e shards and visual-regression use the image's browsers (see docs/exploration/EXP-004). Update the `&playwright-image` line in the e2e job to v1.65.2-noble with that tag's digest.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1152
-    ],
-    "sha": "df762dcc2b7b945c5f1b0c37528616faa1ed52a1",
-    "step": "Assert @playwright/test matches the Playwright image pin",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284620144"
-   },
-   "last_seen": "2026-12-09T10:46:43Z",
-   "signature": "code: ##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@#.#, but this workflow pins mcr.microsoft.com/pl",
-   "workflows": [
-    "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
     "fix/fiche-error-boundary",
     "polity"
@@ -451,6 +386,34 @@
    "signature": "advisory: Fix: `npm audit fix --package-lock-only` with npm >= # (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an ",
    "workflows": [
     "Frontend CI"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-5c97fc9a24",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81"
+   ],
+   "category": "code",
+   "count": 4,
+   "example": {
+    "job": "Playwright/Docker image version sync",
+    "lines": [
+     "##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@1.65.2, but this workflow pins mcr.microsoft.com/playwright:v1.64.1-noble. These must match exactly -- the e2e shards and visual-regression use the image's browsers (see docs/exploration/EXP-004). Update the `&playwright-image` line in the e2e job to v1.65.2-noble with that tag's digest.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1152
+    ],
+    "sha": "df762dcc2b7b945c5f1b0c37528616faa1ed52a1",
+    "step": "Assert @playwright/test matches the Playwright image pin",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284620144"
+   },
+   "last_seen": "2026-12-09T10:46:43Z",
+   "signature": "code: ##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@#.#, but this workflow pins mcr.microsoft.com/pl",
+   "workflows": [
+    "E2E Tests"
    ]
   },
   {
@@ -676,32 +639,6 @@
   },
   {
    "branches": [
-    "fix/ranked-pairs-river-lock-order",
-    "polity"
-   ],
-   "category": "code",
-   "count": 2,
-   "example": {
-    "job": "Playwright E2E",
-    "lines": [
-     "    Error: expect(received).toBeGreaterThan(expected)",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1083
-    ],
-    "sha": "d3b4087f1bde5a4c030d07a70e85329f2bad84ce",
-    "step": "Fail on flaky tests",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/43737931489"
-   },
-   "last_seen": "2026-11-15T16:52:43Z",
-   "signature": "code: Error: expect(received).toBeGreaterThan(expected)",
-   "workflows": [
-    "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
     "docs/polity-founding-follows-the-gate"
    ],
@@ -728,6 +665,36 @@
    "signature": "code: [gw#] [ #%] FAILED api/tests/test_worker_dispatch.py::TestRunWorkerBounded::test_passes_through_a_normal_result",
    "workflows": [
     "Backend CI"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
+    "fix/ranked-pairs-river-lock-order"
+   ],
+   "category": "code",
+   "count": 2,
+   "example": {
+    "job": "Frontend: Tests + Coverage + Security",
+    "lines": [
+     "     \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  788ms",
+     "##[error]src/components/lab/BlankVotePanel.tsx(300,34): error TS2345: Argument of type 'TFunction<\"playground\", undefined>' is not assignable to parameter of type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
+     "##[error]src/components/playground/ParliamentCanvas.tsx(255,36): error TS2345: Argument of type 'TFunction<\"playground\", undefined>' is not assignable to parameter of type '(key: string, opts?: Record<string, unknown> | undefined) => string'.",
+     "##[error]src/components/shared/results/MethodGroupDonut.tsx(125,13): error TS2322: Type 'TFunction<\"translation\", undefined>' is not assignable to type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
+     "##[error]src/components/shared/results/MethodGroupDonut.tsx(182,81): error TS2322: Type 'TFunction<\"translation\", undefined>' is not assignable to type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
+     "##[error]Process completed with exit code 2."
+    ],
+    "pr": [
+     1120
+    ],
+    "sha": "08e1ba0e37f3a23d0458dcbf316457bed8da9dc8",
+    "step": "Build",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44691465741"
+   },
+   "last_seen": "2026-11-20T06:57:39Z",
+   "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
+   "workflows": [
+    "Frontend CI"
    ]
   },
   {
@@ -816,6 +783,31 @@
   },
   {
    "branches": [
+    "fix/ranked-pairs-river-lock-order"
+   ],
+   "category": "code",
+   "count": 1,
+   "example": {
+    "job": "Playwright E2E",
+    "lines": [
+     "    Error: expect(received).toBeGreaterThan(expected)",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1083
+    ],
+    "sha": "d3b4087f1bde5a4c030d07a70e85329f2bad84ce",
+    "step": "Fail on flaky tests",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/43737931489"
+   },
+   "last_seen": "2026-11-15T16:52:43Z",
+   "signature": "code: Error: expect(received).toBeGreaterThan(expected)",
+   "workflows": [
+    "E2E Tests"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81"
    ],
    "category": "code",
@@ -838,35 +830,6 @@
    "signature": "code: Error: expect(received).toContain(expected) // indexOf",
    "workflows": [
     "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
-    "fix/ties-ranked-rules"
-   ],
-   "category": "code",
-   "count": 1,
-   "example": {
-    "job": "Backend: Tests + Coverage + Security",
-    "lines": [
-     "-------------",
-     "Total:   86 lines",
-     "Missing: 3 lines",
-     "Coverage: 96%",
-     "-------------",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1074
-    ],
-    "sha": "fdd4e5ea10db483bb9af460560f79ea3f264f047",
-    "step": "diff-cover \u2014 100% coverage on changed lines and branches",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/43424269951"
-   },
-   "last_seen": "2026-11-13T12:20:07Z",
-   "signature": "code: Missing: # lines",
-   "workflows": [
-    "Backend CI"
    ]
   },
   {
@@ -1034,31 +997,6 @@
   },
   {
    "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/jsdom-31.0.0"
-   ],
-   "category": "test-flaky",
-   "count": 1,
-   "example": {
-    "job": "Playwright E2E",
-    "lines": [
-     "    Error: expect(received).toBeGreaterThan(expected)",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1069
-    ],
-    "sha": "2c4f9381c81160b46ab3570b332acefcef55acf5",
-    "step": "Fail on flaky tests",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/43422687463"
-   },
-   "last_seen": "2026-11-13T12:08:39Z",
-   "signature": "test-flaky: Error: expect(received).toBeGreaterThan(expected)",
-   "workflows": [
-    "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
     "claude/adoring-thompson-1csvik"
    ],
    "category": "test-flaky",
@@ -1087,16 +1025,12 @@
  ],
  "failures_by_category": {
   "advisory": 22,
-  "code": 108,
-  "test-flaky": 29
+  "code": 97,
+  "test-flaky": 28
  },
- "generated_at": "2026-12-13T00:04:34Z",
+ "generated_at": "2026-12-13T13:24:48Z",
  "grid": {
   "Backend CI": {
-   "2026-11-13": {
-    "cancelled": 1,
-    "success": 9
-   },
    "2026-11-14": {
     "success": 5
    },
@@ -1130,10 +1064,6 @@
    }
   },
   "Backend Flaky Test Hunt": {
-   "2026-11-13": {
-    "cancelled": 1,
-    "success": 5
-   },
    "2026-11-14": {
     "success": 2
    },
@@ -1224,7 +1154,7 @@
   },
   "CI Dashboard": {
    "2026-11-13": {
-    "success": 42
+    "success": 7
    },
    "2026-11-14": {
     "success": 27
@@ -1316,6 +1246,9 @@
    },
    "2026-12-12": {
     "success": 18
+   },
+   "2026-12-13": {
+    "success": 1
    }
   },
   "CI Health Watchdog": {
@@ -1407,10 +1340,6 @@
    }
   },
   "Coverage-Guided Fuzzing (atheris)": {
-   "2026-11-13": {
-    "cancelled": 3,
-    "success": 1
-   },
    "2026-11-14": {
     "success": 1
    },
@@ -1441,9 +1370,6 @@
    }
   },
   "DAST \u2014 ZAP Baseline": {
-   "2026-11-13": {
-    "success": 11
-   },
    "2026-11-14": {
     "success": 5
    },
@@ -1532,7 +1458,7 @@
   },
   "Diff Mutation comment": {
    "2026-11-13": {
-    "success": 30
+    "success": 3
    },
    "2026-11-14": {
     "success": 9
@@ -1569,11 +1495,6 @@
    }
   },
   "E2E Tests": {
-   "2026-11-13": {
-    "cancelled": 1,
-    "failure": 1,
-    "success": 9
-   },
    "2026-11-14": {
     "cancelled": 1,
     "success": 4
@@ -1611,10 +1532,6 @@
    }
   },
   "Frontend CI": {
-   "2026-11-13": {
-    "cancelled": 1,
-    "success": 10
-   },
    "2026-11-14": {
     "success": 5
    },
@@ -1649,9 +1566,6 @@
    }
   },
   "Generated Artifacts Contract": {
-   "2026-11-13": {
-    "success": 11
-   },
    "2026-11-14": {
     "success": 5
    },
@@ -1685,8 +1599,7 @@
   },
   "Human review attestation": {
    "2026-11-13": {
-    "skipped": 37,
-    "success": 9
+    "skipped": 3
    },
    "2026-11-14": {
     "skipped": 12,
@@ -1779,9 +1692,6 @@
    }
   },
   "Mutation Testing": {
-   "2026-11-13": {
-    "success": 1
-   },
    "2026-11-14": {
     "success": 1
    },
@@ -1826,9 +1736,6 @@
    }
   },
   "Schemathesis Contract Fuzzing": {
-   "2026-11-13": {
-    "success": 5
-   },
    "2026-11-14": {
     "success": 1
    },
@@ -1868,9 +1775,6 @@
    }
   },
   "Security Audit": {
-   "2026-11-13": {
-    "success": 11
-   },
    "2026-11-14": {
     "success": 5
    },
@@ -1909,9 +1813,6 @@
    }
   },
   "Workflow Lint": {
-   "2026-11-13": {
-    "success": 11
-   },
    "2026-11-14": {
     "success": 5
    },
@@ -1945,9 +1846,8 @@
   },
   "polity red alert": {
    "2026-11-13": {
-    "cancelled": 25,
-    "skipped": 168,
-    "success": 82
+    "skipped": 17,
+    "success": 5
    },
    "2026-11-14": {
     "cancelled": 1,
@@ -2071,12 +1971,12 @@
     "cancelled": 6,
     "skipped": 24,
     "success": 24
+   },
+   "2026-12-13": {
+    "success": 1
    }
   },
   "zizmor online": {
-   "2026-11-13": {
-    "success": 1
-   },
    "2026-11-17": {
     "success": 1
    },
@@ -2115,9 +2015,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-12T23:58:34Z",
-   "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49043067815"
+   "created_at": "2026-12-13T00:04:27Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49043620598"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2213,9 +2113,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-12T18:17:50Z",
-   "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49009031245"
+   "created_at": "2026-12-13T01:19:19Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49050443141"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2225,11 +2125,11 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48798760903"
   }
  },
- "runs": 5923,
+ "runs": 5145,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
-    "2026-11-13": 335.5,
+    "2026-11-13": 179.5,
     "2026-11-14": 15,
     "2026-11-15": 426.5,
     "2026-11-16": 351.5,
@@ -2259,14 +2159,13 @@
     "2026-12-11": 403,
     "2026-12-12": 353
    },
-   "p50_s": 353,
-   "p95_s": 547,
+   "p50_s": 354,
+   "p95_s": 542,
    "queue_p50_s": 0,
-   "runs": 233
+   "runs": 201
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
-    "2026-11-13": 980,
     "2026-11-14": 883.0,
     "2026-11-15": 987.5,
     "2026-11-16": 1002,
@@ -2296,14 +2195,14 @@
     "2026-12-11": 1085.0,
     "2026-12-12": 895
    },
-   "p50_s": 1025,
-   "p95_s": 1148,
+   "p50_s": 1036,
+   "p95_s": 1163,
    "queue_p50_s": 0,
-   "runs": 54
+   "runs": 49
   },
   "Branch Policy": {
    "daily_p50_s": {
-    "2026-11-13": 11,
+    "2026-11-13": 10.5,
     "2026-11-14": 10,
     "2026-11-15": 10.0,
     "2026-11-16": 10.5,
@@ -2333,13 +2232,13 @@
     "2026-12-12": 10.5
    },
    "p50_s": 11,
-   "p95_s": 60,
+   "p95_s": 51,
    "queue_p50_s": 0,
-   "runs": 227
+   "runs": 198
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-13": 274.0,
+    "2026-11-13": 264,
     "2026-11-14": 257,
     "2026-11-15": 276,
     "2026-11-16": 323.0,
@@ -2368,16 +2267,17 @@
     "2026-12-09": 227,
     "2026-12-10": 191,
     "2026-12-11": 205.5,
-    "2026-12-12": 169.0
+    "2026-12-12": 169.0,
+    "2026-12-13": 150
    },
-   "p50_s": 236,
-   "p95_s": 412,
+   "p50_s": 234,
+   "p95_s": 397,
    "queue_p50_s": 0,
-   "runs": 426
+   "runs": 392
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
-    "2026-11-13": 11,
+    "2026-11-13": 9.5,
     "2026-11-14": 11.0,
     "2026-11-15": 11.0,
     "2026-11-16": 12,
@@ -2407,13 +2307,12 @@
     "2026-12-12": 10
    },
    "p50_s": 12,
-   "p95_s": 52,
+   "p95_s": 33,
    "queue_p50_s": 0,
-   "runs": 203
+   "runs": 176
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "daily_p50_s": {
-    "2026-11-13": 1861,
     "2026-11-14": 1847,
     "2026-11-15": 1840.5,
     "2026-11-18": 1843,
@@ -2424,14 +2323,13 @@
     "2026-12-11": 1845,
     "2026-12-12": 1835
    },
-   "p50_s": 1844,
-   "p95_s": 1852,
+   "p50_s": 1843,
+   "p95_s": 1847,
    "queue_p50_s": 0,
-   "runs": 16
+   "runs": 15
   },
   "DAST \u2014 ZAP Baseline": {
    "daily_p50_s": {
-    "2026-11-13": 202,
     "2026-11-14": 196,
     "2026-11-15": 204.5,
     "2026-11-16": 192.5,
@@ -2461,14 +2359,14 @@
     "2026-12-11": 176.5,
     "2026-12-12": 160
    },
-   "p50_s": 201,
-   "p95_s": 226,
+   "p50_s": 199,
+   "p95_s": 222,
    "queue_p50_s": 0,
-   "runs": 83
+   "runs": 72
   },
   "Dependency Review": {
    "daily_p50_s": {
-    "2026-11-13": 12,
+    "2026-11-13": 13.5,
     "2026-11-14": 9.0,
     "2026-11-15": 10,
     "2026-11-16": 10,
@@ -2498,13 +2396,13 @@
     "2026-12-12": 12.0
    },
    "p50_s": 11,
-   "p95_s": 45,
+   "p95_s": 43,
    "queue_p50_s": 0,
-   "runs": 196
+   "runs": 169
   },
   "Diff Mutation": {
    "daily_p50_s": {
-    "2026-11-13": 26,
+    "2026-11-13": 137.0,
     "2026-11-14": 267,
     "2026-11-15": 10.0,
     "2026-11-16": 10.0,
@@ -2518,13 +2416,13 @@
     "2026-12-12": 9
    },
    "p50_s": 11,
-   "p95_s": 294,
+   "p95_s": 267,
    "queue_p50_s": 0,
-   "runs": 158
+   "runs": 133
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
-    "2026-11-13": 12.5,
+    "2026-11-13": 11,
     "2026-11-14": 11,
     "2026-11-15": 12,
     "2026-11-16": 11,
@@ -2538,13 +2436,13 @@
     "2026-12-12": 17.5
    },
    "p50_s": 13,
-   "p95_s": 75,
+   "p95_s": 67,
    "queue_p50_s": 0,
-   "runs": 175
+   "runs": 148
   },
   "E2E Tests": {
    "daily_p50_s": {
-    "2026-11-13": 508.0,
+    "2026-11-13": 468.0,
     "2026-11-14": 468.5,
     "2026-11-15": 449.5,
     "2026-11-16": 442,
@@ -2574,14 +2472,14 @@
     "2026-12-11": 477.0,
     "2026-12-12": 423.0
    },
-   "p50_s": 466,
-   "p95_s": 634,
+   "p50_s": 460,
+   "p95_s": 614,
    "queue_p50_s": 0,
-   "runs": 221
+   "runs": 189
   },
   "Frontend CI": {
    "daily_p50_s": {
-    "2026-11-13": 272,
+    "2026-11-13": 160.0,
     "2026-11-14": 269.0,
     "2026-11-15": 230,
     "2026-11-16": 18,
@@ -2611,14 +2509,14 @@
     "2026-12-11": 63.0,
     "2026-12-12": 14.5
    },
-   "p50_s": 52,
-   "p95_s": 350,
+   "p50_s": 27,
+   "p95_s": 343,
    "queue_p50_s": 0,
-   "runs": 239
+   "runs": 208
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
-    "2026-11-13": 85,
+    "2026-11-13": 87.5,
     "2026-11-14": 12.5,
     "2026-11-15": 86.5,
     "2026-11-16": 91.5,
@@ -2651,11 +2549,11 @@
    "p50_s": 84,
    "p95_s": 136,
    "queue_p50_s": 0,
-   "runs": 240
+   "runs": 205
   },
   "Human review attestation": {
    "daily_p50_s": {
-    "2026-11-13": 21,
+    "2026-11-13": 22,
     "2026-11-14": 22.5,
     "2026-11-15": 23.0,
     "2026-11-16": 27.0,
@@ -2678,14 +2576,13 @@
     "2026-12-11": 29,
     "2026-12-12": 21.0
    },
-   "p50_s": 23,
-   "p95_s": 75,
+   "p50_s": 24,
+   "p95_s": 67,
    "queue_p50_s": 0,
-   "runs": 254
+   "runs": 216
   },
   "Mutation Testing": {
    "daily_p50_s": {
-    "2026-11-13": 1169,
     "2026-11-14": 1308,
     "2026-11-15": 1143.0,
     "2026-11-16": 1476.0,
@@ -2695,10 +2592,10 @@
     "2026-12-07": 1158,
     "2026-12-11": 1480
    },
-   "p50_s": 1393,
+   "p50_s": 1472,
    "p95_s": 1482,
    "queue_p50_s": 0,
-   "runs": 13
+   "runs": 12
   },
   "OpenSSF Scorecard": {
    "daily_p50_s": {
@@ -2715,7 +2612,7 @@
   },
   "Red on base": {
    "daily_p50_s": {
-    "2026-11-13": 74,
+    "2026-11-13": 67.5,
     "2026-11-14": 83.0,
     "2026-11-15": 41,
     "2026-11-16": 43,
@@ -2744,14 +2641,13 @@
     "2026-12-11": 41,
     "2026-12-12": 39.5
    },
-   "p50_s": 39,
-   "p95_s": 125,
+   "p50_s": 35,
+   "p95_s": 124,
    "queue_p50_s": 0,
-   "runs": 186
+   "runs": 161
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
-    "2026-11-13": 61,
     "2026-11-14": 50,
     "2026-11-15": 53,
     "2026-11-16": 68,
@@ -2768,11 +2664,11 @@
    "p50_s": 62,
    "p95_s": 78,
    "queue_p50_s": 0,
-   "runs": 34
+   "runs": 29
   },
   "Security Audit": {
    "daily_p50_s": {
-    "2026-11-13": 172,
+    "2026-11-13": 130.0,
     "2026-11-14": 157.5,
     "2026-11-15": 162,
     "2026-11-16": 169.5,
@@ -2796,13 +2692,13 @@
     "2026-12-12": 141
    },
    "p50_s": 162,
-   "p95_s": 262,
+   "p95_s": 234,
    "queue_p50_s": 0,
-   "runs": 215
+   "runs": 180
   },
   "Workflow Lint": {
    "daily_p50_s": {
-    "2026-11-13": 11.0,
+    "2026-11-13": 9.0,
     "2026-11-14": 11.0,
     "2026-11-15": 12,
     "2026-11-16": 11.0,
@@ -2832,14 +2728,14 @@
     "2026-12-11": 30.0,
     "2026-12-12": 18.5
    },
-   "p50_s": 12,
-   "p95_s": 74,
+   "p50_s": 14,
+   "p95_s": 62,
    "queue_p50_s": 0,
-   "runs": 256
+   "runs": 218
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-13": 27.0,
+    "2026-11-13": 26,
     "2026-11-14": 25.0,
     "2026-11-15": 26,
     "2026-11-16": 31,
@@ -2868,16 +2764,16 @@
     "2026-12-09": 27.0,
     "2026-12-10": 26,
     "2026-12-11": 27.0,
-    "2026-12-12": 25.0
+    "2026-12-12": 25.0,
+    "2026-12-13": 21
    },
    "p50_s": 26,
-   "p95_s": 50,
+   "p95_s": 48,
    "queue_p50_s": 0,
-   "runs": 600
+   "runs": 524
   },
   "zizmor online": {
    "daily_p50_s": {
-    "2026-11-13": 32,
     "2026-11-17": 17,
     "2026-11-18": 15,
     "2026-11-24": 34,
@@ -2888,7 +2784,7 @@
    "p50_s": 19,
    "p95_s": 34,
    "queue_p50_s": 0,
-   "runs": 10
+   "runs": 9
   }
  },
  "tips": {
