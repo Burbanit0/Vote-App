@@ -298,13 +298,12 @@
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81",
     "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
-    "feat/lab-search-compare",
     "feat/map-click-add-entrant",
     "fix/ties-ranked-rules",
     "refactor/polity-profiles"
    ],
    "category": "code",
-   "count": 9,
+   "count": 8,
    "example": {
     "job": "Code Quality (dead code, duplication & complexity)",
     "lines": [
@@ -326,41 +325,6 @@
    "signature": "code: scripts/loadtest_v#_engine.py:#: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
    "workflows": [
     "Security Audit"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
-    "dependabot/npm_and_yarn/voter-app/polity/jsdom-31.0.0",
-    "feat/lab-search-compare",
-    "fix/ranked-pairs-river-lock-order",
-    "fix/tie-lot-finalised",
-    "fix/ties-ranked-rules",
-    "refactor/retire-level-switch"
-   ],
-   "category": "code",
-   "count": 7,
-   "example": {
-    "job": "Frontend: Tests + Coverage + Security",
-    "lines": [
-     "     \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  788ms",
-     "##[error]src/components/lab/BlankVotePanel.tsx(300,34): error TS2345: Argument of type 'TFunction<\"playground\", undefined>' is not assignable to parameter of type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
-     "##[error]src/components/playground/ParliamentCanvas.tsx(255,36): error TS2345: Argument of type 'TFunction<\"playground\", undefined>' is not assignable to parameter of type '(key: string, opts?: Record<string, unknown> | undefined) => string'.",
-     "##[error]src/components/shared/results/MethodGroupDonut.tsx(125,13): error TS2322: Type 'TFunction<\"translation\", undefined>' is not assignable to type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
-     "##[error]src/components/shared/results/MethodGroupDonut.tsx(182,81): error TS2322: Type 'TFunction<\"translation\", undefined>' is not assignable to type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
-     "##[error]Process completed with exit code 2."
-    ],
-    "pr": [
-     1120
-    ],
-    "sha": "08e1ba0e37f3a23d0458dcbf316457bed8da9dc8",
-    "step": "Build",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44691465741"
-   },
-   "last_seen": "2026-11-20T06:57:39Z",
-   "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
-   "workflows": [
-    "Frontend CI"
    ]
   },
   {
@@ -392,6 +356,40 @@
     "E2E Tests",
     "Frontend CI",
     "Generated Artifacts Contract"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
+    "dependabot/npm_and_yarn/voter-app/polity/jsdom-31.0.0",
+    "fix/ranked-pairs-river-lock-order",
+    "fix/tie-lot-finalised",
+    "fix/ties-ranked-rules",
+    "refactor/retire-level-switch"
+   ],
+   "category": "code",
+   "count": 6,
+   "example": {
+    "job": "Frontend: Tests + Coverage + Security",
+    "lines": [
+     "     \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  788ms",
+     "##[error]src/components/lab/BlankVotePanel.tsx(300,34): error TS2345: Argument of type 'TFunction<\"playground\", undefined>' is not assignable to parameter of type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
+     "##[error]src/components/playground/ParliamentCanvas.tsx(255,36): error TS2345: Argument of type 'TFunction<\"playground\", undefined>' is not assignable to parameter of type '(key: string, opts?: Record<string, unknown> | undefined) => string'.",
+     "##[error]src/components/shared/results/MethodGroupDonut.tsx(125,13): error TS2322: Type 'TFunction<\"translation\", undefined>' is not assignable to type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
+     "##[error]src/components/shared/results/MethodGroupDonut.tsx(182,81): error TS2322: Type 'TFunction<\"translation\", undefined>' is not assignable to type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
+     "##[error]Process completed with exit code 2."
+    ],
+    "pr": [
+     1120
+    ],
+    "sha": "08e1ba0e37f3a23d0458dcbf316457bed8da9dc8",
+    "step": "Build",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44691465741"
+   },
+   "last_seen": "2026-11-20T06:57:39Z",
+   "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
+   "workflows": [
+    "Frontend CI"
    ]
   },
   {
@@ -457,35 +455,6 @@
   },
   {
    "branches": [
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
-    "feat/lab-search-compare",
-    "feat/shareable-scenario-link",
-    "polity"
-   ],
-   "category": "code",
-   "count": 4,
-   "example": {
-    "job": "Visual regression (screenshots)",
-    "lines": [
-     "    Error: expect(page).toHaveScreenshot(expected) failed",
-     "    Error: expect(page).toHaveScreenshot(expected) failed",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1144
-    ],
-    "sha": "00f94961d970b878c5c8cd273672ebf7be9ad88c",
-    "step": "Run visual regression tests",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284900974"
-   },
-   "last_seen": "2026-12-09T10:48:24Z",
-   "signature": "code: Error: expect(page).toHaveScreenshot(expected) failed",
-   "workflows": [
-    "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
     "develop"
    ],
    "category": "test-flaky",
@@ -506,6 +475,34 @@
    "signature": "test-flaky: Traceback (most recent call last):",
    "workflows": [
     "CI Dashboard"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
+    "feat/shareable-scenario-link",
+    "polity"
+   ],
+   "category": "code",
+   "count": 3,
+   "example": {
+    "job": "Visual regression (screenshots)",
+    "lines": [
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1144
+    ],
+    "sha": "00f94961d970b878c5c8cd273672ebf7be9ad88c",
+    "step": "Run visual regression tests",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284900974"
+   },
+   "last_seen": "2026-12-09T10:48:24Z",
+   "signature": "code: Error: expect(page).toHaveScreenshot(expected) failed",
+   "workflows": [
+    "E2E Tests"
    ]
   },
   {
@@ -1012,6 +1009,31 @@
   },
   {
    "branches": [
+    "develop"
+   ],
+   "category": "test-flaky",
+   "count": 1,
+   "example": {
+    "job": "CI health audit (writes snapshot)",
+    "lines": [
+     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+     "##[error]The process '/usr/bin/git' failed with exit code 128"
+    ],
+    "pr": [],
+    "sha": "0210250e726f5f43da879e5d9d16f22dd2e3abe9",
+    "step": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49043011132"
+   },
+   "last_seen": "2026-12-12T23:57:55Z",
+   "signature": "test-flaky: ##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+   "workflows": [
+    "CI Health Watchdog"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/jsdom-31.0.0"
    ],
    "category": "test-flaky",
@@ -1065,15 +1087,12 @@
  ],
  "failures_by_category": {
   "advisory": 22,
-  "code": 111,
-  "test-flaky": 28
+  "code": 108,
+  "test-flaky": 29
  },
- "generated_at": "2026-12-12T18:17:59Z",
+ "generated_at": "2026-12-12T23:58:41Z",
  "grid": {
   "Backend CI": {
-   "2026-11-12": {
-    "success": 1
-   },
    "2026-11-13": {
     "cancelled": 1,
     "success": 9
@@ -1204,9 +1223,6 @@
    }
   },
   "CI Dashboard": {
-   "2026-11-12": {
-    "success": 4
-   },
    "2026-11-13": {
     "success": 42
    },
@@ -1299,7 +1315,7 @@
     "success": 60
    },
    "2026-12-12": {
-    "success": 16
+    "success": 17
    }
   },
   "CI Health Watchdog": {
@@ -1386,6 +1402,7 @@
     "success": 2
    },
    "2026-12-12": {
+    "failure": 1,
     "success": 1
    }
   },
@@ -1424,9 +1441,6 @@
    }
   },
   "DAST \u2014 ZAP Baseline": {
-   "2026-11-12": {
-    "success": 1
-   },
    "2026-11-13": {
     "success": 11
    },
@@ -1517,9 +1531,6 @@
    }
   },
   "Diff Mutation comment": {
-   "2026-11-12": {
-    "success": 3
-   },
    "2026-11-13": {
     "success": 30
    },
@@ -1558,9 +1569,6 @@
    }
   },
   "E2E Tests": {
-   "2026-11-12": {
-    "success": 1
-   },
    "2026-11-13": {
     "cancelled": 1,
     "failure": 1,
@@ -1603,9 +1611,6 @@
    }
   },
   "Frontend CI": {
-   "2026-11-12": {
-    "success": 1
-   },
    "2026-11-13": {
     "cancelled": 1,
     "success": 10
@@ -1644,9 +1649,6 @@
    }
   },
   "Generated Artifacts Contract": {
-   "2026-11-12": {
-    "success": 1
-   },
    "2026-11-13": {
     "success": 11
    },
@@ -1682,9 +1684,6 @@
    }
   },
   "Human review attestation": {
-   "2026-11-12": {
-    "skipped": 3
-   },
    "2026-11-13": {
     "skipped": 37,
     "success": 9
@@ -1869,9 +1868,6 @@
    }
   },
   "Security Audit": {
-   "2026-11-12": {
-    "success": 1
-   },
    "2026-11-13": {
     "success": 11
    },
@@ -1913,9 +1909,6 @@
    }
   },
   "Workflow Lint": {
-   "2026-11-12": {
-    "success": 1
-   },
    "2026-11-13": {
     "success": 11
    },
@@ -1951,11 +1944,6 @@
    }
   },
   "polity red alert": {
-   "2026-11-12": {
-    "cancelled": 1,
-    "skipped": 18,
-    "success": 6
-   },
    "2026-11-13": {
     "cancelled": 25,
     "skipped": 168,
@@ -2127,16 +2115,16 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-12T17:20:47Z",
+   "created_at": "2026-12-12T18:17:50Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49003157483"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49009031480"
   },
   "CI Health Watchdog": {
    "branch": "develop",
-   "conclusion": "success",
-   "created_at": "2026-12-12T01:24:10Z",
+   "conclusion": "failure",
+   "created_at": "2026-12-12T23:57:55Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48912549546"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49043011132"
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "branch": "polity",
@@ -2237,11 +2225,10 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48798760903"
   }
  },
- "runs": 6000,
+ "runs": 5922,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
-    "2026-11-12": 11.0,
     "2026-11-13": 335.5,
     "2026-11-14": 15,
     "2026-11-15": 426.5,
@@ -2275,7 +2262,7 @@
    "p50_s": 353,
    "p95_s": 547,
    "queue_p50_s": 0,
-   "runs": 237
+   "runs": 233
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2316,7 +2303,6 @@
   },
   "Branch Policy": {
    "daily_p50_s": {
-    "2026-11-12": 10,
     "2026-11-13": 11,
     "2026-11-14": 10,
     "2026-11-15": 10.0,
@@ -2349,11 +2335,10 @@
    "p50_s": 11,
    "p95_s": 60,
    "queue_p50_s": 0,
-   "runs": 230
+   "runs": 227
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-12": 250.5,
     "2026-11-13": 274.0,
     "2026-11-14": 257,
     "2026-11-15": 276,
@@ -2383,16 +2368,15 @@
     "2026-12-09": 227,
     "2026-12-10": 191,
     "2026-12-11": 205.5,
-    "2026-12-12": 181.5
+    "2026-12-12": 169
    },
-   "p50_s": 237,
+   "p50_s": 236,
    "p95_s": 412,
    "queue_p50_s": 0,
-   "runs": 428
+   "runs": 425
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
-    "2026-11-12": 10,
     "2026-11-13": 11,
     "2026-11-14": 11.0,
     "2026-11-15": 11.0,
@@ -2425,7 +2409,7 @@
    "p50_s": 12,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 206
+   "runs": 203
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "daily_p50_s": {
@@ -2447,7 +2431,6 @@
   },
   "DAST \u2014 ZAP Baseline": {
    "daily_p50_s": {
-    "2026-11-12": 200,
     "2026-11-13": 202,
     "2026-11-14": 196,
     "2026-11-15": 204.5,
@@ -2481,11 +2464,10 @@
    "p50_s": 201,
    "p95_s": 226,
    "queue_p50_s": 0,
-   "runs": 84
+   "runs": 83
   },
   "Dependency Review": {
    "daily_p50_s": {
-    "2026-11-12": 12,
     "2026-11-13": 12,
     "2026-11-14": 9.0,
     "2026-11-15": 10,
@@ -2518,11 +2500,10 @@
    "p50_s": 11,
    "p95_s": 45,
    "queue_p50_s": 0,
-   "runs": 199
+   "runs": 196
   },
   "Diff Mutation": {
    "daily_p50_s": {
-    "2026-11-12": 107,
     "2026-11-13": 26,
     "2026-11-14": 267,
     "2026-11-15": 10.0,
@@ -2536,14 +2517,13 @@
     "2026-12-11": 17,
     "2026-12-12": 9
    },
-   "p50_s": 13,
+   "p50_s": 11,
    "p95_s": 294,
    "queue_p50_s": 0,
-   "runs": 161
+   "runs": 158
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
-    "2026-11-12": 11,
     "2026-11-13": 12.5,
     "2026-11-14": 11,
     "2026-11-15": 12,
@@ -2557,14 +2537,13 @@
     "2026-12-11": 17.5,
     "2026-12-12": 17.5
    },
-   "p50_s": 12,
+   "p50_s": 13,
    "p95_s": 75,
    "queue_p50_s": 0,
-   "runs": 178
+   "runs": 175
   },
   "E2E Tests": {
    "daily_p50_s": {
-    "2026-11-12": 564,
     "2026-11-13": 508.0,
     "2026-11-14": 468.5,
     "2026-11-15": 449.5,
@@ -2595,14 +2574,13 @@
     "2026-12-11": 477.0,
     "2026-12-12": 423.0
    },
-   "p50_s": 467,
+   "p50_s": 466,
    "p95_s": 634,
    "queue_p50_s": 0,
-   "runs": 224
+   "runs": 221
   },
   "Frontend CI": {
    "daily_p50_s": {
-    "2026-11-12": 337,
     "2026-11-13": 272,
     "2026-11-14": 269.0,
     "2026-11-15": 230,
@@ -2633,14 +2611,13 @@
     "2026-12-11": 63.0,
     "2026-12-12": 14.5
    },
-   "p50_s": 55,
+   "p50_s": 52,
    "p95_s": 350,
    "queue_p50_s": 0,
-   "runs": 242
+   "runs": 239
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
-    "2026-11-12": 11.0,
     "2026-11-13": 85,
     "2026-11-14": 12.5,
     "2026-11-15": 86.5,
@@ -2671,14 +2648,13 @@
     "2026-12-11": 96,
     "2026-12-12": 99.5
    },
-   "p50_s": 83,
+   "p50_s": 84,
    "p95_s": 136,
    "queue_p50_s": 0,
-   "runs": 244
+   "runs": 240
   },
   "Human review attestation": {
    "daily_p50_s": {
-    "2026-11-12": 21.5,
     "2026-11-13": 21,
     "2026-11-14": 22.5,
     "2026-11-15": 23.0,
@@ -2705,7 +2681,7 @@
    "p50_s": 23,
    "p95_s": 75,
    "queue_p50_s": 0,
-   "runs": 258
+   "runs": 254
   },
   "Mutation Testing": {
    "daily_p50_s": {
@@ -2739,7 +2715,6 @@
   },
   "Red on base": {
    "daily_p50_s": {
-    "2026-11-12": 86,
     "2026-11-13": 74,
     "2026-11-14": 83.0,
     "2026-11-15": 41,
@@ -2769,10 +2744,10 @@
     "2026-12-11": 41,
     "2026-12-12": 39.5
    },
-   "p50_s": 40,
+   "p50_s": 39,
    "p95_s": 125,
    "queue_p50_s": 0,
-   "runs": 189
+   "runs": 186
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -2797,7 +2772,6 @@
   },
   "Security Audit": {
    "daily_p50_s": {
-    "2026-11-12": 165,
     "2026-11-13": 172,
     "2026-11-14": 157.5,
     "2026-11-15": 162,
@@ -2821,14 +2795,13 @@
     "2026-12-11": 166,
     "2026-12-12": 141
    },
-   "p50_s": 163,
+   "p50_s": 162,
    "p95_s": 262,
    "queue_p50_s": 0,
-   "runs": 218
+   "runs": 215
   },
   "Workflow Lint": {
    "daily_p50_s": {
-    "2026-11-12": 9.0,
     "2026-11-13": 11.0,
     "2026-11-14": 11.0,
     "2026-11-15": 12,
@@ -2862,11 +2835,10 @@
    "p50_s": 12,
    "p95_s": 74,
    "queue_p50_s": 0,
-   "runs": 260
+   "runs": 256
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-12": 49.5,
     "2026-11-13": 27.0,
     "2026-11-14": 25.0,
     "2026-11-15": 26,
@@ -2899,9 +2871,9 @@
     "2026-12-12": 25.0
    },
    "p50_s": 26,
-   "p95_s": 51,
+   "p95_s": 50,
    "queue_p50_s": 0,
-   "runs": 606
+   "runs": 600
   },
   "zizmor online": {
    "daily_p50_s": {
