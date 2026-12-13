@@ -84,9 +84,9 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-052](#obs-052) | On the 8B, founders re-found their own party every tick: 47 parties founded and 30 dissolved in 8 years for 100 citizens | 2026-10-21 | fixed (ADR-018, amendment 2026-10-21), one live pair agrees |
 | [OBS-053](#obs-053) | The 27B rebuilds the JSON schema in its reasoning on nearly every thinking call, because the prompts say "the schema given" and never show it; its forum never changes a mind | 2026-10-21 | cause found |
 | [OBS-054](#obs-054) | The 8B votes blank against the prompt's own rule, in half the units when the thinking budget cuts it; the 27B never does | 2026-10-21 | effect of the budget shown, verdict unresolved, budget to adopt open |
-| [OBS-055](#obs-055) | Same seed, three runs of two models, one regime: three terms, no recall, no confidence vote, no snap election; the 27B ratifies no amendment | 2026-12-12 | open |
+| [OBS-055](#obs-055) | Same seed, three runs of two models, one regime: three terms, no recall, no confidence vote, no snap election; no amendment ratified by the 27B on that seed | 2026-12-12 | open |
 | [OBS-056](#obs-056) | The president's own party voted no on 11 of the president's 13 bills; only the two it backed passed | 2026-12-12 | open |
-| [OBS-057](#obs-057) | The president re-proposed the two amendments the chamber rejected, once the rejection had left the prompt's recent-events list | 2026-12-12 | cause found |
+| [OBS-057](#obs-057) | The president re-proposes amendments the chamber has rejected, with or without the rejection in the prompt | 2026-12-12 | open |
 | [OBS-058](#obs-058) | A llama.cpp run of the 27B is recorded as `qwen3:8b` on `vllm`, with the 8B's measured model profile | 2026-12-13 | open |
 
 ---
@@ -3032,7 +3032,7 @@ budget to adopt is open.*
 
 ### OBS-055
 
-**Same seed, three runs of two models, one regime: three terms, no recall, no confidence vote, no snap election; the 27B ratifies no amendment.**
+**Same seed, three runs of two models, one regime: three terms, no recall, no confidence vote, no snap election; no amendment ratified by the 27B on that seed.**
 
 *Seen.* Seed 42, 8 years, 100 citizens, 15 seats, from `digest.json` and `events.jsonl` of each run:
 
@@ -3054,9 +3054,40 @@ stalled at a signed ratio of 0.07 or less against 0.25 (the fifth was still open
 *Consequence.* A larger leader model changed what the leaders write (the 27B's party founding fell from 47 to 2 or 0; OBS-052) and not
 which institutions fire. That bears on gate G2 of `polity-state-2026-11.md`: one seed per arm is no distribution.
 
-*What would settle it.* The same comparison over several seeds per arm, and the divergence test
-(`plan-scenarios-v1.md`) on each arm's ensemble. 27B llama.cpp seeds 1-3 were queued on 2026-12-12; a first attempt at seed 1
-was interrupted at tick 6 and restarted on 2026-12-13.
+*Update 2026-12-13: seeds 1-3 of the llama.cpp arm, and the rule-only twin on the same code (`e9a670b9`).* Same setup as
+`b4-8y-seed42`; a first attempt at seed 1 was interrupted at tick 6 and restarted.
+
+| seed | wall | amendments proposed / ratified | bills proposed / enacted | confidence votes | archetype, model / twin |
+|---|---|---|---|---|---|
+| 42 | 118.5 min | 7 / 0 | 13 / 2 | 0 | alternation / alternation |
+| 1 | 121 min | 9 / 2 | 11 / 6 | 0 | stasis / stasis |
+| 2 | 124 min | 10 / 0 | 13 / 2 | 0 | stasis / stasis |
+| 3 | 156 min | 18 / 1 | 9 / 7 | 1 (legitimacy floor, tick 30, retained 66 of 71) | stasis / alternation |
+
+All four: 3 terms, 0 recalls, no snap election, no fallback alert. So "no amendment ratified" and "no confidence vote" were
+seed 42's, not the arm's.
+
+The divergence test (`plan-scenarios-v1.md` asks for N >= 10, so four seeds are a reading, not a verdict):
+
+| ensemble | archetypes | entropy | mean pairwise distance, year 0 to 8 | grows / varied / no dominant story / plausible |
+|---|---|---|---|---|
+| model, seeds 42, 1, 2, 3 | stasis 3, alternation 1 | 0.81 bits | 1.77 to 5.47 | yes / no / no / no (2 of 4 inside the band) |
+| twin, seeds 42, 1, 2, 3 | stasis 2, alternation 2 | 1.00 bits | 1.70 to 4.91 | yes / yes / yes / yes |
+| twin, seeds 1-10 | stasis 5, alternation 5 | 1.00 bits | 1.83 to 4.32 | yes / yes / yes / yes |
+
+The gap between the two four-seed rows is one label: on seed 3 the model run re-elects citizen 84 at tick 16 and elects
+citizen 0 at tick 32, the twin elects 57 then 84. The model arm adds no variety that these four seeds can show (mean
+pairwise distance 3.34 against 3.27 for the twin). What does move the same way in all four pairs: mean legitimacy is higher
+with the model (0.86/0.82, 0.75/0.74, 0.76/0.67, 0.57/0.51) and mean pressure acts per citizen per tick lower (0.026/0.036,
+0.064/0.074, 0.038/0.096, 0.22/0.29). The arms differ in every agent decision, the forum included (the twin has none), so
+this does not say which decision does it. The twin reading of 2026-10-21 in `plan-scenarios-v1.md` (stasis 7, alternation 3;
+fails) no longer describes this profile: ten seeds now meet all four.
+
+Twin: `run_polity_flagship.py --engine deterministic --profile scenario --years 8 --population 100 --seats 15 --seed <s>`;
+the test is `diversity` and `divergence_verdict` (`api/domain/polity/trajectory.py`) over each `digest.json`'s `trajectory`.
+
+*What would settle it.* Ten seeds per arm for gate G2 (about 2 h a model seed), and an arm that isolates the leaders from
+the forum and the citizens' reactions.
 
 *Status: open.*
 
@@ -3076,14 +3107,17 @@ that the party's rule-driven legislators have no reason to back; the vote rule w
 
 *Consequence.* 2 laws in 8 years; a coalition that forms and does not carry the president's agenda.
 
-*What would settle it.* Read the legislators' vote rule on those bills' distances, and see whether the same pattern holds
-on the other llama.cpp seeds (1-3) and on the rule-only twin.
+*Update 2026-12-13.* Seeds 1-3, same command: the president's party voted yes on 5 of 13 votes on the president's bills
+(seed 1), 4 of 9 (seed 2) and 9 of 12 (seed 3), against 2 of 13 on seed 42 (votes, not bills: a second reading counts
+again). So 20 of 47 overall, and the ratio is the seed's more than a rule of the model.
+
+*What would settle it.* Read the legislators' vote rule on those bills' distances.
 
 *Status: open.*
 
 ### OBS-057
 
-**The president re-proposed the two amendments the chamber rejected, once the rejection had left the prompt's recent-events list.**
+**The president re-proposes amendments the chamber has rejected, with or without the rejection in the prompt.**
 
 *Seen.* `b4-8y-seed42`: citizen 13 proposed the petition-threshold increase to 0.5 at tick 1 (e61), the chamber rejected it at tick 2 with
 2 yes of 15 (e112), and the president proposed it again at tick 13 (e478, 2 yes). The recall-floor cut to 0.1: proposed at tick 4
@@ -3093,17 +3127,21 @@ remains high", which the data does not contradict: approval, the per-tick poll t
 ticks 0-15 (`legitimacy_updated` payload `approval`). Show with `python scripts/check_observations.py president <run_dir>`
 (amendments section).
 
-*Cause (shown).* The president's prompt lists "Recent public events" over a short window, and nothing else in it records an earlier
-refusal. At tick 13 the window runs from tick 4 to 12, so the tick-2 rejection of the petition threshold is gone; at tick 15 it runs from
-tick 8 to 14, so the tick-5 rejection of the recall floor is gone. From `llm_prompts.jsonl` joined to the `president_turn` calls of
-ticks 13 and 15 in `llm_calls.jsonl` (`POLITY_LOG_PROMPTS=1`). Kin of OBS-028 and OBS-048.
+*Suspected cause.* Not settled. The president's prompt lists "Recent public events" over a short window, and nothing else in
+it records an earlier refusal. On seed 42 both rejections had left that window when the article came back (at tick 13 it runs
+from tick 4 to 12, at tick 15 from tick 8 to 14), and this entry first gave that as the cause.
 
-*Consequence.* None on who governs here (the chamber rejects them); the amendment path stays unexercised.
+*Update 2026-12-13: it is not enough.* Over seeds 42, 1, 2 and 3, 17 of 44 proposals repeat an article and value the chamber
+had already rejected. In 12 the rejection was no longer in the prompt; in 5 it was printed there and the president proposed it
+again (seed 1, ticks 7 and 17: the petition threshold at 0.5; seed 2, tick 16: term limit 3; seed 3, ticks 8 and 15: recall
+floor 0.1 and petition threshold 0.4). Read from `llm_prompts.jsonl` joined to each `president_turn` decision of
+`llm_calls.jsonl` (`POLITY_LOG_PROMPTS=1`). Kin of OBS-028 and OBS-048.
 
-*What would settle it.* Whether a president who is told of the refusal re-proposes less: count re-proposals over the llama.cpp seeds 1-3
-first, then an arm with the past refusals in the prompt.
+*Consequence.* Amendment turns spent on proposals already refused: on seed 3, 8 of 18.
 
-*Status: cause found.*
+*What would settle it.* A run that adds each article's past refusals to the president's prompt, against the same seeds.
+
+*Status: open.*
 
 ### OBS-058
 
