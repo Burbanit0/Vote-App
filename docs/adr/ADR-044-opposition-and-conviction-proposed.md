@@ -93,6 +93,22 @@ conviction column in place of the median; with both. The opponent's column waits
 *Passes if* a leader who picks their best issue keeps a larger lead than one who picks at random (sign-flip test, p < 0.05): strategy has to pay. *Guards:* at year 8 the median citizen's
 biggest issue holds at most 0.30 of their attention, and two thirds of the seeds stay inside the plausibility band.
 
+**Result of a prototype (2026-12-14, before building anything):** parts 2 and 3 as one extra step outside the engine, every leader on the conviction script, 30 seeds, five arms
+(no opponent; president and opponent each picking their issue at random or by "most citizens nearer to me"), 150 runs, no fallback. Written before the runs:
+`polity-runs/bench/opponent/PREREGISTRATION.md`.
+
+- **Strategy does not pay at the proposed dose** (step 0.05, 12 listeners): the best issue raises the president's mean lead by 0.023 (p = 0.23); the opponent's best issue lowers it by 0.002 (p = 0.81). Fails.
+- Guards hold: the median citizen's heaviest issue ends at 0.17 (worst run 0.20), 23 of 30 runs inside the band.
+- **Nothing varies more.** 17 stasis and 13 alternation with the opponent, 18 and 12 without; 3 runs of 30 change label; mean pairwise distance -0.03 (p = 0.53).
+- Not registered, to size the lever: at three times the step the best issue pays (+0.043, p = 0.0004) and still re-elects nobody more (16 and 16 of 30); with 50 listeners
+  as well, the heaviest issue reaches 0.30 and only 17 runs stay in the band.
+- **Why: one opponent is not the contest.** Elections here have 4 to 7 candidates. At 59 elections with an opponent, the president was barred by the term limit 23 times, and
+  the opponent won 11. A third candidate won 33, and in 16 of those the president had led the opponent the tick before.
+
+What it changes: parts 2 and 3 as written would not give a president a contest worth fighting. A rival who matters must be read off the field (whoever would beat the
+president today), and the lever must act on votes, not only on salience. And an 8-year run has one coin to flip: in 143 distinct 8-year runs on disk, `stasis` is exactly one
+re-election and `alternation` none, so the divergence test's two label criteria measure that coin unless parties are shaken too.
+
 **Test 3, on the GPU.** Seed 42 for 8 years, then seeds 1, 2 and 3 if it holds up. Read: does the lead change hands, do presidents lose elections they led, do runs differ more.
 
 The thresholds are proposals, not measured facts.
