@@ -340,7 +340,7 @@
      ],
      "ref": {
       "file": "agents.py",
-      "line": 590,
+      "line": 616,
       "label": null,
       "expect": "def decide[T: BaseModel]("
      }
@@ -1264,7 +1264,7 @@
     },
     {
      "file": "agents.py",
-     "line": 457,
+     "line": 483,
      "label": "nominee prompt",
      "expect": "def nominee_system_prompt(nominee: Citizen, config: PolityConfig) -> str:"
     }
@@ -1517,7 +1517,7 @@
     },
     {
      "file": "agents.py",
-     "line": 963,
+     "line": 987,
      "label": "negotiate_leaders",
      "expect": "def negotiate_leaders("
     }
@@ -1654,19 +1654,19 @@
     },
     {
      "file": "agents.py",
-     "line": 343,
+     "line": 369,
      "label": "president system prompt",
      "expect": "def president_system_prompt(president: Citizen, config: PolityConfig) -> str:"
     },
     {
      "file": "agents.py",
-     "line": 391,
+     "line": 417,
      "label": "PresidentBriefing",
      "expect": "class PresidentBriefing:"
     },
     {
      "file": "agents.py",
-     "line": 542,
+     "line": 568,
      "label": "validate_turn",
      "expect": "def validate_turn(turn: LeaderTurn, config: PolityConfig, *, max_positions: int, agenda_op"
     }
@@ -2309,7 +2309,7 @@
     },
     {
      "file": "agents.py",
-     "line": 847,
+     "line": 871,
      "label": "decide_forum",
      "expect": "def decide_forum("
     },
@@ -2560,7 +2560,7 @@
    "refs": [
     {
      "file": "amendments.py",
-     "line": 66,
+     "line": 71,
      "label": "validate_amendment",
      "expect": "def validate_amendment(proposal: AmendmentProposal, config: PolityConfig) -> None:"
     },
@@ -2578,7 +2578,7 @@
     },
     {
      "file": "agents.py",
-     "line": 702,
+     "line": 726,
      "label": "amendment_consequence",
      "expect": "def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> str:"
     }
@@ -2625,13 +2625,13 @@
    "refs": [
     {
      "file": "amendments.py",
-     "line": 102,
+     "line": 107,
      "label": "stakes_text",
      "expect": "def stakes_text("
     },
     {
      "file": "amendments.py",
-     "line": 119,
+     "line": 124,
      "label": "_method_stakes",
      "expect": "def _method_stakes(president: Citizen, ballots: list[list[str]], in_force: str, barred: bo"
     },
@@ -2683,7 +2683,7 @@
     },
     {
      "file": "amendments.py",
-     "line": 86,
+     "line": 91,
      "label": "referendum_count",
      "expect": "def referendum_count(ballots: list[list[str]], old: str, new: str) -> tuple[int, int] | No"
     }
