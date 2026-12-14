@@ -3073,7 +3073,8 @@ On the local runs the reasoning stops without closing punctuation in 119 of 136 
 The three leader decisions are 20% of those runs' completion tokens. The replay above covered votes and the chamber only.
 
 *Update 2026-12-14: a larger budget alone does not let the 27B's leaders finish.* The 96 leader cases of OBS-053's replay at a budget of 8,192:
-64 still reach it (president 40 of 48, nominee 18 of 24, coalition 6 of 24), for a median call of 239 s against 67 s. The cause is the
+64 still reach it (president 40 of 48, nominee 18 of 24, coalition 6 of 24), for a median call of 239 s against 67 s (`polity-runs/bench/budget8192`,
+outside the repository, with its rule and report). The cause is the
 reasoning effort (OBS-061). This concerns the 27B on llama.cpp; the 8B's vote and chamber results above are untouched.
 
 *Status: effect shown (a larger budget cuts the error from about 60% to about 12%); registered verdict unresolved; the
@@ -3220,8 +3221,8 @@ run. Kin of OBS-028 and OBS-048.
 *Consequence.* Amendment turns spent on proposals already refused: on seed 3, 8 of 18.
 
 *Update 2026-12-14: fewer proposals at medium effort (OBS-061).* On the 48 replayed president cases the model proposes 15 amendments at `xhigh`,
-2 at `medium` and 1 at `low` (8,192 budget; `xhigh` against `medium`, exact McNemar p = 0.001, a secondary measure). In 8 of the 15
-cases (my reading) the `medium` reasoning names the earlier refusals as its reason. The seed 42 run at `medium` proposed 2 and repeated none. One choice is noisy: the logged
+2 at `medium` and 1 at `low` (8,192 budget; `xhigh` against `medium`, exact McNemar p = 0.001, a secondary measure). On several of the
+15 cases where `xhigh` proposed one, the `medium` reasoning gives the earlier refusals as its reason not to (cases 52, 53, 110 and 150 of `bench/effort/llm_calls.jsonl`). The seed 42 run at `medium` proposed 2 and repeated none. One choice is noisy: the logged
 answer and a resend of the same request agree on the amendment in 21 of 48 turns (old prompt, 2,048), two sends of the new prompt in 36 of 48. The counts on these 48 cases
 at `xhigh` and 2,048 were 16 (logged) and 18 (old prompt), 8 and 13 (new prompt), so `medium` falls below the whole range.
 
@@ -3294,7 +3295,7 @@ and prioritize correctness, consistency, and clarity in the final answer." The c
 (https://huggingface.co/Qwen/Qwen3.8-27B). The rented vLLM probe sent no level either; its rendered prompt was not checked.
 
 The 96 leader cases of OBS-053's replay (new prompt, budget 8,192; `medium` and `low` interleaved, `xhigh` sent earlier the same day; rule written
-before the calls):
+before the calls; `polity-runs/bench/effort`, outside the repository, `PREREGISTRATION.md`, `report.py` and `RESULT.txt`):
 
 | measure | `xhigh` | `medium` | `low` |
 |---|---:|---:|---:|
@@ -3310,7 +3311,7 @@ The punctuation row also catches reasoning that ended by itself: no `medium` cal
 Both levels meet the rule (at most 25% of calls at the budget, Holm p < 0.001). No answer was invalid in any arm.
 
 *In a run.* `b4-8y-seed42-medium` (8 years, p100, seed 42) changes three things together against `b4-8y-seed42`: effort `medium`, budget 6,144, and the
-prompt fix of OBS-053. One run against one run, so a description:
+prompt fix of OBS-053. One run against one run, so a description (plan and launch script in `polity-runs/bench/medium8y`, run in the worktree `Vote-App-effortrun`):
 
 | | `b4-8y-seed42` | `b4-8y-seed42-medium` |
 |---|---:|---:|
@@ -3339,7 +3340,7 @@ costs no more wall time. It says nothing on whether the decisions are better: th
 
 *Seen.* `b4-8y-seed42` and `b4-8y-seed42-medium` elect different presidents at ticks 0 and 32 and pass different bills. Their yearly `dispersion`,
 `bimodality` and `mean_shift` (`digest.json`, `trajectory.yearly`) never differ by more than 0.004. Each model run against the rule-only twin of its
-seed (turnout cost matched, OBS-055), largest yearly difference:
+seed (turnout cost matched, OBS-055; `polity-runs/bench/seeds/twin004`), largest yearly difference of the same three series:
 
 | seed | dispersion | bimodality | mean shift | anger pushes, model / twin (`opinion_dynamics_step`, `radicalised`) |
 |---|---:|---:|---:|---:|
