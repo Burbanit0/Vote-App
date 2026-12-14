@@ -3,7 +3,8 @@
 **Status**: Proposed. Nothing is built. The owner decides.
 **Date**: 2026-12-14
 **Context**: citizens' opinions follow almost the same path whoever governs (OBS-062, PR #1174; ADR-032 saw it first). Independent of
-[ADR-042](ADR-042-coalition-agreement-proposed.md): either can be taken alone.
+[ADR-042](ADR-042-coalition-agreement-proposed.md). It should come after [ADR-044](ADR-044-opposition-and-conviction-proposed.md): the owner wants presidents who
+act on their convictions, and persuasion by presidents who follow the median would pull everyone together.
 
 ## What the runs show
 
@@ -46,7 +47,8 @@ One setting, `dynamics.persuasion_step` (0 by default: today's rule, byte for by
 3. **How much.** On that issue the citizen closes `persuasion_step` x enthusiasm of the gap between their view and the stated one, on the logit scale, through `shift_stance`.
    They never go past the stated position. Issues that load together move together, as in the forum.
 4. **How it fades.** Like a forum shift: 66% is left after a year and 4% after eight (ADR-032). `dynamics.anchor_follow` would keep more; it stays 0 here.
-5. **What is journaled.** `opinion_dynamics_step` gains `persuaded`, the citizens moved by a counted amount, as `radicalised` does.
+5. **The opponent too.** Once ADR-044's opposition leader exists, their restated positions persuade by the same rule, with enthusiasm measured from the citizen's distance to them.
+6. **What is journaled.** `opinion_dynamics_step` gains `persuaded`, the citizens moved by a counted amount, as `radicalised` does.
 
 Needs `dynamics.enabled` and `emotions.enabled`. No prompt changes for the mechanism to act. The president's rules should say that it exists, in one sentence; that is a prompt
 change, measured on its own (ADR-030).
@@ -65,7 +67,7 @@ I would start at 0.1.
 
 ## Risks
 
-- **It may make runs more alike.** This is the main one. The 8B's presidents moved toward the public median on 76% of the issues they shifted (EXP-029). A president who
+- **It may make runs more alike.** This is the main one. The 8B's presidents moved toward the public median on 76% of the issues they shifted (EXP-029), the 27B's on 78% (ADR-044). A president who
   follows the median and persuades pulls citizens together. Outcome 4 below exists for this.
 - **A loop.** A persuaded citizen stands closer, so is more enthusiastic, so is easier to persuade. Popular presidents could become hard to remove.
 - **Two camps.** With ADR-033, some citizens step toward the president while angry ones step away. That may be the interesting result, or it may leave the plausible range.
@@ -81,12 +83,11 @@ issues a tick: one toward their own convictions, one toward the public median. 3
 3. **Guard:** at least two thirds of the seeds stay inside the plausibility band, panel stability included.
 4. **Guard:** under the median-following president, the distance between seeds is not below step 0's by more than 10%.
 
-Reported, not judged: re-election rate, mean approval, citizens persuaded and pushed per tick. Adopt the smallest step that meets all four. If 4 fails at every step, persuasion needs
-leaders with convictions first, and stays off. The 10% is a proposal, not a measured fact.
+Reported, not judged: re-election rate, mean approval, citizens persuaded and pushed per tick. Adopt the smallest step that meets all four. If 4 fails at every step, persuasion is safe only with
+leaders who hold their convictions, and ADR-044's first test says whether the model's do. The 10% is a proposal, not a measured fact.
 
 **On the GPU only if the CPU test passes**, with the same seeds and control as ADR-042's check, one mechanism at a time.
 
 ## Decision asked
 
-1. Build option C behind `dynamics.persuasion_step`, default 0, and run the CPU test? 2. Should it wait for ADR-042's result? I would take ADR-042 first: the twin can test it without
-scripting anything, and one change at a time keeps the results readable.
+Build option C behind `dynamics.persuasion_step`, default 0, and run the CPU test, once ADR-044's first test has passed?
