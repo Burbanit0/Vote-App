@@ -66,17 +66,17 @@ def test_the_sweep_passes_the_arms_flags_and_one_directory_holds_one_arm(seed_sw
     import argparse
 
     sweep = seed_sweep
-    args = argparse.Namespace(engine="llm", profile="exploration", threshold=0.03, freeze_amendments=True, without=[])
+    args = argparse.Namespace(engine="llm", profile="exploration", threshold=0.03, thinking_token_budget=None, freeze_amendments=True, without=[])
     flags = sweep._run_flags(args)
     assert flags == ["--engine", "llm", "--profile", "exploration", "--threshold", "0.03", "--freeze-amendments"]
-    arm = sweep._run_flags(argparse.Namespace(engine="llm", profile="exploration", threshold=None, freeze_amendments=False,
+    arm = sweep._run_flags(argparse.Namespace(engine="llm", profile="exploration", threshold=None, thinking_token_budget=6144, freeze_amendments=False,
                                               without=["ambition-goal"]))
-    assert arm == ["--engine", "llm", "--profile", "exploration", "--without", "ambition-goal"]
+    assert arm == ["--engine", "llm", "--profile", "exploration", "--thinking-token-budget", "6144", "--without", "ambition-goal"]
     sweep._claim_output_dir(tmp_path, flags)
     sweep._claim_output_dir(tmp_path, flags)  # the same arm resumes
     with pytest.raises(SystemExit, match="use another --output-dir"):
         sweep._claim_output_dir(tmp_path, sweep._run_flags(argparse.Namespace(
-            engine="llm", profile="exploration", threshold=0.05, freeze_amendments=True, without=[])))
+            engine="llm", profile="exploration", threshold=0.05, thinking_token_budget=None, freeze_amendments=True, without=[])))
 
 
 

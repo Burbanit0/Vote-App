@@ -285,7 +285,7 @@ def _replay_client_for(recorded_run_dir: Path, config: PolityConfig) -> ReplayCl
     if recorded.get("config_hash") != config_hash(config):
         raise ValueError(
             f"{recorded_run_dir} was recorded under a different config -- pass the same --years, --population, "
-            "--seats, --seed, --max-batch-replays, --provider and --staggered-election it ran with "
+            "--seats, --seed, --profile, --model, --thinking-token-budget and every other run-shaping flag it ran with "
             f"(recorded run_metadata.json: {recorded.get('config_overrides')})"
         )
     return ReplayClient.from_run_dir(recorded_run_dir)

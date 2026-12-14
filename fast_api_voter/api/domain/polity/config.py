@@ -1402,6 +1402,9 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "model between calls (llm.recycle_after_n_calls), which parallel calls would interrupt"
     ) if c.llm.enabled and c.parallel.intra_run_workers > 1 and c.llm.provider != "vllm" else None,
     lambda c: (
+        f"'llm.thinking_token_budget': expected a positive int or null, got {c.llm.thinking_token_budget}"
+    ) if c.llm.thinking_token_budget is not None and c.llm.thinking_token_budget < 1 else None,
+    lambda c: (
         "'llm.thinking_token_budget' needs 'llm.provider: vllm' (S1.3): it is a vLLM request field, "
         "which Ollama has no equivalent of -- set it to null for any other provider"
     ) if c.llm.enabled and c.llm.thinking_token_budget is not None and c.llm.provider != "vllm" else None,

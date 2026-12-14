@@ -87,7 +87,7 @@ def test_the_h100_probe_profile_differs_from_the_awq_profile_only_in_identity_an
     assert dataclasses.replace(probe, **inherited) == QWEN3_8B_AWQ_VLLM
 
 
-def test_the_llama_server_profile_sends_its_effort_and_the_limit_under_the_servers_own_name() -> None:
+def test_the_llama_server_profile_sends_its_effort_and_the_limit_under_the_servers_own_name(monkeypatch: pytest.MonkeyPatch) -> None:
     """A run on llama-server sent vLLM's `thinking_token_budget`, which that server ignores: its config.json said 2048,
     the server used another limit."""
     local = model_profile("vllm", "qwen3.8:27b-iq3_s")
@@ -99,6 +99,13 @@ def test_the_llama_server_profile_sends_its_effort_and_the_limit_under_the_serve
     validate_config(config)
     assert config.llm.thinking_token_budget == 6144
     assert thinking_budget_body(config, "president_turn") == {"thinking_budget_tokens": 6144}
+    with pytest.raises(PolityConfigError, match="thinking_token_budget.*positive int"):  # a flag skips the YAML's own check
+        validate_config(dataclasses.replace(config, llm=dataclasses.replace(config.llm, thinking_token_budget=0)))
+    monkeypatch.delenv("POLITY_LLM_STRUCTURED_OUTPUT", raising=False)
+    with pytest.raises(ValueError, match="POLITY_LLM_STRUCTURED_OUTPUT=schema"):  # unconstrained answers, silently
+        VllmJsonClient.from_config(config.llm, seed=1, timeout=1.0)
+    monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "schema")
+    VllmJsonClient.from_config(config.llm, seed=1, timeout=1.0).close()
     on_vllm = dataclasses.replace(config, llm=dataclasses.replace(config.llm, model="qwen3:8b"))
     assert thinking_budget_body(on_vllm, "president_turn") == {"thinking_token_budget": 6144}
 

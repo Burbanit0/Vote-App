@@ -749,10 +749,11 @@ class VllmJsonClient:
         is set (see `structured_output_mode`): then it sends `response_format` and the server's own spacing
         applies, so the guarantee above does not hold; the run's provenance records the mode."""
         mode = structured_output_mode()  # before the client exists: a bad value must not leak an open httpx client
-        client = cls(
-            llm.base_url, llm.model, llm.temperature, seed, timeout,
-            thinking=model_profile(llm.provider, llm.model).thinking,
-        )
+        profile = model_profile(llm.provider, llm.model)
+        if profile.server == "llama-server" and mode == "grammar":
+            raise ValueError(f"{llm.model} is served by llama-server, which ignores vLLM's grammar field: its answers would not "
+                             "be held to their schema. Set POLITY_LLM_STRUCTURED_OUTPUT=schema")
+        client = cls(llm.base_url, llm.model, llm.temperature, seed, timeout, thinking=profile.thinking)
         if mode == "grammar":
             _wire_grammars()  # a missing or unreadable artifact stops the run here, not at its first decision
         else:

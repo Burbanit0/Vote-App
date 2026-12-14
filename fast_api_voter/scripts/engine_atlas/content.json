@@ -204,7 +204,7 @@
      "calls": [],
      "ref": {
       "file": "model_profiles.py",
-      "line": 84,
+      "line": 92,
       "label": null,
       "expect": "QWEN3_8B_AWQ_VLLM = ModelProfile("
      }
