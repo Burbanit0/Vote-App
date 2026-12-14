@@ -40,6 +40,7 @@ def flagship_config(
     workers: int,
     staggered_election: bool = False,
     model: str | None = None,
+    thinking_token_budget: int | None = None,
     reproducibility: str = "strict",
     vote_mode: str | None = None,
     profile: str = "flagship",
@@ -152,6 +153,8 @@ def flagship_config(
             # model with no profile in model_profiles.py -- its chunk sizes and thinking
             # switch would otherwise be another model's.
             llm = dataclasses.replace(llm, model=model)
+        if thinking_token_budget is not None:
+            llm = dataclasses.replace(llm, thinking_token_budget=thinking_token_budget)
         config = dataclasses.replace(config, llm=llm)
     config = PROFILES[profile](config)
     if engine == "llm" and vote_mode is not None:

@@ -308,6 +308,7 @@ def run_flagship(
     staggered_election: bool = False,
     replay_calls_from: Path | None = None,
     model: str | None = None,
+    thinking_token_budget: int | None = None,
     reproducibility: str = "strict",
     vote_mode: str | None = None,
     profile: str = "flagship",
@@ -328,6 +329,7 @@ def run_flagship(
         workers=workers,
         staggered_election=staggered_election,
         model=model,
+        thinking_token_budget=thinking_token_budget,
         reproducibility=reproducibility,
         vote_mode=vote_mode,
         profile=profile,
@@ -511,6 +513,10 @@ def main(argv: list[str] | None = None) -> int:
              "api/domain/polity/model_profiles.py for the provider.",
     )
     parser.add_argument(
+        "--thinking-token-budget", type=int, default=None,
+        help="llm.thinking_token_budget: the most reasoning tokens a thinking call may use (default: the shipped config's)",
+    )
+    parser.add_argument(
         "--workers",
         type=int,
         default=1,
@@ -612,6 +618,7 @@ def main(argv: list[str] | None = None) -> int:
         staggered_election=args.staggered_election,
         replay_calls_from=args.replay_calls_from,
         model=args.model,
+        thinking_token_budget=args.thinking_token_budget,
         reproducibility=args.reproducibility,
         vote_mode=args.vote_mode,
         profile=args.profile,

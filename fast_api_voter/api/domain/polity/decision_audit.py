@@ -32,6 +32,7 @@ from typing import Any
 
 from api.domain.polity.llm_call_log import CALL_LOG_FILENAME, PROMPT_LOG_FILENAME, read_prompts
 from api.domain.polity.llm_time_attribution import kept_calls
+from api.domain.polity.model_profiles import BUDGET_FIELDS
 
 BUDGET_ROOM = 2
 """A call whose reasoning tokens reach the budget minus this was cut by it, not finished."""
@@ -95,9 +96,12 @@ def _jsonl(path: Path) -> Iterator[dict[str, Any]]:
 
 
 def at_budget(call: Mapping[str, Any]) -> bool:
-    """True when a thinking call's reasoning ran into the thinking budget it was sent with."""
-    budget = (call.get("extra_body") or {}).get("thinking_token_budget")
-    return budget is not None and (call.get("reasoning_tokens") or 0) >= budget - BUDGET_ROOM
+    """True when a thinking call's reasoning ran into the thinking budget it was sent with. llama-server does not count
+    reasoning apart: its whole completion is read instead, so a call that stopped within one answer's length (some 200
+    tokens) of the limit counts too."""
+    budget = next((v for k, v in (call.get("extra_body") or {}).items() if k in BUDGET_FIELDS), None)
+    used = call.get("reasoning_tokens")
+    return budget is not None and (used if used is not None else call.get("completion_tokens") or 0) >= budget - BUDGET_ROOM
 
 
 def type_stats(calls: list[dict[str, Any]]) -> dict[str, TypeStats]:

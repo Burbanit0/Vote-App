@@ -663,7 +663,8 @@ class LlmConfig:
     """S1.3: vLLM's `thinking_token_budget`, sent on `vote_cast` and `chamber_deliberation`
     only (llm_behavior_engine.THINKING_BUDGET_TYPES). Adopted 2026-09-16 at 2048: it lost no
     agreement and halved chamber_deliberation's time, with no truncation. null sends no
-    budget. vLLM only -- Ollama has no such field."""
+    budget. vLLM only -- Ollama has no such field. A llama-server driven by the vLLM
+    client gets it under its own name (model_profiles.ModelProfile.budget_field)."""
     crowd: bool = True
     """plan-scenarios-v1 step 2: whether the model decides for the crowd. True: the nine batch
     decisions (candidacy, nomination, positioning, the vote audit, pressure, reactions, chamber

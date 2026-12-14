@@ -154,7 +154,7 @@
    "text": "Index the run into <code>metrics.json</code>",
    "ref": {
     "file": "scripts/run_polity_flagship.py",
-    "line": 445,
+    "line": 447,
     "label": null,
     "expect": "metrics = index_run(journal_path, config)"
    }
@@ -193,7 +193,7 @@
      ],
      "ref": {
       "file": "config.py",
-      "line": 1391,
+      "line": 1392,
       "label": null,
       "expect": "# must hold for a config built in code with dataclasses.replace, which never passes"
      }
@@ -204,7 +204,7 @@
      "calls": [],
      "ref": {
       "file": "model_profiles.py",
-      "line": 77,
+      "line": 84,
       "label": null,
       "expect": "QWEN3_8B_AWQ_VLLM = ModelProfile("
      }
@@ -3061,7 +3061,7 @@
   },
   "exploration": {
    "file": "api/domain/polity/profiles.py",
-   "line": 241,
+   "line": 244,
    "label": "exploration",
    "expect": "def exploration_config(config: PolityConfig) -> PolityConfig:"
   }

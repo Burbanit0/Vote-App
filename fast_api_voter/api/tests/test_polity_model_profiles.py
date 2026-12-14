@@ -3,14 +3,21 @@ from __future__ import annotations
 
 import dataclasses
 import json
+from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 
-from api.domain.polity import model_profiles
+from api.domain.polity import model_profiles, profiles
 from api.domain.polity.config import PolityConfigError, load_config, validate_config
-from api.domain.polity.llm_behavior_engine import _chamber_chunk_size, _dynamic_max_tokens, _vote_cast_chunk_size, compute_max_tokens
+from api.domain.polity.llm_behavior_engine import (
+    _chamber_chunk_size,
+    _dynamic_max_tokens,
+    _vote_cast_chunk_size,
+    compute_max_tokens,
+    thinking_budget_body,
+)
 from api.domain.polity.llm_client import WIRE_ORDER, VllmJsonClient, wire_grammar
 from api.domain.polity.llm_schemas import CANDIDACY_JSON_SCHEMA
 from api.domain.polity.model_profiles import (
@@ -34,6 +41,8 @@ def _llm_config(provider: str = "vllm", model: str = "qwen3:8b", **overrides: An
          {"chat_template_kwargs": {"enable_thinking": True}}, {"chat_template_kwargs": {"enable_thinking": False}}),
         (ThinkingControl("chat_template_kwargs", key="thinking"),
          {"chat_template_kwargs": {"thinking": True}}, {"chat_template_kwargs": {"thinking": False}}),
+        (ThinkingControl("chat_template_kwargs", key="enable_thinking", effort="medium"),
+         {"chat_template_kwargs": {"enable_thinking": True, "reasoning_effort": "medium"}}, {"chat_template_kwargs": {"enable_thinking": False}}),
         (ThinkingControl("reasoning_effort", on="high", off="low"), {"reasoning_effort": "high"}, {"reasoning_effort": "low"}),
         (ThinkingControl("none"), {}, {}),
     ],
@@ -76,6 +85,22 @@ def test_the_h100_probe_profile_differs_from_the_awq_profile_only_in_identity_an
     inherited = {"model": QWEN3_8B_AWQ_VLLM.model, "weights": QWEN3_8B_AWQ_VLLM.weights,
                  "context_limit": QWEN3_8B_AWQ_VLLM.context_limit, "measured": True}
     assert dataclasses.replace(probe, **inherited) == QWEN3_8B_AWQ_VLLM
+
+
+def test_the_llama_server_profile_sends_its_effort_and_the_limit_under_the_servers_own_name() -> None:
+    """A run on llama-server sent vLLM's `thinking_token_budget`, which that server ignores: its config.json said 2048,
+    the server used another limit."""
+    local = model_profile("vllm", "qwen3.8:27b-iq3_s")
+    assert local.thinking.request_fields(True) == {"chat_template_kwargs": {"enable_thinking": True, "reasoning_effort": "medium"}}
+    config = profiles.flagship_config(
+        engine="llm", years=1, population=20, seats=5, seed=1, output_dir=Path("unused"), max_batch_replays=0,
+        provider="vllm", workers=1, model="qwen3.8:27b-iq3_s", thinking_token_budget=6144, profile="scenario",
+    )
+    validate_config(config)
+    assert config.llm.thinking_token_budget == 6144
+    assert thinking_budget_body(config, "president_turn") == {"thinking_budget_tokens": 6144}
+    on_vllm = dataclasses.replace(config, llm=dataclasses.replace(config.llm, model="qwen3:8b"))
+    assert thinking_budget_body(on_vllm, "president_turn") == {"thinking_token_budget": 6144}
 
 
 def test_an_llm_run_on_an_unprofiled_model_is_refused_by_validate_config() -> None:

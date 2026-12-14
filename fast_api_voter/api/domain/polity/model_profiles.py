@@ -38,11 +38,15 @@ class ThinkingControl:
     key: str | None = None
     on: Any = True
     off: Any = False
+    effort: str | None = None
+    """`reasoning_effort`, sent beside a chat template's switch while thinking; None leaves the template's own default,
+    which on Qwen3.8 is its highest level, xhigh."""
 
     def request_fields(self, think: bool) -> dict[str, Any]:
         value = self.on if think else self.off
         if self.field == "chat_template_kwargs":
-            return {"chat_template_kwargs": {self.key: value}}
+            effort = {"reasoning_effort": self.effort} if think and self.effort is not None else {}
+            return {"chat_template_kwargs": {self.key: value, **effort}}
         if self.field == "reasoning_effort":
             return {"reasoning_effort": value}
         return {}
@@ -68,6 +72,9 @@ class ModelProfile:
     vote_think_allowance: int
     chamber_think_allowance: int
     positioning_think_allowance: int
+    budget_field: str = "thinking_token_budget"
+    """The request field that carries `llm.thinking_token_budget`: vLLM's name, or llama-server's
+    `thinking_budget_tokens`. A server ignores the other's, silently."""
     measured: bool = True
     """False for a probe-only profile that inherits another model's values instead of its own."""
 
@@ -139,6 +146,21 @@ QWEN3_8_27B_FP8_VLLM = replace(
     measured=False,
 )
 
+# The same 27B on the 16 GB card: the IQ3_S GGUF on llama-server, at most 16384 tokens a slot, driven by the vLLM client with
+# POLITY_LLM_STRUCTURED_OUTPUT=schema. Two things are this profile's own, both measured on the agents' logged turns
+# (OBS-061): the effort, medium, where the template's xhigh default ran 64 of 96 leader turns into an 8192 limit and medium
+# none, at 2,265 median tokens against 8,408; and the limit's field name. The limit itself is a run setting
+# (`--thinking-token-budget`; 6144 was used with this effort). Chunk sizes and allowances are the 8B's, never measured
+# here: run it with the crowd decided by rule (the scenario profile).
+QWEN3_8_27B_IQ3_LLAMA_SERVER = replace(
+    QWEN3_8B_AWQ_VLLM,
+    model="qwen3.8:27b-iq3_s",
+    weights="Qwen3.8-27B-IQ3_S-3.23bpw.gguf",
+    thinking=replace(QWEN3_THINKING, effort="medium"),
+    budget_field="thinking_budget_tokens",
+    measured=False,
+)
+
 QWEN3_8B_OLLAMA = ModelProfile(
     provider="ollama",
     model="qwen3:8b",
@@ -162,9 +184,11 @@ PROFILES: dict[tuple[str, str], ModelProfile] = {
     (profile.provider, profile.model): profile
     for profile in (
         QWEN3_8B_AWQ_VLLM, QWEN3_8B_NVFP4A16_VLLM, GRANITE_4_2_8B_NVFP4_VLLM, GEMMA_4_12B_QAT_VLLM,
-        QWEN3_8_27B_FP8_VLLM, QWEN3_8B_OLLAMA,
+        QWEN3_8_27B_FP8_VLLM, QWEN3_8_27B_IQ3_LLAMA_SERVER, QWEN3_8B_OLLAMA,
     )
 }
+
+BUDGET_FIELDS = frozenset(profile.budget_field for profile in PROFILES.values())
 
 PROFILED_PROVIDERS = frozenset(provider for provider, _ in PROFILES)
 
