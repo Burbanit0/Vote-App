@@ -1027,7 +1027,7 @@
   "code": 98,
   "test-flaky": 29
  },
- "generated_at": "2026-12-14T22:18:42Z",
+ "generated_at": "2026-12-14T22:31:08Z",
  "grid": {
   "Backend CI": {
    "2026-11-15": {
@@ -1250,7 +1250,7 @@
     "success": 9
    },
    "2026-12-14": {
-    "success": 15
+    "success": 16
    }
   },
   "CI Health Watchdog": {
@@ -1362,6 +1362,9 @@
     "success": 5
    },
    "2026-12-12": {
+    "success": 1
+   },
+   "2026-12-14": {
     "success": 1
    }
   },
@@ -1984,7 +1987,7 @@
    },
    "2026-12-14": {
     "skipped": 48,
-    "success": 21
+    "success": 22
    }
   },
   "zizmor online": {
@@ -2026,9 +2029,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-14T22:07:56Z",
+   "created_at": "2026-12-14T22:18:35Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49405007823"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49407086425"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2040,9 +2043,9 @@
   "Coverage-Guided Fuzzing (atheris)": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-12T00:06:43Z",
+   "created_at": "2026-12-14T22:00:13Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48903262409"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49403493191"
   },
   "DAST \u2014 ZAP Baseline": {
    "branch": "polity",
@@ -2124,9 +2127,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-14T22:18:35Z",
+   "created_at": "2026-12-14T22:31:00Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49407086486"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49409420481"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2136,7 +2139,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48798760903"
   }
  },
- "runs": 5057,
+ "runs": 5060,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2280,12 +2283,12 @@
     "2026-12-11": 205.5,
     "2026-12-12": 169.0,
     "2026-12-13": 150,
-    "2026-12-14": 159
+    "2026-12-14": 155.0
    },
-   "p50_s": 228,
+   "p50_s": 227,
    "p95_s": 386,
    "queue_p50_s": 0,
-   "runs": 381
+   "runs": 382
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2332,12 +2335,13 @@
     "2026-12-04": 1835,
     "2026-12-10": 1847,
     "2026-12-11": 1845,
-    "2026-12-12": 1835
+    "2026-12-12": 1835,
+    "2026-12-14": 1844
    },
    "p50_s": 1843,
    "p95_s": 1847,
    "queue_p50_s": 0,
-   "runs": 14
+   "runs": 15
   },
   "DAST \u2014 ZAP Baseline": {
    "daily_p50_s": {
@@ -2782,12 +2786,12 @@
     "2026-12-11": 27.0,
     "2026-12-12": 25.0,
     "2026-12-13": 24,
-    "2026-12-14": 24
+    "2026-12-14": 24.0
    },
    "p50_s": 26,
    "p95_s": 48,
    "queue_p50_s": 0,
-   "runs": 510
+   "runs": 511
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2911,9 +2915,9 @@
     },
     "Coverage-Guided Fuzzing (atheris)": {
      "conclusion": "success",
-     "created_at": "2026-12-12T00:06:43Z",
-     "sha": "305e579be11948abd6af045d34e2c4066448bb6a",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48903262409"
+     "created_at": "2026-12-14T22:00:13Z",
+     "sha": "41b5eff38fd5da8ea6fbef5a1063b1b25758526c",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49403493191"
     },
     "DAST \u2014 ZAP Baseline": {
      "conclusion": "success",
