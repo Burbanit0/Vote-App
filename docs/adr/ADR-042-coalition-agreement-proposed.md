@@ -1,0 +1,89 @@
+# ADR-042 (proposed): a coalition agreement that binds
+
+**Status**: Proposed. Nothing is built. The owner decides.
+**Date**: 2026-12-14
+**Context**: the 27B runs of December 2026 (OBS-055, OBS-056, OBS-063; the last is in PR #1174). Party leaders negotiate a
+coalition (ADR-019) and then nothing they agreed to has any effect.
+
+## What the runs show
+
+- Each party votes for a bill if and only if it brings policy strictly closer to its platform (`assembly_vote`, ADR-009). The rule
+  never reads the coalition.
+- Four 8-year model runs (seeds 42, 1, 2, 3): the partners voted the same way on 15 of 51 bills, and 23 of the 51 passed. Of the 28 defeated,
+  25 had at least one partner in favour.
+- The leaders ask for "concrete guarantees" on issues before they join. No event records an answer.
+- A coalition holds a majority by construction (`form_coalition`, `assemble_coalition`), in all 51 votes. So any rule that makes every partner vote
+  yes passes every bill.
+
+## Options
+
+**A. Leave it.** Coalitions stay a label. Cost: none. The negotiation stays without consequence.
+
+**B. Full discipline.** Partners vote for every bill of the president or the government. All 51 bills pass: the assembly stops mattering. Rejected.
+
+**C. An agreement on a few issues (recommended).** Each partner gets a few issues of its own. The others stop opposing it there, and judge the
+rest of each bill as they do today.
+
+**D. C, plus rupture.** A partner leaves when the agreement is ignored, and the government falls. This is the more interesting politics, and it needs a
+rule for what follows a fall (a new negotiation, a snap election). Better as a second step, once C is measured.
+
+## Option C in detail
+
+One setting, `parties.agreement_issues` (0 by default: today's rule, byte for byte).
+
+1. **What is agreed.** When a coalition forms, its partners take turns, largest party first, each taking the free issue on which its platform is
+   farthest from current policy, until each owns `agreement_issues` of them. The kernel does it, in the rule-only twin and in the model runs alike.
+2. **How it binds.** On a bill, a partner ignores every issue another partner owns, if the bill moves that issue toward the owner's platform. It then applies
+   the current rule to the remaining issues, and votes yes when none remain. A bill cannot carry an unwanted change through on the back of an agreed one.
+3. **How long.** Until the next legislative election, or until the owner is dissolved.
+4. **What is journaled.** `coalition_formed` gains the agreement (issue, owner), and `bill_voted` the parties that conceded. The agreement is checkpointed.
+5. **What the model is told.** Leaders see what each partner would own before they answer yes or no; the president sees the agreement
+   in force. Without that, neither can act on it. This changes two prompts, so it is measured first (ADR-030).
+
+Nobody can break the agreement in C. That is the simplification; D is where breaking it would have a price.
+
+## Size, estimated on bills already voted
+
+The logged bills and policy path were replayed with the new rule, with no engine run. The same code reproduces the logged vote on all 181 bills below when
+the rule is off. In a real run the bills would change too, so this is a first-order reading.
+
+| issues per partner | model runs: passed, of 51 | rule-only twin, seeds 1-10: passed, of 130 |
+|---:|---:|---:|
+| 0 (today) | 23 (45%) | 40 (31%) |
+| 1 | 25 (49%) | 40 (31%) |
+| **2** | **30 (59%)** | **56 (43%)** |
+| 3 | 35 (69%) | 66 (51%) |
+
+I would start at 2: the effect is visible and 4 bills in 10 still fail.
+
+## Risks
+
+- **Policy moves away from citizens.** A small partner can own an issue on which it stands alone. Watched by guard 3 below.
+- **More laws, same story.** The pass rate rises almost by construction. Whether runs then differ more is the real question, so it is the test's outcome.
+- **Approval moves with policy** (`vote.policy_retrospection` is 2.0 in this profile), so presidents may gain or lose for laws a partner wanted.
+
+## Test, to register before any run
+
+**On the CPU first.** The rule-only twin of the scenario profile already forms coalitions and votes bills, and takes 2 to 3 seconds a seed. 30 seeds, setting 0
+against 2, paired by seed.
+
+1. **Outcome:** the mean distance between seeds' policies at year 8 is larger than at 0 (permutation test within seed pairs, p < 0.05).
+2. **Not a rubber stamp:** at most 80% of bills pass.
+3. **Guard:** the citizens' mean distance to policy (`policy_status`, `mean_citizen_distance`) at year 8 is at most 10% above the control's.
+4. **Guard:** at least two thirds of the seeds stay inside the plausibility band, as in the divergence test.
+
+Adopt in the scenario profile if all four hold. If only 1 fails, the mechanism works and does not add variety: it stays off and the owner decides whether realism
+alone is worth it. The 80% and 10% are proposals, not measured facts.
+
+**On the GPU only if the CPU test passes.** Four seeds on the 27B at `medium` effort with and without the agreement: eight runs of about two hours, one of which
+(seed 42 without) exists.
+
+## Decision asked
+
+1. Build option C behind `parties.agreement_issues`, default 0, and run the CPU test? 2. Are the 80% and 10% limits acceptable?
+
+## Background
+
+Giving each partner the issues it cares most about follows the portfolio-allocation view of cabinets (Laver and Shepsle, *Making and Breaking Governments*, 1996; cited from memory).
+Coalition governments fulfil fewer election pledges than single-party ones ([Thomson et al., 2017](https://ideas.repec.org/a/wly/amposc/v61y2017i3p527-542.html); abstract read, not the paper),
+so an agreement that passes nearly everything would be the less realistic result.

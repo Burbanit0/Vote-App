@@ -1,0 +1,92 @@
+# ADR-043 (proposed): a president's stated position can persuade
+
+**Status**: Proposed. Nothing is built. The owner decides.
+**Date**: 2026-12-14
+**Context**: citizens' opinions follow almost the same path whoever governs (OBS-062, PR #1174; ADR-032 saw it first). Independent of
+[ADR-042](ADR-042-coalition-agreement-proposed.md): either can be taken alone.
+
+## What the runs show
+
+- Two 8-year runs on seed 42 elected different presidents at two of three elections. The yearly spread, bimodality and mean shift of opinions never differ by more than 0.004.
+- Opinions move by neighbours, noise and generational turnover (ADR-012, ADR-035), and by a forum speaker's own choice (ADR-017). A president acts on them only through anger:
+  an angry citizen steps away (ADR-033). Nothing brings anyone closer.
+- A president's restated position does count for approval and for the vote. It changes how citizens judge the president, not what they think.
+- In the four model runs a president restates 2.0 issues a turn on average, so there is something to listen to.
+
+## What is known outside
+
+- Constituents often adopted a position their own legislator took, even with little justification, in two field experiments
+  ([Broockman and Butler, 2017](https://ideas.repec.org/a/wly/amposc/v61y2017i1p208-221.html)).
+- Campaign contact in general elections persuades nobody on average, over 49 field experiments
+  ([Kalla and Broockman, 2018](https://escholarship.org/uc/item/103775sx)).
+
+Abstracts read, not the papers. Together they argue for an office holder who persuades a little, and for keeping ADR-023's campaigns on salience only.
+
+## Options
+
+**A. Leave it.** The seed decides the electorate and leaders act on institutions only. Cost: none.
+
+**B. A constant pull toward the president**, the mirror of ADR-033. Simple, but it acts whatever the president says or does, so the model's choices
+would still not matter. Rejected.
+
+**C. A restated position persuades those who already trust the speaker (recommended).** It acts only when the president speaks, and only on the issue named.
+
+**D. Partisans follow their party's platform.** Realistic, but platforms do not move in this profile (`parties.leader_rule: sticker`), so it would mostly sort
+citizens into parties. Worth a second look if ADR-040's moving platforms are adopted.
+
+**E. Enacted laws persuade.** The direction is disputed (opinion may follow a law or react against it), so no sign can be chosen without evidence.
+
+## Option C in detail
+
+One setting, `dynamics.persuasion_step` (0 by default: today's rule, byte for byte).
+
+1. **When.** The president restates a position on an issue, at most 3 a tick (`mandate.max_response_shifts`).
+2. **Who.** Every other citizen, in proportion to their enthusiasm (ADR-012): 0 for a citizen at or past their tolerance of the president, up to 1 for one who
+   stands exactly where the president does.
+3. **How much.** On that issue the citizen closes `persuasion_step` x enthusiasm of the gap between their view and the stated one, on the logit scale, through `shift_stance`.
+   They never go past the stated position. Issues that load together move together, as in the forum.
+4. **How it fades.** Like a forum shift: 66% is left after a year and 4% after eight (ADR-032). `dynamics.anchor_follow` would keep more; it stays 0 here.
+5. **What is journaled.** `opinion_dynamics_step` gains `persuaded`, the citizens moved by a counted amount, as `radicalised` does.
+
+Needs `dynamics.enabled` and `emotions.enabled`. No prompt changes for the mechanism to act. The president's rules should say that it exists, in one sentence; that is a prompt
+change, measured on its own (ADR-030).
+
+## Size, computed from the update rule
+
+Mean enthusiasm is 0.30 in the four model runs. The last column is an upper bound: the same issue restated every tick, neighbours left out.
+
+| `persuasion_step` | gap closed by one statement, average listener | gap closed at rest |
+|---:|---:|---:|
+| 0.05 | 1.5% | 12% |
+| **0.1** | **3%** | **21%** |
+| 0.2 | 6% | 35% |
+
+I would start at 0.1.
+
+## Risks
+
+- **It may make runs more alike.** This is the main one. The 8B's presidents moved toward the public median on 76% of the issues they shifted (EXP-029). A president who
+  follows the median and persuades pulls citizens together. Outcome 4 below exists for this.
+- **A loop.** A persuaded citizen stands closer, so is more enthusiastic, so is easier to persuade. Popular presidents could become hard to remove.
+- **Two camps.** With ADR-033, some citizens step toward the president while angry ones step away. That may be the interesting result, or it may leave the plausible range.
+
+## Test, to register before any run
+
+**On the CPU first.** The rule-only twin's president never restates a position, so the test scripts one, as ADR-032 did for the forum. Two scripted presidents restate 2
+issues a tick: one toward their own convictions, one toward the public median. 30 seeds, steps 0, 0.05, 0.1 and 0.2, paired by seed.
+
+1. **Outcome: leaders matter.** On the same seed, the distance between the mean opinions under the two presidents at year 8 is larger than at step 0 (sign-flip test, Holm over the
+   three steps, p < 0.05). Step 0 is not zero: stated positions already act through anger.
+2. **Guard:** the spread of views at year 8 is at least 0.8 of year 0's, under both presidents (ADR-012's D2).
+3. **Guard:** at least two thirds of the seeds stay inside the plausibility band, panel stability included.
+4. **Guard:** under the median-following president, the distance between seeds is not below step 0's by more than 10%.
+
+Reported, not judged: re-election rate, mean approval, citizens persuaded and pushed per tick. Adopt the smallest step that meets all four. If 4 fails at every step, persuasion needs
+leaders with convictions first, and stays off. The 10% is a proposal, not a measured fact.
+
+**On the GPU only if the CPU test passes**, with the same seeds and control as ADR-042's check, one mechanism at a time.
+
+## Decision asked
+
+1. Build option C behind `dynamics.persuasion_step`, default 0, and run the CPU test? 2. Should it wait for ADR-042's result? I would take ADR-042 first: the twin can test it without
+scripting anything, and one change at a time keeps the results readable.
