@@ -63,7 +63,8 @@ convictions into law, and you need to stay ahead of your rivals to do it." It is
 `agents.ambition_goal` keeps its name and its meaning as a switch: false goes back to D8's goal and the bare number.
 
 **Measured** on 2026-12-14, with the pass rule written before the first call: the 48 president turns above (seeds 42, 1, 2
-and 3), each prompt replayed once on the 27B at medium reasoning effort and an 8,192-token thinking limit. A *conflict*
+and 3), each prompt replayed once on the 27B at medium reasoning effort and an 8,192-token thinking limit. The
+replayed prompts are the ones that ship with this amendment: they already show the answer's fields (OBS-053). A *conflict*
 is a restated position that moves toward exactly one of the president's conviction and the public median. An arm passes if
 the conviction wins more than 50% and fewer than 90% of the conflicts, with at most 2% invalid answers, and beats the
 current prompt at p < 0.05 (sign-flip on the turns, Holm over the three arms).
@@ -80,4 +81,5 @@ sees what a conviction costs. All 192 answers were valid.
 
 **Not settled.** The 48 turns come from seven presidents, four of whom supply 41, so the p-values make the result look
 surer than it is; the goal raised the conviction's share for all four. Every turn was replayed alone: whether such a president
-keeps office is for a full run to say. Qwen3-8B was not measured with this goal.
+keeps office is for a full run to say. A president in their last term is told of rivals too, though they cannot run again: the
+goal worked the same on the 20 such turns (24 of 31 conflicts) as on the other 28 (29 of 39), so there is one sentence, not two. Qwen3-8B was not measured with this goal.

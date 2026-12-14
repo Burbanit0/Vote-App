@@ -21,7 +21,7 @@ from typing import Any, NamedTuple
 from pydantic import BaseModel
 
 from api.domain.polity.accountability import is_term_limited
-from api.domain.polity.amendments import articles_text, validate_amendment, value_text
+from api.domain.polity.amendments import articles_text, summary_text, validate_amendment, value_text
 from api.domain.polity.citizen import Citizen
 from api.domain.polity.codebook import CoalitionAction, CoalitionMotif
 from api.domain.polity.config import ARTICLES, ISSUE_COUNT_NAMED, PolityConfig
@@ -750,7 +750,7 @@ def ballot_user_prompt(proposal: Proposal, *, tick: int, old: Any, members: int,
     who = f"{proposer}\n" if proposer else ""
     return (
         f"Tick {tick}. The president (citizen {proposal.proposer}) proposed at tick {proposal.tick} to change "
-        f"{proposal.article} -- {ARTICLES[proposal.article].summary} -- from {value_text(old)} to "
+        f"{proposal.article} -- {summary_text(ARTICLES[proposal.article], null_shown=None in (old, proposal.value))} -- from {value_text(old)} to "
         f"{value_text(proposal.value)}.\n{who}Their reason: \"{proposal.reason}\"\n"
         f"It is ratified if more than {proposal.threshold:.0%} of the {members} members vote yes.\n\n"
         f"{memory}\n\nYour vote."

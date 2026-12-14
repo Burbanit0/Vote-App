@@ -24,6 +24,11 @@ def value_text(value: object) -> str:
     return json.dumps(value)
 
 
+def summary_text(article: Article, *, null_shown: bool) -> str:
+    """What the article rules, explaining null only to a reader who is shown one."""
+    return article.summary if null_shown else article.summary.replace(" (null: no limit)", "")
+
+
 def _allowed(article: Article, config: PolityConfig) -> str:
     """The values `validate_amendment` would accept: a choice the rules would not hold with (no term limit while
     the regime act needs a last term) is not offered, where the kernel refused it after the fact (OBS-059)."""
@@ -40,8 +45,7 @@ def articles_text(config: PolityConfig) -> str:
     rows = []
     for path, article in ARTICLES.items():
         allowed = _allowed(article, config)
-        summary = article.summary if "null" in allowed else article.summary.replace(" (null: no limit)", "")
-        rows.append(f"- {path} -- {summary}; it may be: {allowed}")
+        rows.append(f"- {path} -- {summary_text(article, null_shown='null' in allowed)}; it may be: {allowed}")
     return "\n".join(rows)
 
 

@@ -15,6 +15,7 @@ from api.domain.polity.agents import (
     NOMINEE_TURN,
     PRESIDENT_TURN,
     ballot_system_prompt,
+    ballot_user_prompt,
     coalition_system_prompt,
     forum_system_prompt,
     leader_turn_model,
@@ -24,6 +25,7 @@ from api.domain.polity.agents import (
 from api.domain.polity.amendments import articles_text
 from api.domain.polity.citizen import Citizen
 from api.domain.polity.config import PolityConfigError, RegimeConfig, validate_config
+from api.domain.polity.constitution import Proposal
 from api.domain.polity.llm_schemas import (
     AMENDMENT_BALLOT_JSON_SCHEMA,
     FORUM_TURN_JSON_SCHEMA,
@@ -74,6 +76,9 @@ def test_the_president_is_offered_only_term_limits_the_regime_act_can_live_with(
     assert limit.endswith("how many terms one person may serve as president; it may be: 1, 2, 3")
     without = dataclasses.replace(config, regime=dataclasses.replace(config.regime, enabled=False))
     assert "(null: no limit); it may be: 1, 2, 3, null" in articles_text(without)
+    change = Proposal(article="institutions.president_term_limit", value=3, proposer=30, tick=4, threshold=0.5, reason="")
+    assert "null" not in ballot_user_prompt(change, tick=5, old=2, members=30, memory="")  # nor is the voter told of it
+    assert "(null: no limit) -- from null to 3" in ballot_user_prompt(change, tick=5, old=None, members=30, memory="")
 
 
 def test_every_agent_prompt_shows_the_fields_its_call_is_held_to() -> None:

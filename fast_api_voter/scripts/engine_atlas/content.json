@@ -226,7 +226,7 @@
      "calls": [],
      "ref": {
       "file": "run_provenance.py",
-      "line": 41,
+      "line": 42,
       "label": null,
       "expect": "PROMPT_SOURCE_FILES = ("
      }
@@ -2560,7 +2560,7 @@
    "refs": [
     {
      "file": "amendments.py",
-     "line": 71,
+     "line": 75,
      "label": "validate_amendment",
      "expect": "def validate_amendment(proposal: AmendmentProposal, config: PolityConfig) -> None:"
     },
@@ -2625,13 +2625,13 @@
    "refs": [
     {
      "file": "amendments.py",
-     "line": 107,
+     "line": 111,
      "label": "stakes_text",
      "expect": "def stakes_text("
     },
     {
      "file": "amendments.py",
-     "line": 124,
+     "line": 128,
      "label": "_method_stakes",
      "expect": "def _method_stakes(president: Citizen, ballots: list[list[str]], in_force: str, barred: bo"
     },
@@ -2683,7 +2683,7 @@
     },
     {
      "file": "amendments.py",
-     "line": 91,
+     "line": 95,
      "label": "referendum_count",
      "expect": "def referendum_count(ballots: list[list[str]], old: str, new: str) -> tuple[int, int] | No"
     }
