@@ -3358,7 +3358,8 @@ anchor and noise. The president enters it through anger only (ADR-033): anger na
 steps away from the president. `shift_stance` applies a
 forum speaker's own decision to change their mind, at most 10 speakers a tick here, and the model took it 0 times in 1,320 turns on the four seeds and twice in 330 at `medium`.
 `replace_generation` (`demography.py`, ADR-035) gives a newcomer the mean views of their neighbours plus seeded noise (15, 23, 21 and 16 newcomers on seeds 42, 1, 2, 3), so it
-carries no leader either. A campaign changes what its listeners weigh, not what they think ("salience, not persuasion", ADR-023 in `plan-polity-agency-roadmap.md`). A president's
+carries no leader either. ADR-032 had already seen displacement identical per seed
+across models and named the dynamics step as the mover. A campaign changes what its listeners weigh, not what they think ("salience, not persuasion", ADR-023 in `plan-polity-agency-roadmap.md`). A president's
 speech, a restated position or an enacted law changes no opinion. Approval and the vote do respond to the leaders.
 
 *Suspected effect, not shown.* With the electorate's path set by the seed, the leaders have little room to make two runs diverge, whatever the model.
