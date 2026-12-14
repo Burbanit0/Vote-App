@@ -1,7 +1,8 @@
 # ADR-044 (proposed): an opposition leader, and a president who governs by conviction
 
 **Status**: Proposed. Nothing is built. The direction is the owner's (2026-12-14): a president should apply their own ideas rather than always align with the
-median, face an opponent, and need a strategy to keep the lead. How to get there is for the owner to decide.
+median, face an opponent, and need a strategy to keep the lead. Decided the same day: **the conviction goal is for every president**, replacing ADR-028's three. Test 1 was
+run that day too: the goal alone is enough (below). The rest is open.
 **Date**: 2026-12-14
 
 ## What the runs show
@@ -17,8 +18,11 @@ Four 8-year runs of the 27B (seeds 42, 1, 2, 3), 265 restated positions, each co
 
 **When the two disagree, the median wins 127 times out of 175 (73%).** The seed 42 run at `medium` effort is closer to even: 22 of 39. The 8B does the same (EXP-029).
 
-Three reasons, read in the code:
+Four reasons, read in the code and the prompts:
 
+- **Most presidents are told to put office first.** In 41 of the 48 logged turns used below, the goal was ADR-028's for high ambition: "Keeping office matters more to you than your
+  convictions or the country's interest, and you watch where opinion is heading". Six had the low-ambition goal and one had D8's. People who win the presidency are nearly always ambitious,
+  so the exception became the rule.
 - **The prompt shows the median and not the conviction.** The table of issues (`president_user_prompt`) has a "public median" column. The president's convictions are only in the
   system prompt, far from the numbers they are asked to move.
 - **The median pays and drifting is free.** Approval counts the citizens who stand close enough to the president, so the middle maximises it. The gap from the pledge is public and
@@ -29,9 +33,10 @@ Three reasons, read in the code:
 
 ### 1. Convictions in view, the median out of the way
 
+- **The new goal goes first and alone.** Test 1 says it is enough, and that changing the table as well overshoots. The table below waits for part 2 and needs its own measurement.
 - The table gains "your conviction". "Public median" is replaced by "citizens nearer to you than to your opponent", issue by issue: who wins where, instead of a point to move to.
 - The goal says what the president came for: "You ran for office to put your convictions into law, and you need to stay ahead of your opponent to do it." It replaces D8's sentence and
-  ADR-028's three. Ambition stays in the persona. It is a motive and names no act, as the prompt contract asks (C1, C4).
+  ADR-028's three. Every president gets it (decided). Ambition stays in the persona. It is a motive and names no act, as the prompt contract asks (C1, C4).
 - Drift gets a price: `legitimacy.passive_erosion_weight` above 0, its value set on the rule-only twin.
 
 ### 2. An opposition leader
@@ -55,13 +60,34 @@ Three reasons, read in the code:
   listeners each is 7.7 hearings per citizen in 8 years. If all were on one issue, it would end at 0.73 with the campaign's step of 0.15 and 0.36 with 0.05
   (`1 - 0.95 x (1 - step)^7.7`, OBS-036's formula). I would start at 0.05 with the cap at 12.
 - **A conviction written by the prompt.** If every turn goes to the conviction, we replaced one reflex by another. Hence the ceiling in test 1.
+- **Convictions move.** They are the president's current opinions, which drift and follow friends like everyone's: 0.02 to 0.04 per issue in a quarter. They cross to the other side of
+  the median in 4% of quarters (97 of 2,261; 11% in seed 42). Steady enough to govern by, so no fixed conviction is proposed.
 - **Cost.** About 33 more leader calls in an 8-year run, at most 40 minutes if they ran one by one; the two turns can run in parallel.
 
 ## Tests, to register before any run
 
 **Test 1, on the GPU, about an hour, no engine change.** The 48 logged president prompts already used for the effort replay, at `medium`: as they are; with the new goal; with the
-conviction column in place of the median; with both. The opponent's column waits for part 2.
+conviction column in place of the median; with both. The opponent's column waits for part 2, and the goal says "your rivals", since these prompts have no opponent.
 *Passes if* the moves go to the conviction in more than half of the conflicts and fewer than 90%, and at most 2% of the answers are invalid.
+
+**Result (2026-12-14, 192 calls, 67 minutes, no invalid answer):**
+
+| prompt | conflicts | conviction wins | inside 50-90%? | against "as they are", per turn (sign-flip, Holm) |
+|---|---:|---:|---|---|
+| as they are | 61 | 19 (31%) | no | |
+| new goal | 70 | 53 (76%) | **yes** | +1.23, p = 0.0001 |
+| conviction column | 62 | 50 (81%) | **yes** | +1.27, p = 0.0001 |
+| both | 78 | 75 (96%) | no, too high | +1.98, p = 0.0001 |
+
+- The goal and the column each pass, and do not differ from each other (p = 0.94). The rule written beforehand prefers the smallest change, and does not choose between these two. I take the goal: it is
+  already decided, and it leaves the public median in view, so a president still sees what a conviction costs.
+- The direction is the same in all four seeds (goal: 16-7, 10-8, 20-0, 7-2). Seed 2 is the closest to even.
+- Bills: every issue in the goal arm's bills went toward the conviction (26 of 26, against 17 of 25). Not a pre-registered verdict.
+- *Limits.* The 48 turns come from **seven presidents**, and four of them supply 41, so the p-values make the result look surer than it is. President by president, the goal raised the
+  conviction's share in all four of those (by 0.83 to 2.00 per turn), by 1.00 in a fifth with a single turn, and changed nothing in the last two, who had no median-following to lose. Each was
+  asked once per prompt, at moments the old presidents had led to. Nothing here says whether such a president keeps
+  office, or how far they drift from the public over eight years: only a run can.
+- *A scoring bug, fixed.* The first scoring counted 10 cases per prompt as invalid because the script could not read the "-" the table shows when there is no assembly or pledge. The rules did not change.
 
 **Test 2, on the CPU, after building parts 2 and 3 switched off by default.** Scripted leaders, 30 seeds.
 *Passes if* a leader who picks their best issue keeps a larger lead than one who picks at random (sign-flip test, p < 0.05): strategy has to pay. *Guards:* at year 8 the median citizen's
@@ -73,9 +99,9 @@ The thresholds are proposals, not measured facts.
 
 ## Order
 
-1. Test 1: cheap, and it answers whether the model will hold a conviction at all. 2. The opposition leader and the agenda. 3. ADR-043: persuasion by leaders who follow the median would
+1. The new goal, alone (test 1 passed). 2. The opposition leader and the agenda. 3. ADR-043: persuasion by leaders who follow the median would
 only pull everyone together. ADR-042 is independent and can go at any time.
 
 ## Decision asked
 
-1. Should the new goal replace ADR-028's for every president, or should the most ambitious still put office first? 2. Run test 1?
+1. Ship the goal alone now, for the next ten-seed run? 2. Build the opposition leader and the agenda (parts 2 and 3) after that run, so it has a reference to be read against?
