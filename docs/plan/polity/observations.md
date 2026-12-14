@@ -88,6 +88,8 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-056](#obs-056) | The president's own party voted no on 11 of the president's 13 bills; only the two it backed passed | 2026-12-12 | open |
 | [OBS-057](#obs-057) | The president re-proposes amendments the chamber has rejected, with or without the rejection in the prompt | 2026-12-12 | open |
 | [OBS-058](#obs-058) | A llama.cpp run of the 27B is recorded as `qwen3:8b` on `vllm`, with the 8B's measured model profile | 2026-12-13 | open |
+| [OBS-059](#obs-059) | The president is offered "no term limit", and the kernel refuses it while the regime act is on | 2026-12-14 | cause found, not fixed |
+| [OBS-060](#obs-060) | The president's and nominees' prompts show doubled braces in the answer format | 2026-12-14 | cause found, not fixed |
 
 ---
 
@@ -2970,6 +2972,14 @@ fill with their "no change" values, which would explain 0 shifts in 495 turns. N
 27B and the 8B: the share of reasoning spent on the format, reasoning tokens, and the forum's shift rate on
 the same cases. A prompt change for every agent decision, so a measured one.
 
+*Update 2026-12-14: the same on the local 27B, four seeds.* `b4-8y-seed42`, `1`, `2`, `3` (Qwen3.8-27B IQ3_S on llama.cpp, PR
+#1172; scenario profile). A wider regex than the one above ("schema", "likely keys", "need to output JSON", "what fields",
+"need JSON") finds the format in the reasoning of 1,278 of 1,320 forum turns, 548 of 630 amendment votes, 101 of 136 president
+turns, 76 of 93 coalition turns and 57 of 61 nominee turns. `shift_issue` is -1 in all 1,320 forum turns, 14 turns are silent
+(the 8B baseline: 20 shifts and 166 silent turns in 506), and 17 change party (14 join, 3 found). The forum takes 61% of the
+completion tokens of the four runs. The forum prompt also says "Do not move for the sake of it: most turns change nothing"; whether that
+sentence, the missing schema or the model keeps the shifts at 0 is not tested.
+
 *Status: cause found (the missing schema); its effects are open.*
 
 ### OBS-054
@@ -3026,6 +3036,20 @@ to 8.6% against 11.3% at 8192 on the same units. Cost of 8192: latency p50 22 s 
 chamber call; no budget is not viable for the chamber (86 of 300 calls hit `max_tokens`). Two departures from the
 pre-registration: the 8B baseline gave 15 first-attempt vote calls, not 20; and the replay used the reference config's temperature 0.0 and seed 42
 (the log has no per-call override). The 10% flip between repeats is therefore the server's, not sampling.
+
+*Update 2026-12-14: the leaders are cut too, on both models; the effect on their decisions is not measured.* Calls whose
+completion reached 2,048 tokens (reasoning and answer together, so a little wider than "at the budget" above), from `llm_calls.jsonl`:
+
+| decision | local 27B, seeds 42, 1, 2, 3 | rented 27B, seed 42 | 8B baseline, seed 42 |
+|---|---:|---:|---:|
+| president_turn | 135 / 136 | 32 / 33 | 23 / 34 |
+| nominee_turn | 61 / 61 | 18 / 18 | 31 / 36 |
+| coalition_turn | 68 / 93 | 26 / 30 | 17 / 45 |
+| forum_post | 294 / 1,320 | 109 / 495 | 132 / 506 |
+| amendment_vote | 38 / 630 | 5 / 75 | 0 / 135 |
+
+On the local runs the reasoning stops without closing punctuation in 119 of 136 president turns and 54 of 61 nominee turns.
+The three leader decisions are 20% of those runs' completion tokens. The replay above covered votes and the chamber only.
 
 *Status: effect shown (a larger budget cuts the error from about 60% to about 12%); registered verdict unresolved; the
 budget to adopt is open.*
@@ -3114,7 +3138,7 @@ or parties 1 and 4 (bills 9, 12, 13). The presidents 13, 36 and 14 are all in pa
 (e318, tick 8; e867, tick 24) are parties 4 and 2 and 2 and 4. Show with `bill_voted` payloads (`passed`, `yes_seats`,
 `yes_parties`), or `python scripts/check_observations.py president <run_dir>`.
 
-*Suspected cause.* Suspicion, not shown: the bills are small moves (steps of 0.01 to 0.1 on one or two dimensions, e.g. e529, e617)
+*First suspicion (2026-12-12, answered by the update of 2026-12-14).* The bills are small moves (steps of 0.01 to 0.1 on one or two dimensions, e.g. e529, e617)
 that the party's rule-driven legislators have no reason to back; the vote rule would need reading to settle it.
 
 *Consequence.* 2 laws in 8 years; a coalition that forms and does not carry the president's agenda.
@@ -3123,7 +3147,25 @@ that the party's rule-driven legislators have no reason to back; the vote rule w
 (seed 1), 4 of 9 (seed 2) and 9 of 12 (seed 3), against 2 of 13 on seed 42 (votes, not bills: a second reading counts
 again). So 20 of 47 overall, and the ratio is the seed's more than a rule of the model.
 
-*What would settle it.* Read the legislators' vote rule on those bills' distances.
+*Update 2026-12-14: the vote rule, read, and the bills against the median the president is shown.* A party votes yes if and
+only if the bill brings policy strictly closer to its platform (`assembly_vote`, `legislation.py`), so a small
+step is no reason to refuse; a step the wrong way is. The president's prompt prints each issue's assembly median (seat-weighted) but neither the parties' seats nor their
+platforms. First reading of the 42 bills the model drafted on the four seeds, by direction against that median:
+
+| seed | every issue toward it: passed / failed | some toward, some not: passed / failed | none toward it: passed / failed |
+|---|---|---|---|
+| 42 | 2 / 1 | 0 / 4 | 0 / 6 |
+| 1 | 5 / 1 | 2 / 1 | 0 / 2 |
+| 2 | 2 / 5 | 0 / 2 | 0 / 0 |
+| 3 | 4 / 0 | 3 / 0 | 0 / 2 |
+| all | 13 / 7 | 5 / 7 | 0 / 10 |
+
+("Toward" = the proposal lands nearer the median than the status quo.) The median requested
+move is 0.015 on seeds 42 and 1, 0.06 on seeds 2 and 3, against a step of 0.10 allowed. So part of the defeats went against a
+number in the prompt. What the model would do with each party's seats and platform is not tested.
+
+*What would settle it.* The same logged president prompts with and without a table of the parties' seats and platforms, scored
+with `assembly_vote`.
 
 *Status: open.*
 
@@ -3172,3 +3214,36 @@ has `weights: Qwen/Qwen3-8B-AWQ`, `context_limit: 16384`, `measured: true`. A re
 *What would settle it.* A decision: a profile and an alias of its own for a llama.cpp model, or the served model file in the digest.
 
 *Status: open.*
+
+### OBS-059
+
+**The president is offered "no term limit", and the kernel refuses it while the regime act is on.**
+
+*Seen.* The president's prompt lists `institutions.president_term_limit` with "it may be: 1, 2, 3, null". On `b4-8y-seed2` (PR #1172) the
+president asked for `null` at ticks 14, 15, 23 and 29, and each first attempt was rejected: `amendment: the rules would not hold
+('regime.enabled' requires ... a finite 'institutions.president_term_limit' (else there is no last term to refuse to leave))`
+(`replays.log`). These are 4 of that run's 5 replays. Seeds 42, 1 and 3 never asked for it.
+
+*Cause.* `articles_text` (`amendments.py`) prints every value the article allows; the validation of the amended config (`config.py`, the
+`regime.enabled` rule) refuses one of them. OBS-033 fixed the reading of `"null"`; this is the next refusal on the same value.
+
+*Consequence.* The president's choice is replaced by a second draw: at tick 15 the second attempt asked for a limit of 3 instead, and at ticks 14,
+23 and 29 it proposed no amendment. The limit's abolition cannot be observed in a run with the regime act.
+
+*What would settle it.* A decision: leave `null` out of the list when the regime act is on, or define the act without a last term.
+
+*Status: cause found, not fixed.*
+
+### OBS-060
+
+**The president's and nominees' prompts show doubled braces in the answer format.**
+
+*Seen.* The logged system prompts of both turns read `({{"dimension": issue number, "target": a value from 0 to 1}})`, on the
+four runs of PR #1172 (`llm_prompts.jsonl`).
+
+*Cause.* That line of `_ANSWER_FORMAT` (`agents.py`) is a plain string between f-strings, so its escaped braces are never unescaped.
+
+*Consequence.* None seen: all 197 president and nominee answers of the four runs parse. Fixing it changes the prompt, so it belongs with
+the next measured prompt change (OBS-053).
+
+*Status: cause found, not fixed.*

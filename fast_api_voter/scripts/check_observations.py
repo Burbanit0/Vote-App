@@ -591,14 +591,14 @@ def president(run_dir: Path) -> None:
     answers = [e for e in events if e["event_type"] == "amendment_resolved"]
     print("amendments: article: each proposal (event_id tick proposer) -> yes/members ratified, in order (pending: none yet)")
     for article in dict.fromkeys(e["payload"]["article"] for e in proposals):
-        mine = [e for e in proposals if e["payload"]["article"] == article]
+        asks = [e for e in proposals if e["payload"]["article"] == article]
         theirs = [e for e in answers if e["payload"]["article"] == article]
-        pairs = itertools.zip_longest(mine, theirs)
+        pairs = itertools.zip_longest(asks, theirs)
         print(f"  {article}: " + ", ".join(
             f"(e{m['event_id']} t{m['tick']} c{m['citizen_id']}) {m['payload']['value']} -> "
             + (f"{a['payload']['yes']}/{a['payload']['members']} ratified={a['payload']['ratified']}" if a else "pending")
             for m, a in pairs if m))
-        for m in mine:  # the stated reason, next to the outcome above it
+        for m in asks:  # the stated reason, next to the outcome above it
             print(f"      e{m['event_id']} reason: {m['payload'].get('reason', 'n/a')}")
             value = m["payload"]["value"]
             if not any(a["event_id"] < m["event_id"] and not a["payload"]["ratified"] and a["payload"]["value"] == value
