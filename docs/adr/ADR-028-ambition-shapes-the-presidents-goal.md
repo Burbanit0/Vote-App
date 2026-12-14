@@ -1,6 +1,8 @@
 # ADR-028: a president's goal follows their ambition
 
 **Status**: Accepted — supersedes decision D8's single goal for the president (owner, 2026-10-12).
+**Amended 2026-12-14** (owner): the three goals below are replaced by one, the same for every president; the ambition
+scale in every persona stays. See [the amendment](#amendment-2026-12-14-one-conviction-goal-for-every-president).
 **Date**: 2026-10-12
 **Context**: D8 gave every president the same implicit goal: "You want to govern by your convictions and to
 keep office; how you weigh the two is yours to decide." The owner: like any person, a president may put their
@@ -47,3 +49,35 @@ confidence votes, safeguarding my re-election prospects".
 - **Only the president's goal changed.** Nominees and party leaders keep their own sentences.
 - **The scale reaches every agent, unmeasured.** It sits in `persona`, which nominees, forum posters,
   chamber members and party leaders share. None of their behaviour has been probed under it.
+
+## Amendment (2026-12-14): one conviction goal for every president
+
+**Why.** The owner: a president should apply their own ideas, not always align with the median, and need a strategy to
+keep the lead. The bands did the opposite in practice. They were set on the population, but the people who win the
+presidency are ambitious: 41 of the 48 logged president turns below had the goal that puts office first. In four 8-year
+runs of Qwen3.8-27B, when a president's conviction and the public median pulled a restated position in opposite
+directions, the median won 127 times out of 175.
+
+**Decision.** `agents.CONVICTION_GOAL`, for every president, whatever their ambition: "You ran for office to put your
+convictions into law, and you need to stay ahead of your rivals to do it." It is a motive (C1) and names no act (C4).
+`agents.ambition_goal` keeps its name and its meaning as a switch: false goes back to D8's goal and the bare number.
+
+**Measured** on 2026-12-14, with the pass rule written before the first call: the 48 president turns above (seeds 42, 1, 2
+and 3), each prompt replayed once on the 27B at medium reasoning effort and an 8,192-token thinking limit. A *conflict*
+is a restated position that moves toward exactly one of the president's conviction and the public median. An arm passes if
+the conviction wins more than 50% and fewer than 90% of the conflicts, with at most 2% invalid answers, and beats the
+current prompt at p < 0.05 (sign-flip on the turns, Holm over the three arms).
+
+| prompt | conflicts | conviction wins | verdict |
+|---|---:|---:|---|
+| the three goals | 61 | 19 (31%) | |
+| **the conviction goal** | 70 | 53 (76%) | passes, p = 0.0001 |
+| the conviction in the table, in place of the public median | 62 | 50 (81%) | passes, p = 0.0001 |
+| both | 78 | 75 (96%) | fails: too high |
+
+The goal is the one adopted. The owner had already chosen it, and the public median stays in the table, so a president still
+sees what a conviction costs. All 192 answers were valid.
+
+**Not settled.** The 48 turns come from seven presidents, four of whom supply 41, so the p-values make the result look
+surer than it is; the goal raised the conviction's share for all four. Every turn was replayed alone: whether such a president
+keeps office is for a full run to say. Qwen3-8B was not measured with this goal.

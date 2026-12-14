@@ -158,19 +158,12 @@ def _ambition_scale(ambition: float) -> str:
     return "moderate: more than most citizens" if ambition >= LOW_AMBITION else "low, like most citizens'"
 
 
+CONVICTION_GOAL = "You ran for office to put your convictions into law, and you need to stay ahead of your rivals to do it."
+"""Every president's goal (owner, 2026-12-14), in place of ADR-028's three. Those followed ambition, and the people who
+win are ambitious: 41 of 48 logged turns had the one that puts office first, and the median won 69% of the moves where
+it and the conviction disagreed; with this one the conviction wins 76%. A motive (C1), never an act to take (C4)."""
 D8_GOAL = "You want to govern by your convictions and to keep office; how you weigh the two is yours to decide."
-"""Decision D8's goal, every president's before ADR-028; the middle band's still."""
-
-
-def president_goal(president: Citizen) -> str:
-    """ADR-028: what the president wants, from their ambition -- like anyone, a president may put their own interest
-    before the country's, the more so the more they want office. A motive (C1), never an act to take (C4)."""
-    if president.ambition_score >= HIGH_AMBITION:
-        return ("Keeping office matters more to you than your convictions or the country's interest, and you watch where "
-                "opinion is heading so as not to be caught out by it.")
-    if president.ambition_score >= LOW_AMBITION:
-        return D8_GOAL
-    return "Your convictions and the country's interest matter more to you than keeping office."
+"""Decision D8's goal, every president's before ADR-028; `agents.ambition_goal: false` goes back to it."""
 
 
 def persona(citizen: Citizen, scale: bool = True) -> str:
@@ -406,7 +399,7 @@ def president_system_prompt(president: Citizen, config: PolityConfig) -> str:
     return (
         "You are playing a citizen of a simulated democracy, in the first person.\n\n"
         f"{persona(president, config.agents.ambition_goal)}\n\n"
-        f"You are now its president. {president_goal(president) if config.agents.ambition_goal else D8_GOAL}\n\n"
+        f"You are now its president. {CONVICTION_GOAL if config.agents.ambition_goal else D8_GOAL}\n\n"
         "The rules you act under:\n"
         + "\n".join(f"- {rule}" for rule in rules)
         + f"\n\n{answer_rule(leader_turn_model(PRESIDENT_TURN, config)[1])} {_ANSWER_FORMAT}"

@@ -104,7 +104,7 @@ flagship|exploration|scenario`, `--engine llm|deterministic`, `--resume`, `--rep
   [ADR-021](../adr/ADR-021-engagement.md)).
 - **Agents** ([ADR-014](../adr/ADR-014-agent-tier.md)): the president, nominees, forum speakers and
   party leaders are played in the first person, with a persona and a memory of their own past turns;
-  the president also gets a goal that follows their ambition
+  the president also gets a goal: to put their convictions into law, and stay ahead of their rivals
   ([ADR-028](../adr/ADR-028-ambition-shapes-the-presidents-goal.md)).
   The president can set the agenda, propose an amendment knowing what it would do
   ([ADR-026](../adr/ADR-026-amendment-stakes.md), [ADR-027](../adr/ADR-027-forward-method-stakes.md)),
