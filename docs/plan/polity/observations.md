@@ -3529,7 +3529,17 @@ citizen, which in the four runs is 116 amendment votes, 29 coalition turns and o
 *Consequence.* The largest cost of a run buys a conversation that only its speakers hear.
 
 *What would settle it.* What a post should reach (the president's briefing, the opinion step, or nothing, with the forum then dropped) is a design
-choice for the owner; the options are written up outside the repository (`polity-runs/bench/forum/OPTIONS.md`).
+choice for the owner; the options are written up outside the repository (`polity-runs/bench/forum/OPTIONS.md`). The president's briefing is
+tested below.
+
+*Update 2026-12-15: shown the forum, the president talks about it and acts the same.* 48 logged president turns of the same runs (12 per seed,
+tick 1 or later) were sent again through `decide_turn`, with the config rebuilt to each run's `config_hash`. Each was sent once as logged and once with
+the last 8 posts before that tick added to the user prompt. Readings were written before any call (`polity-runs/bench/forum/PREREGISTRATION.md`).
+The digest pressed 12 of the 20 issues on average. The turn acted on 91 pressed issues without it and 89 with it (9 cases up, 8 down; sign test
+p = 1), and on 103 issues in all in both arms. The speech named 118 pressed issues without it and 195 with it (37 up, 7 down; p < 0.001). No speech
+named the forum or a post's author. The first measure had little room, since 91 of 103 moves already landed on a pressed issue. A check added after
+the calls compares the issues acted on with the run's own answer: overlap 0.67 without the digest and 0.66 with it, the size of resampling noise. So
+showing the posts to the president changes their words, not their moves. The forum can be turned off for a run with `--without forum` (PR #1188).
 
 *Status: cause found.*
 
