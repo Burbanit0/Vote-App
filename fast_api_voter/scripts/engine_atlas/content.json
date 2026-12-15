@@ -340,7 +340,7 @@
      ],
      "ref": {
       "file": "agents.py",
-      "line": 622,
+      "line": 624,
       "label": null,
       "expect": "def decide[T: BaseModel]("
      }
@@ -1264,7 +1264,7 @@
     },
     {
      "file": "agents.py",
-     "line": 483,
+     "line": 484,
      "label": "nominee prompt",
      "expect": "def nominee_system_prompt(nominee: Citizen, config: PolityConfig) -> str:"
     }
@@ -1517,7 +1517,7 @@
     },
     {
      "file": "agents.py",
-     "line": 993,
+     "line": 995,
      "label": "negotiate_leaders",
      "expect": "def negotiate_leaders("
     }
@@ -1666,7 +1666,7 @@
     },
     {
      "file": "agents.py",
-     "line": 574,
+     "line": 576,
      "label": "validate_turn",
      "expect": "def validate_turn(turn: LeaderTurn, config: PolityConfig, *, max_positions: int, agenda_op"
     }
@@ -2309,7 +2309,7 @@
     },
     {
      "file": "agents.py",
-     "line": 877,
+     "line": 879,
      "label": "decide_forum",
      "expect": "def decide_forum("
     },
@@ -2578,7 +2578,7 @@
     },
     {
      "file": "agents.py",
-     "line": 732,
+     "line": 734,
      "label": "amendment_consequence",
      "expect": "def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> str:"
     }

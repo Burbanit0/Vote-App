@@ -152,16 +152,17 @@ def test_the_presidents_briefing_shows_the_stakes_only_when_switched_on_and_a_pr
     member = Citizen(citizen_id=7, issue_positions=(0.4, 0.4), issue_priorities=(0.5, 0.5), blank_threshold=0.5,
                      ambition_score=0.5, sortition_seat_until_tick=20)
 
-    def briefing(*, stakes: bool, members: list[Citizen], forward: bool = True) -> PresidentBriefing:
+    def briefing(*, stakes: bool, members: list[Citizen], forward: bool = True, regime: bool = False) -> PresidentBriefing:
         config = load_config()
         config = dataclasses.replace(config, agents=dataclasses.replace(
-            config.agents, amendments=True, amendment_stakes=stakes, forward_stakes=forward))
+            config.agents, amendments=True, amendment_stakes=stakes, forward_stakes=forward),
+            regime=dataclasses.replace(config.regime, enabled=regime))
         state = TickState(citizens=[president, *members], parties=[Party(2, (0.5, 0.5)), Party(0, (0.1, 0.1))],
                           rupture_rng=np.random.default_rng(0), events_rng=np.random.default_rng(0),
                           sortition_rng=np.random.default_rng(0), last_ballots=BALLOTS,
                           legislature=Legislature(policy=(0.5, 0.5), votes=VOTES, votes_tick=8))
         clock = InstitutionalClock.from_config(config.institutions, config.run, config.sortition_chamber)
-        with Journal(tmp_path / f"e-{stakes}-{len(members)}-{forward}.jsonl", "run") as journal:
+        with Journal(tmp_path / f"e-{stakes}-{len(members)}-{forward}-{regime}.jsonl", "run") as journal:
             context = engine.TickContext(tick=9, config=config, journal=journal, client=None, clock=clock, graph=None,
                                          snapshots_path=tmp_path / "s.jsonl", election=None)
             return engine._president_briefing(context, state, president, (0.5, 0.5), (0.5, 0.5), None)
@@ -169,6 +170,8 @@ def test_the_presidents_briefing_shows_the_stakes_only_when_switched_on_and_a_pr
     shown = briefing(stakes=True, members=[member]).stakes
     assert shown is not None and shown.startswith("If the last election's candidates stood again today")
     assert briefing(stakes=False, members=[member]).stakes is None
+    # OBS-065: the last tick's line about refusing to leave is shown only where the act is in force.
+    assert briefing(stakes=False, members=[member], regime=True).regime and not briefing(stakes=False, members=[member]).regime
     assert briefing(stakes=True, members=[]).stakes is None  # no chamber drawn: no amendment can be proposed
     # OBS-048's arm: without ADR-027 the stakes count the last election's ballots as cast, not today's.
     monkeypatch.setattr(engine, "ballots_today", lambda *_: pytest.fail("ADR-026's stakes count the ballots as cast"))

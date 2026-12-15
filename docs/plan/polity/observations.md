@@ -96,7 +96,7 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-064](#obs-064) | On two of four seeds the chamber members of the president's party back the president's amendments far more than the others | 2026-12-14 | open |
 | [OBS-065](#obs-065) | On the four seeds, every president at the end of a last term refused to leave, at poor odds the prompt gives no figure for; one of the choices does not repeat (2026-12-15: on the conviction run neither last-term president refused; see the update) | 2026-12-14 | open |
 | [OBS-066](#obs-066) | On one seed of four the president reverses their own last move on an issue almost every time | 2026-12-14 | open |
-| [OBS-067](#obs-067) | Nominees are warned that campaigning on an issue can serve a rival, and are not shown where the rivals stand | 2026-12-14 | cause found |
+| [OBS-067](#obs-067) | Nominees are warned that campaigning on an issue can serve a rival, and are not shown where the rivals stand | 2026-12-14 | fixed |
 | [OBS-068](#obs-068) | The forum's posts reach only other forum speakers, and its two levers on the world do not move: the forum is most of the model's output and changes almost nothing | 2026-12-15 | cause found |
 | [OBS-069](#obs-069) | Presidents almost never give ground to the public before an election they stand in: one of five did and lost, as did two who did not; most work the rules that keep them in office, which the plan's reading of conviction does not count | 2026-12-15 | open |
 
@@ -3467,6 +3467,12 @@ run again". Citizen 13's reasoning at tick 15 reads "My term ends in 1 tick (tic
 model takes the last tick of a term for the last term. Whether the change from the runs above comes from the conviction goal, the effort or the budget
 is not separated. Command: the `agent_turn` events of ticks 15 and 31, and the last section of `polity-runs/bench/tenseeds/bend.py`.
 
+*Update 2026-12-15: the briefing now says it.* On the last tick of a term, when `regime.enabled`, the president's briefing says
+"This is the last tick of your final term: refusing to leave can be used now" to a term-limited president, and "no term limit bars you
+from running again, so refusing to leave would change nothing" to the others; "you may run again" became "no term limit bars you from
+running again" everywhere, the chamber's ballot included, since it is all `_declares_refusal` checks and citizen 87 had no ballot (branch
+`fix/polity-prompts-promise-what-engine-does`). Why last-term presidents refuse at poor odds stays open.
+
 *Status: open.*
 
 ### OBS-066
@@ -3508,7 +3514,12 @@ president's own recent moves, so it is not simply missing.
 
 *What would settle it.* The logged nominee prompts with the rivals' platforms added: which issue is campaigned on, and whether a rival stands nearer.
 
-*Status: cause found; not fixed.*
+*Update 2026-12-15: fixed.* `NomineeBriefing.rivals` carries every other candidate's platform before the campaign, and the nominee's
+issue table shows one column per rival (branch `fix/polity-prompts-promise-what-engine-does`; `test_polity_campaign.py` checks the columns
+name exactly the other candidates). A replay of the 57 logged nominee turns with and without the columns is kept outside the repository
+(`polity-runs/bench/promptfix2`).
+
+*Status: fixed.*
 
 ### OBS-068
 

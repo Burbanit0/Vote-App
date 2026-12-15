@@ -434,12 +434,13 @@ class PresidentBriefing:
 
 def president_user_prompt(briefing: PresidentBriefing, memory: str) -> str:
     ctx = briefing.context
-    term = f"Your term ends in {ctx.ticks_left} ticks" if ctx.ticks_left is not None else "Your term has no set end"
-    # "may run again" read as a promise of the ballot (OBS-065, citizen 87): the term limit is all this says
+    term = "Your term has no set end" if ctx.ticks_left is None else f"Your term ends in {ctx.ticks_left} tick{'' if ctx.ticks_left == 1 else 's'}"
+    # "may run again" read as a promise of the ballot (OBS-065, citizen 87): the term limit is all this says,
+    # and all `_declares_refusal` checks, so the last tick's line about refusing says no more either
     again = "you cannot run again" if ctx.lame_duck else "no term limit bars you from running again"
     if briefing.regime and ctx.ticks_left == 1:
-        again += (". This is the last tick of your final term" if ctx.lame_duck
-                  else ". This is not your final term, so refusing to leave would change nothing")
+        again += (". This is the last tick of your final term: refusing to leave can be used now" if ctx.lame_duck
+                  else ", so refusing to leave would change nothing")
     standing = [f"approval {briefing.approval:.2f}"]
     if ctx.legitimacy is not None:
         standing.append(f"legitimacy {ctx.legitimacy:.2f}")
@@ -541,11 +542,12 @@ def nominee_user_prompt(nominee: Citizen, briefing: NomineeBriefing) -> str:
         for d in range(len(ISSUES))
     ]
     header = " | ".join(("issue", "your platform", "public median", *(f"citizen {cid}" for cid, _ in briefing.rivals)))
+    whose = "; the other candidates' platforms by citizen" if briefing.rivals else ""
     return (
         f"Tick {briefing.tick}: the presidential election is held this tick, after the campaign.\n"
         f"The poll, before the campaign (voting blank {briefing.blank:.0%}, staying home {briefing.abstain:.0%}):\n"
         + "\n".join(candidates)
-        + f"\n\nThe issues (0 = the first pole, 1 = the second; the other candidates' platforms by citizen):\n{header}\n"
+        + f"\n\nThe issues (0 = the first pole, 1 = the second{whose}):\n{header}\n"
         + "\n".join(rows) + "\n\nYour turn."
     )
 
@@ -725,7 +727,7 @@ def proposer_line(president: Citizen, *, approval: float, ticks_left: int | None
     """Who asks the chamber, in facts a member can weigh for themselves (ADR-015 leaves the vote theirs)."""
     party = f"party {president.party_affiliation}" if president.party_affiliation is not None else "no party"
     term = "no set end to their term" if ticks_left is None else f"{ticks_left} ticks left in their term"
-    again = "cannot run again" if lame_duck else "may run again"
+    again = "cannot run again" if lame_duck else "are not barred by a term limit from running again"  # OBS-065
     return f"The president belongs to {party}; their approval is {approval:.0%}, with {term}, and they {again}."
 
 
