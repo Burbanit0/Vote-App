@@ -200,13 +200,18 @@ def experiment_overrides(
     for name in without:  # OBS-048's arms; checked after the freeze, which would leave them nothing to turn off
         if name not in WITHOUT:
             raise ValueError(f"--without {name!r}: one of {sorted(WITHOUT)}")
-        needs = {"forward-stakes": ("amendment stakes", config.agents.amendment_stakes), "forum": ("forum", config.agents.forum)}
-        what, on = needs.get(name, ("president agent", config.agents.president))
+        needs = {
+            "forward-stakes": ("amendment stakes", config.agents.amendment_stakes, "the exploration profile, unfrozen"),
+            "ambition-goal": ("president agent", config.agents.president, "the exploration profile, unfrozen"),
+            "forum": ("forum", config.agents.forum, "the exploration or scenario profile, llm engine"),
+        }
+        what, on, where = needs[name]
         if not on:
-            raise ValueError(f"--without {name}: nothing to turn off -- it needs the {what} (the exploration profile, unfrozen)")
+            raise ValueError(f"--without {name}: nothing to turn off -- it needs the {what} ({where})")
         off: dict[str, Any] = {WITHOUT[name]: False}
-        if name == "forum":  # config: a stance step and party moves both need the forum
+        if name == "forum":  # config: a stance step, party moves and the anchor that follows a shift all need the forum
             off |= {"stance_step": 0.0, "party_moves": False}
+            config = dataclasses.replace(config, dynamics=dataclasses.replace(config.dynamics, anchor_follow=0.0))
         config = dataclasses.replace(config, agents=dataclasses.replace(config.agents, **off))
     return config
 
