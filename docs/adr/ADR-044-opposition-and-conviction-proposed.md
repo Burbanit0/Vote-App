@@ -1,8 +1,8 @@
 # ADR-044 (proposed): an opposition leader, and a president who governs by conviction
 
-**Status**: Proposed. Nothing is built. The direction is the owner's (2026-12-14): a president should apply their own ideas rather than always align with the
+**Status**: Proposed. Part 1 is built in draft PR #1176, not merged; nothing else is built. The direction is the owner's (2026-12-14): a president should apply their own ideas rather than always align with the
 median, face an opponent, and need a strategy to keep the lead. Decided the same day: **the conviction goal is for every president**, replacing ADR-028's three. Test 1 was
-run that day too: the goal alone is enough (below); it is in draft PR #1176. Parts 2 and 3, and three other ways to oppose a president, were then prototyped with scripted
+run that day too: the goal alone is enough (below). Parts 2 and 3, and four other ways to oppose a president, were then prototyped with scripted
 leaders: none added a counterweight while runs stayed plausible, so they are not recommended (below).
 **Date**: 2026-12-14
 
@@ -35,10 +35,12 @@ Four reasons, read in the code and the prompts:
 ### 1. Convictions in view, the median out of the way
 
 - **The new goal goes first and alone.** Test 1 says it is enough, and that changing the table as well overshoots. The table below waits for part 2 and needs its own measurement.
-- The table gains "your conviction". "Public median" is replaced by "citizens nearer to you than to your opponent", issue by issue: who wins where, instead of a point to move to.
-- The goal says what the president came for: "You ran for office to put your convictions into law, and you need to stay ahead of your opponent to do it." It replaces D8's sentence and
+- *Deferred, not in the decision:* the table gains "your conviction", and "public median" is replaced by "citizens nearer to you than to your opponent". Test 1 found that
+  the column with the goal overshoots (96%), and the second needs part 2's opponent, which is not recommended.
+- The goal says what the president came for: "You ran for office to put your convictions into law, and you need to stay ahead of your rivals to do it." ("your opponent" was
+  written for part 2; #1176 ships "your rivals", as tested). It replaces D8's sentence and
   ADR-028's three. Every president gets it (decided). Ambition stays in the persona. It is a motive and names no act, as the prompt contract asks (C1, C4).
-- Drift gets a price: `legitimacy.passive_erosion_weight` above 0, its value set on the rule-only twin.
+- *Deferred, not in the decision:* drift gets a price, `legitimacy.passive_erosion_weight` above 0, its value set on the rule-only twin. Not measured, and not needed for the goal.
 
 ### 2. An opposition leader
 
@@ -82,7 +84,7 @@ conviction column in place of the median; with both. The opponent's column waits
 
 - The goal and the column each pass, and do not differ from each other (p = 0.94). The rule written beforehand prefers the smallest change, and does not choose between these two. I take the goal: it is
   already decided, and it leaves the public median in view, so a president still sees what a conviction costs.
-- The direction is the same in all four seeds (goal: 16-7, 10-8, 20-0, 7-2). Seed 2 is the closest to even.
+- The direction is the same in all four seeds (goal: seed 1 16-7, seed 2 10-8, seed 3 20-0, seed 42 7-2). Seed 2 is the closest to even.
 - Bills: every issue in the goal arm's bills went toward the conviction (26 of 26, against 17 of 25). Not a pre-registered verdict.
 - *Limits.* The 48 turns come from **seven presidents**, and four of them supply 41, so the p-values make the result look surer than it is. President by president, the goal raised the
   conviction's share in all four of those (by 0.83 to 2.00 per turn), by 1.00 in a fifth with a single turn, and changed nothing in the last two, who had no median-following to lose. Each was
@@ -176,7 +178,9 @@ election. Same pact rule, 30 seeds, rules written first (`polity-runs/bench/endo
 election pact, an assembly bloc, party loyalty, endorsements) adds a counterweight a test can see while runs stay plausible. Parts 2 and 3 are not recommended. Part 1 (the
 conviction goal) stands on its own and is what the 27B four-seed run will test.
 
-**Test 3, on the GPU.** Seed 42 for 8 years, then seeds 1, 2 and 3 if it holds up. Read: does the lead change hands, do presidents lose elections they led, do runs differ more.
+**Test 3, on the GPU.** Seed 42 for 8 years, then seeds 1, 2 and 3 if it holds up. Read: does the lead change hands, do presidents lose elections they led, do runs differ more. *Superseded:* with parts 2 and 3 dropped there is no lead.
+Part 1 is read on the 27B's seeds 42, 1, 2 and 3 instead, by the plan registered in `polity-runs/bench/tenseeds/PREREGISTRATION.md`: the share of conflicts the conviction wins over
+whole runs (pass 50-90%), and what it costs in legitimacy and pressure against scripted presidents on the same seeds.
 
 The thresholds are proposals, not measured facts.
 

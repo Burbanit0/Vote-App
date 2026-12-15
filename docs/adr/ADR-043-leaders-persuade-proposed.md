@@ -3,8 +3,8 @@
 **Status**: Proposed. Nothing is built. The owner decides.
 **Date**: 2026-12-14
 **Context**: citizens' opinions follow almost the same path whoever governs (OBS-062, PR #1174; ADR-032 saw it first). Independent of
-[ADR-042](ADR-042-coalition-agreement-proposed.md). It should come after [ADR-044](ADR-044-opposition-and-conviction-proposed.md): the owner wants presidents who
-act on their convictions, and persuasion by presidents who follow the median would pull everyone together.
+[ADR-042](ADR-042-coalition-agreement-proposed.md). It should come after [ADR-044](ADR-044-opposition-and-conviction-proposed.md)'s conviction goal has been read on full runs (the 27B's four
+8-year seeds): the owner wants presidents who act on their convictions, and persuasion by presidents who follow the median would pull everyone together.
 
 ## What the runs show
 
@@ -46,8 +46,8 @@ One setting, `dynamics.persuasion_step` (0 by default: today's rule, byte for by
    stands exactly where the president does.
 3. **How much.** On that issue the citizen closes `persuasion_step` x enthusiasm of the gap between their view and the stated one, on the logit scale, through `shift_stance`.
    They never go past the stated position. Issues that load together move together, as in the forum.
-4. **How it fades.** Like a forum shift: 66% is left after a year and 4% after eight (ADR-032). `dynamics.anchor_follow` would keep more; it stays 0 here.
-5. **The opponent too.** Once ADR-044's opposition leader exists, their restated positions persuade by the same rule, with enthusiasm measured from the citizen's distance to them.
+4. **How it fades.** Like a forum shift: 66% is left after a year and 3% after eight (ADR-032). `dynamics.anchor_follow` would keep more; it stays 0 here.
+5. **The opponent too**, only if ADR-044's parts 2 and 3 come back (their prototypes failed, and they are not recommended). Then an opposition leader's restated positions would persuade by the same rule, with enthusiasm measured from the citizen's distance to them.
 6. **What is journaled.** `opinion_dynamics_step` gains `persuaded`, the citizens moved by a counted amount, as `radicalised` does.
 
 Needs `dynamics.enabled` and `emotions.enabled`. No prompt changes for the mechanism to act. The president's rules should say that it exists, in one sentence; that is a prompt
@@ -84,10 +84,10 @@ issues a tick: one toward their own convictions, one toward the public median. 3
 4. **Guard:** under the median-following president, the distance between seeds is not below step 0's by more than 10%.
 
 Reported, not judged: re-election rate, mean approval, citizens persuaded and pushed per tick. Adopt the smallest step that meets all four. If 4 fails at every step, persuasion is safe only with
-leaders who hold their convictions, and ADR-044's first test says whether the model's do. The 10% is a proposal, not a measured fact.
+leaders who hold their convictions, and the 27B's four 8-year seeds with ADR-044's goal say whether the model's do. The 10% is a proposal, not a measured fact.
 
 **On the GPU only if the CPU test passes**, with the same seeds and control as ADR-042's check, one mechanism at a time.
 
 ## Decision asked
 
-Build option C behind `dynamics.persuasion_step`, default 0, and run the CPU test, once ADR-044's first test has passed?
+Build option C behind `dynamics.persuasion_step`, default 0, and run the CPU test, once ADR-044's conviction goal has been read on the 27B's four 8-year seeds?
