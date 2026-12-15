@@ -1029,7 +1029,7 @@
   "code": 96,
   "test-flaky": 30
  },
- "generated_at": "2026-12-15T21:20:31Z",
+ "generated_at": "2026-12-15T21:22:49Z",
  "grid": {
   "Backend CI": {
    "2026-11-15": {
@@ -1263,7 +1263,7 @@
     "success": 19
    },
    "2026-12-15": {
-    "success": 51
+    "success": 52
    }
   },
   "CI Health Watchdog": {
@@ -1553,7 +1553,7 @@
    },
    "2026-12-15": {
     "cancelled": 3,
-    "success": 9
+    "success": 10
    }
   },
   "Frontend CI": {
@@ -1809,7 +1809,7 @@
     "success": 3
    },
    "2026-12-15": {
-    "success": 4
+    "success": 5
    }
   },
   "Security Audit": {
@@ -1892,13 +1892,13 @@
     "success": 2
    },
    "2026-12-15": {
-    "success": 13
+    "success": 14
    }
   },
   "polity red alert": {
    "2026-11-15": {
     "cancelled": 6,
-    "skipped": 29,
+    "skipped": 27,
     "success": 31
    },
    "2026-11-16": {
@@ -2023,8 +2023,8 @@
    },
    "2026-12-15": {
     "cancelled": 28,
-    "skipped": 142,
-    "success": 82
+    "skipped": 143,
+    "success": 84
    }
   },
   "zizmor online": {
@@ -2066,9 +2066,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-15T21:17:35Z",
+   "created_at": "2026-12-15T21:19:05Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49649647099"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49649946010"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2101,9 +2101,9 @@
   "E2E Tests": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-15T12:58:49Z",
+   "created_at": "2026-12-15T21:14:47Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49545530805"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49649080689"
   },
   "Frontend CI": {
    "branch": "polity",
@@ -2143,9 +2143,9 @@
   "Schemathesis Contract Fuzzing": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-15T02:46:32Z",
+   "created_at": "2026-12-15T21:22:55Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49449554300"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49650709449"
   },
   "Security Audit": {
    "branch": "polity",
@@ -2157,16 +2157,16 @@
   "Workflow Lint": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-15T21:14:47Z",
+   "created_at": "2026-12-15T21:22:55Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49649080752"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49650709468"
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "skipped",
-   "created_at": "2026-12-15T21:20:54Z",
+   "conclusion": "success",
+   "created_at": "2026-12-15T21:23:37Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49650309189"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49650847018"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2176,7 +2176,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48798760903"
   }
  },
- "runs": 5061,
+ "runs": 5067,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2322,12 +2322,12 @@
     "2026-12-12": 169.0,
     "2026-12-13": 150,
     "2026-12-14": 138,
-    "2026-12-15": 162
+    "2026-12-15": 162.5
    },
    "p50_s": 210,
    "p95_s": 357,
    "queue_p50_s": 0,
-   "runs": 389
+   "runs": 390
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2527,12 +2527,12 @@
     "2026-12-12": 423.0,
     "2026-12-13": 402,
     "2026-12-14": 392,
-    "2026-12-15": 399
+    "2026-12-15": 405
    },
-   "p50_s": 435,
+   "p50_s": 433,
    "p95_s": 614,
    "queue_p50_s": 0,
-   "runs": 192
+   "runs": 194
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2719,12 +2719,12 @@
     "2026-12-11": 62.0,
     "2026-12-12": 59.0,
     "2026-12-14": 63,
-    "2026-12-15": 60.0
+    "2026-12-15": 60
    },
    "p50_s": 62,
-   "p95_s": 76,
+   "p95_s": 75,
    "queue_p50_s": 0,
-   "runs": 30
+   "runs": 31
   },
   "Security Audit": {
    "daily_p50_s": {
@@ -2788,12 +2788,12 @@
     "2026-12-12": 18.5,
     "2026-12-13": 35,
     "2026-12-14": 12,
-    "2026-12-15": 16.0
+    "2026-12-15": 16
    },
    "p50_s": 16,
    "p95_s": 74,
    "queue_p50_s": 0,
-   "runs": 218
+   "runs": 219
   },
   "polity red alert": {
    "daily_p50_s": {
@@ -2827,12 +2827,12 @@
     "2026-12-12": 25.0,
     "2026-12-13": 24,
     "2026-12-14": 24,
-    "2026-12-15": 24.0
+    "2026-12-15": 24.5
    },
    "p50_s": 26,
    "p95_s": 48,
    "queue_p50_s": 0,
-   "runs": 506
+   "runs": 508
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2940,7 +2940,7 @@
    }
   },
   "polity": {
-   "sha": "4698d92260b2cf6733ed7c88a94103c7b3bcc0e3",
+   "sha": "d0abeb8c32499e6eca8a2d1687795e05025f3a6c",
    "workflows": {
     "Backend CI": {
      "conclusion": "success",
@@ -2968,9 +2968,9 @@
     },
     "E2E Tests": {
      "conclusion": "success",
-     "created_at": "2026-12-15T12:58:49Z",
-     "sha": "d58d8341a2c5d819c048301998559672f2d4b6b4",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49545530805"
+     "created_at": "2026-12-15T21:14:47Z",
+     "sha": "4698d92260b2cf6733ed7c88a94103c7b3bcc0e3",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49649080689"
     },
     "Frontend CI": {
      "conclusion": "success",
@@ -2992,9 +2992,9 @@
     },
     "Schemathesis Contract Fuzzing": {
      "conclusion": "success",
-     "created_at": "2026-12-15T02:46:32Z",
-     "sha": "bd37684023c196d9a4725ba2d3208c57ffb25baf",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49449554300"
+     "created_at": "2026-12-15T21:22:55Z",
+     "sha": "d0abeb8c32499e6eca8a2d1687795e05025f3a6c",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49650709449"
     },
     "Security Audit": {
      "conclusion": "success",
@@ -3004,9 +3004,9 @@
     },
     "Workflow Lint": {
      "conclusion": "success",
-     "created_at": "2026-12-15T21:14:47Z",
-     "sha": "4698d92260b2cf6733ed7c88a94103c7b3bcc0e3",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49649080752"
+     "created_at": "2026-12-15T21:22:55Z",
+     "sha": "d0abeb8c32499e6eca8a2d1687795e05025f3a6c",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49650709468"
     },
     "zizmor online": {
      "conclusion": "success",
