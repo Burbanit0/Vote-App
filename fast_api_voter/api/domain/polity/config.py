@@ -663,7 +663,8 @@ class LlmConfig:
     """S1.3: vLLM's `thinking_token_budget`, sent on `vote_cast` and `chamber_deliberation`
     only (llm_behavior_engine.THINKING_BUDGET_TYPES). Adopted 2026-09-16 at 2048: it lost no
     agreement and halved chamber_deliberation's time, with no truncation. null sends no
-    budget. vLLM only -- Ollama has no such field."""
+    budget. vLLM only -- Ollama has no such field. A llama-server driven by the vLLM
+    client gets it under its own name (model_profiles.ModelProfile.budget_field)."""
     crowd: bool = True
     """plan-scenarios-v1 step 2: whether the model decides for the crowd. True: the nine batch
     decisions (candidacy, nomination, positioning, the vote audit, pressure, reactions, chamber
@@ -1400,6 +1401,9 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "'parallel.intra_run_workers' > 1 needs 'llm.provider: vllm': Ollama unloads and reloads its "
         "model between calls (llm.recycle_after_n_calls), which parallel calls would interrupt"
     ) if c.llm.enabled and c.parallel.intra_run_workers > 1 and c.llm.provider != "vllm" else None,
+    lambda c: (
+        f"'llm.thinking_token_budget': expected a positive int or null, got {c.llm.thinking_token_budget}"
+    ) if c.llm.thinking_token_budget is not None and c.llm.thinking_token_budget < 1 else None,
     lambda c: (
         "'llm.thinking_token_budget' needs 'llm.provider: vllm' (S1.3): it is a vLLM request field, "
         "which Ollama has no equivalent of -- set it to null for any other provider"
