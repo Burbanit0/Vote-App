@@ -75,6 +75,7 @@ def test_the_committed_fingerprints_match_the_profiles() -> None:
         f"the resolved config of {unbumped} changed under an unchanged version: bump PROFILE_VERSIONS in "
         "api/domain/polity/profiles.py, then run `python scripts/gen_polity_profiles.py`"
     )
+    assert not fingerprints.lowered_versions(committed, current), "a profile's version went down: a number is never reused"
     assert committed == current, "the fingerprints are stale: run `python scripts/gen_polity_profiles.py`"
 
 
@@ -85,3 +86,10 @@ def test_a_changed_profile_under_the_same_version_is_caught_and_a_bump_is_not() 
     assert fingerprints.unversioned_changes(committed, changed) == ["scenario"]
     assert fingerprints.unversioned_changes(committed, bumped) == []
     assert fingerprints.unversioned_changes(committed, committed) == []
+
+
+def test_a_lowered_version_is_caught() -> None:
+    committed = {"scenario": {"version": 3, "deterministic": "a", "llm": "b"}}
+    assert fingerprints.lowered_versions(committed, {"scenario": {"version": 2, "deterministic": "X", "llm": "b"}}) == ["scenario"]
+    assert fingerprints.lowered_versions(committed, {"scenario": {"version": 4, "deterministic": "X", "llm": "b"}}) == []
+    assert fingerprints.lowered_versions(committed, {"fresh": {"version": 1, "deterministic": "a", "llm": "b"}}) == []

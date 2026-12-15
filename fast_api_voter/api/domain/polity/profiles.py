@@ -302,7 +302,12 @@ economic-voting weight and ADR-039's turnout cost days after its first sweep), a
 reproduced only by checking out the commit they ran on; a run now records `run.profile` and `run.profile_version`
 (in `config.json`, `run_metadata.json` and the resume hash), and `api/tests/test_polity_profiles.py` fails when a
 profile's resolved config changes without this number moving: bump it, then `python scripts/gen_polity_profiles.py`.
-The count starts at this module's versioning: states before it are not numbered."""
+The count starts at this module's versioning: states before it are not numbered.
+
+The version names the profile's overlay at the runner's default flags. What a flag changed on top (`--threshold`,
+`--freeze-amendments`, `--without`, `--vote-mode`, `--staggered-election`, the server and model) is not in it; it is
+in `config.json` and in `run_metadata.json`'s `config_overrides`, so two runs are the same experiment only when
+profile, version and overrides all agree."""
 
 
 def apply_profile(name: str, config: PolityConfig) -> PolityConfig:

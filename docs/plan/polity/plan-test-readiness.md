@@ -60,14 +60,23 @@ missing, on top of that module and without a second one:
   `apply_profile`; the flagship base stays in `flagship_config`, and the flagship profile *is* that base.
 - `run.profile` and `run.profile_version` on `RunConfig` (`custom` and 0 for a config built by hand), so they reach
   `config.json`, `run_metadata.json` (also as `profile` and `profile_version` in its run shape) and the resume hash.
-  A `custom` config hashes exactly as before: the committed explorer fixture and the checkpoint of a run begun
-  earlier stay valid (tested against the old recipe).
+  A `custom` config hashes exactly as before, so the committed explorer fixture stays valid (tested against the
+  old recipe). A run built by the runner is stamped, so one begun before this change cannot be resumed after it:
+  finish or restart it on its own commit.
 - `api/tests/golden/polity_profiles.json` holds one hash of each profile's resolved config per engine, beside its
   version. `test_polity_profiles.py` recomputes it. `scripts/gen_polity_profiles.py` refuses to write a changed
   hash under an unchanged version, so a regeneration cannot stand in for the bump. Checked by hand on 2026-12-14:
   changing the scenario profile's economic-voting weight (0.3 to 0.31) without a bump fails the test and the
   generator refuses; the edit was then reverted.
-- Versions count from this change (all 1); earlier states of the scenario profile are not numbered.
+- Versions count from this change (all 1); earlier states of the scenario profile are not numbered. The version
+  names the profile at default flags: `--threshold`, `--freeze-amendments`, `--without` and the like are in
+  `config_overrides`, so two runs are the same experiment only when profile, version and overrides agree.
+- `/code-review high` (2026-12-14) gave eight findings. Fixed: the resume claim above (it was wrong for
+  profile-built runs), the missing guard against a lowered version, the scope of the version. Left: the single
+  fingerprint size (no profile branches on years, population or seats), `run.profile` repeated in
+  `config_overrides` (`run.seed` and `run.duration_years` already are), the two parallel dicts (a test ties them),
+  computing the fingerprints twice (under a second), and a YAML default moving every hash (it does change every
+  resolved config).
 - `scripts/engine_atlas/content.json`: one reference moved by five lines (`--relocate`), nothing else.
 
 ## Not verified

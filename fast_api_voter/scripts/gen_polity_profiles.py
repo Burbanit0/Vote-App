@@ -28,6 +28,10 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    lowered = fingerprints.lowered_versions(committed, current)
+    if lowered:
+        print(f"refused: {', '.join(lowered)} went down in version; a number is never reused", file=sys.stderr)
+        return 1
     for name, row in current.items():
         old = committed.get(name)
         print(f"{name}: version {row['version']}" + ("" if old is None else (" (unchanged)" if old == row else " (updated)")))
