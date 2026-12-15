@@ -3002,12 +3002,17 @@ So the first suspected effect above is refuted: the search is not why leaders fi
 `shift_issue` stays -1 in all 80 forum turns with either prompt. The replays' files are kept outside the repository (`polity-runs/bench/promptfix`).
 
 *Update 2026-12-14: the first full run with the fix, one seed.* `conv-8y-seed42` (polity 33723122, which has PR #1176 and PR #1177;
-local 27B at the `medium` effort of its model profile (`run_metadata.json`), thinking budget 6,144; seed 42 of the four-seed run in `polity-runs/bench/tenseeds`). The same
-regex finds the format in the reasoning of none of its 413 thinking decision calls: 0 of 330 forum turns, 33 president turns,
-20 coalition turns, 15 nominee turns and 15 amendment votes. Every one of those calls logged its reasoning. One call (a president turn)
-reached 6,144 completion tokens. The replay above still found the search in 32 of 200 at `xhigh` and a 2,048 budget, so the effort
-or the budget may account for the rest; this run does not tell them apart. The forum is unchanged: `shift_issue` is -1 in all 330
-turns, 42 are silent and none changes party. Seeds 1, 2 and 3 are still running.
+local 27B at the `medium` effort of its model profile (`run_metadata.json`), thinking budget 6,144; seed 42, the first of the first block
+42, 1, 2, 3 of the ten-seed plan in `polity-runs/bench/tenseeds`). The same regex, case-insensitive, finds the format in the reasoning of
+none of its 413 thinking decision calls: 0 of 330 forum turns, 33 president turns, 20 coalition turns, 15 nominee turns and 15 amendment
+votes. Every one of those calls logged its reasoning. The chamber and the vote are decided by rule in this run (`llm.crowd` off), so
+their prompts are not re-measured. One president turn (tick 26, citizen 21) had its reasoning cut at the 6,144 thinking budget
+(6,493 completion tokens with the answer); the next largest call has 5,110. The replay above still found the search in 32 of 200, at
+`xhigh`, a 2,048 budget, the prompts of c41efef1 and cases logged by the old-prompt runs. This run differs in all four (PR #1176 also
+changed the president's goal and the ballot's summary after c41efef1), so it does not say which one removed the rest. The forum is
+unchanged: `shift_issue` is -1 in all 330 turns, 42 are silent and none changes party. Seed 1 is running; seeds 2 and 3 are queued.
+Command: over `llm_calls.jsonl`, the rows with `kind` "decision" and `think` true, `re.search(r"schema|likely keys|need to output
+JSON|what fields|need JSON", reasoning, re.I)`; the forum fields from the `content` of the `forum_post` rows.
 
 *Status: cause found (the missing schema), fix merged (PR #1176); it does not free the budget.*
 
