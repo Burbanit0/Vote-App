@@ -93,7 +93,7 @@ The research's strongest point: nothing below can be judged without a baseline.
     and prints a "no stdin data" warning first, which breaks parsing JSON when stderr is merged: every unattended run
     (Track H included) must redirect stdin as well as use `--strict-mcp-config`.
   - *Hooks in `-p` mode:* SessionStart and Stop both fire. The Stop payload carries `stop_hook_active`, `model` and
-    `effort`; the SessionStart payload carries no model. `stop_engine_parity.py` was fed a real 2.1.347 Stop payload: it
+    `effort` (an object, `{"level": ...}`; the transcripts' `effort` is a plain string); the SessionStart payload carries no model. `stop_engine_parity.py` was fed a real 2.1.347 Stop payload: it
     allows a clean stop, blocks once on an engine change with no fixture change, and lets a repeat through when
     `stop_hook_active` is true. The 31 tests under `.claude/hooks/tests` pass.
   - *Models:* no Claude model ID outside docs except the price table of A1. All ten project agents pin the alias
