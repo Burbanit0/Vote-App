@@ -30,6 +30,7 @@ subscription plan is not billed per token, so read it as a size, not an invoice.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import statistics
@@ -40,12 +41,19 @@ from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
+try:
+    import fcntl
+except ImportError:  # no flock on this platform: collect then relies on not being run twice at once
+    fcntl = None  # type: ignore[assignment]
+
 DEFAULT_PROJECTS_DIR = Path("~/.claude/projects").expanduser()
 DEFAULT_LEDGER = Path("~/.local/share/vote-app/agent-usage.jsonl").expanduser()
 DEFAULT_PROJECT_GLOB = "*Vote-App*"
 PRICING_FILE = Path(__file__).with_name("pricing.json")
 COUNTERS = ("input", "output", "cache_write_5m", "cache_write_1h", "cache_read")
 UNKNOWN_BRANCH = "(unknown)"
+# A PR whose head is one of these is a sync or a release, not a unit of work: it must not claim every session on the branch.
+INTEGRATION_BRANCHES = frozenset({"main", "develop", "polity"})
 
 
 # --- reading transcripts -------------------------------------------------------------------------------
@@ -80,7 +88,7 @@ def read_requests(path: Path) -> dict[str, dict[str, Any]]:
     subagent = path.parent.name == "subagents"
     requests: dict[str, dict[str, Any]] = {}
     with path.open(encoding="utf-8") as handle:
-        for line in handle:
+        for lineno, line in enumerate(handle, 1):
             try:
                 entry = json.loads(line)
             except json.JSONDecodeError:
@@ -94,7 +102,7 @@ def read_requests(path: Path) -> dict[str, dict[str, Any]]:
             counters = _counters(message["usage"])
             if not isinstance(model, str) or model.startswith("<") or not any(counters.values()):
                 continue
-            key = str(message.get("id") or entry.get("requestId") or entry.get("uuid"))
+            key = str(message.get("id") or entry.get("requestId") or entry.get("uuid") or f"{path.name}:{lineno}")
             record = {
                 "key": key,
                 "model": model,
@@ -114,45 +122,72 @@ def merge(old: Mapping[str, Any], new: Mapping[str, Any]) -> dict[str, Any]:
     for counter in COUNTERS:
         merged[counter] = max(int(old[counter]), int(new[counter]))
     merged["ts"] = min(filter(None, (str(old["ts"]), str(new["ts"]))), default="")
+    if old["branch"] == UNKNOWN_BRANCH and new["branch"] != UNKNOWN_BRANCH:
+        merged["branch"] = new["branch"]  # first seen without a branch: a better reading repairs it, a known one is never replaced
     return merged
 
 
 # --- the ledger ----------------------------------------------------------------------------------------
 
 def load_ledger(path: Path) -> dict[str, dict[str, Any]]:
+    """The ledger. A line that is not a record stops the run with its position: dropping it would lose history that cannot be rebuilt."""
     ledger: dict[str, dict[str, Any]] = {}
     if path.exists():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if line.strip():
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
                 record = json.loads(line)
                 ledger[record["key"]] = record
+            except (json.JSONDecodeError, KeyError, TypeError) as exc:
+                raise ValueError(f"{path}:{number}: not a ledger record ({exc!r}); fix or remove that line") from exc
     return ledger
 
 
 def save_ledger(path: Path, ledger: Mapping[str, Mapping[str, Any]]) -> None:
+    """Write the ledger whole to a temporary file, flush it to disk, then swap it in: a crash leaves the old one."""
     path.parent.mkdir(parents=True, exist_ok=True)
     body = "".join(json.dumps(ledger[key], sort_keys=True) + "\n" for key in sorted(ledger, key=lambda k: (str(ledger[k]["ts"]), k)))
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as handle:
-        handle.write(body)
-    os.replace(handle.name, path)
+    temporary = tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False)  # noqa: SIM115
+    try:
+        with temporary as handle:
+            handle.write(body)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary.name, path)
+    except BaseException:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(temporary.name)
+        raise
+
+
+@contextlib.contextmanager
+def ledger_lock(path: Path) -> Iterator[None]:
+    """Two `collect` runs at once would each read the old ledger and the last to write would drop the other's requests."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.with_name(path.name + ".lock").open("w") as handle:
+        if fcntl is not None:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
 
 
 def collect(projects_dir: Path, ledger_path: Path, project_glob: str = DEFAULT_PROJECT_GLOB) -> dict[str, int]:
     """Add the transcripts' requests to the ledger. Safe to run again: a known request is only ever updated upward."""
-    ledger = load_ledger(ledger_path)
-    seen = new = updated = 0
-    for path in transcript_files(projects_dir, project_glob):
-        for key, record in read_requests(path).items():
-            seen += 1
-            if key not in ledger:
-                ledger[key] = record
-                new += 1
-            else:
-                merged = merge(ledger[key], record)
-                if merged != ledger[key]:
-                    ledger[key] = merged
-                    updated += 1
-    save_ledger(ledger_path, ledger)
+    with ledger_lock(ledger_path):
+        ledger = load_ledger(ledger_path)
+        seen = new = updated = 0
+        for path in transcript_files(projects_dir, project_glob):
+            for key, record in read_requests(path).items():
+                seen += 1
+                if key not in ledger:
+                    ledger[key] = record
+                    new += 1
+                else:
+                    merged = merge(ledger[key], record)
+                    if merged != ledger[key]:
+                        ledger[key] = merged
+                        updated += 1
+        save_ledger(ledger_path, ledger)
     return {"seen": seen, "new": new, "updated": updated, "ledger": len(ledger)}
 
 
@@ -186,6 +221,8 @@ def load_prs(path: Path | None) -> dict[str, dict[str, Any]]:
     prs: dict[str, dict[str, Any]] = {}
     for pr in json.loads(path.read_text(encoding="utf-8")):
         branch = pr["headRefName"]
+        if branch in INTEGRATION_BRANCHES:
+            continue
         if branch not in prs or pr["number"] > prs[branch]["number"]:
             prs[branch] = pr
     return prs
@@ -199,11 +236,11 @@ def summarise(
     rows: dict[str, dict[str, Any]] = {}
     sessions: dict[str, set[str]] = defaultdict(set)
     for record in records:
-        if not since <= str(record["ts"]) < until:
-            continue
+        if record["ts"] and not since <= str(record["ts"]) < until:
+            continue  # a request with no timestamp cannot be placed, so no date filter removes it
         branch = str(record["branch"])
         row = rows.setdefault(branch, {
-            "branch": branch, "requests": 0, "subagent_requests": 0, "cost": 0.0, "unpriced_requests": 0,
+            "branch": branch, "requests": 0, "subagent_requests": 0, "cost": 0.0, "unpriced_requests": 0, "unpriced_models": set(),
             "first": str(record["ts"]), "last": str(record["ts"]), **dict.fromkeys(COUNTERS, 0),
         })
         row["requests"] += 1
@@ -213,12 +250,14 @@ def summarise(
         cost = request_cost(record, pricing)
         if cost is None:
             row["unpriced_requests"] += 1
+            row["unpriced_models"].add(str(record["model"]))
         else:
             row["cost"] += cost
         row["first"], row["last"] = min(row["first"], str(record["ts"])), max(row["last"], str(record["ts"]))
         sessions[branch].add(str(record["session"]))
     for branch, row in rows.items():
         pr = prs.get(branch)
+        row["unpriced_models"] = sorted(row["unpriced_models"])
         row["sessions"] = len(sessions[branch])
         row["tokens"] = sum(row[counter] for counter in COUNTERS)
         row["pr"] = pr["number"] if pr else None
@@ -236,6 +275,7 @@ def merged_summary(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     return {
         "merged_prs": len(merged), "median_tokens": int(statistics.median(tokens)), "median_cost": statistics.median(costs),
         "total_tokens": sum(tokens), "total_cost": sum(costs), "unpriced_requests": sum(int(row["unpriced_requests"]) for row in merged),
+        "unpriced_models": sorted({model for row in merged for model in row["unpriced_models"]}),
     }
 
 
@@ -260,9 +300,17 @@ def render_markdown(rows: list[dict[str, Any]], summary: Mapping[str, Any], pric
             f"Merged PRs: {summary['merged_prs']}; per PR, median {_fmt(summary['median_tokens'])} tokens and ${summary['median_cost']:.2f}; "
             f"total {_fmt(summary['total_tokens'])} tokens and ${summary['total_cost']:.2f}."
         )
+        if summary["unpriced_requests"]:
+            lines.append(
+                f"Those costs leave out {summary['unpriced_requests']} requests of models with no price ({', '.join(summary['unpriced_models'])}); "
+                "their tokens are counted."
+            )
     else:
         lines.append("No merged PR matched a branch: pass --prs (see the module docstring).")
     lines.append(f"Prices: {pricing['source']}, as of {pricing['as_of']}. A cost is the API list price of the tokens, not an invoice.")
+    unpriced_models = sorted({model for row in rows for model in row["unpriced_models"]})
+    if unpriced_models:
+        lines.append(f"Models with no price in pricing.json (tokens counted, cost not): {', '.join(unpriced_models)}.")
     lines.append("Branch = the branch of the session's working directory: worktree work started from another checkout is counted on that checkout's branch.")
     return "\n".join(lines) + "\n"
 

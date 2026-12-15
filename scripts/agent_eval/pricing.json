@@ -1,6 +1,11 @@
 {
   "source": "https://platform.claude.com/docs/en/about-claude/pricing (model pricing table, Claude API first-party, no batch, no fast mode, no US-only inference)",
   "as_of": "2026-12-15",
+  "notes": [
+    "as_of is the UTC date the page was read.",
+    "Cache reads are priced at 0.025x input on Fable 5.2, 0.05x on Opus 5.5 and Sonnet 5.5, 0.1x on Haiku 5.5, as published; cache writes are 1.25x (5m) and 2x (1h).",
+    "Haiku 5.5 is priced per request by prompt length (input + cache write + cache read tokens): over long_prompt_threshold, the long_prompt rates apply."
+  ],
   "unit": "USD per million tokens",
   "models": {
     "claude-fable-5-2": {

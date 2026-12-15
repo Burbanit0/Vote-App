@@ -12,6 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any, ClassVar
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent_eval"))
 
@@ -99,6 +100,11 @@ class ReadingTranscripts(unittest.TestCase):
         self.assertTrue(record["subagent"])
         self.assertEqual(record["session"], "s1")  # a subagent with no session id is attributed to its parent session
 
+    def test_requests_with_no_id_do_not_collide_on_one_key(self) -> None:
+        bare = json.dumps({"type": "assistant", "message": {"model": "claude-sonnet-5-5", "usage": {"input_tokens": 3, "output_tokens": 1}}})
+        requests = ub.read_requests(self.ws.transcript("s1", bare, bare))
+        self.assertEqual(sorted(requests), ["s1.jsonl:1", "s1.jsonl:2"])
+
     def test_other_projects_are_not_read(self) -> None:
         other = self.ws.projects / "-Users-me-Elsewhere"
         other.mkdir()
@@ -135,6 +141,32 @@ class TheLedger(unittest.TestCase):
         path.write_text(line("m1", output_tokens=20) + "\n", encoding="utf-8")
         ub.collect(self.ws.projects, self.ws.ledger)
         self.assertEqual(ub.load_ledger(self.ws.ledger)["m1"]["output"], 80)
+
+    def test_a_request_first_seen_without_a_branch_is_repaired_but_a_known_branch_is_never_replaced(self) -> None:
+        path = self.ws.transcript("s1", line("m1", branch=""), line("m2", branch="feat/a"))
+        ub.collect(self.ws.projects, self.ws.ledger)
+        path.write_text(line("m1", branch="feat/b") + "\n" + line("m2", branch="feat/z") + "\n", encoding="utf-8")
+        ub.collect(self.ws.projects, self.ws.ledger)
+        ledger = ub.load_ledger(self.ws.ledger)
+        self.assertEqual((ledger["m1"]["branch"], ledger["m2"]["branch"]), ("feat/b", "feat/a"))
+
+    def test_a_malformed_ledger_line_stops_the_run_with_its_position_and_keeps_the_file(self) -> None:
+        self.ws.ledger.parent.mkdir(parents=True)
+        good = json.dumps({"key": "m1", "ts": "", "branch": "b", "model": "m", "session": "s", "subagent": False, **dict.fromkeys(ub.COUNTERS, 1)})
+        self.ws.ledger.write_text(good + "\n{truncated\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, r"ledger\.jsonl:2: not a ledger record"):
+            ub.collect(self.ws.projects, self.ws.ledger)
+        self.assertIn("{truncated", self.ws.ledger.read_text(encoding="utf-8"))  # nothing was overwritten
+
+    def test_a_failed_save_leaves_the_old_ledger_and_no_temporary_file(self) -> None:
+        self.ws.transcript("s1", line("m1"))
+        ub.collect(self.ws.projects, self.ws.ledger)
+        before = self.ws.ledger.read_text(encoding="utf-8")
+        self.ws.transcript("s2", line("m9"))
+        with mock.patch.object(ub.os, "replace", side_effect=OSError("disk full")), self.assertRaises(OSError):
+            ub.collect(self.ws.projects, self.ws.ledger)
+        self.assertEqual(self.ws.ledger.read_text(encoding="utf-8"), before)
+        self.assertEqual(sorted(p.name for p in self.ws.ledger.parent.iterdir()), ["ledger.jsonl", "ledger.jsonl.lock"])
 
     def test_the_ledger_holds_no_message_text(self) -> None:
         self.ws.transcript("s1", line("m1", text="SECRET-PROMPT-TEXT"))
@@ -214,6 +246,30 @@ class TheReport(unittest.TestCase):
         self.assertEqual(summary["merged_prs"], 2)
         self.assertEqual(summary["median_tokens"], 2_500_000)  # (2,000,000 + 3,000,000) / 2
         self.assertEqual(ub.merged_summary(ub.summarise(self.requests(), {}, PRICING)), {"merged_prs": 0})
+
+    def test_a_request_with_no_timestamp_is_kept_by_a_date_filter(self) -> None:
+        undated = [{**self.requests()[0], "key": "x", "ts": ""}]
+        rows = ub.summarise(undated, self.PRS, PRICING, since="2026-12-01")
+        self.assertEqual(rows[0]["requests"], 1)
+
+    def test_a_pr_from_an_integration_branch_does_not_claim_its_sessions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prs.json"
+            path.write_text(json.dumps([
+                {"number": 7, "headRefName": "develop", "state": "MERGED"},
+                {"number": 8, "headRefName": "polity", "state": "MERGED"},
+                {"number": 9, "headRefName": "feat/a", "state": "MERGED"},
+            ]), encoding="utf-8")
+            self.assertEqual(sorted(ub.load_prs(path)), ["feat/a"])
+
+    def test_unpriced_models_are_named_and_their_requests_are_called_out_in_the_headline(self) -> None:
+        prs = {**self.PRS, "feat/c": {"number": 13, "state": "MERGED"}}
+        rows = ub.summarise(self.requests(), prs, PRICING)
+        summary = ub.merged_summary(rows)
+        self.assertEqual(summary["unpriced_models"], ["claude-unknown"])
+        text = ub.render_markdown(rows, summary, PRICING)
+        self.assertIn("leave out 1 requests of models with no price (claude-unknown)", text)
+        self.assertIn("Models with no price in pricing.json", text)
 
     def test_a_reused_branch_name_takes_the_latest_pr(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
