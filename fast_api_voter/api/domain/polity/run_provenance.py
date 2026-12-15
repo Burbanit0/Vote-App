@@ -213,6 +213,8 @@ def config_overrides(config: PolityConfig) -> dict[str, Any]:
 def run_shape(config: PolityConfig) -> dict[str, Any]:
     return {
         "engine": "llm" if config.llm.enabled else "deterministic",
+        "profile": config.run.profile,
+        "profile_version": config.run.profile_version,
         "seed": config.run.seed,
         "duration_years": config.run.duration_years,
         "ticks_per_year": config.run.ticks_per_year,
