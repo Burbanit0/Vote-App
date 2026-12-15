@@ -137,3 +137,47 @@ rules:
               ...
               log_and_error_response(...)
               ...
+
+  # B3 of PLAN_AI_TOOLING_2026-12.md. A run is reproducible only if every draw comes from a stream seeded from
+  # `run.seed` (np.random.default_rng(seed) / SeedSequence, or random.Random(<seeded string>)): same seed, same
+  # journal, byte for byte, which the golden journal, replay and the explorer fixture all rely on. An unseeded
+  # draw, or one from the process-wide generator, breaks that silently and only on some runs. 0 hits on `polity`
+  # when it was added (the one deliberate unseeded helper is excepted by name, below). Not covered, deliberately: uuid4 and secrets (identifiers, not simulation draws), and a
+  # Generator received as a parameter (the seeding is then the caller's, and this rule cannot see it).
+  - id: polity-unseeded-randomness
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Unseeded or process-global randomness in the simulation/engine code. Draw from a generator seeded from the
+      run's seed (`np.random.default_rng(seed)`, a `SeedSequence([seed, k])` stream, or `random.Random(<seeded
+      string>)`) and pass it in; `random.<fn>()`, the legacy `np.random.<fn>()` functions and a seedless
+      `default_rng()` / `random.Random()` / `RandomState()` make a run differ from its own replay.
+    paths:
+      include:
+        - /fast_api_voter/api/domain/polity/
+        - /fast_api_voter/api/engine/
+    patterns:
+      - pattern-either:
+          - pattern: np.random.default_rng()
+          - pattern: numpy.random.default_rng()
+          - pattern: default_rng()
+          - pattern: np.random.RandomState()
+          - pattern: numpy.random.RandomState()
+          - pattern: random.Random()
+          - patterns:
+              - pattern: random.$FN(...)
+              - metavariable-regex:
+                  metavariable: $FN
+                  regex: ^(random|randint|randrange|choice|choices|shuffle|sample|uniform|gauss|normalvariate|betavariate|triangular|getrandbits|seed)$
+          - patterns:
+              - pattern-either:
+                  - pattern: np.random.$FN(...)
+                  - pattern: numpy.random.$FN(...)
+              - metavariable-regex:
+                  metavariable: $FN
+                  regex: ^(seed|rand|randn|random|random_sample|ranf|sample|randint|choice|shuffle|permutation|bytes|normal|standard_normal|uniform|binomial|poisson|exponential|beta|gamma|multivariate_normal|dirichlet|integers)$
+      # The one helper whose job is an entropy-seeded generator: a worker given no seed must not draw from the
+      # process-wide singletons (api/engine/utils/demographic_data.py). Named, so any other unseeded draw is still caught.
+      - pattern-not-inside: |
+          def unseeded_rng_pair(...):
+              ...
