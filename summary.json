@@ -1055,7 +1055,7 @@
   "code": 98,
   "test-flaky": 29
  },
- "generated_at": "2026-12-15T00:53:55Z",
+ "generated_at": "2026-12-15T00:56:06Z",
  "grid": {
   "Backend CI": {
    "2026-11-15": {
@@ -1093,7 +1093,7 @@
     "success": 2
    },
    "2026-12-15": {
-    "success": 1
+    "success": 2
    }
   },
   "Backend Flaky Test Hunt": {
@@ -1284,7 +1284,7 @@
     "success": 19
    },
    "2026-12-15": {
-    "success": 6
+    "success": 7
    }
   },
   "CI Health Watchdog": {
@@ -1744,7 +1744,7 @@
     "skipped": 8
    },
    "2026-12-15": {
-    "skipped": 6,
+    "skipped": 7,
     "success": 1
    }
   },
@@ -2044,8 +2044,8 @@
    },
    "2026-12-15": {
     "cancelled": 4,
-    "skipped": 23,
-    "success": 11
+    "skipped": 24,
+    "success": 12
    }
   },
   "zizmor online": {
@@ -2073,9 +2073,9 @@
   "Backend CI": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-15T00:27:50Z",
+   "created_at": "2026-12-15T00:49:49Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49429264365"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49432688139"
   },
   "Backend Flaky Test Hunt": {
    "branch": "polity",
@@ -2087,9 +2087,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-15T00:50:35Z",
+   "created_at": "2026-12-15T00:52:29Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49432812708"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49433105820"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2142,10 +2142,10 @@
   },
   "Human review attestation": {
    "branch": "develop",
-   "conclusion": "success",
-   "created_at": "2026-12-15T00:52:57Z",
+   "conclusion": "skipped",
+   "created_at": "2026-12-15T00:56:38Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49433178791"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49433740401"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2185,9 +2185,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-15T00:54:29Z",
+   "created_at": "2026-12-15T00:56:18Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49433414959"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49433689132"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2197,7 +2197,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48798760903"
   }
  },
- "runs": 5210,
+ "runs": 5216,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2230,12 +2230,12 @@
     "2026-12-12": 353,
     "2026-12-13": 306,
     "2026-12-14": 369,
-    "2026-12-15": 183.5
+    "2026-12-15": 359.5
    },
    "p50_s": 357,
    "p95_s": 544,
    "queue_p50_s": 0,
-   "runs": 202
+   "runs": 204
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2342,12 +2342,12 @@
     "2026-12-12": 169.0,
     "2026-12-13": 150,
     "2026-12-14": 138,
-    "2026-12-15": 172.5
+    "2026-12-15": 188
    },
    "p50_s": 225,
    "p95_s": 383,
    "queue_p50_s": 0,
-   "runs": 391
+   "runs": 392
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2848,12 +2848,12 @@
     "2026-12-12": 25.0,
     "2026-12-13": 24,
     "2026-12-14": 24,
-    "2026-12-15": 25
+    "2026-12-15": 24.5
    },
    "p50_s": 26,
    "p95_s": 48,
    "queue_p50_s": 0,
-   "runs": 523
+   "runs": 524
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2965,9 +2965,9 @@
    "workflows": {
     "Backend CI": {
      "conclusion": "success",
-     "created_at": "2026-12-15T00:27:50Z",
-     "sha": "d7da0cce34db7d84154f6cb006cb1d4df39b528d",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49429264365"
+     "created_at": "2026-12-15T00:49:49Z",
+     "sha": "41e733a0736923447309fd94e6285b4161b75176",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49432688139"
     },
     "Backend Flaky Test Hunt": {
      "conclusion": "success",
