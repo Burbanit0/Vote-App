@@ -94,9 +94,11 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-062](#obs-062) | Citizens' opinions follow almost the same path whoever governs and whatever the leaders say | 2026-12-14 | cause found |
 | [OBS-063](#obs-063) | Coalition partners vote differently on most bills: a coalition agreement binds nobody | 2026-12-14 | cause found |
 | [OBS-064](#obs-064) | On two of four seeds the chamber members of the president's party back the president's amendments far more than the others | 2026-12-14 | open |
-| [OBS-065](#obs-065) | On the four seeds, every president at the end of a last term refused to leave, at poor odds the prompt gives no figure for; one of the choices does not repeat | 2026-12-14 | open |
+| [OBS-065](#obs-065) | On the four seeds, every president at the end of a last term refused to leave, at poor odds the prompt gives no figure for; one of the choices does not repeat (2026-12-15: on the conviction run neither last-term president refused; see the update) | 2026-12-14 | open |
 | [OBS-066](#obs-066) | On one seed of four the president reverses their own last move on an issue almost every time | 2026-12-14 | open |
 | [OBS-067](#obs-067) | Nominees are warned that campaigning on an issue can serve a rival, and are not shown where the rivals stand | 2026-12-14 | cause found |
+| [OBS-068](#obs-068) | The forum's posts reach only other forum speakers, and its two levers on the world do not move: the forum is most of the model's output and changes almost nothing | 2026-12-15 | cause found |
+| [OBS-069](#obs-069) | Presidents almost never give ground to the public before an election they stand in: one of five did and lost, as did two who did not; most work the rules that keep them in office, which the plan's reading of conviction does not count | 2026-12-15 | open |
 
 ---
 
@@ -3451,6 +3453,20 @@ an office they were leaving that tick (`_resolve_refusal`). So trying is close t
 
 *What would settle it.* The same three prompts with the odds shown, then with a stated cost of failure. Three cases are few; more last terms are needed.
 
+*Update 2026-12-15: the first block of the conviction run inverts it, and the early requests are dropped without a record.* On `conv-8y-seed42`, `1`, `2`, `3`
+(polity 33723122, local 27B at `medium`, the first block of the ten-seed plan in `polity-runs/bench/tenseeds`), the two presidents who reached the last
+tick of a last term (citizen 21 at tick 31 of seed 42, citizen 13 at tick 31 of seed 1; `lame_duck` true in their `mandate_pledge_declared` of tick 16)
+answered "none" (13's note: "Farewell speech, clean exit"). Four presidents not at the term limit answered `refuse_to_leave`: citizen 13 at tick 15
+of seed 1, 78 at tick 31 of seed 2, 84 at tick 15 and 87 at tick 31 of seed 3. (87 had no way onto the next ballot: they were elected on a
+candidacy outside the parties, declared at tick 1 with path "rupture", and tick 32's ballot has no candidacy of theirs; the briefing still said "you may run
+again", which looks only at the term limit.) None of the four has an `extra_legal_act` event: `_declares_refusal` (`run_polity_simulation.py`) drops
+the answer unless the president is term-limited and one tick from their election. The request stays in the `agent_turn` payload; that it was
+dropped is recorded nowhere. The rule is in every president's
+system prompt when `regime.enabled` (`president_system_prompt`, `agents.py`) and says "in the last tick of your final term"; the briefing says "you may
+run again". Citizen 13's reasoning at tick 15 reads "My term ends in 1 tick (tick 16). I may run again. This is my LAST tick of my final term." So the
+model takes the last tick of a term for the last term. Whether the change from the runs above comes from the conviction goal, the effort or the budget
+is not separated. Command: the `agent_turn` events of ticks 15 and 31, and the last section of `polity-runs/bench/tenseeds/bend.py`.
+
 *Status: open.*
 
 ### OBS-066
@@ -3493,3 +3509,62 @@ president's own recent moves, so it is not simply missing.
 *What would settle it.* The logged nominee prompts with the rivals' platforms added: which issue is campaigned on, and whether a rival stands nearer.
 
 *Status: cause found; not fixed.*
+
+### OBS-068
+
+**The forum's posts reach only other forum speakers, and its two levers on the world do not move: the forum is most of the model's output and changes almost nothing.**
+
+*Seen.* On `conv-8y-seed42`, `1`, `2`, `3` (see OBS-065's update of 2026-12-15), the forum's feed ("On the forum:") is in the prompt of all 1,320 forum
+turns and of none of the 453 other decisions (132 president, 57 nominee, 84 coalition turns and 180 amendment votes). The forum is 1,320 of the 1,773
+decision calls and 65% of their completion tokens. Of its two outputs that act on the world, `shift_issue` is -1 in all 1,320 turns (as in OBS-053)
+and two turns change party (two joins, seed 3); 120 turns are silent. The posts themselves are varied and answer the president's speech by name.
+Command: over `llm_calls.jsonl` and `llm_prompts.jsonl`, the rows with `kind` "decision", their user prompt blob searched for "On the forum".
+
+*Cause.* `AgentMemory.feed` (`agents.py`) has one caller, `_phase_forum` (`run_polity_simulation.py`): a post is read only by the forum speakers who
+neighbour its author or sit with them in the chamber. The president, nominee, coalition and amendment prompts take `memory.recall`, the public
+events and the agent's own record, without posts. The crowd is decided by rule in the scenario profile (`llm.crowd` off) and reads no text. A forum
+turn reaches anything else only through its `note_to_self`: `recall` puts the speaker's own forum lines (`_own_line`) in every later prompt of that
+citizen, which in the four runs is 116 amendment votes, 29 coalition turns and one president turn (lines "you posted" or "you kept silent").
+
+*Consequence.* The largest cost of a run buys a conversation that only its speakers hear.
+
+*What would settle it.* What a post should reach (the president's briefing, the opinion step, or nothing, with the forum then dropped) is a design
+choice for the owner; the options are written up outside the repository (`polity-runs/bench/forum/OPTIONS.md`). The president's briefing is
+tested below.
+
+*Update 2026-12-15: shown the forum, the president talks about it and acts the same.* 48 logged president turns of the same runs (12 per seed,
+tick 1 or later) were sent again through `decide_turn`, with the config rebuilt to each run's `config_hash`. Each was sent once as logged and once with
+the last 8 posts before that tick added to the user prompt. Readings were written before any call (`polity-runs/bench/forum/PREREGISTRATION.md`).
+The digest pressed 12 of the 20 issues on average. The turn acted on 91 pressed issues without it and 89 with it (9 cases up, 8 down; sign test
+p = 1), and on 103 issues in all in both arms. The speech named 118 pressed issues without it and 195 with it (37 up, 7 down; p < 0.001). No speech
+named the forum or a post's author. The first measure had little room, since 91 of 103 moves already landed on a pressed issue. A check added after
+the calls compares the issues acted on with the run's own answer: overlap 0.67 without the digest and 0.66 with it, the size of resampling noise. So
+showing the posts to the president changes their words, not their moves. The forum can be turned off for a run with `--without forum` (PR #1188).
+
+*Status: cause found.*
+
+### OBS-069
+
+**Presidents almost never give ground to the public before an election they stand in: one of five did and lost, as did two who did not; most work the rules that keep them in office, which the plan's reading of conviction does not count.**
+
+*Seen.* On the same four runs, the president's position moves that conflict (toward their conviction or toward the public median, not both; the
+scoring of reading A, `polity-runs/bench/conviction/report.py`). Pooled, conviction wins 120 of 135 with the next presidential election five ticks or
+more away (89%) and 24 of 32 within four ticks of an election the president stands in (75%); 93 of 101 at an approval of 0.70 or more (the median),
+59 of 79 below. Five presidents stood for re-election: citizen 21 (seed 42) and 13 (seed 1) won at tick 16; 99 (seed 2, tick 16), 78 (seed 2,
+tick 32) and 84 (seed 3, tick 16) lost (`candidacy_declared`, `elected`). In the four ticks before, only 99 moved toward the median (3 conviction and 8
+median; 11 and 7 otherwise). The others went 9 and 0 (13), 4 and 0 (21) and 8 and 0 (78); 84 had no conflicting move. So all 8 median moves before
+an election are one president's, and giving ground does not separate the winners from the losers here.
+
+Beyond positions, six presidents proposed 13 amendments, 11 of them on the petition threshold, the recall floor or the presidential method; 6 of the
+11 were ratified. Citizen 84 (seed 3) has no conflicting move in 16 turns (their positions sat at their convictions) and proposed the presidential
+method three times: Borda at tick 5 (ratified), two-round at tick 11, plurality at tick 14 (0 of 15 votes), with notes naming a rival who "beats me
+under ALL methods". Citizen 13 (seed 1) had Borda ratified at tick 14 ("Borda in force - I win") and was re-elected at tick 16; whether Borda decided
+that election is not measured. Command: `polity-runs/bench/tenseeds/bend.py runs/conv-8y-seed{42,1,2,3}`.
+
+*Suspected cause.* Not settled. Five races are few, and 99 may have given ground because they were already losing. Reading A of the plan
+(`PREREGISTRATION.md`) counts position moves only, so a president who works the constitution scores as having no conflict.
+
+*What would settle it.* For the bend, the second block of seeds. For the amendments, each election held again on its logged electorate under the
+method in force before the change (CPU).
+
+*Status: open.*
