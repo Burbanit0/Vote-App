@@ -78,7 +78,7 @@
    "text": "Agent memory, a view over the journal, when any agent is on",
    "ref": {
     "file": "agents.py",
-    "line": 199,
+    "line": 192,
     "label": null,
     "expect": "class AgentMemory:"
    }
@@ -226,7 +226,7 @@
      "calls": [],
      "ref": {
       "file": "run_provenance.py",
-      "line": 41,
+      "line": 42,
       "label": null,
       "expect": "PROMPT_SOURCE_FILES = ("
      }
@@ -340,7 +340,7 @@
      ],
      "ref": {
       "file": "agents.py",
-      "line": 590,
+      "line": 609,
       "label": null,
       "expect": "def decide[T: BaseModel]("
      }
@@ -1264,7 +1264,7 @@
     },
     {
      "file": "agents.py",
-     "line": 457,
+     "line": 476,
      "label": "nominee prompt",
      "expect": "def nominee_system_prompt(nominee: Citizen, config: PolityConfig) -> str:"
     }
@@ -1517,7 +1517,7 @@
     },
     {
      "file": "agents.py",
-     "line": 963,
+     "line": 980,
      "label": "negotiate_leaders",
      "expect": "def negotiate_leaders("
     }
@@ -1654,19 +1654,19 @@
     },
     {
      "file": "agents.py",
-     "line": 343,
+     "line": 362,
      "label": "president system prompt",
      "expect": "def president_system_prompt(president: Citizen, config: PolityConfig) -> str:"
     },
     {
      "file": "agents.py",
-     "line": 391,
+     "line": 410,
      "label": "PresidentBriefing",
      "expect": "class PresidentBriefing:"
     },
     {
      "file": "agents.py",
-     "line": 542,
+     "line": 561,
      "label": "validate_turn",
      "expect": "def validate_turn(turn: LeaderTurn, config: PolityConfig, *, max_positions: int, agenda_op"
     }
@@ -2309,7 +2309,7 @@
     },
     {
      "file": "agents.py",
-     "line": 847,
+     "line": 864,
      "label": "decide_forum",
      "expect": "def decide_forum("
     },
@@ -2560,7 +2560,7 @@
    "refs": [
     {
      "file": "amendments.py",
-     "line": 66,
+     "line": 75,
      "label": "validate_amendment",
      "expect": "def validate_amendment(proposal: AmendmentProposal, config: PolityConfig) -> None:"
     },
@@ -2578,7 +2578,7 @@
     },
     {
      "file": "agents.py",
-     "line": 702,
+     "line": 719,
      "label": "amendment_consequence",
      "expect": "def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> str:"
     }
@@ -2625,13 +2625,13 @@
    "refs": [
     {
      "file": "amendments.py",
-     "line": 102,
+     "line": 111,
      "label": "stakes_text",
      "expect": "def stakes_text("
     },
     {
      "file": "amendments.py",
-     "line": 119,
+     "line": 128,
      "label": "_method_stakes",
      "expect": "def _method_stakes(president: Citizen, ballots: list[list[str]], in_force: str, barred: bo"
     },
@@ -2683,7 +2683,7 @@
     },
     {
      "file": "amendments.py",
-     "line": 86,
+     "line": 95,
      "label": "referendum_count",
      "expect": "def referendum_count(ballots: list[list[str]], old: str, new: str) -> tuple[int, int] | No"
     }
@@ -2753,14 +2753,14 @@
    ]
   },
   "ambition": {
-   "name": "Ambition sets the goal",
+   "name": "The president's goal, and ambition",
    "fam": "const",
    "kind": "rule",
    "phase": 8,
    "when": "In every agent's persona; the president's goal.",
    "who": "All agents.",
    "inputs": "The agent's ambition score.",
-   "decision": "Ambition ≥ 0.4: keeping office comes first. 0.2–0.4: govern by convictions and keep office, weighing both. Below 0.2: convictions and the country's interest first. Every persona states high / moderate / low.",
+   "decision": "Every president has the same goal: put their convictions into law, and stay ahead of their rivals to do it. Ambition does not change it; every persona states theirs as high (≥ 0.4), moderate (≥ 0.2) or low.",
    "knobs": [
     [
      "agents.ambition_goal",
@@ -2779,9 +2779,9 @@
    "refs": [
     {
      "file": "agents.py",
-     "line": 165,
-     "label": "president_goal",
-     "expect": "def president_goal(president: Citizen) -> str:"
+     "line": 161,
+     "label": "CONVICTION_GOAL",
+     "expect": "CONVICTION_GOAL = "
     },
     {
      "file": "agents.py",

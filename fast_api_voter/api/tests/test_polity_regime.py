@@ -11,11 +11,29 @@ import numpy as np
 import pytest
 
 from api.domain.polity.accountability import is_irregular
+from api.domain.polity.agents import (
+    NOMINEE_TURN,
+    PRESIDENT_TURN,
+    ballot_system_prompt,
+    ballot_user_prompt,
+    coalition_system_prompt,
+    forum_system_prompt,
+    leader_turn_model,
+    nominee_system_prompt,
+    president_system_prompt,
+)
+from api.domain.polity.amendments import articles_text
 from api.domain.polity.citizen import Citizen
 from api.domain.polity.config import PolityConfigError, RegimeConfig, validate_config
+from api.domain.polity.constitution import Proposal
+from api.domain.polity.llm_schemas import (
+    AMENDMENT_BALLOT_JSON_SCHEMA,
+    FORUM_TURN_JSON_SCHEMA,
+    LEADER_COALITION_TURN_JSON_SCHEMA,
+)
 from api.domain.polity.regime import refusal_probability, refusal_succeeds
 from api.domain.polity.run_polity_simulation import run_simulation
-from api.tests.test_polity_agents import _AgentFakeClient, _agent_run_config, _turn
+from api.tests.test_polity_agents import _AgentFakeClient, _agent_run_config, _president, _turn
 from api.tests.test_polity_amendments import _amending
 
 SURE = RegimeConfig(enabled=True, loyalty=0.0, support_weight=0.0, loyalty_weight=100.0, severity_weight=0.0)
@@ -49,6 +67,36 @@ def test_the_act_needs_amendments_and_a_term_limit() -> None:
     ):
         with pytest.raises(PolityConfigError, match="regime.enabled"):
             validate_config(bad)
+
+
+def test_the_president_is_offered_only_term_limits_the_regime_act_can_live_with() -> None:
+    """OBS-059: the prompt listed null (no limit), which the kernel then refused while the regime act was on."""
+    config = _regime_config(Path("."), SURE)
+    limit = next(line for line in articles_text(config).splitlines() if "president_term_limit" in line)
+    assert limit.endswith("how many terms one person may serve as president; it may be: 1, 2, 3")
+    without = dataclasses.replace(config, regime=dataclasses.replace(config.regime, enabled=False))
+    assert "(null: no limit); it may be: 1, 2, 3, null" in articles_text(without)
+    change = Proposal(article="institutions.president_term_limit", value=3, proposer=30, tick=4, threshold=0.5, reason="")
+    assert "null" not in ballot_user_prompt(change, tick=5, old=2, members=30, memory="")  # nor is the voter told of it
+    assert "(null: no limit) -- from null to 3" in ballot_user_prompt(change, tick=5, old=None, members=30, memory="")
+
+
+def test_every_agent_prompt_shows_the_fields_its_call_is_held_to() -> None:
+    """OBS-053 and OBS-060: "the schema given" was never given, and the positions' shape had doubled braces."""
+    config, agent = _regime_config(Path("."), SURE), _president()
+    prompts = {
+        president_system_prompt(agent, config): leader_turn_model(PRESIDENT_TURN, config)[1],
+        nominee_system_prompt(agent, config): leader_turn_model(NOMINEE_TURN, config)[1],
+        ballot_system_prompt(agent, config): AMENDMENT_BALLOT_JSON_SCHEMA,
+        coalition_system_prompt(agent, 0, config): LEADER_COALITION_TURN_JSON_SCHEMA,
+        forum_system_prompt(agent, config): FORUM_TURN_JSON_SCHEMA,
+    }
+    for prompt, schema in prompts.items():
+        shown = prompt[prompt.index("exactly these fields: "):].split("}. ")[0]
+        assert all(f'"{field}": ' in shown for field in schema["properties"])
+        assert "schema given" not in prompt and "{{" not in prompt and "}}" not in prompt
+    assert '"extra_legal": "none" or "refuse_to_leave"' in president_system_prompt(agent, config)
+    assert "extra_legal" not in nominee_system_prompt(agent, config)
 
 
 def _regime_config(output_dir: Path, regime: RegimeConfig) -> Any:

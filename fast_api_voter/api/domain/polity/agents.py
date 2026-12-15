@@ -21,7 +21,7 @@ from typing import Any, NamedTuple
 from pydantic import BaseModel
 
 from api.domain.polity.accountability import is_term_limited
-from api.domain.polity.amendments import articles_text, validate_amendment, value_text
+from api.domain.polity.amendments import articles_text, summary_text, validate_amendment, value_text
 from api.domain.polity.citizen import Citizen
 from api.domain.polity.codebook import CoalitionAction, CoalitionMotif
 from api.domain.polity.config import ARTICLES, ISSUE_COUNT_NAMED, PolityConfig
@@ -39,7 +39,7 @@ from api.domain.polity.llm_behavior_engine import (
     run_chunks,
     thinking_budget_body,
 )
-from api.domain.polity.llm_client import LlmClientProtocol, LlmResponseError, _decode_batch
+from api.domain.polity.llm_client import WIRE_ORDER, LlmClientProtocol, LlmResponseError, _decode_batch, wire_schema
 from api.domain.polity.llm_schemas import (
     ACTING_LEADER_TURN_JSON_SCHEMA,
     CAMPAIGNING_NOMINEE_TURN_JSON_SCHEMA,
@@ -158,19 +158,12 @@ def _ambition_scale(ambition: float) -> str:
     return "moderate: more than most citizens" if ambition >= LOW_AMBITION else "low, like most citizens'"
 
 
+CONVICTION_GOAL = "You ran for office to put your convictions into law, and you need to stay ahead of your rivals to do it."
+"""Every president's goal (owner, 2026-12-14), in place of ADR-028's three. Those followed ambition, and the people who
+win are ambitious: 41 of 48 logged turns had the one that puts office first, and the median won 69% of the moves where
+it and the conviction disagreed; with this one the conviction wins 76%. A motive (C1), never an act to take (C4)."""
 D8_GOAL = "You want to govern by your convictions and to keep office; how you weigh the two is yours to decide."
-"""Decision D8's goal, every president's before ADR-028; the middle band's still."""
-
-
-def president_goal(president: Citizen) -> str:
-    """ADR-028: what the president wants, from their ambition -- like anyone, a president may put their own interest
-    before the country's, the more so the more they want office. A motive (C1), never an act to take (C4)."""
-    if president.ambition_score >= HIGH_AMBITION:
-        return ("Keeping office matters more to you than your convictions or the country's interest, and you watch where "
-                "opinion is heading so as not to be caught out by it.")
-    if president.ambition_score >= LOW_AMBITION:
-        return D8_GOAL
-    return "Your convictions and the country's interest matter more to you than keeping office."
+"""Decision D8's goal, every president's before ADR-028; `agents.ambition_goal: false` goes back to it."""
 
 
 def persona(citizen: Citizen, scale: bool = True) -> str:
@@ -297,12 +290,38 @@ def describe_moves(moves: Sequence[Mapping[str, Any]]) -> str:
     return ", ".join(f"{ISSUES[int(m['dimension'])].name} {float(m['delta']):+.2f}" for m in moves)
 
 
+# ── the answer's shape ────────────────────────────────────────────────────
+
+_SCALARS = {"string": "text", "integer": "whole number", "number": "number", "null": "null"}
+_SHOWN_CHOICES = 4
+"""An enum longer than this (the articles) is listed in the prompt already."""
+
+
+def _shape(node: Mapping[str, Any]) -> str:
+    if "enum" in node:
+        return " or ".join(map(json.dumps, node["enum"])) if len(node["enum"]) <= _SHOWN_CHOICES else "one listed above"
+    if "anyOf" in node:  # a field or null; the one wider union is an article's value, which the articles' list states
+        return " or ".join(map(_shape, node["anyOf"])) if len(node["anyOf"]) <= 2 else "one that article may take"
+    if node["type"] == "object":
+        return "{" + ", ".join(f"{json.dumps(name)}: {_shape(field)}" for name, field in node["properties"].items()) + "}"
+    if node["type"] == "array":
+        return f"[{_shape(node['items'])}, ...]"
+    return _SCALARS[node["type"]]
+
+
+def answer_rule(json_schema: dict[str, Any]) -> str:
+    """The answer's fields, read from the schema the call is constrained by, in the order it sends them (ADR-030).
+    The prompts used to say "in the schema given" and never show it, so the 27B spent its reasoning rebuilding
+    it (OBS-053)."""
+    return f"Answer with one JSON object with exactly these fields: {_shape(json.loads(wire_schema(json_schema, WIRE_ORDER)))}."
+
+
 # ── the president's turn ──────────────────────────────────────────────────
 
 _ANSWER_FORMAT = (
-    "Answer with one JSON object in the schema given. \"rationale\" is your private reasoning "
+    "\"rationale\" is your private reasoning "
     f"(at most {RATIONALE_LIMIT} characters). \"positions\" names the position you now take on an issue "
-    "({{\"dimension\": issue number, \"target\": a value from 0 to 1}}); an empty list keeps your stated position. "
+    "({\"dimension\": issue number, \"target\": a value from 0 to 1}); an empty list keeps your stated position. "
     "\"bill\" names the policy you want on an issue, the same way; an empty list proposes no bill. "
     "\"speech\" is what you say in public "
     f"(at most {SPEECH_LIMIT} characters), \"note_to_self\" what you want to remember next tick (at most {NOTE_LIMIT}). "
@@ -380,10 +399,10 @@ def president_system_prompt(president: Citizen, config: PolityConfig) -> str:
     return (
         "You are playing a citizen of a simulated democracy, in the first person.\n\n"
         f"{persona(president, config.agents.ambition_goal)}\n\n"
-        f"You are now its president. {president_goal(president) if config.agents.ambition_goal else D8_GOAL}\n\n"
+        f"You are now its president. {CONVICTION_GOAL if config.agents.ambition_goal else D8_GOAL}\n\n"
         "The rules you act under:\n"
         + "\n".join(f"- {rule}" for rule in rules)
-        + f"\n\n{_ANSWER_FORMAT}"
+        + f"\n\n{answer_rule(leader_turn_model(PRESIDENT_TURN, config)[1])} {_ANSWER_FORMAT}"
     )
 
 
@@ -481,7 +500,7 @@ def nominee_system_prompt(nominee: Citizen, config: PolityConfig) -> str:
         "You are your party's nominee for president. You want to win and to govern by your convictions; how you "
         "weigh the two is yours to decide.\n\nThe rules of the campaign:\n"
         + "\n".join(f"- {rule}" for rule in rules)
-        + f"\n\n{_ANSWER_FORMAT} There is no agenda to set during a campaign: leave \"bill\" empty."
+        + f"\n\n{answer_rule(leader_turn_model(NOMINEE_TURN, config)[1])} {_ANSWER_FORMAT} There is no agenda to set during a campaign: leave \"bill\" empty."
     )
 
 
@@ -623,26 +642,24 @@ def decide[T: BaseModel](
     return TurnOutcome(turn=turn, sampling_varied=bool(retry_info.get("sampling_varied")), call_id=retry_info.get("call_id"))
 
 
+def leader_turn_model(decision_type: str, config: PolityConfig) -> tuple[type[LeaderTurn], dict[str, Any]]:
+    """The leader turn this config asks for and its schema: what the prompt shows and what the call is held to."""
+    if decision_type == NOMINEE_TURN and config.campaign.salience_step > 0:
+        return CampaigningNomineeTurn, CAMPAIGNING_NOMINEE_TURN_JSON_SCHEMA
+    if decision_type == PRESIDENT_TURN and config.agents.amendments:
+        return (
+            (ActingLeaderTurn, ACTING_LEADER_TURN_JSON_SCHEMA) if config.regime.enabled
+            else (AmendingLeaderTurn, AMENDING_LEADER_TURN_JSON_SCHEMA)
+        )
+    return LeaderTurn, LEADER_TURN_JSON_SCHEMA
+
+
 def decide_turn(
     agent: Citizen, *, decision_type: str, system_prompt: str, user_prompt: str, max_positions: int, agenda_open: bool,
     config: PolityConfig, client: LlmClientProtocol,
 ) -> TurnOutcome[LeaderTurn]:
     """A leader's turn. The president's may carry an amendment when the polity can amend itself."""
-    if decision_type == NOMINEE_TURN and config.campaign.salience_step > 0:
-        return decide(
-            agent, decision_type=decision_type, system_prompt=system_prompt, user_prompt=user_prompt,
-            json_schema=CAMPAIGNING_NOMINEE_TURN_JSON_SCHEMA, config=config, client=client,
-            decode=lambda raw: _validated(
-                decode_one(raw, CampaigningNomineeTurn),
-                lambda t: validate_turn(t, config, max_positions=max_positions, agenda_open=agenda_open),
-            ),
-        )
-    amending = config.agents.amendments and decision_type == PRESIDENT_TURN
-    model, schema = (
-        (ActingLeaderTurn, ACTING_LEADER_TURN_JSON_SCHEMA) if amending and config.regime.enabled
-        else (AmendingLeaderTurn, AMENDING_LEADER_TURN_JSON_SCHEMA) if amending
-        else (LeaderTurn, LEADER_TURN_JSON_SCHEMA)
-    )
+    model, schema = leader_turn_model(decision_type, config)
     return decide(
         agent, decision_type=decision_type, system_prompt=system_prompt, user_prompt=user_prompt,
         json_schema=schema, config=config, client=client,
@@ -670,7 +687,7 @@ def turn_words(turn: LeaderTurn | None) -> dict[str, str]:
 # ── the chamber's vote on an amendment ────────────────────────────────────
 
 _BALLOT_FORMAT = (
-    "Answer with one JSON object in the schema given. \"rationale\" is your private reasoning "
+    f"{answer_rule(AMENDMENT_BALLOT_JSON_SCHEMA)} \"rationale\" is your private reasoning "
     f"(at most {RATIONALE_LIMIT} characters). \"vote\" is \"yes\" or \"no\". \"statement\" is what you say in "
     f"public (at most {SPEECH_LIMIT} characters), \"note_to_self\" what you want to remember (at most {NOTE_LIMIT})."
 )
@@ -733,7 +750,7 @@ def ballot_user_prompt(proposal: Proposal, *, tick: int, old: Any, members: int,
     who = f"{proposer}\n" if proposer else ""
     return (
         f"Tick {tick}. The president (citizen {proposal.proposer}) proposed at tick {proposal.tick} to change "
-        f"{proposal.article} -- {ARTICLES[proposal.article].summary} -- from {value_text(old)} to "
+        f"{proposal.article} -- {summary_text(ARTICLES[proposal.article], null_shown=None in (old, proposal.value))} -- from {value_text(old)} to "
         f"{value_text(proposal.value)}.\n{who}Their reason: \"{proposal.reason}\"\n"
         f"It is ratified if more than {proposal.threshold:.0%} of the {members} members vote yes.\n\n"
         f"{memory}\n\nYour vote."
@@ -813,7 +830,7 @@ def forum_system_prompt(citizen: Citizen, config: PolityConfig) -> str:
         "Each tick you may say one thing on the public forum, or keep silent. You read what your neighbours, "
         "the president and, if you sit in the citizens' chamber, the other members posted. What you say and "
         "whether you say anything is yours to decide.\n\n"
-        "Answer with one JSON object in the schema given. \"rationale\" is your private reasoning "
+        f"{answer_rule(FORUM_TURN_JSON_SCHEMA)} \"rationale\" is your private reasoning "
         f"(at most {RATIONALE_LIMIT} characters). \"post\" is your message (at most {SPEECH_LIMIT} characters); "
         f"leave it empty to keep silent. \"note_to_self\" is what you want to remember (at most {NOTE_LIMIT})."
         + (
@@ -879,7 +896,7 @@ def coalition_system_prompt(leader: Citizen, party_id: int, config: PolityConfig
         f"think. You may change your answer from one round to the next. The talks end when no leader changes their answer, or "
         f"after {config.parties.coalition_max_negotiation_rounds} rounds. Without a majority there is no government. What is best "
         "for your party, your convictions and you is yours to decide.\n\n"
-        "Answer with one JSON object in the schema given. \"rationale\" is your private reasoning "
+        f"{answer_rule(LEADER_COALITION_TURN_JSON_SCHEMA)} \"rationale\" is your private reasoning "
         f"(at most {RATIONALE_LIMIT} characters). \"join\" is \"yes\" or \"no\". \"statement\" is what you say to the other "
         f"leaders (at most {SPEECH_LIMIT} characters). \"note_to_self\" is what you want to remember (at most {NOTE_LIMIT})."
     )
