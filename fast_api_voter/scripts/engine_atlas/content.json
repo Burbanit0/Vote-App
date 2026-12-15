@@ -3055,13 +3055,13 @@
   },
   "flagship": {
    "file": "api/domain/polity/profiles.py",
-   "line": 30,
+   "line": 31,
    "label": "flagship",
    "expect": "def flagship_config("
   },
   "exploration": {
    "file": "api/domain/polity/profiles.py",
-   "line": 244,
+   "line": 255,
    "label": "exploration",
    "expect": "def exploration_config(config: PolityConfig) -> PolityConfig:"
   }
