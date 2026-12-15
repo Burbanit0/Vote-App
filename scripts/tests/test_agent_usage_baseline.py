@@ -7,6 +7,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -286,6 +287,109 @@ class TheReport(unittest.TestCase):
         self.assertIn("not an invoice", text)
         self.assertIn("unpriced", text)
         self.assertIn("working directory", text)  # the attribution caveat travels with every report
+
+
+def stamp_line(
+    msg_id: str, *, model: str = "claude-sonnet-5-5", effort: str = "high", advisor: str = "claude-opus-5-5", version: str = "2.1.325",
+    branch: str = "feat/x",
+) -> str:
+    """A line shaped like a real transcript's assistant line (the extra keys are the ones a real one carries)."""
+    entry: dict[str, Any] = {
+        "type": "assistant", "gitBranch": branch, "perTurnEffort": effort, "requestedModel": model, "madeBy": "user",
+        "message": {"id": msg_id, "model": model, "usage": {"input_tokens": 1, "output_tokens": 1}},
+    }
+    entry.update({key: value for key, value in (("effort", effort), ("advisorModel", advisor), ("version", version)) if value})
+    return json.dumps(entry)
+
+
+class Stamp(unittest.TestCase):
+    def setUp(self) -> None:
+        self.ws = Workspace()
+        self.addCleanup(self.ws.close)
+
+    def stamp(self, *lines: str) -> str:
+        return ub.render_stamp(ub.session_stamp([self.ws.transcript("s1", *lines)]))
+
+    def run_cli(self, *argv: str) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = ub.main(["stamp", "--projects-dir", str(self.ws.projects), "--project-glob", "*Vote-App*", *argv])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_one_session_is_one_line_with_model_effort_advisor_and_version(self) -> None:
+        self.assertEqual(self.stamp(stamp_line("a"), stamp_line("b")), "claude-sonnet-5-5, effort high, advisor claude-opus-5-5, Claude Code 2.1.325")
+
+    def test_fields_the_transcript_does_not_have_are_left_out_not_invented(self) -> None:
+        self.assertEqual(self.stamp(stamp_line("a", effort="", advisor="", version="")), "claude-sonnet-5-5")
+
+    def test_a_value_that_is_not_text_is_ignored_rather_than_printed(self) -> None:
+        odd = json.loads(stamp_line("a"))
+        odd["advisorModel"], odd["version"] = {"unexpected": 1}, 325
+        self.assertEqual(self.stamp(json.dumps(odd)), "claude-sonnet-5-5, effort high")
+
+    def test_a_request_written_on_several_lines_counts_once_so_the_commonest_model_is_the_one_with_most_requests(self) -> None:
+        busy = [stamp_line("a")] * 5  # one request streamed over five lines
+        steady = [stamp_line("b", model="claude-opus-5-5", effort="low", advisor="", version="2.1.347"), stamp_line("c", model="claude-opus-5-5", effort="low", advisor="", version="2.1.347")]
+        stamp = ub.session_stamp([self.ws.transcript("s1", *busy, *steady)])
+        self.assertEqual([combo["requests"] for combo in stamp["combinations"]], [2, 1])
+        self.assertEqual(self.stamp(*busy, *steady), "claude-opus-5-5, effort low, Claude Code 2.1.347 + claude-sonnet-5-5, effort high, advisor claude-opus-5-5, Claude Code 2.1.325")
+
+    def test_synthetic_replies_and_garbage_lines_are_ignored_and_the_result_is_exact(self) -> None:
+        text = self.stamp("{broken", stamp_line("a", model="<synthetic>"), json.dumps({"type": "user"}), stamp_line("b"))
+        self.assertEqual(text, "claude-sonnet-5-5, effort high, advisor claude-opus-5-5, Claude Code 2.1.325")
+        self.assertEqual(ub.session_stamp([self.ws.transcript("only-synthetic", stamp_line("a", model="<synthetic>"))])["combinations"], [])
+
+    def test_a_branch_filter_keeps_only_that_branchs_lines_across_sessions(self) -> None:
+        one = self.ws.transcript("one", stamp_line("a", branch="feat/a"), stamp_line("b", branch="feat/other", model="claude-haiku-5-5"))
+        two = self.ws.transcript("two", stamp_line("c", branch="feat/a", model="claude-opus-5-5", version="2.1.347"))
+        stamp = ub.session_stamp([one, two], "feat/a")
+        self.assertEqual(sorted(combo["model"] for combo in stamp["combinations"]), ["claude-opus-5-5", "claude-sonnet-5-5"])
+        self.assertEqual(ub.session_stamp([one, two], "feat/none")["combinations"], [])
+
+    def test_the_same_message_id_in_two_sessions_is_two_requests(self) -> None:
+        stamp = ub.session_stamp([self.ws.transcript("one", stamp_line("a")), self.ws.transcript("two", stamp_line("a"))])
+        self.assertEqual(stamp["combinations"][0]["requests"], 2)
+
+    def test_the_project_directory_is_the_current_directory_with_every_odd_character_a_dash(self) -> None:
+        self.assertEqual(
+            ub.claude_project_dir(Path("/p"), Path("/Users/me/Documents/Projet_Dev/Vote-App")), Path("/p/-Users-me-Documents-Projet-Dev-Vote-App"),
+        )
+
+    def test_the_latest_session_is_the_most_recently_written_main_transcript_and_not_a_subagent(self) -> None:
+        old = self.ws.transcript("old", stamp_line("a"))
+        new = self.ws.transcript("new", stamp_line("b"))
+        sub = self.ws.transcript("agent-1", stamp_line("c"), subagent_of="old")
+        os.utime(old, (1_000, 1_000))
+        os.utime(new, (2_000, 2_000))
+        os.utime(sub, (3_000, 3_000))
+        self.assertEqual(ub.latest_session([self.ws.project]), new)
+        self.assertIsNone(ub.latest_session([self.ws.root / "nowhere"]))
+
+    def test_the_command_prints_the_line_selects_a_session_and_fails_loudly(self) -> None:
+        self.ws.transcript("s1", stamp_line("a"))
+        self.ws.transcript("s2", stamp_line("b", model="claude-opus-5-5", effort="low", advisor="", version="2.1.347", branch="feat/y"))
+        code, out, _ = self.run_cli("--session", "s1")
+        self.assertEqual(code, 0)
+        self.assertIn("claude-sonnet-5-5, effort high", out)
+        code, out, _ = self.run_cli("--session", "s2", "--json")
+        self.assertEqual((code, json.loads(out)["combinations"][0]["claude_code"]), (0, "2.1.347"))
+        code, out, _ = self.run_cli("--branch", "feat/y")
+        self.assertEqual((code, out.strip()), (0, "claude-opus-5-5, effort low, Claude Code 2.1.347"))
+        self.assertEqual(self.run_cli("--session", "nope")[0], 1)
+        self.assertIn("no model reply found on branch feat/zzz", self.run_cli("--branch", "feat/zzz")[2])
+
+    def test_a_session_value_that_could_match_or_reach_other_files_is_refused(self) -> None:
+        self.ws.transcript("s1", stamp_line("a"))
+        for bad in ("*", "s?", "../s1", "s1/../s1", "/etc/passwd"):
+            code, _, err = self.run_cli("--session", bad)
+            self.assertEqual((code, "not a session id" in err), (1, True), bad)
+
+    def test_with_no_project_for_the_current_directory_it_says_so_instead_of_guessing_another(self) -> None:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = ub.main(["stamp", "--projects-dir", str(self.ws.projects)])  # cwd is not a project of the workspace
+        self.assertEqual(code, 1)
+        self.assertIn("no session transcript found for this directory", err.getvalue())
 
 
 class CommandLine(unittest.TestCase):
