@@ -142,6 +142,23 @@ What it changes: this world already balances the president, through the run-off,
 None of the three opposition mechanisms tried adds to that, because voters owe nothing to parties and the assembly's majority is the president's or the government's by construction.
 The lever left is party loyalty among voters (`vote.partisanship`, 0 in the scenario), which changes every election and is a choice about the whole world, not a mechanism.
 
+**Party loyalty, tested (2026-12-14, the owner chose it).** Loyalty L at 0.02, 0.05 and 0.10, each with and without the pact, 30 seeds, rules written first
+(`polity-runs/bench/loyalty/PREREGISTRATION.md`).
+
+| L | own party first | government kept office, of 60: no pact / pact | runs in band, no pact |
+|---|---:|---|---:|
+| 0 | - | 25 / 23 | 25 |
+| 0.02 | 68% | 24 / 22 | 23 |
+| 0.05 | 75% | 25 / 24 | 18 |
+| 0.10 | 86% | 27 / 26 | 12 |
+
+- **The pact still does not counterbalance**, at any level (Holm-adjusted p = 1.0 for each). Loyalty here is to one's own party: when that party stands down, the loyalty goes with it,
+  and its voters choose among the others by distance, as before.
+- **Loyalty costs plausibility**: turnout rises above the band (0.83 to 0.87), and from 0.05 fewer than two thirds of the runs stay inside it. It also tilts runs slightly
+  toward stasis (18 to 20 of 30), the wrong way for variety.
+
+For a pact to deliver votes, voters would have to follow their party's endorsement, a second new mechanism on top of loyalty, at a cost in turnout already measured here.
+
 **Test 3, on the GPU.** Seed 42 for 8 years, then seeds 1, 2 and 3 if it holds up. Read: does the lead change hands, do presidents lose elections they led, do runs differ more.
 
 The thresholds are proposals, not measured facts.
