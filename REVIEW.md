@@ -24,7 +24,7 @@ have caught it. A finding names the line, the rule it breaks and a concrete fail
   `random.Random(<seeded string>)`). Flag, in `api/domain/polity/` or `api/engine/`: `random.<fn>()` calls, a generator built
   with no seed, with `None` or from an entropy source, and a draw from a generator that is neither passed in nor seeded
   from the run. A generator whose state is overwritten straight after (`checkpoint.restore_rng`) is not one.
-- Iteration order that feeds an RNG (sets, dicts keyed by hashes) must be deterministic: parity and the golden journals depend on `PYTHONHASHSEED=0`.
+- Iteration order that feeds an RNG (sets, dicts keyed by hashes) must be deterministic. The parity fixture is generated with `PYTHONHASHSEED=0` (the generator refuses to run without it); the Polity golden journals were checked identical across hash seeds, so a change that makes them depend on it is a regression.
 - A new Polity mechanism needs a diversity measurement behind it, and runs are compared to each other, never to a control
   arm (the rule of the current Polity state page under `docs/plan/polity/`).
 
@@ -39,6 +39,8 @@ have caught it. A finding names the line, the rule it breaks and a concrete fail
 - `-o addopts=""` skips the coverage gate: it is for a quick local run, never evidence that a change is covered.
 - `api.domain` importing `api.routes`, or `api.engine` importing `api.domain` or `api.routes`, breaks the import-linter layering contract (routes, then domain, then engine).
 - Frontend tests anchor on `data-testid`, never on CSS classes or translated strings. A new route goes in `voter-app/src/routes.ts`, which the e2e suite reads.
+- `playground.fr.ts` is the source of truth and `playground.en.ts` mirrors it key for key (`tsc` enforces it). Flag a cast or `any` that
+  gets round that typing, and a key whose English text is left in French.
 - A new frontend consumer of the playground state uses the narrowest context hook; a slow-changing value in `instrumentCtx` re-renders the instrument on every drag.
 
 ## 4. Workflows, dependencies and process
@@ -49,8 +51,10 @@ have caught it. A finding names the line, the rule it breaks and a concrete fail
   `branch-red-alert.yml`, `ci-dashboard.yml`) get a closer read when edited. A change under `.github/workflows/` or `.claude/hooks/` must pass `Workflow lint`.
 - A new dependency, skill, plugin, hook or MCP server is executable code: it needs a pinned version or commit, its licence, and a
   note on what it reads and where it sends data.
-- Paths held for the owner's review (`.mergify.yml`) are never approved, labelled or merged by an agent. A PR that edits a hook,
-  a CI workflow or the review gate itself deserves a closer read than its size suggests.
+- High-risk paths are held for the owner's review (the list is `.mergify.yml`'s, kept in step by `scripts/check_mergify_protected_paths.py`):
+  the voting engine on both sides, workflows, `.claude/` hooks and settings, gate scripts and the configs that set thresholds, scanner
+  allowlists, regenerated oracles, and the baselines and snoozes that grandfather findings. They are never approved, labelled or merged
+  by an agent. A PR that edits a hook, a CI workflow or the review gate itself deserves a closer read than its size suggests.
 - A PR description states what was not verified. "Nothing" is acceptable only when true: flag a claim of coverage or of a
   passing gate that the diff or the PR's evidence does not support.
 
