@@ -12,8 +12,10 @@ Three commands, all stdlib only (no network, no third-party code):
 
 `stamp` is A3's one-line provenance for an artifact (a PR, an experiment note, a journal entry): the model that
 answered, the effort level, the advisor model if any, and the Claude Code version, read from the session's own
-transcript. A retired or silently re-pointed model is otherwise invisible after the fact. Only the main session is
-read, not its subagents.
+transcript. A retired or silently re-pointed model is otherwise invisible after the fact. By default it reads the most
+recent session started in the current directory; `--branch B` takes every session of that directory and keeps the
+lines recorded on branch B (a PR written over several sessions), `--session ID` names one. Subagents are not read, and
+the branch is the session's working directory's, so worktree work started elsewhere is stamped under that branch.
 
 `collect` is the part to schedule: Claude Code deletes old transcripts (`cleanupPeriodDays`), and the ledger is
 what keeps the history. The ledger holds one line per model request with ids, model, branch, timestamp and token
@@ -40,11 +42,12 @@ import argparse
 import contextlib
 import json
 import os
+import re
 import statistics
 import sys
 import tempfile
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -90,6 +93,24 @@ def _counters(usage: Mapping[str, Any]) -> dict[str, int]:
     }
 
 
+def _reply(entry: Any) -> tuple[dict[str, Any], str] | None:
+    """The assistant reply behind a transcript line and its model; None for any other line and for the synthetic placeholder."""
+    if not isinstance(entry, dict) or entry.get("type") != "assistant":
+        return None
+    message = entry.get("message")
+    if not isinstance(message, dict):
+        return None
+    model = message.get("model")
+    if not isinstance(model, str) or model.startswith("<"):
+        return None
+    return message, model
+
+
+def _request_key(entry: Mapping[str, Any], message: Mapping[str, Any], path: Path, lineno: int) -> str:
+    """One model request is one message id, however many lines it is written on."""
+    return str(message.get("id") or entry.get("requestId") or entry.get("uuid") or f"{path.name}:{lineno}")
+
+
 def read_requests(path: Path) -> dict[str, dict[str, Any]]:
     """The model requests of one transcript, keyed by message id, repeated lines merged."""
     subagent = path.parent.name == "subagents"
@@ -100,16 +121,14 @@ def read_requests(path: Path) -> dict[str, dict[str, Any]]:
                 entry = json.loads(line)
             except json.JSONDecodeError:
                 continue  # a line being written when the file was read
-            if not isinstance(entry, dict) or entry.get("type") != "assistant":
+            reply = _reply(entry)
+            if reply is None or not isinstance(reply[0].get("usage"), dict):
                 continue
-            message = entry.get("message")
-            if not isinstance(message, dict) or not isinstance(message.get("usage"), dict):
-                continue
-            model = message.get("model")
+            message, model = reply
             counters = _counters(message["usage"])
-            if not isinstance(model, str) or model.startswith("<") or not any(counters.values()):
+            if not any(counters.values()):
                 continue
-            key = str(message.get("id") or entry.get("requestId") or entry.get("uuid") or f"{path.name}:{lineno}")
+            key = _request_key(entry, message, path, lineno)
             record = {
                 "key": key,
                 "model": model,
@@ -136,32 +155,50 @@ def merge(old: Mapping[str, Any], new: Mapping[str, Any]) -> dict[str, Any]:
 
 # --- provenance stamp ----------------------------------------------------------------------------------
 
-def latest_session(projects_dir: Path, project_glob: str = DEFAULT_PROJECT_GLOB) -> Path | None:
-    """The most recently written main transcript of the matching projects."""
-    sessions = [path for project in projects_dir.glob(project_glob) if project.is_dir() for path in project.glob("*.jsonl")]
+def claude_project_dir(projects_dir: Path, cwd: Path) -> Path:
+    """Where Claude Code keeps the transcripts of sessions started in `cwd`: its path with every non-alphanumeric character a dash."""
+    return projects_dir / re.sub(r"[^A-Za-z0-9]", "-", str(cwd))
+
+
+def main_transcripts(project_dirs: Iterable[Path]) -> list[Path]:
+    """The session transcripts (not the subagents') of those project directories."""
+    return [path for project in project_dirs if project.is_dir() for path in sorted(project.glob("*.jsonl"))]
+
+
+def latest_session(project_dirs: Iterable[Path]) -> Path | None:
+    """The most recently written session transcript."""
+    sessions = main_transcripts(project_dirs)
     return max(sessions, key=lambda path: path.stat().st_mtime) if sessions else None
 
 
-def session_stamp(path: Path) -> dict[str, Any]:
-    """What answered in one session: each (model, effort, advisor, Claude Code version) seen, with its request count."""
-    seen: Counter[tuple[str, str, str, str]] = Counter()
-    with path.open(encoding="utf-8") as handle:
-        for line in handle:
-            try:
-                entry = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            message = entry.get("message") if isinstance(entry, dict) else None
-            if not isinstance(entry, dict) or entry.get("type") != "assistant" or not isinstance(message, dict):
-                continue
-            model = message.get("model")
-            if isinstance(model, str) and not model.startswith("<"):
-                seen[(model, str(entry.get("effort") or ""), str(entry.get("advisorModel") or ""), str(entry.get("version") or ""))] += 1
+def _text(value: Any) -> str:
+    return value if isinstance(value, str) else ""
+
+
+def session_stamp(paths: Sequence[Path], branch: str | None = None) -> dict[str, Any]:
+    """What answered in those sessions: each (model, effort, advisor, Claude Code version) with its number of requests.
+    A request is counted once however many lines it spans; with `branch`, only lines whose `gitBranch` is that branch."""
+    first: dict[str, tuple[str, str, str, str]] = {}
+    for path in paths:
+        with path.open(encoding="utf-8") as handle:
+            for lineno, line in enumerate(handle, 1):
+                try:
+                    entry = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                reply = _reply(entry)
+                if reply is None or (branch is not None and entry.get("gitBranch") != branch):
+                    continue
+                message, model = reply
+                first.setdefault(
+                    f"{path.stem}:{_request_key(entry, message, path, lineno)}",
+                    (model, _text(entry.get("effort")), _text(entry.get("advisorModel")), _text(entry.get("version"))),
+                )
     combinations = [
         {"model": model, "effort": effort, "advisor": advisor, "claude_code": version, "requests": count}
-        for (model, effort, advisor, version), count in seen.most_common()
+        for (model, effort, advisor, version), count in Counter(first.values()).most_common()
     ]
-    return {"session": path.stem, "combinations": combinations}
+    return {"sessions": [path.stem for path in paths], "branch": branch, "combinations": combinations}
 
 
 def render_stamp(stamp: Mapping[str, Any]) -> str:
@@ -369,6 +406,29 @@ def render_markdown(rows: list[dict[str, Any]], summary: Mapping[str, Any], pric
 
 # --- command line --------------------------------------------------------------------------------------
 
+def _stamp_command(args: argparse.Namespace) -> int:
+    projects = sorted(args.projects_dir.glob(args.project_glob)) if args.project_glob else [claude_project_dir(args.projects_dir, Path.cwd())]
+    if args.session:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", args.session):
+            print(f"not a session id: {args.session!r}", file=sys.stderr)
+            return 1
+        paths = [path for project in projects if (path := project / f"{args.session}.jsonl").is_file()][:1]
+    elif args.branch:
+        paths = main_transcripts(projects)
+    else:
+        latest = latest_session(projects)
+        paths = [latest] if latest else []
+    if not paths:
+        print("no session transcript found for this directory (pass --project-glob to read other projects)", file=sys.stderr)
+        return 1
+    stamp = session_stamp(paths, args.branch)
+    if not stamp["combinations"]:
+        print("no model reply found" + (f" on branch {args.branch}" if args.branch else ""), file=sys.stderr)
+        return 1
+    print(json.dumps(stamp, indent=2) if args.json else render_stamp(stamp))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0] if __doc__ else None)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -379,8 +439,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.choices["collect"].add_argument("--project-glob", default=DEFAULT_PROJECT_GLOB)
     stamp = sub.add_parser("stamp")
     stamp.add_argument("--projects-dir", type=Path, default=DEFAULT_PROJECTS_DIR)
-    stamp.add_argument("--project-glob", default=DEFAULT_PROJECT_GLOB)
+    stamp.add_argument("--project-glob", help="read these projects instead of the one for the current directory")
     stamp.add_argument("--session", help="a session id (the transcript's file name without .jsonl); default: the most recent one")
+    stamp.add_argument("--branch", help="every session of the project, keeping the lines recorded on this branch")
     stamp.add_argument("--json", action="store_true")
     report = sub.choices["report"]
     report.add_argument("--prs", type=Path, help="JSON from `gh pr list --state all --json number,headRefName,state,mergedAt`")
@@ -395,19 +456,7 @@ def main(argv: list[str] | None = None) -> int:
         print(", ".join(f"{name}={value}" for name, value in counts.items()))
         return 0
     if args.command == "stamp":
-        path = (
-            next(args.projects_dir.glob(f"{args.project_glob}/{args.session}.jsonl"), None)
-            if args.session else latest_session(args.projects_dir, args.project_glob)
-        )
-        if path is None:
-            print("no session transcript found", file=sys.stderr)
-            return 1
-        stamp_info = session_stamp(path)
-        if not stamp_info["combinations"]:
-            print(f"session {path.stem} has no model reply yet", file=sys.stderr)
-            return 1
-        print(json.dumps(stamp_info, indent=2) if args.json else render_stamp(stamp_info))
-        return 0
+        return _stamp_command(args)
     pricing = load_pricing(args.pricing)
     rows = summarise(load_ledger(args.ledger).values(), load_prs(args.prs), pricing, args.since, args.until)
     summary = merged_summary(rows)

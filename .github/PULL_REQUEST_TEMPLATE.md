@@ -6,7 +6,7 @@
 
 <!-- What changed, and why -->
 
-**Written by:** <!-- the model, effort and Claude Code version of the session that wrote this: `python3 scripts/agent_eval/usage_baseline.py stamp` prints the line; "by hand" if no agent wrote it -->
+**Written by:** <!-- the model, effort and Claude Code version of the session that wrote this: `python3 scripts/agent_eval/usage_baseline.py stamp --branch <this branch>` prints the line, run from the directory the session ran in; "by hand" if no agent wrote it -->
 
 ## Acceptance criteria
 
