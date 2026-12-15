@@ -109,6 +109,24 @@ What it changes: parts 2 and 3 as written would not give a president a contest w
 president today), and the lever must act on votes, not only on salience. And an 8-year run has one coin to flip: in 143 distinct 8-year runs on disk, `stasis` is exactly one
 re-election and `alternation` none, so the divergence test's two label criteria measure that coin unless parties are shaken too.
 
+**An opposition pact, also prototyped (2026-12-14, the owner's follow-up: "a coalition of opponents to the current president, to counterbalance the lead").** Before each
+election with a sitting president, the opposition parties outside the poll's top two stand down for the strongest opposition candidate if their platform is nearer to them than to
+the government's (`pact`), or all of them (`all`, the ceiling). 30 seeds, conviction scripts, rules written first (`polity-runs/bench/pact/PREREGISTRATION.md`).
+
+| presidential vote | government's party kept office, of 60 elections: no pact / pact / all | divergence test |
+|---|---|---|
+| two rounds (the scenario's) | 25 / 23 / 27 | fails in every arm |
+| one round (not registered) | 19 / 15 / 22 | passes without a pact (15-15, by a hair), fails with one |
+
+- **It does not counterbalance** (pact minus none: -0.07 per run, p = 0.63; one round: -0.13, p = 0.12), and uniting everyone helps the government in both systems.
+- Why: **citizens vote by distance and owe nothing to a party** (`vote.partisanship` is 0 in the scenario). A party that stands down does not hand its voters to the common
+  candidate; some go to the government. And with two rounds the run-off already merges the opposition.
+- **The counterweight already exists**: without any pact, the president's party loses 35 of the 60 elections (58%), through the record vote, the term limit and the run-off.
+
+What it changes: an opposition coalition can only weigh where parties are blocs, that is in the assembly. Between elections, a majority of opposition seats could reject the
+president's bills together and call a confidence vote (the one ADR-025 gives citizens' petitions). That is ADR-042's agreement seen from the other side, and the next thing to
+prototype if the owner wants one.
+
 **Test 3, on the GPU.** Seed 42 for 8 years, then seeds 1, 2 and 3 if it holds up. Read: does the lead change hands, do presidents lose elections they led, do runs differ more.
 
 The thresholds are proposals, not measured facts.
