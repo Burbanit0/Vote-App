@@ -88,3 +88,50 @@ def test_a_recorded_failure_is_replayed_as_the_same_failure(error: str, raised: 
 def test_a_decision_recorded_without_content_cannot_be_replayed() -> None:
     with pytest.raises(UnrecordedRequestError, match="without content"):
         ReplayClient([_record()]).complete_json(**_REQUEST)
+
+
+# What the replay key is made of (llm_replay.py's docstring): each field below, changed alone, must miss.
+_KEY_FIELD_CHANGES: dict[str, Any] = {
+    "system_prompt": "s2",
+    "user_prompt": "u2",
+    "json_schema": {"type": "object", "title": "other"},
+    "max_tokens": 65,
+    "think": False,
+    "temperature": 0.0,
+    "seed": 7,
+    "extra_body": {"top_k": 1},
+}
+
+
+def test_the_key_fields_cover_every_input_of_the_request_hash() -> None:
+    import inspect
+
+    hashed = set(inspect.signature(request_sha256).parameters)
+    assert hashed == set(_KEY_FIELD_CHANGES), "request_sha256 gained or lost an input: update the key-field test and the llm_replay.py docstring"
+
+
+@pytest.mark.parametrize("field", sorted(_KEY_FIELD_CHANGES))
+def test_changing_any_one_key_field_misses_the_recorded_call(field: str) -> None:
+    recorded = _record(content='{"ok": true}')
+    assert ReplayClient([recorded]).complete_json(**_REQUEST) == '{"ok": true}'  # the control: unchanged, it is served
+
+    changed = {**_REQUEST, field: _KEY_FIELD_CHANGES[field]}
+    with pytest.raises(UnrecordedRequestError, match="diverged"):
+        ReplayClient([recorded]).complete_json(**changed)
+
+
+def test_a_recorded_field_is_matched_exactly_not_just_present() -> None:
+    recorded = _record(request={**_REQUEST, "seed": 7, "temperature": 0.6}, content="seeded")
+    client = ReplayClient([recorded])
+    assert client.complete_json(**{**_REQUEST, "seed": 7, "temperature": 0.6}) == "seeded"
+    with pytest.raises(UnrecordedRequestError):
+        ReplayClient([recorded]).complete_json(**{**_REQUEST, "seed": 7})  # temperature left to the client: another request
+
+
+def test_a_budget_probe_and_a_completion_with_the_same_hash_do_not_answer_each_other() -> None:
+    probe = _record("budget_probe", prompt_tokens=12)
+    same_hash_completion = {"system_prompt": "s", "user_prompt": "u", "json_schema": None, "max_tokens": None}
+    assert probe["request_sha256"] == request_sha256(**same_hash_completion)  # the premise: one hash, two endpoints
+    with pytest.raises(UnrecordedRequestError):
+        ReplayClient([probe]).complete_json(**same_hash_completion)
+    assert ReplayClient([probe]).count_prompt_tokens(system_prompt="s", user_prompt="u") == 12
