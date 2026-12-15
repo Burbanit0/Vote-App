@@ -127,6 +127,21 @@ What it changes: an opposition coalition can only weigh where parties are blocs,
 president's bills together and call a confidence vote (the one ADR-025 gives citizens' petitions). That is ADR-042's agreement seen from the other side, and the next thing to
 prototype if the owner wants one.
 
+**The assembly bloc, prototyped (2026-12-14, the owner chose it).** On the president's bills the opposition parties vote as one, as most of their seats would; with a seat
+majority, a rejected bill and approval under one half, the bloc may call the citizens' confidence vote once a term. 30 seeds, conviction scripts, rules written first
+(`polity-runs/bench/bloc/PREREGISTRATION.md`).
+
+- **The bloc never held a majority**: 0 of 285 votes on a president's bill. So no censure was ever called, and the test says nothing about censure.
+- Why: after each legislative election the parties form a coalition that holds a majority by construction, and the president's party sat in it for 216 of the 239 bills
+  read after the first assembly. The other 23 came under cohabitation, where the opposition already governs and sets the agenda. **An opposition in this assembly is a minority
+  by construction, or it is the government.**
+- Voting as one changed 52 of 285 outcomes, both ways: 32 bills the president would have passed failed, and 20 that would have failed passed, because a bloc that mostly
+  favours a bill carries its dissenters. The government's party kept office in 21 of 60 elections, against 25 without a bloc (p = 0.12, Holm 0.25). Fails. Nothing else moved.
+
+What it changes: this world already balances the president, through the run-off, the record vote, the term limit and cohabitation (their party loses 58% of elections).
+None of the three opposition mechanisms tried adds to that, because voters owe nothing to parties and the assembly's majority is the president's or the government's by construction.
+The lever left is party loyalty among voters (`vote.partisanship`, 0 in the scenario), which changes every election and is a choice about the whole world, not a mechanism.
+
 **Test 3, on the GPU.** Seed 42 for 8 years, then seeds 1, 2 and 3 if it holds up. Read: does the lead change hands, do presidents lose elections they led, do runs differ more.
 
 The thresholds are proposals, not measured facts.
