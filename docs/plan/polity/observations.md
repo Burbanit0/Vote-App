@@ -3010,7 +3010,8 @@ their prompts are not re-measured. One president turn (tick 26, citizen 21) had 
 (6,493 completion tokens with the answer); the next largest call has 5,110. The replay above still found the search in 32 of 200, at
 `xhigh`, a 2,048 budget, the prompts of c41efef1 and cases logged by the old-prompt runs. This run differs in all four (PR #1176 also
 changed the president's goal and the ballot's summary after c41efef1), so it does not say which one removed the rest. The forum is
-unchanged: `shift_issue` is -1 in all 330 turns, 42 are silent and none changes party. Seed 1 is running; seeds 2 and 3 are queued.
+unchanged: `shift_issue` is -1 in all 330 turns, 42 are silent and none asks to change party
+(`party_move` is "none" in all 330; the run has no party event). Seed 1 is running; seeds 2 and 3 are queued.
 Command: over `llm_calls.jsonl`, the rows with `kind` "decision" and `think` true, `re.search(r"schema|likely keys|need to output
 JSON|what fields|need JSON", reasoning, re.I)`; the forum fields from the `content` of the `forum_post` rows.
 
