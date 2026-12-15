@@ -84,6 +84,20 @@ The research's strongest point: nothing below can be judged without a baseline.
   (a retired model silently breaks reproducibility: Sonnet 4.5 went on 2026-11-30). Check `claude -p` and the Stop hook
   on the current Claude Code (2.1.346 here). *Measure:* run provenance already stamps vLLM and prompt hash; add the Claude
   model for agent-written artifacts only if the owner wants it (one line in the PR template is the lazy version).
+  **Done 2026-12-15, on Claude Code 2.1.347** (installed beside the running 2.1.325; the 2.1.346 above is the other machine):
+  - *Recording:* `usage_baseline.py stamp` prints the model, effort, advisor and Claude Code version of a session from its
+    transcript, and the PR template has a `Written by:` line for it. Agent-written notes under `docs/` (journal, EXP,
+    TIMELINE) are not stamped: that is the owner's call, not made here.
+  - *`claude -p`:* works. A probe (Haiku 5.5, low effort, a throwaway directory) cost $0.003. Without `< /dev/null` it waits 3 s
+    and prints a "no stdin data" warning first, which breaks parsing JSON when stderr is merged: every unattended run
+    (Track H included) must redirect stdin as well as use `--strict-mcp-config`.
+  - *Hooks in `-p` mode:* SessionStart and Stop both fire. The Stop payload carries `stop_hook_active`, `model` and
+    `effort`; the SessionStart payload carries no model. `stop_engine_parity.py` was fed a real 2.1.347 Stop payload: it
+    allows a clean stop, blocks once on an engine change with no fixture change, and lets a repeat through when
+    `stop_hook_active` is true. The 31 tests under `.claude/hooks/tests` pass.
+  - *Models:* no Claude model ID outside docs except the price table of A1. All ten project agents pin the alias
+    `model: sonnet`, which floats to the current Sonnet (5.5 now), so a reviewer's model changes without a commit.
+    Pinning a full ID would make a retirement fail loudly instead; not done.
 
 ### Track B. Harness: fill the gaps, install little (weeks 1 to 3)
 

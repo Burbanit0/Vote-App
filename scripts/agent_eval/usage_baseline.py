@@ -2,11 +2,18 @@
 Claude Code's own local transcripts, so the effect of any later change to the agent setup can be compared
 against a baseline.
 
-Two steps, both stdlib only (no network, no third-party code):
+Three commands, all stdlib only (no network, no third-party code):
 
     python3 scripts/agent_eval/usage_baseline.py collect           # transcripts -> ledger (idempotent)
     gh pr list --state all --limit 500 --json number,headRefName,state,mergedAt > prs.json
     python3 scripts/agent_eval/usage_baseline.py report --prs prs.json
+
+    python3 scripts/agent_eval/usage_baseline.py stamp             # which model, effort and Claude Code wrote this session
+
+`stamp` is A3's one-line provenance for an artifact (a PR, an experiment note, a journal entry): the model that
+answered, the effort level, the advisor model if any, and the Claude Code version, read from the session's own
+transcript. A retired or silently re-pointed model is otherwise invisible after the fact. Only the main session is
+read, not its subagents.
 
 `collect` is the part to schedule: Claude Code deletes old transcripts (`cleanupPeriodDays`), and the ledger is
 what keeps the history. The ledger holds one line per model request with ids, model, branch, timestamp and token
@@ -36,7 +43,7 @@ import os
 import statistics
 import sys
 import tempfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
@@ -125,6 +132,51 @@ def merge(old: Mapping[str, Any], new: Mapping[str, Any]) -> dict[str, Any]:
     if old["branch"] == UNKNOWN_BRANCH and new["branch"] != UNKNOWN_BRANCH:
         merged["branch"] = new["branch"]  # first seen without a branch: a better reading repairs it, a known one is never replaced
     return merged
+
+
+# --- provenance stamp ----------------------------------------------------------------------------------
+
+def latest_session(projects_dir: Path, project_glob: str = DEFAULT_PROJECT_GLOB) -> Path | None:
+    """The most recently written main transcript of the matching projects."""
+    sessions = [path for project in projects_dir.glob(project_glob) if project.is_dir() for path in project.glob("*.jsonl")]
+    return max(sessions, key=lambda path: path.stat().st_mtime) if sessions else None
+
+
+def session_stamp(path: Path) -> dict[str, Any]:
+    """What answered in one session: each (model, effort, advisor, Claude Code version) seen, with its request count."""
+    seen: Counter[tuple[str, str, str, str]] = Counter()
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            message = entry.get("message") if isinstance(entry, dict) else None
+            if not isinstance(entry, dict) or entry.get("type") != "assistant" or not isinstance(message, dict):
+                continue
+            model = message.get("model")
+            if isinstance(model, str) and not model.startswith("<"):
+                seen[(model, str(entry.get("effort") or ""), str(entry.get("advisorModel") or ""), str(entry.get("version") or ""))] += 1
+    combinations = [
+        {"model": model, "effort": effort, "advisor": advisor, "claude_code": version, "requests": count}
+        for (model, effort, advisor, version), count in seen.most_common()
+    ]
+    return {"session": path.stem, "combinations": combinations}
+
+
+def render_stamp(stamp: Mapping[str, Any]) -> str:
+    """One line for a PR template or a note, e.g. `claude-sonnet-5-5, effort high, advisor claude-opus-5-5, Claude Code 2.1.325`."""
+    parts = []
+    for combo in stamp["combinations"]:
+        fields = [combo["model"]]
+        if combo["effort"]:
+            fields.append(f"effort {combo['effort']}")
+        if combo["advisor"]:
+            fields.append(f"advisor {combo['advisor']}")
+        if combo["claude_code"]:
+            fields.append(f"Claude Code {combo['claude_code']}")
+        parts.append(", ".join(fields))
+    return " + ".join(parts)
 
 
 # --- the ledger ----------------------------------------------------------------------------------------
@@ -325,6 +377,11 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER)
     sub.choices["collect"].add_argument("--projects-dir", type=Path, default=DEFAULT_PROJECTS_DIR)
     sub.choices["collect"].add_argument("--project-glob", default=DEFAULT_PROJECT_GLOB)
+    stamp = sub.add_parser("stamp")
+    stamp.add_argument("--projects-dir", type=Path, default=DEFAULT_PROJECTS_DIR)
+    stamp.add_argument("--project-glob", default=DEFAULT_PROJECT_GLOB)
+    stamp.add_argument("--session", help="a session id (the transcript's file name without .jsonl); default: the most recent one")
+    stamp.add_argument("--json", action="store_true")
     report = sub.choices["report"]
     report.add_argument("--prs", type=Path, help="JSON from `gh pr list --state all --json number,headRefName,state,mergedAt`")
     report.add_argument("--since", default="", help="ISO date or timestamp, inclusive")
@@ -336,6 +393,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "collect":
         counts = collect(args.projects_dir, args.ledger, args.project_glob)
         print(", ".join(f"{name}={value}" for name, value in counts.items()))
+        return 0
+    if args.command == "stamp":
+        path = (
+            next(args.projects_dir.glob(f"{args.project_glob}/{args.session}.jsonl"), None)
+            if args.session else latest_session(args.projects_dir, args.project_glob)
+        )
+        if path is None:
+            print("no session transcript found", file=sys.stderr)
+            return 1
+        stamp_info = session_stamp(path)
+        if not stamp_info["combinations"]:
+            print(f"session {path.stem} has no model reply yet", file=sys.stderr)
+            return 1
+        print(json.dumps(stamp_info, indent=2) if args.json else render_stamp(stamp_info))
         return 0
     pricing = load_pricing(args.pricing)
     rows = summarise(load_ledger(args.ledger).values(), load_prs(args.prs), pricing, args.since, args.until)

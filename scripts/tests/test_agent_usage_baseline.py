@@ -7,6 +7,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -286,6 +287,61 @@ class TheReport(unittest.TestCase):
         self.assertIn("not an invoice", text)
         self.assertIn("unpriced", text)
         self.assertIn("working directory", text)  # the attribution caveat travels with every report
+
+
+def stamp_line(
+    msg_id: str, *, model: str = "claude-sonnet-5-5", effort: str = "high", advisor: str = "claude-opus-5-5", version: str = "2.1.325",
+) -> str:
+    entry: dict[str, Any] = {"type": "assistant", "message": {"id": msg_id, "model": model, "usage": {"input_tokens": 1, "output_tokens": 1}}}
+    entry.update({key: value for key, value in (("effort", effort), ("advisorModel", advisor), ("version", version)) if value})
+    return json.dumps(entry)
+
+
+class Stamp(unittest.TestCase):
+    def setUp(self) -> None:
+        self.ws = Workspace()
+        self.addCleanup(self.ws.close)
+
+    def stamp(self, *lines: str) -> str:
+        return ub.render_stamp(ub.session_stamp(self.ws.transcript("s1", *lines)))
+
+    def test_one_session_is_one_line_with_model_effort_advisor_and_version(self) -> None:
+        self.assertEqual(self.stamp(stamp_line("a"), stamp_line("b")), "claude-sonnet-5-5, effort high, advisor claude-opus-5-5, Claude Code 2.1.325")
+
+    def test_fields_the_transcript_does_not_have_are_left_out_not_invented(self) -> None:
+        self.assertEqual(self.stamp(stamp_line("a", effort="", advisor="", version="")), "claude-sonnet-5-5")
+
+    def test_a_model_or_version_change_inside_a_session_shows_both_the_commonest_first(self) -> None:
+        text = self.stamp(stamp_line("a"), stamp_line("b"), stamp_line("c", model="claude-opus-5-5", effort="xhigh", advisor="", version="2.1.347"))
+        self.assertEqual(text, "claude-sonnet-5-5, effort high, advisor claude-opus-5-5, Claude Code 2.1.325 + claude-opus-5-5, effort xhigh, Claude Code 2.1.347")
+
+    def test_synthetic_replies_and_garbage_lines_are_ignored(self) -> None:
+        self.assertEqual(self.stamp("{broken", stamp_line("a", model="<synthetic>"), json.dumps({"type": "user"}), stamp_line("b")).count("+"), 0)
+        self.assertEqual(ub.session_stamp(self.ws.transcript("only-synthetic", stamp_line("a", model="<synthetic>")))["combinations"], [])
+
+    def test_the_latest_session_is_the_most_recently_written_main_transcript_and_not_a_subagent(self) -> None:
+        old = self.ws.transcript("old", stamp_line("a"))
+        new = self.ws.transcript("new", stamp_line("b"))
+        sub = self.ws.transcript("agent-1", stamp_line("c"), subagent_of="old")
+        os.utime(old, (1_000, 1_000))
+        os.utime(new, (2_000, 2_000))
+        os.utime(sub, (3_000, 3_000))
+        self.assertEqual(ub.latest_session(self.ws.projects), new)
+        self.assertIsNone(ub.latest_session(self.ws.root / "nowhere"))
+
+    def test_the_command_prints_the_line_selects_a_session_and_fails_loudly_when_there_is_none(self) -> None:
+        self.ws.transcript("s1", stamp_line("a"))
+        self.ws.transcript("s2", stamp_line("b", model="claude-opus-5-5", effort="low", advisor="", version="2.1.347"))
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(ub.main(["stamp", "--projects-dir", str(self.ws.projects), "--session", "s1"]), 0)
+            self.assertIn("claude-sonnet-5-5, effort high", out.getvalue())
+            out.truncate(0), out.seek(0)
+            self.assertEqual(ub.main(["stamp", "--projects-dir", str(self.ws.projects), "--session", "s2", "--json"]), 0)
+            self.assertEqual(json.loads(out.getvalue())["combinations"][0]["claude_code"], "2.1.347")
+            self.assertEqual(ub.main(["stamp", "--projects-dir", str(self.ws.projects), "--session", "nope"]), 1)
+            self.assertEqual(ub.main(["stamp", "--projects-dir", str(self.ws.root / "empty")]), 1)
+        self.assertIn("no session transcript found", err.getvalue())
 
 
 class CommandLine(unittest.TestCase):
