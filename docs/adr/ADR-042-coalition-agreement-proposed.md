@@ -33,10 +33,10 @@ One setting, `parties.agreement_issues` (0 by default: today's rule, byte for by
 
 1. **What is agreed.** When a coalition forms, its partners take turns, largest party first, each taking the free issue on which its platform is
    farthest from current policy, until each owns `agreement_issues` of them. The kernel does it, in the rule-only twin and in the model runs alike.
-2. **How it binds.** On a bill, a partner ignores every issue another partner owns, if the bill moves that issue toward the owner's platform. It then applies
+2. **How it binds.** On a bill, a partner ignores every issue another partner owns, if the bill moves that issue toward the owning partner's platform. It then applies
    the current rule to the remaining issues, and votes yes when none remain. A bill cannot carry an unwanted change through on the back of an agreed one.
 3. **How long.** Until the next legislative election, or until the partner that owns the issue is dissolved.
-4. **What is journaled.** `coalition_formed` gains the agreement (issue, owner), and `bill_voted` the parties that conceded. The agreement is checkpointed.
+4. **What is journaled.** `coalition_formed` gains the agreement (issue, owning partner), and `bill_voted` the parties that conceded. The agreement is checkpointed.
 5. **What the model is told.** Leaders see what each partner would own before they answer yes or no; the president sees the agreement
    in force. Without that, neither can act on it. This changes two prompts, so it is measured first (ADR-030).
 
