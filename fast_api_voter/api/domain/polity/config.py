@@ -135,6 +135,11 @@ class RunConfig:
     duration_years: int
     population_size: int
     run_label: str
+    profile: str = "custom"
+    """The run profile this config was built under (profiles.py), set by `flagship_config` and not by the YAML:
+    'custom' for a config assembled by hand (tests, probes)."""
+    profile_version: int = 0
+    """That profile's version when the run was built (profiles.PROFILE_VERSIONS); 0 with 'custom'."""
 
     @property
     def total_ticks(self) -> int:
