@@ -82,13 +82,13 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-050](#obs-050) | The model writes every object's fields in alphabetical order, whatever order the schema declares: `rationale` comes after the moves it was meant to precede | 2026-10-16 | mechanism fixed 2026-10-19 (ADR-030) |
 | [OBS-051](#obs-051) | Sending the reason code first made every consulted citizen act, and the declared order of the forum turn silenced opinion change | 2026-10-18 | explained, not shipped |
 | [OBS-052](#obs-052) | On the 8B, founders re-found their own party every tick: 47 parties founded and 30 dissolved in 8 years for 100 citizens | 2026-10-21 | fixed (ADR-018, amendment 2026-10-21), one live pair agrees |
-| [OBS-053](#obs-053) | The 27B rebuilds the JSON schema in its reasoning on nearly every thinking call, because the prompts say "the schema given" and never show it; its forum never changes a mind | 2026-10-21 | cause found, fix not merged |
+| [OBS-053](#obs-053) | The 27B rebuilds the JSON schema in its reasoning on nearly every thinking call, because the prompts say "the schema given" and never show it; its forum never changes a mind | 2026-10-21 | cause found, fix merged |
 | [OBS-054](#obs-054) | The 8B votes blank against the prompt's own rule, in half the units when the thinking budget cuts it; the 27B never does | 2026-10-21 | effect of the budget shown, verdict unresolved, budget to adopt open |
 | [OBS-055](#obs-055) | Same seed, three runs of two models, one regime: three terms, no recall, no confidence vote, no snap election; no amendment ratified by the 27B on that seed | 2026-12-12 | open |
 | [OBS-056](#obs-056) | The president's own party voted no on 11 of the president's 13 bills; only the two it backed passed | 2026-12-12 | open |
 | [OBS-057](#obs-057) | The president re-proposes amendments the chamber has rejected, with or without the rejection in the prompt | 2026-12-12 | open |
 | [OBS-058](#obs-058) | A llama.cpp run of the 27B is recorded as `qwen3:8b` on `vllm`, with the 8B's measured model profile | 2026-12-13 | open |
-| [OBS-059](#obs-059) | The president is offered "no term limit", and the kernel refuses it while the regime act is on | 2026-12-14 | fixed |
+| [OBS-059](#obs-059) | The president is offered "no term limit", and the kernel refuses it while the regime act is on | 2026-12-14 | fixed (no longer offered) |
 | [OBS-060](#obs-060) | The president's and nominees' prompts show doubled braces in the answer format | 2026-12-14 | fixed |
 | [OBS-061](#obs-061) | Every 27B run on llama.cpp used the model's maximum reasoning effort, which nobody chose; at `medium` its leaders finish thinking | 2026-12-14 | cause found |
 | [OBS-062](#obs-062) | Citizens' opinions follow almost the same path whoever governs and whatever the leaders say | 2026-12-14 | cause found |
@@ -2989,7 +2989,7 @@ sentence, the missing schema or the model keeps the shifts at 0 is not tested.
 
 *Update 2026-12-14: with the fields shown, the search mostly goes and the budget stays full.* 200 logged first attempts of the four seeds (48
 president, 24 nominee, 24 coalition, 24 amendment votes, 80 forum turns) were sent again with the old and the new prompt, interleaved, same
-bytes otherwise, readings written before the first call. The new prompt is branch `fix/polity-agent-prompt-format` (c41efef1, not merged): it
+bytes otherwise, readings written before the first call. The new prompt is branch `fix/polity-agent-prompt-format` (c41efef1; merged as PR #1176, ff882bc7): it
 shows the answer's fields and fixes OBS-059 and OBS-060. Local 27B, 2,048 budget:
 
 | measure | old | new | p (Holm, 3 tests) |
@@ -3001,7 +3001,7 @@ shows the answer's fields and fixes OBS-059 and OBS-060. Local 27B, 2,048 budget
 So the first suspected effect above is refuted: the search is not why leaders fill the budget (OBS-061 is). The second gets no support:
 `shift_issue` stays -1 in all 80 forum turns with either prompt. The replays' files are kept outside the repository (`polity-runs/bench/promptfix`).
 
-*Status: cause found (the missing schema), fix written and not merged; it does not free the budget.*
+*Status: cause found (the missing schema), fix merged (PR #1176); it does not free the budget.*
 
 ### OBS-054
 
@@ -3266,7 +3266,11 @@ president asked for `null` at ticks 14, 15, 23 and 29, and each first attempt wa
 
 *Update 2026-12-14.* Branch `fix/polity-agent-prompt-format` (c41efef1) takes the first option: only values the kernel accepts are listed. Not merged.
 
-*Status: fixed* by PR #1176 (ff882bc7, a63fb44b): with the regime act on, `null` is left out of the article's values in the prompt and on the ballot.
+*Update 2026-12-14.* The branch merged as PR #1176 (ff882bc7, a63fb44b): with the regime act on, `null` is no longer in the president's list of
+values, and the ballot explains `null` only when the old or the new value is `null`. The answer's schema still accepts `null`, so a president
+who proposes it anyway is still refused and redrawn; no run since the merge has been read for such refusals.
+
+*Status: fixed (no longer offered).*
 
 ### OBS-060
 
@@ -3282,7 +3286,9 @@ the next measured prompt change (OBS-053).
 
 *Update 2026-12-14.* Fixed on branch `fix/polity-agent-prompt-format` (c41efef1), measured in OBS-053's replay; not merged.
 
-*Status: fixed* by PR #1176 (ff882bc7): the answer format shows single braces.
+*Update 2026-12-14.* The branch merged as PR #1176 (ff882bc7): the answer format shows single braces.
+
+*Status: fixed.*
 
 ### OBS-061
 
