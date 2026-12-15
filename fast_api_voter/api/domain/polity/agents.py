@@ -427,12 +427,19 @@ class PresidentBriefing:
     stakes: str | None = None
     """ADR-026/027: what the rules would give the president -- today's ballots under each voting method, the last
     legislative votes under each seat rule (amendments.stakes_text)."""
+    regime: bool = False
+    """ADR-022's act is in force: the term's last tick then says whether it can be used, since the kernel ignores it
+    from a president who may run again (`_declares_refusal`; OBS-065: four presidents asked for it unheard)."""
 
 
 def president_user_prompt(briefing: PresidentBriefing, memory: str) -> str:
     ctx = briefing.context
     term = f"Your term ends in {ctx.ticks_left} ticks" if ctx.ticks_left is not None else "Your term has no set end"
-    again = "you cannot run again" if ctx.lame_duck else "you may run again"
+    # "may run again" read as a promise of the ballot (OBS-065, citizen 87): the term limit is all this says
+    again = "you cannot run again" if ctx.lame_duck else "no term limit bars you from running again"
+    if briefing.regime and ctx.ticks_left == 1:
+        again += (". This is the last tick of your final term" if ctx.lame_duck
+                  else ". This is not your final term, so refusing to leave would change nothing")
     standing = [f"approval {briefing.approval:.2f}"]
     if ctx.legitimacy is not None:
         standing.append(f"legitimacy {ctx.legitimacy:.2f}")
@@ -517,6 +524,9 @@ class NomineeBriefing:
     abstain: float
     platform: tuple[float, ...]
     public_median: tuple[float, ...]
+    rivals: tuple[tuple[int, tuple[float, ...]], ...] = ()
+    """(citizen_id, platform) of every other candidate, before the campaign: the campaign rule turns on who stands
+    nearer to the voters on an issue, which the nominee cannot apply without them (OBS-067)."""
 
 
 def nominee_user_prompt(nominee: Citizen, briefing: NomineeBriefing) -> str:
@@ -526,13 +536,16 @@ def nominee_user_prompt(nominee: Citizen, briefing: NomineeBriefing) -> str:
         for cid, party in briefing.field
     ]
     rows = [
-        f"{issue_label(d)} | {briefing.platform[d]:.2f} | {briefing.public_median[d]:.2f}" for d in range(len(ISSUES))
+        " | ".join((issue_label(d), f"{briefing.platform[d]:.2f}", f"{briefing.public_median[d]:.2f}",
+                    *(f"{platform[d]:.2f}" for _, platform in briefing.rivals)))
+        for d in range(len(ISSUES))
     ]
+    header = " | ".join(("issue", "your platform", "public median", *(f"citizen {cid}" for cid, _ in briefing.rivals)))
     return (
         f"Tick {briefing.tick}: the presidential election is held this tick, after the campaign.\n"
         f"The poll, before the campaign (voting blank {briefing.blank:.0%}, staying home {briefing.abstain:.0%}):\n"
         + "\n".join(candidates)
-        + "\n\nThe issues (0 = the first pole, 1 = the second):\nissue | your platform | public median\n"
+        + f"\n\nThe issues (0 = the first pole, 1 = the second; the other candidates' platforms by citizen):\n{header}\n"
         + "\n".join(rows) + "\n\nYour turn."
     )
 

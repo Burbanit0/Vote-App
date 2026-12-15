@@ -129,8 +129,20 @@ def test_the_briefing_shows_the_standing_the_agenda_and_every_issue() -> None:
         agenda_closed="no assembly has been elected yet", policy=None, assembly_median=None,
         context=ResponseContext(cid=30, legitimacy=None, mandate_dev=0.0, street=None, lame_duck=False, ticks_left=None),
     ), "")
-    assert "No bill this tick: no assembly has been elected yet." in quiet and "no set end; you may run again" in quiet
+    assert "No bill this tick: no assembly has been elected yet." in quiet and "no set end; no term limit bars you from running again" in quiet
     assert "legitimacy" not in quiet and "| - | 0.30 | 0.20 | 0.40 | -" in quiet
+
+
+def test_the_last_tick_says_whether_refusing_to_leave_can_be_used() -> None:
+    # OBS-065: the kernel heeds the act only from a term-limited president (`_declares_refusal`), and four
+    # presidents who could run again asked for it unheard.
+    def last_tick(lame_duck: bool, regime: bool = True, ticks_left: int = 1) -> str:
+        context = ResponseContext(cid=30, legitimacy=0.4, mandate_dev=0.1, street=0.2, lame_duck=lame_duck, ticks_left=ticks_left)
+        return president_user_prompt(_briefing(context=context, regime=regime), "")
+    assert "you cannot run again. This is the last tick of your final term." in last_tick(True)
+    assert "running again. This is not your final term, so refusing to leave would change nothing." in last_tick(False)
+    for quiet in (last_tick(False, regime=False), last_tick(True, regime=False), last_tick(False, ticks_left=2)):
+        assert "final term" not in quiet
 
 
 def test_the_assembly_median_counts_each_party_once_per_seat() -> None:
@@ -156,6 +168,11 @@ def test_a_nominee_campaigns_on_the_poll_under_the_campaign_s_rules() -> None:
     text = nominee_user_prompt(_president(), briefing)
     assert "- you (party 2): 40% of first choices" in text and "- citizen 7 (no party): 25% of first choices" in text
     assert "voting blank 20%, staying home 15%" in text and "9 housing (the private market / public housing) | 0.30 | 0.50" in text
+    assert "issue | your platform | public median\n" in text  # no rival given, no rival column
+    # OBS-067: the campaign rule turns on whether a rival stands nearer, so the rivals' platforms are shown.
+    rivals = nominee_user_prompt(_president(), dataclasses.replace(briefing, rivals=((7, (0.8,) * _N),)))
+    assert "issue | your platform | public median | citizen 7\n" in rivals
+    assert "9 housing (the private market / public housing) | 0.30 | 0.50 | 0.80" in rivals
 
 
 
