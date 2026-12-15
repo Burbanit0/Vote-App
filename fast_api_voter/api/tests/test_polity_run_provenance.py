@@ -27,7 +27,7 @@ _VLLM_CONTAINER_CMD = [
 ]
 
 _LLM_ONLY_FIELDS = (
-    "llm_provider", "llm_base_url", "llm_model", "llm_reproducibility", "llm_client_injected", "prompt_source_sha256", "model_profile",
+    "llm_provider", "llm_base_url", "llm_model", "llm_reproducibility", "llm_client_injected", "llm_structured_output", "prompt_source_sha256", "model_profile",
     "gpu_driver_version", "gpu_cuda_version", *run_provenance.SERVER_FIELDS,
 )
 
@@ -121,6 +121,9 @@ def test_a_run_that_builds_its_own_vllm_client_records_the_server(monkeypatch: p
     assert probed == [config.llm.base_url]
     assert provenance["vllm_version"] == "0.31.0"
     assert provenance["llm_client_injected"] is None
+    assert provenance["llm_structured_output"] == "grammar"
+    monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "schema")
+    assert run_provenance.code_and_server_provenance(config, llm_client=None)["llm_structured_output"] == "schema"
 
 
 class _FakeResponse:

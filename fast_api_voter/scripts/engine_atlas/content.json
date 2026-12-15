@@ -226,7 +226,7 @@
      "calls": [],
      "ref": {
       "file": "run_provenance.py",
-      "line": 40,
+      "line": 41,
       "label": null,
       "expect": "PROMPT_SOURCE_FILES = ("
      }
@@ -351,7 +351,7 @@
      "calls": [],
      "ref": {
       "file": "llm_client.py",
-      "line": 225,
+      "line": 241,
       "label": null,
       "expect": "WIRE_ORDER: Mapping[str, tuple[str, ...]] = {"
      }

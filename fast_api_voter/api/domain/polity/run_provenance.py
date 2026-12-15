@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from api.domain.polity.config import PolityConfig, load_config
+from api.domain.polity.llm_client import structured_output_mode
 from api.domain.polity.model_profiles import PROFILES
 
 _POLITY_DIR = Path(__file__).resolve().parent
@@ -237,5 +238,7 @@ def code_and_server_provenance(config: PolityConfig, *, llm_client: object | Non
         # config, so config.json alone would not say.
         "model_profile": dataclasses.asdict(profile) if profile is not None else None,
         "llm_client_injected": type(llm_client).__name__ if llm and llm_client is not None else None,
+        # How the vLLM client sends its schema (ADR-041): "schema" means a llama-server-style run, not the grammar route.
+        "llm_structured_output": structured_output_mode() if probe_server else None,
         **(vllm_server_provenance(config.llm.base_url) if probe_server else dict.fromkeys(SERVER_FIELDS)),
     }

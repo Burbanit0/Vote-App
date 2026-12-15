@@ -164,3 +164,32 @@ def test_a_non_qwen_profile_changes_only_the_thinking_fields(monkeypatch: pytest
     strip = {"chat_template_kwargs", "reasoning_effort", "model"}
     assert [{k: v for k, v in b.items() if k not in strip} for b in with_effort] == [{k: v for k, v in b.items() if k not in strip} for b in qwen]
     assert VllmJsonClient.from_config(_llm_config(model="effort:20b").llm, seed=1)._thinking == effort.thinking
+
+
+def test_structured_output_env_switch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Default is the grammar route (ADR-041); POLITY_LLM_STRUCTURED_OUTPUT=schema is for llama-server."""
+    cfg = _llm_config().llm
+    bodies: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": "{}"}}]})
+
+    def send(client: VllmJsonClient) -> dict[str, object]:
+        client._client = httpx.Client(transport=httpx.MockTransport(handler))
+        client.complete_json(system_prompt="s", user_prompt="u", json_schema=CANDIDACY_JSON_SCHEMA, max_tokens=64, think=True)
+        return bodies[-1]
+
+    for unset in ("delete", ""):  # an empty value counts as unset
+        if unset == "delete":
+            monkeypatch.delenv("POLITY_LLM_STRUCTURED_OUTPUT", raising=False)
+        else:
+            monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "")
+        body = send(VllmJsonClient.from_config(cfg, seed=1))
+        assert "structured_outputs" in body and "response_format" not in body
+    monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "schema")
+    body = send(VllmJsonClient.from_config(cfg, seed=1))
+    assert "response_format" in body and "structured_outputs" not in body
+    monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "nonsense")
+    with pytest.raises(ValueError, match="POLITY_LLM_STRUCTURED_OUTPUT"):
+        VllmJsonClient.from_config(cfg, seed=1)
