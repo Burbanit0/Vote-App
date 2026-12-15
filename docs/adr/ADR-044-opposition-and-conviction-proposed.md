@@ -17,7 +17,7 @@ Four 8-year runs of the 27B (seeds 42, 1, 2, 3), 265 restated positions, each co
 | toward the conviction, away from the median | 48 |
 | toward neither | 9 |
 
-**When the two disagree, the median wins 127 times out of 175 (73%).** The seed 42 run at `medium` effort is closer to even: 22 of 39. The 8B does the same (EXP-029).
+**When the two disagree, the median wins 127 times out of 175 (73%).** (The reader written later for the four-seed plan counts 45 conviction wins of 176 conflicts on the same runs, 26%; the small difference was not traced.) The seed 42 run at `medium` effort is closer to even: 22 of 39. The 8B does the same (EXP-029).
 
 Four reasons, read in the code and the prompts:
 
@@ -101,12 +101,12 @@ biggest issue holds at most 0.30 of their attention, and two thirds of the seeds
 `polity-runs/bench/opponent/PREREGISTRATION.md`.
 
 - **Strategy does not pay at the proposed dose** (step 0.05, 12 listeners): the best issue raises the president's mean lead by 0.023 (p = 0.23); the opponent's best issue lowers it by 0.002 (p = 0.81). Fails.
-- Guards hold: the median citizen's heaviest issue ends at 0.17 (worst run 0.20), 23 of 30 runs inside the band.
+- Guards hold: the median citizen's heaviest issue ends at 0.17 (worst run 0.20, when both pick their best issue), 23 of 30 runs inside the band.
 - **Nothing varies more.** 17 stasis and 13 alternation with the opponent, 18 and 12 without; 3 runs of 30 change label; mean pairwise distance -0.03 (p = 0.53).
 - Not registered, to size the lever: at three times the step the best issue pays (+0.043, p = 0.0004) and still re-elects nobody more (16 and 16 of 30); with 50 listeners
   as well, the heaviest issue reaches 0.30 and only 17 runs stay in the band.
-- **Why: one opponent is not the contest.** Elections here have 4 to 7 candidates. At 59 elections with an opponent, the president was barred by the term limit 23 times, and
-  the opponent won 11. A third candidate won 33, and in 16 of those the president had led the opponent the tick before.
+- **Why: one opponent is not the contest.** Elections here have 4 to 7 candidates. At 60 elections with an opponent (both leaders picking their best issue), the president was barred by the term limit 20 times, and
+  the opponent won 11. A third candidate won 32, and in 17 of those the president had led the opponent the tick before.
 
 What it changes: parts 2 and 3 as written would not give a president a contest worth fighting. A rival who matters must be read off the field (whoever would beat the
 president today), and the lever must act on votes, not only on salience. And an 8-year run has one coin to flip: in 143 distinct 8-year runs on disk, `stasis` is exactly one
