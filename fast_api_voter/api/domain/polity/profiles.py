@@ -11,6 +11,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 from api.domain.polity.config import ARTICLES, PolityConfig, load_config
 
@@ -166,8 +167,9 @@ def flagship_config(
     return experiment_overrides(config, threshold=threshold, freeze_amendments=freeze_amendments, without=without)
 
 
-WITHOUT = {"forward-stakes": "forward_stakes", "ambition-goal": "ambition_goal"}
-"""OBS-048's arms: a mechanism `--without` turns off, and the agents switch that does it."""
+WITHOUT = {"forward-stakes": "forward_stakes", "ambition-goal": "ambition_goal", "forum": "forum"}
+"""OBS-048's arms: a mechanism `--without` turns off, and the agents switch that does it. `forum`: OBS-068,
+its posts reach only other forum speakers; off, it takes its stance shifts and party moves with it."""
 
 
 def experiment_overrides(
@@ -198,10 +200,14 @@ def experiment_overrides(
     for name in without:  # OBS-048's arms; checked after the freeze, which would leave them nothing to turn off
         if name not in WITHOUT:
             raise ValueError(f"--without {name!r}: one of {sorted(WITHOUT)}")
-        if not (config.agents.amendment_stakes if name == "forward-stakes" else config.agents.president):
-            raise ValueError(f"--without {name}: nothing to turn off -- it needs the "
-                             f"{'amendment stakes' if name == 'forward-stakes' else 'president agent'} (the exploration profile, unfrozen)")
-        config = dataclasses.replace(config, agents=dataclasses.replace(config.agents, **{WITHOUT[name]: False}))
+        needs = {"forward-stakes": ("amendment stakes", config.agents.amendment_stakes), "forum": ("forum", config.agents.forum)}
+        what, on = needs.get(name, ("president agent", config.agents.president))
+        if not on:
+            raise ValueError(f"--without {name}: nothing to turn off -- it needs the {what} (the exploration profile, unfrozen)")
+        off: dict[str, Any] = {WITHOUT[name]: False}
+        if name == "forum":  # config: a stance step and party moves both need the forum
+            off |= {"stance_step": 0.0, "party_moves": False}
+        config = dataclasses.replace(config, agents=dataclasses.replace(config.agents, **off))
     return config
 
 
