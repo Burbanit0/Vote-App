@@ -209,7 +209,7 @@ party needs to win seats.
 | Turn | One agent decision: president turn, nominee turn, amendment vote, forum post, coalition turn | `agents.py` |
 | Persona | Text rendered from an agent's numeric traits (no model call) | `agents.py::persona` |
 | Agent memory | An agent's own past turns, rebuilt from the journal on resume | `agents.py` (`AgentMemory`) |
-| President goal | Set by ambition band | `agents.py::president_goal`, [ADR-028](../adr/ADR-028-ambition-shapes-the-presidents-goal.md) |
+| President goal | To put their convictions into law and stay ahead of their rivals; the same for every president | `agents.py::CONVICTION_GOAL`, [ADR-028](../adr/ADR-028-ambition-shapes-the-presidents-goal.md) |
 | Party leader | A party's most ambitious member, derived, not stored | `agents.py::party_leader` |
 | Forum, forum post | Where chamber members and recent petitioners post | [ADR-016](../adr/ADR-016-forum.md) |
 | Stance shift | A forum turn moving its speaker's view | [ADR-017](../adr/ADR-017-opinion-change.md) |

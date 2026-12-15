@@ -48,8 +48,9 @@ rows below have had their sensitivity checked at most, which is weaker. Two fact
   generated alphabetically and `rationale` often follows the moves it was meant to precede (OBS-050). ADR-030 makes
   the order part of the prompt: four decisions have an order the owner chose from the best-scoring orders of the first sweep,
   none of which passed the rule alone; the rest still go out alphabetically.
-- **The prompts say "the schema given" and never show it.** The 27B rebuilds the schema in its reasoning on nearly
-  every thinking call (494 of 495 forum turns), the 8B almost never (OBS-053).
+- **The crowd's batch prompts say "the schema given" and never show it.** The agents' prompts did too until 2026-12-14 and
+  now list their fields. Without them the 27B rebuilt the schema in its reasoning on nearly every thinking call (494 of 495
+  forum turns), the 8B almost never (OBS-053).
 
 | Turn | Verdict | Evidence | Open |
 |---|---|---|---|

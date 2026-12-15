@@ -36,7 +36,7 @@ Area: **app** (Vote Lab), **polity** (the simulator's model), **LLM** (serving a
 | [025](ADR-025-majority-recall.md) | A recall needs the population against the president | polity | 2026-10-11 | Accepted (exploration profile) |
 | [026](ADR-026-amendment-stakes.md) | The president knows what a rule change would do | polity | 2026-10-11 | Accepted (exploration profile) |
 | [027](ADR-027-forward-method-stakes.md) | A voting method is weighed by the next election, not the last | polity | 2026-10-12 | Accepted (exploration profile) |
-| [028](ADR-028-ambition-shapes-the-presidents-goal.md) | A president's goal follows their ambition (supersedes roadmap D8) | polity | 2026-10-12 | Accepted |
+| [028](ADR-028-ambition-shapes-the-presidents-goal.md) | A president's goal follows their ambition (supersedes roadmap D8) | polity | 2026-10-12 | Accepted; since 2026-12-14 one conviction goal for every president |
 | [029](ADR-029-referendum-is-a-new-vote.md) | A referendum is a new vote, each citizen for their own interest (amends ADR-020) | polity | 2026-10-13 | Accepted |
 | [030](ADR-030-field-order-is-part-of-the-prompt.md) | The order of a schema's fields is part of the prompt, chosen by measurement | polity | 2026-10-19 | Accepted |
 | [031](ADR-031-an-accountability-signal-with-range-proposed.md) | An accountability signal with range: a president who can lose (option B chosen by the owner 2026-10-21, waiting on a model run; C needs the OBS-047 rule restated) | polity | 2026-10-21 | Proposed |

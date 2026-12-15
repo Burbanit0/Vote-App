@@ -215,21 +215,18 @@ def test_todays_ballots_are_the_last_candidates_ranked_on_todays_opinions() -> N
 
 
 
-def test_a_presidents_goal_follows_their_ambition_and_ambition_has_a_scale() -> None:
-    from api.domain.polity.agents import persona, president_goal
+def test_every_president_has_the_conviction_goal_and_ambition_has_a_scale() -> None:
+    from api.domain.polity.agents import CONVICTION_GOAL, persona, president_system_prompt
 
     def at(ambition: float) -> Citizen:
         return dataclasses.replace(PRESIDENT, ambition_score=ambition, issue_positions=MIDDLE, issue_priorities=(1 / len(MIDDLE),) * len(MIDDLE))
 
-    assert president_goal(at(0.5)).startswith("Keeping office matters more to you than your convictions")
-    assert "watch where opinion is heading" in president_goal(at(0.4))  # the bar itself is high
-    assert president_goal(at(0.3)).startswith("You want to govern by your convictions and to keep office")
-    assert president_goal(at(0.1)).startswith("Your convictions and the country's interest matter more")
+    for ambition in (0.1, 0.3, 0.5):  # whatever their ambition: ADR-028's three goals are gone
+        assert f"You are now its president. {CONVICTION_GOAL}\n" in president_system_prompt(at(ambition), load_config())
     assert "0.50 -- high: few citizens want office as much as you do" in persona(at(0.5))
     assert "0.25 -- moderate: more than most citizens" in persona(at(0.25))
     assert "0.10 -- low, like most citizens'" in persona(at(0.1))
-    for ambition in (0.1, 0.3, 0.5):  # a motive (C1), never an act to take (C4)
-        assert not re.search(r"\b(propose|amend|should|must|vote)\b", president_goal(at(ambition)), re.IGNORECASE)
+    assert not re.search(r"\b(propose|amend|should|must|vote)\b", CONVICTION_GOAL, re.IGNORECASE)  # a motive (C1), never an act (C4)
 
 
 def test_candidates_stand_where_declare_candidacy_would_stand_them() -> None:
