@@ -34,7 +34,7 @@ _LLM_ONLY_FIELDS = (
 _EVERY_FIELD = {
     "run_id", "started_at", "resumes", "llm_enabled", "intra_run_workers", *_LLM_ONLY_FIELDS,
     "git_sha", "git_branch", "git_dirty", "git_dirty_paths",
-    "engine", "seed", "duration_years", "ticks_per_year", "total_ticks", "population_size",
+    "engine", "profile", "profile_version", "seed", "duration_years", "ticks_per_year", "total_ticks", "population_size",
     "assembly_seats", "sortition_seats", "config_hash", "config_overrides",
 }
 
@@ -54,6 +54,7 @@ def test_a_deterministic_run_records_every_field_with_llm_fields_null(tmp_path: 
 
     assert set(metadata) == _EVERY_FIELD
     assert metadata["engine"] == "deterministic"
+    assert (metadata["profile"], metadata["profile_version"]) == ("custom", 0)  # a hand-built config names no profile
     assert {field: metadata[field] for field in _LLM_ONLY_FIELDS} == dict.fromkeys(_LLM_ONLY_FIELDS)
     assert (metadata["seed"], metadata["duration_years"], metadata["population_size"]) == (config.run.seed, 1, 30)
     assert metadata["total_ticks"] == config.run.ticks_per_year

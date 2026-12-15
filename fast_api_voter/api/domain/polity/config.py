@@ -135,6 +135,11 @@ class RunConfig:
     duration_years: int
     population_size: int
     run_label: str
+    profile: str = "custom"
+    """The run profile this config was built under (profiles.py), set by `flagship_config` and not by the YAML:
+    'custom' for a config assembled by hand (tests, probes)."""
+    profile_version: int = 0
+    """That profile's version when the run was built (profiles.PROFILE_VERSIONS); 0 with 'custom'."""
 
     @property
     def total_ticks(self) -> int:
@@ -663,7 +668,8 @@ class LlmConfig:
     """S1.3: vLLM's `thinking_token_budget`, sent on `vote_cast` and `chamber_deliberation`
     only (llm_behavior_engine.THINKING_BUDGET_TYPES). Adopted 2026-09-16 at 2048: it lost no
     agreement and halved chamber_deliberation's time, with no truncation. null sends no
-    budget. vLLM only -- Ollama has no such field."""
+    budget. vLLM only -- Ollama has no such field. A llama-server driven by the vLLM
+    client gets it under its own name (model_profiles.ModelProfile.budget_field)."""
     crowd: bool = True
     """plan-scenarios-v1 step 2: whether the model decides for the crowd. True: the nine batch
     decisions (candidacy, nomination, positioning, the vote audit, pressure, reactions, chamber
@@ -785,8 +791,8 @@ class AgentsConfig:
     """ADR-027: the stakes count the ballots the citizens would cast today. False counts the last election's as cast
     (ADR-026's stakes) -- an arm that separates ADR-027 from ADR-028 (OBS-048)."""
     ambition_goal: bool = True
-    """ADR-028: the president's goal follows their ambition, and every persona puts its ambition on a scale. False
-    undoes both -- D8's single goal, the bare number -- the other arm of OBS-048."""
+    """ADR-028 as amended: the president's goal is to put their convictions into law (agents.CONVICTION_GOAL), and every
+    persona puts its ambition on a scale. False undoes both -- D8's goal, the bare number -- the other arm of OBS-048."""
     forum: bool = False
     """The forum (ADR-016): each tick the sortition chamber's members and the citizens who recently
     launched a petition post, or stay silent, in a turn of their own, and read what their
@@ -1400,6 +1406,9 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "'parallel.intra_run_workers' > 1 needs 'llm.provider: vllm': Ollama unloads and reloads its "
         "model between calls (llm.recycle_after_n_calls), which parallel calls would interrupt"
     ) if c.llm.enabled and c.parallel.intra_run_workers > 1 and c.llm.provider != "vllm" else None,
+    lambda c: (
+        f"'llm.thinking_token_budget': expected a positive int or null, got {c.llm.thinking_token_budget}"
+    ) if c.llm.thinking_token_budget is not None and c.llm.thinking_token_budget < 1 else None,
     lambda c: (
         "'llm.thinking_token_budget' needs 'llm.provider: vllm' (S1.3): it is a vLLM request field, "
         "which Ollama has no equivalent of -- set it to null for any other provider"
