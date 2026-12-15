@@ -76,6 +76,11 @@ def config_hash(config: PolityConfig) -> str:
     payload = dataclasses.asdict(config)
     payload.pop("raw", None)
     payload["journal"].pop("output_dir", None)
+    if payload["run"]["profile"] == "custom" and payload["run"]["profile_version"] == 0:
+        # A config built by hand names no profile, and hashes as it did before profiles were versioned: the hashes
+        # committed beside a fixture stay valid. A run built by the runner is stamped with its profile and version,
+        # so the checkpoint of one begun before the stamp existed no longer matches: finish it on its own commit.
+        del payload["run"]["profile"], payload["run"]["profile_version"]
     canonical = json.dumps(payload, sort_keys=True, default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
