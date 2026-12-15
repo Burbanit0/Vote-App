@@ -159,6 +159,22 @@ The lever left is party loyalty among voters (`vote.partisanship`, 0 in the scen
 
 For a pact to deliver votes, voters would have to follow their party's endorsement, a second new mechanism on top of loyalty, at a cost in turnout already measured here.
 
+**Endorsements, tested (2026-12-14, the owner chose it).** When a party stands down, its members give the common candidate the loyalty they give their own party, for that
+election. Same pact rule, 30 seeds, rules written first (`polity-runs/bench/endorse/PREREGISTRATION.md`).
+
+| L | members of standing-down parties putting the common candidate first: with / without the endorsement | government kept office, of 60: no pact / endorse | runs in band, endorse |
+|---|---|---|---:|
+| 0.02 | 676 / 630 of 928 | 24 / 22 | 23 |
+| 0.05 | 695 / 588 of 898 | 25 / 23 | 19 |
+| 0.10 | 867 / 673 of 999 | 27 / 21 (p = 0.07, Holm 0.21) | 13 |
+
+- **The transfer works** (at 0.10, 87% of those members back the common candidate, against 67%), **and still does not counterbalance** at any level by the registered test.
+- The one level where it comes close, 0.10, has fewer than half its runs inside the band: turnout is too high. Plausibility and a counterweight do not meet.
+
+**Conclusion of the five tests.** In this world a president is already balanced (their party loses 58% of elections), and no opposition mechanism tried (one opponent, an
+election pact, an assembly bloc, party loyalty, endorsements) adds a counterweight a test can see while runs stay plausible. Parts 2 and 3 are not recommended. Part 1 (the
+conviction goal) stands on its own and is what the 27B four-seed run will test.
+
 **Test 3, on the GPU.** Seed 42 for 8 years, then seeds 1, 2 and 3 if it holds up. Read: does the lead change hands, do presidents lose elections they led, do runs differ more.
 
 The thresholds are proposals, not measured facts.
