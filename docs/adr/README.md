@@ -52,7 +52,7 @@ Area: **app** (Vote Lab), **polity** (the simulator's model), **LLM** (serving a
 | [041](ADR-041-json-spacing-is-part-of-the-prompt.md) | The JSON spacing of an answer is part of the prompt: the vLLM client sends each schema as its EBNF grammar (a generated artifact), so the server's separators default no longer decides it | polity | 2026-11-17 | Proposed (built) |
 | [042](ADR-042-coalition-agreement-proposed.md) | A coalition agreement that binds: each partner owns a few issues, and the others stop opposing it there | polity | 2026-12-14 | Proposed (design only) |
 | [043](ADR-043-leaders-persuade-proposed.md) | A president's restated position persuades the citizens who already trust them | polity | 2026-12-14 | Proposed (design only) |
-| [044](ADR-044-opposition-and-conviction-proposed.md) | An opposition leader, a lead to defend, and a president whose convictions are in view | polity | 2026-12-14 | Proposed (design only) |
+| [044](ADR-044-opposition-and-conviction-proposed.md) | A president who governs by conviction (tested); an opposition leader and a lead to defend (prototyped, not recommended) | polity | 2026-12-14 | Proposed |
 
 Also in this folder, not ADRs:
 

@@ -2,7 +2,8 @@
 
 **Status**: Proposed. Nothing is built. The direction is the owner's (2026-12-14): a president should apply their own ideas rather than always align with the
 median, face an opponent, and need a strategy to keep the lead. Decided the same day: **the conviction goal is for every president**, replacing ADR-028's three. Test 1 was
-run that day too: the goal alone is enough (below). The rest is open.
+run that day too: the goal alone is enough (below); it is in draft PR #1176. Parts 2 and 3, and three other ways to oppose a president, were then prototyped with scripted
+leaders: none added a counterweight while runs stayed plausible, so they are not recommended (below).
 **Date**: 2026-12-14
 
 ## What the runs show
@@ -181,9 +182,10 @@ The thresholds are proposals, not measured facts.
 
 ## Order
 
-1. The new goal, alone (test 1 passed). 2. The opposition leader and the agenda. 3. ADR-043: persuasion by leaders who follow the median would
-only pull everyone together. ADR-042 is independent and can go at any time.
+1. The new goal, alone (test 1 passed; draft PR #1176). 2. Parts 2 and 3 are not recommended: five prototypes failed (above). 3. ADR-043 is not recommended before
+part 1 has been read on full runs: persuasion by leaders who follow the median would only pull everyone together. ADR-042 is independent and can go at any time.
 
 ## Decision asked
 
-1. Ship the goal alone now, for the next ten-seed run? 2. Build the opposition leader and the agenda (parts 2 and 3) after that run, so it has a reference to be read against?
+1. Ship the goal alone (#1176), and read it on the 27B's four 8-year seeds (decided 2026-12-14; `polity-runs/bench/tenseeds/PREREGISTRATION.md`)?
+2. Drop parts 2 and 3 as written, and leave the opposition out until a world change (party loyalty with endorsements) is wanted for its own sake?
