@@ -62,6 +62,37 @@ def test_freezing_also_drops_scripted_amendments(tmp_path: Path) -> None:
         profiles.experiment_overrides(base, threshold=None, freeze_amendments=False, without=["forward_stakes"])
 
 
+def test_without_the_forum_its_shifts_and_party_moves_go_too_and_the_config_validates(tmp_path: Path) -> None:
+    base = profiles.flagship_config(
+        engine="llm", years=2, population=50, seats=8, seed=1, output_dir=tmp_path,
+        max_batch_replays=0, provider=None, workers=1, profile="scenario",
+    )
+    assert base.agents.forum and base.agents.stance_step > 0 and base.agents.party_moves
+    arm = profiles.experiment_overrides(base, threshold=None, freeze_amendments=False, without=["forum"])
+    assert (arm.agents.forum, arm.agents.stance_step, arm.agents.party_moves) == (False, 0.0, False)
+    assert arm.agents.president and arm.agents.coalition  # OBS-068: only the forum goes
+    validate_config(arm)
+    with pytest.raises(ValueError, match="nothing to turn off -- it needs the forum"):
+        profiles.experiment_overrides(arm, threshold=None, freeze_amendments=False, without=["forum"])
+    import dataclasses
+
+    anchored = dataclasses.replace(base, dynamics=dataclasses.replace(base.dynamics, anchor_follow=0.5))
+    validate_config(anchored)
+    validate_config(profiles.experiment_overrides(anchored, threshold=None, freeze_amendments=False, without=["forum"]))
+
+
+def test_the_sweep_takes_the_forum_arm(seed_sweep: Any) -> None:
+    import argparse
+
+    with pytest.raises(SystemExit) as parsed:  # the choice is checked as it is read, before --help exits cleanly
+        seed_sweep.main(["--without", "forum", "--help"])
+    assert parsed.value.code == 0
+
+    flags = seed_sweep._run_flags(argparse.Namespace(engine="llm", profile="scenario", threshold=None, thinking_token_budget=None,
+                                                     freeze_amendments=False, without=["forum"]))
+    assert flags[-2:] == ["--without", "forum"]
+
+
 def test_the_sweep_passes_the_arms_flags_and_one_directory_holds_one_arm(seed_sweep: Any, tmp_path: Path) -> None:
     import argparse
 
