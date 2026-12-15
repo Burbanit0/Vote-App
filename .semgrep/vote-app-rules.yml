@@ -148,8 +148,10 @@ rules:
   # Not covered, by design of a pattern match: a seed that is None at run time (`def f(seed=None): default_rng(seed)`),
   # which needs data flow; a generator received as a parameter (the caller's seeding is the caller's); `from random
   # import choice`-style bare calls; and code outside api/domain/polity/ and api/engine/. uuid4 and secrets are not
-  # simulation draws. Scoped to the one deliberate unseeded helper by an inline `# nosemgrep` at its site
-  # (api/engine/utils/demographic_data.py::unseeded_rng_pair). 0 other hits on `polity` when it was added.
+  # simulation draws. The one deliberate unseeded helper (api/engine/utils/demographic_data.py::unseeded_rng_pair) is skipped
+  # by its exact signature, below, and not by an inline `# nosemgrep`: the gating job honours that comment, but the SARIF it
+  # uploads still carries the suppressed finding and GitHub code scanning turns it into a failing "Semgrep OSS" alert.
+  # 0 other hits on `polity` when it was added.
   # There is no rule test: `semgrep --test` fails on this layout in 1.179.0 (IndexError in its own test runner).
   - id: polity-unseeded-randomness
     languages: [python]
@@ -163,32 +165,38 @@ rules:
       include:
         - /fast_api_voter/api/domain/polity/
         - /fast_api_voter/api/engine/
-    pattern-either:
-      - pattern: np.random.default_rng()
-      - pattern: numpy.random.default_rng()
-      - pattern: default_rng()
-      - pattern: np.random.default_rng(None)
-      - pattern: numpy.random.default_rng(None)
-      - pattern: default_rng(None)
-      - pattern: np.random.default_rng(seed=None)
-      - pattern: numpy.random.default_rng(seed=None)
-      - pattern: np.random.RandomState()
-      - pattern: numpy.random.RandomState()
-      - pattern: np.random.RandomState(None)
-      - pattern: np.random.SeedSequence()
-      - pattern: numpy.random.SeedSequence()
-      - pattern: np.random.PCG64()
-      - pattern: np.random.PCG64DXSM()
-      - pattern: np.random.Philox()
-      - pattern: np.random.SFC64()
-      - pattern: np.random.MT19937()
-      - pattern: random.Random()
-      - pattern: random.Random(None)
-      - pattern: random.SystemRandom(...)
-      - patterns:
-          - pattern: random.$FN(...)
-          - pattern-not: random.Random(...)
-          - pattern-not: random.SystemRandom(...)
-          - pattern-inside: |
-              import random
+    patterns:
+      - pattern-either:
+          - pattern: np.random.default_rng()
+          - pattern: numpy.random.default_rng()
+          - pattern: default_rng()
+          - pattern: np.random.default_rng(None)
+          - pattern: numpy.random.default_rng(None)
+          - pattern: default_rng(None)
+          - pattern: np.random.default_rng(seed=None)
+          - pattern: numpy.random.default_rng(seed=None)
+          - pattern: np.random.RandomState()
+          - pattern: numpy.random.RandomState()
+          - pattern: np.random.RandomState(None)
+          - pattern: np.random.SeedSequence()
+          - pattern: numpy.random.SeedSequence()
+          - pattern: np.random.PCG64()
+          - pattern: np.random.PCG64DXSM()
+          - pattern: np.random.Philox()
+          - pattern: np.random.SFC64()
+          - pattern: np.random.MT19937()
+          - pattern: random.Random()
+          - pattern: random.Random(None)
+          - pattern: random.SystemRandom(...)
+          - patterns:
+              - pattern: random.$FN(...)
+              - pattern-not: random.Random(...)
+              - pattern-not: random.SystemRandom(...)
+              - pattern-inside: |
+                  import random
+                  ...
+      # The one deliberate unseeded helper: a worker given no seed must not draw from the process-wide singletons.
+      # Matched by name and full signature, so a copy elsewhere is only exempt if it is the same function.
+      - pattern-not-inside: |
+          def unseeded_rng_pair() -> tuple[random.Random, np.random.RandomState]:
               ...
