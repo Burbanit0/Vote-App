@@ -88,8 +88,8 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-056](#obs-056) | The president's own party voted no on 11 of the president's 13 bills; only the two it backed passed | 2026-12-12 | open |
 | [OBS-057](#obs-057) | The president re-proposes amendments the chamber has rejected, with or without the rejection in the prompt | 2026-12-12 | open |
 | [OBS-058](#obs-058) | A llama.cpp run of the 27B is recorded as `qwen3:8b` on `vllm`, with the 8B's measured model profile | 2026-12-13 | open |
-| [OBS-059](#obs-059) | The president is offered "no term limit", and the kernel refuses it while the regime act is on | 2026-12-14 | cause found, fix not merged |
-| [OBS-060](#obs-060) | The president's and nominees' prompts show doubled braces in the answer format | 2026-12-14 | cause found, fix not merged |
+| [OBS-059](#obs-059) | The president is offered "no term limit", and the kernel refuses it while the regime act is on | 2026-12-14 | fixed |
+| [OBS-060](#obs-060) | The president's and nominees' prompts show doubled braces in the answer format | 2026-12-14 | fixed |
 | [OBS-061](#obs-061) | Every 27B run on llama.cpp used the model's maximum reasoning effort, which nobody chose; at `medium` its leaders finish thinking | 2026-12-14 | cause found |
 | [OBS-062](#obs-062) | Citizens' opinions follow almost the same path whoever governs and whatever the leaders say | 2026-12-14 | cause found |
 | [OBS-063](#obs-063) | Coalition partners vote differently on most bills: a coalition agreement binds nobody | 2026-12-14 | cause found |
@@ -3266,7 +3266,7 @@ president asked for `null` at ticks 14, 15, 23 and 29, and each first attempt wa
 
 *Update 2026-12-14.* Branch `fix/polity-agent-prompt-format` (c41efef1) takes the first option: only values the kernel accepts are listed. Not merged.
 
-*Status: cause found, fix not merged.*
+*Status: fixed* by PR #1176 (ff882bc7, a63fb44b): with the regime act on, `null` is left out of the article's values in the prompt and on the ballot.
 
 ### OBS-060
 
@@ -3282,7 +3282,7 @@ the next measured prompt change (OBS-053).
 
 *Update 2026-12-14.* Fixed on branch `fix/polity-agent-prompt-format` (c41efef1), measured in OBS-053's replay; not merged.
 
-*Status: cause found, fix not merged.*
+*Status: fixed* by PR #1176 (ff882bc7): the answer format shows single braces.
 
 ### OBS-061
 
