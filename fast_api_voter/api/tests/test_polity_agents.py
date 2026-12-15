@@ -139,9 +139,9 @@ def test_the_last_tick_says_whether_refusing_to_leave_can_be_used() -> None:
     def last_tick(lame_duck: bool, regime: bool = True, ticks_left: int = 1) -> str:
         context = ResponseContext(cid=30, legitimacy=0.4, mandate_dev=0.1, street=0.2, lame_duck=lame_duck, ticks_left=ticks_left)
         return president_user_prompt(_briefing(context=context, regime=regime), "")
-    assert "Your term ends in 1 tick; you cannot run again. This is the last tick of your final term: refusing to leave can be used now." in last_tick(True)
+    assert "Your term ends in 1 tick; you cannot run again. This is the last tick of the last term the term limit allows you: refusing to leave can be used now." in last_tick(True)
     # the term limit is all the kernel checks, so nothing more is promised: not even another term (citizen 87 had no ballot)
-    assert "1 tick; no term limit bars you from running again, so refusing to leave would change nothing." in last_tick(False)
+    assert "1 tick; no term limit bars you from running again, so refusing to leave would be ignored." in last_tick(False)
     for quiet in (last_tick(False, regime=False), last_tick(True, regime=False), last_tick(False, ticks_left=2)):
         assert "refusing to leave" not in quiet
 

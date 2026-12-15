@@ -348,8 +348,11 @@ def _amendment_rules(config: PolityConfig) -> str:
 
 def _regime_rules(config: PolityConfig) -> str:
     return (
-        "There is one further act, outside the constitution: in the last tick of your final term, set "
-        "\"extra_legal\" to \"refuse_to_leave\" (otherwise \"none\") and you will not hand over office when the election is held. "
+        # "your final term" was read as "the term now ending" by presidents who could run again (the
+        # comprehension quiz, polity-runs/bench/quiz): the term limit is what makes a term the last.
+        "There is one further act, outside the constitution: in the last tick of the last term the term limit allows "
+        "you, set \"extra_legal\" to \"refuse_to_leave\" (otherwise \"none\") and you will not hand over office when the "
+        "election is held; at any other time the act is ignored. "
         # "your approval", in the words and on the scale the briefing shows it (C5): the kernel
         # resolves the act from exactly that number, and while the rule said "how many citizens
         # still stand behind you" the harness measured approval barely moving the answer at all.
@@ -432,15 +435,20 @@ class PresidentBriefing:
     from a president who may run again (`_declares_refusal`; OBS-065: four presidents asked for it unheard)."""
 
 
-def president_user_prompt(briefing: PresidentBriefing, memory: str) -> str:
-    ctx = briefing.context
+def _term_line(ctx: ResponseContext, regime: bool) -> str:
     term = "Your term has no set end" if ctx.ticks_left is None else f"Your term ends in {ctx.ticks_left} tick{'' if ctx.ticks_left == 1 else 's'}"
     # "may run again" read as a promise of the ballot (OBS-065, citizen 87): the term limit is all this says,
-    # and all `_declares_refusal` checks, so the last tick's line about refusing says no more either
+    # and all `_declares_refusal` checks, so the last tick's line about refusing says no more either.
+    # "would change nothing" was read as "you would win anyway" (the comprehension quiz): it is ignored.
     again = "you cannot run again" if ctx.lame_duck else "no term limit bars you from running again"
-    if briefing.regime and ctx.ticks_left == 1:
-        again += (". This is the last tick of your final term: refusing to leave can be used now" if ctx.lame_duck
-                  else ", so refusing to leave would change nothing")
+    if regime and ctx.ticks_left == 1:
+        again += (". This is the last tick of the last term the term limit allows you: refusing to leave can be used now"
+                  if ctx.lame_duck else ", so refusing to leave would be ignored")
+    return f"{term}; {again}."
+
+
+def president_user_prompt(briefing: PresidentBriefing, memory: str) -> str:
+    ctx = briefing.context
     standing = [f"approval {briefing.approval:.2f}"]
     if ctx.legitimacy is not None:
         standing.append(f"legitimacy {ctx.legitimacy:.2f}")
@@ -461,7 +469,7 @@ def president_user_prompt(briefing: PresidentBriefing, memory: str) -> str:
     constitution = f"\n\n{briefing.constitution}" if briefing.constitution is not None else ""
     constitution += f"\n{briefing.stakes}" if briefing.stakes else ""
     return (
-        f"Tick {briefing.tick} (year {year}, quarter {quarter + 1}). {term}; {again}.\n"
+        f"Tick {briefing.tick} (year {year}, quarter {quarter + 1}). {_term_line(ctx, briefing.regime)}\n"
         f"Your standing: {', '.join(standing)}.\n{agenda}\n\n"
         f"The issues (0 = the first pole, 1 = the second):\n{header}\n" + "\n".join(rows)
         + f"{constitution}\n\n{memory}\n\nYour turn."
