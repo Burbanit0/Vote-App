@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import dataclasses
+import inspect
 from pathlib import Path
 from typing import Any
 
@@ -104,10 +105,10 @@ _KEY_FIELD_CHANGES: dict[str, Any] = {
 
 
 def test_the_key_fields_cover_every_input_of_the_request_hash() -> None:
-    import inspect
-
     hashed = set(inspect.signature(request_sha256).parameters)
-    assert hashed == set(_KEY_FIELD_CHANGES), "request_sha256 gained or lost an input: update the key-field test and the llm_replay.py docstring"
+    assert hashed == set(_KEY_FIELD_CHANGES), (
+        "request_sha256 gained or lost an input: update the key-field test and the llm_replay.py docstring"
+    )
 
 
 @pytest.mark.parametrize("field", sorted(_KEY_FIELD_CHANGES))
@@ -115,6 +116,7 @@ def test_changing_any_one_key_field_misses_the_recorded_call(field: str) -> None
     recorded = _record(content='{"ok": true}')
     assert ReplayClient([recorded]).complete_json(**_REQUEST) == '{"ok": true}'  # the control: unchanged, it is served
 
+    assert _REQUEST.get(field) != _KEY_FIELD_CHANGES[field], "the change must differ from the baseline request it is made on"
     changed = {**_REQUEST, field: _KEY_FIELD_CHANGES[field]}
     with pytest.raises(UnrecordedRequestError, match="diverged"):
         ReplayClient([recorded]).complete_json(**changed)
@@ -122,8 +124,7 @@ def test_changing_any_one_key_field_misses_the_recorded_call(field: str) -> None
 
 def test_a_recorded_field_is_matched_exactly_not_just_present() -> None:
     recorded = _record(request={**_REQUEST, "seed": 7, "temperature": 0.6}, content="seeded")
-    client = ReplayClient([recorded])
-    assert client.complete_json(**{**_REQUEST, "seed": 7, "temperature": 0.6}) == "seeded"
+    assert ReplayClient([recorded]).complete_json(**{**_REQUEST, "seed": 7, "temperature": 0.6}) == "seeded"
     with pytest.raises(UnrecordedRequestError):
         ReplayClient([recorded]).complete_json(**{**_REQUEST, "seed": 7})  # temperature left to the client: another request
 
@@ -135,3 +136,13 @@ def test_a_budget_probe_and_a_completion_with_the_same_hash_do_not_answer_each_o
     with pytest.raises(UnrecordedRequestError):
         ReplayClient([probe]).complete_json(**same_hash_completion)
     assert ReplayClient([probe]).count_prompt_tokens(system_prompt="s", user_prompt="u") == 12
+
+
+def test_a_budget_probe_is_matched_on_the_prompts_and_think_only() -> None:
+    probe = _record("budget_probe", prompt_tokens=12)
+    assert ReplayClient([probe]).count_prompt_tokens(system_prompt="s", user_prompt="u", think=True) == 12
+    for changed in ({"system_prompt": "s2"}, {"user_prompt": "u2"}, {"think": False}):
+        with pytest.raises(UnrecordedRequestError):
+            ReplayClient([probe]).count_prompt_tokens(**{"system_prompt": "s", "user_prompt": "u", **changed})
+    # the other key fields are not part of a probe's key: they are ignored, not matched
+    assert ReplayClient([probe]).count_prompt_tokens(system_prompt="s", user_prompt="u", temperature=0.9, seed=3) == 12
