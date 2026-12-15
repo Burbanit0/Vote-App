@@ -16,6 +16,7 @@ from api.domain.polity.agents import ISSUES, NomineeBriefing, PresidentBriefing
 from api.domain.polity.agents import nominee_system_prompt, nominee_user_prompt, president_system_prompt, president_user_prompt
 from api.domain.polity.amendments import constitution_text, threshold_for
 from api.domain.polity.citizen import Citizen
+from api.domain.polity.checkpoint import config_hash
 from api.domain.polity.config import load_config
 from api.domain.polity.llm_behavior_engine import ResponseContext
 
@@ -66,6 +67,18 @@ def test_a_president_s_answers_come_from_the_prompts_and_the_refusal_rule(lame: 
     assert quiz.president_truth(system, user, _BASE)["refuse_now"] is None  # no regime: not asked
 
 
+def test_memory_quoting_the_briefing_changes_no_answer() -> None:
+    system, user = _president(False, 3)
+    closed = user.replace("You may propose an amendment this tick.", "No amendment can be proposed this tick: x.")
+    quoted = closed.replace("\n\nYour turn.", "\n\nYou may propose an amendment this tick.\nThe agenda is yours"
+                            "\nYour term ends in 1 ticks; you cannot run again.\n\nYour turn.")
+    assert quiz.president_truth(system, quoted, _CONFIG) == quiz.president_truth(system, closed, _CONFIG)
+    assert quiz.president_truth(system, closed, _CONFIG)["amendment_now"] == "no" and not quiz.last_tick(quoted)
+    no_constitution = user.split("\n\nThe constitution in force")[0] + "\n\nYour turn."
+    truth = quiz.president_truth(system, no_constitution, _CONFIG)
+    assert truth["amendment_now"] is None and truth["method_share"] is None  # never told: not scored
+
+
 def test_a_nominee_cannot_tell_a_rival_s_platform_unless_shown_it() -> None:
     briefing = NomineeBriefing(tick=16, field=((30, 2), (7, None)), poll={30: 0.25, 7: 0.4}, blank=0.2, abstain=0.1,
                                platform=(0.3,) * _N, public_median=(0.5,) * _N)
@@ -110,13 +123,27 @@ def test_the_cases_go_through_decide_and_are_scored(tmp_path: Path, monkeypatch:
     case = dict(case_id=0, run="r", kind="president_turn", tick=9, unit=30, system=system,
                 user=quiz.ask(user, quiz.PRESIDENT_QUESTIONS), truth=quiz.president_truth(system, user, _CONFIG))
     answer = {**case["truth"], "method_share": 0.6, "refuse_now": "ignored"}
-    monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "schema")  # send() only sets it when unset
+    monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "grammar")  # send() sets schema; monkeypatch restores it
     monkeypatch.setattr(quiz, "run_config", lambda run: _CONFIG)
-    monkeypatch.setattr(quiz, "build_json_client", lambda llm, seed: _Answering(json.dumps(answer)))
+    server = _Answering("not an answer")
+    monkeypatch.setattr(quiz, "build_json_client", lambda llm, seed: server)
     (tmp_path / "cases.jsonl").write_text(json.dumps(case) + "\n")
-    quiz.send([case], tmp_path, workers=1, base_url=None)
-    quiz.send([case], tmp_path, workers=1, base_url=None)  # resumes: nothing sent twice
-    assert len((tmp_path / "results.jsonl").read_text().splitlines()) == 1
+    quiz.send([case], tmp_path, workers=1, base_url=None)  # an answer that does not decode: recorded, not fatal
+    assert "unanswered or invalid: {'president_turn': 1}" in quiz.report(tmp_path)
+    server.answer = json.dumps(answer)
+    quiz.send([case], tmp_path, workers=1, base_url=None)  # the failed case is sent again
+    quiz.send([case], tmp_path, workers=1, base_url=None)  # an answered one is not
+    assert len((tmp_path / "results.jsonl").read_text().splitlines()) == 2
     text = quiz.report(tmp_path)
     assert "president_turn / refuse_now" in text and "  0/1    <90% ['ignored']" in text
     assert "president_turn / bill_now" in text and "  1/1" in text
+
+
+def test_a_run_whose_config_no_longer_rebuilds_is_refused(tmp_path: Path) -> None:
+    overrides = {"llm.model": "m", "regime.enabled": True}
+    rebuilt = dataclasses.replace(_BASE, llm=dataclasses.replace(_BASE.llm, model="m"), regime=_CONFIG.regime)
+    (tmp_path / "run_metadata.json").write_text(json.dumps({"config_overrides": overrides, "config_hash": config_hash(rebuilt)}))
+    assert quiz.run_config(tmp_path) == rebuilt
+    (tmp_path / "run_metadata.json").write_text(json.dumps({"config_overrides": overrides, "config_hash": "other"}))
+    with pytest.raises(SystemExit, match="does not hash as recorded"):
+        quiz.run_config(tmp_path)

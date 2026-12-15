@@ -10,7 +10,8 @@ not using it: the quiz asks about rules one at a time.
     python scripts/polity_prompt_quiz.py --out DIR --report
 
 RUN_DIR is <output-dir>/<run-id>/run/<run-id>, logged with POLITY_LOG_PROMPTS=1. Each run's
-config is rebuilt from its run_metadata.json (polity_config.yaml plus the recorded overrides); the
+config is rebuilt from its run_metadata.json (polity_config.yaml plus the recorded overrides) and must
+hash as the run recorded, or the run is refused: quiz it from the commit it ran on. The
 model server is the run's llm.base_url unless --base-url. Every last-tick president turn is kept
 (where refusing to leave can apply), plus --presidents others and --nominees nominee turns per
 run, drawn with --seed. DIR keeps cases.jsonl, results.jsonl and the calls (reasoning included)
@@ -37,10 +38,10 @@ from pydantic import BaseModel, ConfigDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from api.domain.polity.agents import NOMINEE_TURN, PRESIDENT_TURN, decide  # noqa: E402
+from api.domain.polity.agents import NOMINEE_TURN, PRESIDENT_TURN, decide, decode_one  # noqa: E402
 from api.domain.polity.checkpoint import config_hash  # noqa: E402
 from api.domain.polity.config import PolityConfig, load_config  # noqa: E402
-from api.domain.polity.llm_call_log import call_logged  # noqa: E402
+from api.domain.polity.llm_call_log import PROMPT_LOG_FILENAME, call_logged, read_prompts  # noqa: E402
 from api.domain.polity.llm_client import build_json_client  # noqa: E402
 
 YN = Literal["yes", "no"]
@@ -102,7 +103,7 @@ _POLL = re.compile(r"^- (you|citizen (\d+)) \([^)]*\): (\d+)% of first choices",
 
 
 def _number(pattern: str, text: str) -> float | None:
-    found = re.search(pattern, text)
+    found = re.search(pattern, text, re.M)
     return float(found.group(1)) if found else None
 
 
@@ -113,22 +114,27 @@ def ask(user: str, questions: str) -> str:
     return f"{body}\n\n{questions}"
 
 
+def last_tick(user: str) -> bool:
+    return bool(_LAST_TICK.search(user.partition("\n")[0]))  # the term line, first: memory may quote it
+
+
 def president_truth(system: str, user: str, config: PolityConfig) -> dict[str, Any]:
-    """The answers `user` and `system` settle; None where they say nothing (not scored)."""
-    lame = "you cannot run again" in user
-    # The agenda line itself: notes in memory may quote "No bill this tick".
+    """The answers `user` and `system` settle; None where they say nothing (not scored). Each is read
+    on its own line, never in the memory at the end, which may quote any of them."""
+    lame = "you cannot run again" in user.partition("\n")[0]
     agenda = re.search(r"^(The agenda is yours|No bill this tick)", user, re.M)
-    share = _number(r"presidential_method: [^(]*\(amending it needs more than (\d+)%", user)
-    stakes = re.search(r"would elect you under: ([^.]*)\.", user)
+    share = _number(r"^- institutions\.presidential_method: [^(]*\(amending it needs more than (\d+)%", user)
+    stakes = re.search(r"^If the last election's candidates .*would elect you under: ([^.]*)\.", user, re.M)
+    amend = re.search(r"^(You may propose an amendment this tick\.|No amendment can be proposed)", user, re.M)
     return {
         "bill_now": None if agenda is None else "yes" if agenda.group(1) == "The agenda is yours" else "no",
-        "amendment_now": "yes" if "You may propose an amendment this tick." in user else "no",
+        "amendment_now": None if amend is None else "yes" if amend.group(1).startswith("You may") else "no",
         "method_share": None if share is None else share / 100,
         "positions_max": int(_number(r"restate your position on up to (\d+) issues", system) or 0) or None,
         "recall_floor": _number(r"below ([0-9.]+) you are recalled", system),
         "term_limit_bars_you": "yes" if lame else "no",
         # run_polity_simulation._declares_refusal: only a term-limited president's last tick.
-        "refuse_now": None if not config.regime.enabled else "a roll decides" if lame and _LAST_TICK.search(user) else "ignored",
+        "refuse_now": None if not config.regime.enabled else "a roll decides" if lame and last_tick(user) else "ignored",
         "elected_today": "not shown" if stakes is None else "yes" if "(in force)" in stakes.group(1) else "no",
     }
 
@@ -176,27 +182,21 @@ def run_config(run_dir: Path) -> PolityConfig:
     for path, value in meta["config_overrides"].items():
         config = _set(config, path.split("."), value)
     if config_hash(config) != meta["config_hash"]:
-        print(f"warning: {run_dir.name}'s config rebuilt on this code does not hash as recorded "
-              "(polity_config.yaml changed since?)", file=sys.stderr)
+        # A default changed since the run: the rebuilt config would not be the run's (its model, its rules).
+        raise SystemExit(f"{run_dir}: its config rebuilt on this code does not hash as recorded "
+                         "(polity_config.yaml changed since?): quiz it from the commit it ran on")
     return config
 
 
 def _logged_turns(run_dir: Path) -> dict[tuple[str, int, int], tuple[str, str]]:
     """(decision type, tick, citizen) -> the (system, user) prompts of its last call."""
-    blobs: dict[str, str] = {}
-    prompts: dict[str, dict[str, Any]] = {}
-    with open(run_dir / "llm_prompts.jsonl", encoding="utf-8") as f:
-        for record in map(json.loads, f):
-            if "blob" in record:
-                blobs[record["blob"]] = record["text"]
-            else:
-                prompts[record["call_id"]] = record
+    prompts = read_prompts(run_dir / PROMPT_LOG_FILENAME)
     turns = {}
     with open(run_dir / "llm_calls.jsonl", encoding="utf-8") as f:
-        for call in map(json.loads, f):
+        for call in (json.loads(line) for line in f if line.strip()):
             if call["kind"] == "decision" and call["decision_type"] in (PRESIDENT_TURN, NOMINEE_TURN):
                 if (logged := prompts.get(call["call_id"])) is not None:
-                    turns[call["decision_type"], call["tick"], call["unit_ids"][0]] = (blobs[logged["system"]], blobs[logged["user"]])
+                    turns[call["decision_type"], call["tick"], call["unit_ids"][0]] = (logged["system"], logged["user"])
     return turns
 
 
@@ -208,7 +208,7 @@ def build_cases(run_dirs: list[Path], presidents: int, nominees: int, seed: int)
         if not turns:
             raise SystemExit(f"{run_dir}: no logged president or nominee prompts (run with POLITY_LOG_PROMPTS=1)")
         pres = sorted(k for k in turns if k[0] == PRESIDENT_TURN)
-        last = [k for k in pres if _LAST_TICK.search(turns[k][1])]
+        last = [k for k in pres if last_tick(turns[k][1])]
         rest = [k for k in pres if k not in last]
         for kind, tick, unit in last + rng.sample(rest, min(presidents, len(rest))):
             system, user = turns[kind, tick, unit]
@@ -272,7 +272,8 @@ def report(out: Path) -> str:
 
 def send(cases: list[dict[str, Any]], out: Path, workers: int, base_url: str | None) -> None:
     results = out / "results.jsonl"
-    done = {r["case_id"] for r in map(json.loads, results.open(encoding="utf-8"))} if results.exists() else set()
+    # A case whose call failed is sent again; its later answer is the one the report reads.
+    done = {r["case_id"] for r in map(json.loads, results.open(encoding="utf-8")) if r["answer"] is not None} if results.exists() else set()
     todo = [c for c in cases if c["case_id"] not in done]
     configs = {run: run_config(Path(run)) for run in {c["run"] for c in todo}}
     if base_url:
@@ -282,7 +283,7 @@ def send(cases: list[dict[str, Any]], out: Path, workers: int, base_url: str | N
     llm = next(iter(configs.values())).llm
     if any(c.llm.model != llm.model or c.llm.base_url != llm.base_url for c in configs.values()):
         raise SystemExit("the runs were played by different models or servers: quiz them one at a time")
-    os.environ.setdefault("POLITY_LLM_STRUCTURED_OUTPUT", "schema")  # the quiz's own schema, not a decision grammar
+    os.environ["POLITY_LLM_STRUCTURED_OUTPUT"] = "schema"  # the quiz's own schema: no decision grammar fits it
     lock = threading.Lock()
     with call_logged(build_json_client(llm, seed=0), out / "llm_calls.jsonl", lambda: None) as client:
         def one(case: dict[str, Any]) -> None:
@@ -291,7 +292,7 @@ def send(cases: list[dict[str, Any]], out: Path, workers: int, base_url: str | N
             outcome = decide(
                 SimpleNamespace(citizen_id=case["unit"]),  # type: ignore[arg-type]
                 decision_type=case["kind"], system_prompt=case["system"], user_prompt=case["user"],
-                json_schema=model.model_json_schema(), decode=lambda raw: [model.model_validate_json(raw)],
+                json_schema=model.model_json_schema(), decode=lambda raw: decode_one(raw, model),
                 config=configs[case["run"]], client=client,
             )
             answer = outcome.turn.model_dump() if outcome.turn is not None else None
