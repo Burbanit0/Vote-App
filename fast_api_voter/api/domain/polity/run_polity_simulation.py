@@ -1392,6 +1392,7 @@ def _persuade_listeners(context: TickContext, state: TickState, president: Citiz
         state.citizens, context.latent, president, issues, dynamics.persuasion_step, enthusiasm, dynamics.anchor_follow,
     )
 
+
 def _declares_refusal(context: TickContext, president: Citizen, turn: LeaderTurn | None) -> bool:
     """ADR-022: only a term-limited president, on the tick before their election, can refuse to
     leave; the act is ignored at any other time."""
