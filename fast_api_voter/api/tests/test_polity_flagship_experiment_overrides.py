@@ -78,7 +78,13 @@ def test_without_the_forum_its_shifts_and_party_moves_go_too_and_the_config_vali
 
     anchored = dataclasses.replace(base, dynamics=dataclasses.replace(base.dynamics, anchor_follow=0.5))
     validate_config(anchored)
-    validate_config(profiles.experiment_overrides(anchored, threshold=None, freeze_amendments=False, without=["forum"]))
+    kept = profiles.experiment_overrides(anchored, threshold=None, freeze_amendments=False, without=["forum"])
+    assert kept.dynamics.anchor_follow == 0.5  # ADR-043: the anchor follows persuasion too, which the forum ablation keeps
+    validate_config(kept)
+    silent = dataclasses.replace(anchored, dynamics=dataclasses.replace(anchored.dynamics, persuasion_step=0.0))
+    dropped = profiles.experiment_overrides(silent, threshold=None, freeze_amendments=False, without=["forum"])
+    assert dropped.dynamics.anchor_follow == 0.0  # nothing left for it to follow
+    validate_config(dropped)
 
 
 def test_the_sweep_takes_the_forum_arm(seed_sweep: Any) -> None:

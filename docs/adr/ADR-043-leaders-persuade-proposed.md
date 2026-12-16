@@ -1,6 +1,6 @@
-# ADR-043 (proposed): a president's stated position can persuade
+# ADR-043: a president's stated position can persuade
 
-**Status**: Option C built (PR #1192); step 0.05 adopted in the scenario profile on the model engine (profile version 4), after the
+**Status**: Accepted (scenario profile, model engine). Option C built (PR #1192); step 0.05 adopted in the scenario profile on the model engine (profile version 4), after the
 CPU test passed on its second run, once ADR-045 had fixed turnout (2026-12-16, below). The default stays 0, and the deterministic twin
 has no president to persuade with. The GPU check on the 27B comes next.
 **Date**: 2026-12-14
@@ -148,5 +148,6 @@ mechanism (c10f8aa) with ADR-045 (72b59d6b); ADR-045's later fixes (the referend
   counted amount.
 
 The scenario profile on the model engine sets `dynamics.persuasion_step` to 0.05. What the CPU test cannot say is what a real
-president restates: the GPU check runs the 27B's four 8-year seeds (42, 1, 2, 3, forum off), registered against the block run
+president restates, nor what persuasion does next to the forum's own stance shifts: both runs had the forum off, while the
+profile keeps it on. The GPU check runs the 27B's four 8-year seeds (42, 1, 2, 3, forum off), registered against the block run
 without persuasion (`polity-runs/bench/fixed4`).

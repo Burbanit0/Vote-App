@@ -209,9 +209,10 @@ def experiment_overrides(
         if not on:
             raise ValueError(f"--without {name}: nothing to turn off -- it needs the {what} ({where})")
         off: dict[str, Any] = {WITHOUT[name]: False}
-        if name == "forum":  # config: a stance step, party moves and the anchor that follows a shift all need the forum
-            off |= {"stance_step": 0.0, "party_moves": False}
-            config = dataclasses.replace(config, dynamics=dataclasses.replace(config.dynamics, anchor_follow=0.0))
+        if name == "forum":  # config: a stance step and party moves need the forum; so does the anchor that follows a shift,
+            off |= {"stance_step": 0.0, "party_moves": False}  # unless the president persuades (ADR-043), which it follows too
+            if config.dynamics.persuasion_step == 0:
+                config = dataclasses.replace(config, dynamics=dataclasses.replace(config.dynamics, anchor_follow=0.0))
         config = dataclasses.replace(config, agents=dataclasses.replace(config.agents, **off))
     return config
 
@@ -232,9 +233,9 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     their best candidate is within 0.02 of the blank ballot on the deterministic engine (ADR-039: at 0 nobody abstained
     out of indifference, and turnout sat above the band's 0.85 in 42% of runs; the model engine keeps LLM_TURNOUT_COST), on the
     model engine 5% of the citizens kept home at each vote for reasons outside politics (ADR-045: without it a president nobody
-    resents took turnout above the band's 0.85 on 19 of 30 seeds), a president who pulls the opinion of the citizens who
-    hear them at a step of 0.05 (ADR-043: without it opinion followed nearly the same path whoever governed; 0.05 is the
-    smallest step that moved it, and 0.2 took two thirds of the runs out of the band), and ADR-035's generational replacement (3% of the citizens
+    resents took turnout above the band's 0.85 on 19 of 30 seeds), a president who pulls the opinion of the citizens
+    enthusiastic about them at a step of 0.05 (ADR-043: without it opinion followed nearly the same path whoever governed;
+    0.05 is the smallest step that moved it, and at 0.2 about half the runs left the band; measured with the forum off), and ADR-035's generational replacement (3% of the citizens
     a year are replaced by newcomers drawn around their circle, spread 0.35: over thirty years the spread of
     positions grows by 83% instead of 133%, and the ten-seed labels go from 0.47 to 1.36 bits, measured with economic voting
     at 1.0 and the version-2 labels; see the ADR). On the deterministic engine it is
