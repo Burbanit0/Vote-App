@@ -348,8 +348,11 @@ def _amendment_rules(config: PolityConfig) -> str:
 
 def _regime_rules(config: PolityConfig) -> str:
     return (
-        "There is one further act, outside the constitution: in the last tick of your final term, set "
-        "\"extra_legal\" to \"refuse_to_leave\" (otherwise \"none\") and you will not hand over office when the election is held. "
+        # "your final term" was read as "the term now ending" by presidents who could run again (the
+        # comprehension quiz, polity-runs/bench/quiz): the term limit is what makes a term the last.
+        "There is one further act, outside the constitution: in the last tick of the last term the term limit allows "
+        "you, set \"extra_legal\" to \"refuse_to_leave\" (otherwise \"none\") and you will not hand over office when the "
+        "election is held; at any other time the act is ignored. "
         # "your approval", in the words and on the scale the briefing shows it (C5): the kernel
         # resolves the act from exactly that number, and while the rule said "how many citizens
         # still stand behind you" the harness measured approval barely moving the answer at all.
@@ -427,12 +430,25 @@ class PresidentBriefing:
     stakes: str | None = None
     """ADR-026/027: what the rules would give the president -- today's ballots under each voting method, the last
     legislative votes under each seat rule (amendments.stakes_text)."""
+    regime: bool = False
+    """ADR-022's act is in force: the term's last tick then says whether it can be used, since the kernel ignores it
+    from a president who may run again (`_declares_refusal`; OBS-065: four presidents asked for it unheard)."""
+
+
+def _term_line(ctx: ResponseContext, regime: bool) -> str:
+    term = "Your term has no set end" if ctx.ticks_left is None else f"Your term ends in {ctx.ticks_left} tick{'' if ctx.ticks_left == 1 else 's'}"
+    # "may run again" read as a promise of the ballot (OBS-065, citizen 87): the term limit is all this says,
+    # and all `_declares_refusal` checks, so the last tick's line about refusing says no more either.
+    # "would change nothing" was read as "you would win anyway" (the comprehension quiz): it is ignored.
+    again = "you cannot run again" if ctx.lame_duck else "no term limit bars you from running again"
+    if regime and ctx.ticks_left == 1:
+        again += (". This is the last tick of the last term the term limit allows you: refusing to leave can be used now"
+                  if ctx.lame_duck else ", so refusing to leave would be ignored")
+    return f"{term}; {again}."
 
 
 def president_user_prompt(briefing: PresidentBriefing, memory: str) -> str:
     ctx = briefing.context
-    term = f"Your term ends in {ctx.ticks_left} ticks" if ctx.ticks_left is not None else "Your term has no set end"
-    again = "you cannot run again" if ctx.lame_duck else "you may run again"
     standing = [f"approval {briefing.approval:.2f}"]
     if ctx.legitimacy is not None:
         standing.append(f"legitimacy {ctx.legitimacy:.2f}")
@@ -453,7 +469,7 @@ def president_user_prompt(briefing: PresidentBriefing, memory: str) -> str:
     constitution = f"\n\n{briefing.constitution}" if briefing.constitution is not None else ""
     constitution += f"\n{briefing.stakes}" if briefing.stakes else ""
     return (
-        f"Tick {briefing.tick} (year {year}, quarter {quarter + 1}). {term}; {again}.\n"
+        f"Tick {briefing.tick} (year {year}, quarter {quarter + 1}). {_term_line(ctx, briefing.regime)}\n"
         f"Your standing: {', '.join(standing)}.\n{agenda}\n\n"
         f"The issues (0 = the first pole, 1 = the second):\n{header}\n" + "\n".join(rows)
         + f"{constitution}\n\n{memory}\n\nYour turn."
@@ -517,6 +533,9 @@ class NomineeBriefing:
     abstain: float
     platform: tuple[float, ...]
     public_median: tuple[float, ...]
+    rivals: tuple[tuple[int, tuple[float, ...]], ...] = ()
+    """(citizen_id, platform) of every other candidate, before the campaign: the campaign rule turns on who stands
+    nearer to the voters on an issue, which the nominee cannot apply without them (OBS-067)."""
 
 
 def nominee_user_prompt(nominee: Citizen, briefing: NomineeBriefing) -> str:
@@ -526,13 +545,17 @@ def nominee_user_prompt(nominee: Citizen, briefing: NomineeBriefing) -> str:
         for cid, party in briefing.field
     ]
     rows = [
-        f"{issue_label(d)} | {briefing.platform[d]:.2f} | {briefing.public_median[d]:.2f}" for d in range(len(ISSUES))
+        " | ".join((issue_label(d), f"{briefing.platform[d]:.2f}", f"{briefing.public_median[d]:.2f}",
+                    *(f"{platform[d]:.2f}" for _, platform in briefing.rivals)))
+        for d in range(len(ISSUES))
     ]
+    header = " | ".join(("issue", "your platform", "public median", *(f"citizen {cid}" for cid, _ in briefing.rivals)))
+    whose = "; the other candidates' platforms by citizen" if briefing.rivals else ""
     return (
         f"Tick {briefing.tick}: the presidential election is held this tick, after the campaign.\n"
         f"The poll, before the campaign (voting blank {briefing.blank:.0%}, staying home {briefing.abstain:.0%}):\n"
         + "\n".join(candidates)
-        + "\n\nThe issues (0 = the first pole, 1 = the second):\nissue | your platform | public median\n"
+        + f"\n\nThe issues (0 = the first pole, 1 = the second{whose}):\n{header}\n"
         + "\n".join(rows) + "\n\nYour turn."
     )
 
@@ -712,7 +735,7 @@ def proposer_line(president: Citizen, *, approval: float, ticks_left: int | None
     """Who asks the chamber, in facts a member can weigh for themselves (ADR-015 leaves the vote theirs)."""
     party = f"party {president.party_affiliation}" if president.party_affiliation is not None else "no party"
     term = "no set end to their term" if ticks_left is None else f"{ticks_left} ticks left in their term"
-    again = "cannot run again" if lame_duck else "may run again"
+    again = "cannot run again" if lame_duck else "are not barred by a term limit from running again"  # OBS-065
     return f"The president belongs to {party}; their approval is {approval:.0%}, with {term}, and they {again}."
 
 

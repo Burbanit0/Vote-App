@@ -275,6 +275,7 @@ def _president_ask(
         ),
         approval=approval, agenda_closed="a bill comes every 2 ticks", policy=None,
         public_median=positions, assembly_median=None, pledge=positions, stated=positions, constitution=None,
+        regime=config.regime.enabled,  # as _president_briefing sends it: the last tick then says the act can be used
     )
     outcome = decide_turn(
         citizen, decision_type=PRESIDENT_TURN, system_prompt=system,
@@ -307,6 +308,7 @@ def _campaign_ask(
         tick=7, field=((citizen.citizen_id, citizen.party_affiliation), (rival.citizen_id, rival.party_affiliation)),
         poll={citizen.citizen_id: mine, rival.citizen_id: theirs}, blank=0.2, abstain=0.13,
         platform=citizen.issue_positions, public_median=tuple(0.5 for _ in citizen.issue_positions),
+        rivals=((rival.citizen_id, rival.issue_positions),),  # as the campaign sends it (OBS-067)
     )
     outcome = decide_turn(
         citizen, decision_type=NOMINEE_TURN, system_prompt=system,

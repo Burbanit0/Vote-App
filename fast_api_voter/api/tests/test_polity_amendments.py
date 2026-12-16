@@ -206,6 +206,8 @@ def test_a_ballot_tells_the_member_who_asks_in_facts_and_not_whether_it_serves_t
     president = dataclasses.replace(_president(), party_affiliation=2)
     line = proposer_line(president, approval=0.35, ticks_left=4, lame_duck=True)
     assert line == "The president belongs to party 2; their approval is 35%, with 4 ticks left in their term, and they cannot run again."
+    free = proposer_line(president, approval=0.35, ticks_left=4, lame_duck=False)  # OBS-065: the term limit, not the ballot
+    assert free.endswith("and they are not barred by a term limit from running again.")
     user = ballot_user_prompt(_PROPOSAL, tick=4, old="two_round", members=30, memory="", proposer=line)
     assert line in user and "benefit" not in user
     assert line not in ballot_user_prompt(_PROPOSAL, tick=4, old="two_round", members=30, memory="")

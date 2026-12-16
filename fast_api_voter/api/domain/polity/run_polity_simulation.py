@@ -1444,6 +1444,7 @@ def _president_briefing(
             config, president, stakes_ballots(state, president, config), legislature,
             barred=is_term_limited(president, config.institutions.president_term_limit), forward=config.agents.forward_stakes,
         ) if stakes_open else None,
+        regime=config.regime.enabled,
     )
 
 
@@ -2161,7 +2162,10 @@ def _campaign_turns(
         assert nominee.pledged_platform is not None  # declared
         return decide_turn(
             nominee, decision_type=NOMINEE_TURN, system_prompt=nominee_system_prompt(nominee, config),
-            user_prompt=nominee_user_prompt(nominee, dataclasses.replace(briefing, platform=nominee.pledged_platform)),
+            user_prompt=nominee_user_prompt(nominee, dataclasses.replace(
+                briefing, platform=nominee.pledged_platform,
+                rivals=tuple((n.citizen_id, n.pledged_platform) for n in nominees if n is not nominee and n.pledged_platform is not None),
+            )),
             max_positions=config.campaign.max_positioning_shifts, agenda_open=False, config=config, client=client,
         )
 
