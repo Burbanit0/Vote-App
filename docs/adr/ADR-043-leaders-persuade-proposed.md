@@ -1,7 +1,7 @@
 # ADR-043 (proposed): a president's stated position can persuade
 
 **Status**: Option C built, off by default (`dynamics.persuasion_step` 0); no step adopted. The CPU test (below, 2026-12-16) finds the
-effect at 0.2, but its band guard already fails at step 0 on turnout. The owner's call (2026-12-16): find out why turnout sits at the
+effect from 0.05, but its band guard already fails at step 0 on turnout. The owner's call (2026-12-16): find out why turnout sits at the
 band's ceiling first, then run the same test again.
 **Date**: 2026-12-14
 **Context**: citizens' opinions follow almost the same path whoever governs (OBS-062, PR #1174; ADR-032 saw it first). Independent of
@@ -102,24 +102,27 @@ Build option C behind `dynamics.persuasion_step`, default 0, and run the CPU tes
 Registered before the runs in `polity-runs/bench/persuade/PREREGISTRATION.md`; scripts `run.py`, `report.py`; output `RESULT.txt`.
 The scenario profile with the forum off (`--without forum`), every agent answered by the scripted controls of the 27B runs
 (`polity-runs/bench/fixed4/scripted.py`): a conviction arm and a median arm, the president restating at most 2 issues a tick.
-30 seeds, steps 0, 0.05, 0.1 and 0.2, paired by seed; 240 runs, no fallback. The spread is measured against year 1, as registered: the year-0 census
-carries no latent factors.
+30 seeds, steps 0, 0.05, 0.1 and 0.2, paired by seed; 240 runs, no fallback. The spread is measured against year 1, as registered:
+the year-0 census carries no latent factors. A first batch ran before the code review fixed four faults in the mechanism (stale
+enthusiasm, overshoot across issues, a stated 0 or 1 pulling too hard, silence on restated issues); it is kept as `RESULT-v1.txt`,
+and the table is the second batch, on the fixed code.
 
 | step | 1: distance between the arms' mean opinions at year 8 | 2: spread kept, year 8 over year 1 (conviction / median) | 3: seeds in the band (conviction / median) | 4: distance between seeds, median arm |
 |---:|---|---|---|---|
 | 0 | 0.056 | 1.16 / 1.10 | 24 / 15 | 1 |
-| 0.05 | 0.053 (Holm p 0.63) | 1.12 / 1.04 | 23 / 13 | 1.01 |
-| 0.1 | 0.078 (p 0.049, Holm p 0.098) | 1.08 / 0.99 | 23 / 13 | 1.00 |
-| 0.2 | 0.161 (Holm p 0.0002) | 1.05 / 0.93 | 20 / 8 | 1.04 |
+| 0.05 | 0.109 (Holm p 0.0015) | 1.15 / 1.08 | 23 / 16 | 0.99 |
+| 0.1 | 0.193 (Holm p < 0.0001) | 1.27 / 1.08 | 18 / 11 | 1.01 |
+| 0.2 | 0.277 (Holm p < 0.0001) | 1.59 / 1.48 | 12 / 8 | 1.22 |
 
-- **Leaders matter at 0.2**: the two presidents leave electorates 2.9 times as far apart as without persuasion. At 0.1 the effect is
-  not significant after Holm.
-- **The main risk does not show**: under the median-following president, seeds do not grow alike (outcome 4), and the spread of views is kept.
-- **The band fails before persuasion acts.** Almost every failure is mean turnout above the band's 0.85: under the median president, the
-  mean turnout is 0.852 at step 0 (14 of 30 seeds above) and 0.862 at 0.2 (21 above); under the conviction president, 0.815 and 0.826.
-  Persuasion makes citizens more enthusiastic (0.34 to 0.42 under the median president), and enthusiasm raises turnout.
-- **Reported**: re-elections per run go from 0.60 to 0.73 under the conviction president and from 0.90 to 0.93 under the median one
-  (ADR risk "a loop"); about 68 and 78 citizens a tick are moved by a counted amount.
+- **Leaders matter from 0.05**: the two presidents leave electorates twice as far apart as without persuasion, five times at 0.2.
+- **The main risk does not show**: under the median-following president, seeds do not grow alike (outcome 4).
+- **The band fails before persuasion acts.** At step 0, 14 of 30 seeds under the median president leave it on mean turnout above
+  the band's 0.85 (mean 0.852), and 4 under the conviction president (0.815). At 0.05 the failures are of the same kind and number:
+  turnout on 14 seeds (median) and 4 (conviction), volatility on 3 (conviction; 2 at step 0). From 0.1 persuasion makes its own:
+  opinions move so much that panel stability leaves its band (2 seeds under the conviction president and 3 under the median one at
+  0.1, 11 and 11 at 0.2), volatility rises (13 under the conviction president at 0.2), and the spread grows past year 1's, toward two
+  camps (the ADR's third risk).
+- **Reported**: re-elections per run stay near step 0 at 0.05 (0.67 and 0.90, from 0.60 and 0.90); about 64 and 77 citizens a tick
+  move by a counted amount.
 
-By the registration, no step is adopted.
-
+By the registration, no step is adopted. 0.05 meets every guard but the band, which it fails only where step 0 already does.
