@@ -1,6 +1,8 @@
 # ADR-043 (proposed): a president's stated position can persuade
 
-**Status**: Proposed. Nothing is built. The owner decides.
+**Status**: Option C built, off by default (`dynamics.persuasion_step` 0); no step adopted. The CPU test (below, 2026-12-16) finds the
+effect at 0.2, but its band guard already fails at step 0 on turnout. The owner's call (2026-12-16): find out why turnout sits at the
+band's ceiling first, then run the same test again.
 **Date**: 2026-12-14
 **Context**: citizens' opinions follow almost the same path whoever governs (OBS-062, PR #1174; ADR-032 saw it first). Independent of
 [ADR-042](ADR-042-coalition-agreement-proposed.md). It should come after [ADR-044](ADR-044-opposition-and-conviction-proposed.md)'s conviction goal has been read on full runs (the 27B's four
@@ -91,3 +93,29 @@ leaders who hold their convictions, and the 27B's four 8-year seeds with ADR-044
 ## Decision asked
 
 Build option C behind `dynamics.persuasion_step`, default 0, and run the CPU test, once ADR-044's conviction goal has been read on the 27B's four 8-year seeds?
+
+## Result of the CPU test (2026-12-16)
+
+Registered before the runs in `polity-runs/bench/persuade/PREREGISTRATION.md`; scripts `run.py`, `report.py`; output `RESULT.txt`.
+The scenario profile with the forum off (`--without forum`), every agent answered by the scripted controls of the 27B runs
+(`polity-runs/bench/fixed4/scripted.py`): a conviction arm and a median arm, the president restating at most 2 issues a tick.
+30 seeds, steps 0, 0.05, 0.1 and 0.2, paired by seed; 240 runs, no fallback.
+
+| step | 1: distance between the arms' mean opinions at year 8 | 2: spread kept (conviction / median) | 3: seeds in the band (conviction / median) | 4: distance between seeds, median arm |
+|---:|---|---|---|---|
+| 0 | 0.056 | 1.16 / 1.10 | 24 / 15 | 1 |
+| 0.05 | 0.053 (Holm p 0.63) | 1.12 / 1.04 | 23 / 13 | 1.01 |
+| 0.1 | 0.078 (p 0.049, Holm p 0.098) | 1.08 / 0.99 | 23 / 13 | 1.00 |
+| 0.2 | 0.161 (Holm p 0.0002) | 1.05 / 0.93 | 20 / 8 | 1.04 |
+
+- **Leaders matter at 0.2**: the two presidents leave electorates 2.9 times as far apart as without persuasion. At 0.1 the effect is
+  not significant after Holm.
+- **The main risk does not show**: under the median-following president, seeds do not grow alike (outcome 4), and the spread of views is kept.
+- **The band fails before persuasion acts.** Almost every failure is mean turnout above the band's 0.85: under the median president, the
+  mean turnout is 0.852 at step 0 (14 of 30 seeds above) and 0.862 at 0.2 (21 above); under the conviction president, 0.815 and 0.826.
+  Persuasion makes citizens more enthusiastic (0.34 to 0.42 under the median president), and enthusiasm raises turnout.
+- **Reported**: re-elections per run go from 0.60 to 0.73 under the conviction president and from 0.90 to 0.93 under the median one
+  (ADR risk "a loop"); about 68 and 78 citizens a tick are moved by a counted amount.
+
+By the registration, no step is adopted.
+
