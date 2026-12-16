@@ -12,7 +12,7 @@ band's 0.85 (`polity-runs/bench/persuade`). The owner's call (2026-12-16): find 
 On the scenario profile a citizen abstains for one of two reasons: anger has disengaged them (ADR-021), or their best candidate is within
 `turnout_cost` of the blank ballot (ADR-039; 0.04 on the model engine). Per presidential election at step 0 of ADR-043's test (90 per
 arm; anger and engagement read the tick before the vote; the remainder is the indifferent plus the ballots that held only the Blank, which
-the count also treats as abstention):
+the count also treats as abstention; `polity-runs/bench/habit/cause.py`):
 
 | scripted president | abstained, of 100 | disengaged by anger | exited (anger past `exit_anger`) | remainder | mean anger before the vote |
 |---|---:|---:|---:|---:|---:|
