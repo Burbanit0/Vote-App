@@ -1,17 +1,17 @@
 {
   "exploration": {
-    "deterministic": "b536128152da3008fdbe1ab53f068bc465c093011a2371ef15943bca68ee2585",
-    "llm": "f6170daa80cd91d2e57965e729b50f2ea0ef3371e42a0cb56c0fc3620d7937c6",
-    "version": 1
+    "deterministic": "52b7d035089c821dbe39debbfec4a3dc5428395ac5788f83252a46a2879dafba",
+    "llm": "70b23b74b918e5133f5b24d5c76cba13655eca0f8f9bfd635609b63d7301e1a2",
+    "version": 2
   },
   "flagship": {
-    "deterministic": "8bf271edc3934bcb74bcf9b92c59943d046d5d6fd3175e61c727d1e1e4cdf065",
-    "llm": "71dc1c2b463278277df4a42eeab2aeb8877e6a82035ec4b310c16504df2b7b00",
-    "version": 1
+    "deterministic": "1c1d343b904d14f5ccf039a5bc1ad4a4e60832fe33e1685194f0b14540a67c43",
+    "llm": "77d5c800ab4fc13469cc167dd169008743e1f171ae61cb8bc662ae18f8f64d4d",
+    "version": 2
   },
   "scenario": {
-    "deterministic": "15f5a5f14eb86e03cd04a00acf0ae725fe729ce73ac3d5dd210b20e3b22a0cd7",
-    "llm": "f71fd53e53acd0b4af6749f2392ddd01279101956ace0bc836892e4500bf4721",
-    "version": 1
+    "deterministic": "75bf6e7084d47a566c591147af27f48bb917b6aeeac7e31e1713daef8b11841c",
+    "llm": "38009252f6879433ade3e379d7a66c4c13460a2bde6f195b305efbf806e0f6b2",
+    "version": 2
   }
 }

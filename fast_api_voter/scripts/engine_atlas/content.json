@@ -193,7 +193,7 @@
      ],
      "ref": {
       "file": "config.py",
-      "line": 1397,
+      "line": 1403,
       "label": null,
       "expect": "# must hold for a config built in code with dataclasses.replace, which never passes"
      }
@@ -1354,7 +1354,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 2417,
+     "line": 2427,
      "label": "_hold_presidential_election",
      "expect": "def _hold_presidential_election("
     },
@@ -1433,7 +1433,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 2647,
+     "line": 2657,
      "label": "_hold_legislative_election",
      "expect": "def _hold_legislative_election("
     },
@@ -1578,7 +1578,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3078,
+     "line": 3088,
      "label": "_run_sortition_rotation",
      "expect": "def _run_sortition_rotation("
     },
@@ -1720,7 +1720,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 2989,
+     "line": 2999,
      "label": "_run_representative_responses",
      "expect": "def _run_representative_responses("
     },
@@ -3061,7 +3061,7 @@
   },
   "exploration": {
    "file": "api/domain/polity/profiles.py",
-   "line": 255,
+   "line": 259,
    "label": "exploration",
    "expect": "def exploration_config(config: PolityConfig) -> PolityConfig:"
   }
