@@ -52,7 +52,10 @@ One setting, `dynamics.persuasion_step` (0 by default: today's rule, byte for by
 5. **The opponent too**, only if ADR-044's parts 2 and 3 come back (their prototypes failed, and they are not recommended). Then an opposition leader's restated positions would persuade by the same rule, with enthusiasm measured from the citizen's distance to them.
 6. **What is journaled.** `opinion_dynamics_step` gains `persuaded`, the citizens moved by a counted amount, as `radicalised` does.
 
-Needs `dynamics.enabled` and `emotions.enabled`. No prompt changes for the mechanism to act. The president's rules should say that it exists, in one sentence; that is a prompt
+Needs `dynamics.enabled` (and, as built, the president agent). As built, the enthusiasm is the appraisal of the president as
+they stand after the turn (1 - gap / blank threshold, clamped), not the emotion carried from the last tick, which the emotions
+phase updates only later in the tick; a stated 0 or 1 is read as 0.01 or 0.99; and the issues of one turn move in one factor
+step, scaled down where it would carry a citizen past a stated position. No prompt changes for the mechanism to act. The president's rules should say that it exists, in one sentence; that is a prompt
 change, measured on its own (ADR-030).
 
 ## Size, computed from the update rule
@@ -99,9 +102,10 @@ Build option C behind `dynamics.persuasion_step`, default 0, and run the CPU tes
 Registered before the runs in `polity-runs/bench/persuade/PREREGISTRATION.md`; scripts `run.py`, `report.py`; output `RESULT.txt`.
 The scenario profile with the forum off (`--without forum`), every agent answered by the scripted controls of the 27B runs
 (`polity-runs/bench/fixed4/scripted.py`): a conviction arm and a median arm, the president restating at most 2 issues a tick.
-30 seeds, steps 0, 0.05, 0.1 and 0.2, paired by seed; 240 runs, no fallback.
+30 seeds, steps 0, 0.05, 0.1 and 0.2, paired by seed; 240 runs, no fallback. The spread is measured against year 1, as registered: the year-0 census
+carries no latent factors.
 
-| step | 1: distance between the arms' mean opinions at year 8 | 2: spread kept (conviction / median) | 3: seeds in the band (conviction / median) | 4: distance between seeds, median arm |
+| step | 1: distance between the arms' mean opinions at year 8 | 2: spread kept, year 8 over year 1 (conviction / median) | 3: seeds in the band (conviction / median) | 4: distance between seeds, median arm |
 |---:|---|---|---|---|
 | 0 | 0.056 | 1.16 / 1.10 | 24 / 15 | 1 |
 | 0.05 | 0.053 (Holm p 0.63) | 1.12 / 1.04 | 23 / 13 | 1.01 |

@@ -351,10 +351,11 @@ dynamics:
                                 #   confidence_bound : un citoyen en colère n'écoute que les siens
   anchor_follow: 0.0            # [ADR-032 D] part d'un déplacement de position pris au forum
                                 #   (agents.stance_step) qui déplace aussi l'ancre du citoyen : la
-                                #   position prise est en partie gardée ; requiert susceptibility < 1
-  persuasion_step: 0.0          # [ADR-043 C] quand le président (agent) réaffirme une position, chaque
-                                #   citoyen comble ceci x son enthousiasme de l'écart (en logit) sur
-                                #   cette question, sans la dépasser ; requiert emotions et agents.president
+                                #   position prise est en partie gardée (ou la persuasion de l'ADR-043) ;
+                                #   requiert susceptibility < 1
+  persuasion_step: 0.0          # [ADR-043 C] sur chaque question que le président (agent) réaffirme, chaque
+                                #   citoyen comble ceci x son enthousiasme pour lui de l'écart (en logit)
+                                #   à la position dite, sans la dépasser ; requiert agents.president
 
 emotions:
   enabled: false                # requiert awakening.enabled

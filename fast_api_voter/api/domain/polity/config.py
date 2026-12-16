@@ -316,13 +316,14 @@ class DynamicsConfig:
     anchor_follow: float = 0.0
     """ADR-032 option D: the share of a forum stance shift (`agents.stance_step`) that moves the citizen's anchor
     too, so a stance taken in the forum is partly kept instead of being pulled back to where the citizen started.
-    0 keeps the anchor where it was. Needs `dynamics.enabled`, `susceptibility` < 1 (the anchor is what the
-    dynamics draw a citizen back to; at 1 it is never read) and `agents.stance_step` > 0 (the forum shift it follows)."""
+    0 keeps the anchor where it was. ADR-043's persuasion moves it by the same share. Needs `dynamics.enabled`,
+    `susceptibility` < 1 (the anchor is what the dynamics draw a citizen back to; at 1 it is never read) and
+    `agents.stance_step` > 0 or `persuasion_step` > 0 (a shift for it to follow)."""
     persuasion_step: float = 0.0
-    """ADR-043 option C: when the president agent restates a position, every other citizen closes this share x their
-    enthusiasm of the logit gap to it on that issue (`opinion_dynamics.persuade`), never past it; the dynamics then
-    pull it back like a forum shift. 0 moves nobody. Needs `dynamics.enabled`, `emotions.enabled` (enthusiasm) and
-    `agents.president` (the turn that restates)."""
+    """ADR-043 option C: on each issue the president agent's turn names, every other citizen closes this share x their
+    enthusiasm for the president as they now stand (ADR-012's appraisal, 1 - gap / blank threshold, clamped) of the
+    logit gap to the stated position (`opinion_dynamics.persuade`), never past it; the dynamics then pull it back like a
+    forum shift. 0 moves nobody. Needs `dynamics.enabled` (the latent factors it moves) and `agents.president` (the turn)."""
 
 
 @dataclass(frozen=True)
@@ -1448,14 +1449,17 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
     ) else None,
     lambda c: (
         "'dynamics.anchor_follow' > 0 requires 'dynamics.enabled', 'dynamics.susceptibility' < 1 and 'agents.stance_step' "
-        "> 0 (ADR-032 D): the anchor is what the dynamics draw a citizen back to (at susceptibility 1 it is never read) "
-        "and it moves only with a forum stance shift, so the setting would be silently inert"
-    ) if c.dynamics.anchor_follow > 0 and not (c.dynamics.enabled and c.dynamics.susceptibility < 1 and c.agents.stance_step > 0) else None,
+        "> 0 or 'dynamics.persuasion_step' > 0 (ADR-032 D): the anchor is what the dynamics draw a citizen back to (at "
+        "susceptibility 1 it is never read) and it moves only with a forum stance shift or a persuasion, so the setting "
+        "would be silently inert"
+    ) if c.dynamics.anchor_follow > 0 and not (
+        c.dynamics.enabled and c.dynamics.susceptibility < 1 and (c.agents.stance_step > 0 or c.dynamics.persuasion_step > 0)
+    ) else None,
     lambda c: (
-        "'dynamics.persuasion_step' > 0 requires 'dynamics.enabled', 'emotions.enabled' and 'agents.president' (ADR-043): "
-        "the step moves a citizen's latent factors, in proportion to their enthusiasm, when the president agent restates "
-        "a position, so without any of the three the setting would be silently inert"
-    ) if c.dynamics.persuasion_step > 0 and not (c.dynamics.enabled and c.emotions.enabled and c.agents.president) else None,
+        "'dynamics.persuasion_step' > 0 requires 'dynamics.enabled' and 'agents.president' (ADR-043): the step moves a "
+        "citizen's latent factors when the president agent restates a position, so without either the setting would be "
+        "silently inert"
+    ) if c.dynamics.persuasion_step > 0 and not (c.dynamics.enabled and c.agents.president) else None,
     lambda c: (
         "'parties.leader_rule' other than sticker requires 'parties.leader_step' > 0 (ADR-040): a leader that moves no "
         "distance would leave every platform where it is, silently"

@@ -1359,7 +1359,7 @@ def _phase_leaders(context: TickContext, state: TickState) -> None:
     shifts, bill = _turn_moves(outcome.turn, stated, state.legislature, agenda_closed, config)
     president.revealed_position = apply_shifts(stated, shifts)
     context.agenda_moves = bill
-    _persuade_listeners(context, state, president, shifts)
+    _persuade_listeners(context, state, president, outcome.turn)
     context.journal.write_event(
         tick=context.tick,
         event=AgentTurn(
@@ -1378,14 +1378,19 @@ def _phase_leaders(context: TickContext, state: TickState) -> None:
     )
 
 
-def _persuade_listeners(context: TickContext, state: TickState, president: Citizen, shifts: Sequence[PositionShift]) -> None:
-    """ADR-043: the president's restated positions draw the enthusiastic toward them, while dynamics.persuasion_step > 0."""
+def _persuade_listeners(context: TickContext, state: TickState, president: Citizen, turn: LeaderTurn | None) -> None:
+    """ADR-043: the issues the president's turn names, moved or only restated, draw toward the stated position those who
+    are enthusiastic about the president as they now stand (the emotions phase, later in the tick, would still weigh the
+    last tick's president), while dynamics.persuasion_step > 0."""
     dynamics = context.config.dynamics
-    if dynamics.persuasion_step <= 0 or not shifts:
+    if dynamics.persuasion_step <= 0 or turn is None or not turn.positions:
         return
     assert context.latent is not None  # validate_config: persuasion_step needs dynamics.enabled
-    issues = sorted({shift.dimension for shift in shifts})
-    context.persuaded = persuade(state.citizens, context.latent, president, issues, dynamics.persuasion_step, dynamics.anchor_follow)
+    issues = sorted({position.dimension for position in turn.positions})
+    enthusiasm = [0.0 if c is president else appraise(self_gap(c, president), c.blank_threshold, 0.0, 1.0).enthusiasm for c in state.citizens]
+    context.persuaded = persuade(
+        state.citizens, context.latent, president, issues, dynamics.persuasion_step, enthusiasm, dynamics.anchor_follow,
+    )
 
 def _declares_refusal(context: TickContext, president: Citizen, turn: LeaderTurn | None) -> bool:
     """ADR-022: only a term-limited president, on the tick before their election, can refuse to
