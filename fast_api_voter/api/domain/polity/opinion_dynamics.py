@@ -155,7 +155,8 @@ def persuade(
     citizen order: what they feel for the speaker as the speaker now stands) of the logit gap between their view and the
     stated position. One factor step for all the issues together (least squares on their loadings, so the issues that
     load with them move too, and the order of the issues does not matter), scaled down where it would carry a citizen
-    past a stated position: with `step` <= 1 nobody goes past one. Returns the citizens moved by a counted amount: a
+    past a stated position (with `step` <= 1 nobody goes past one), or move the factors further than persuading on each
+    issue alone, in turn, would. Returns the citizens moved by a counted amount: a
     logit move on some restated issue reaching PUSH_COUNTED of the step, the share `radicalised` counts by."""
     assert speaker.revealed_position is not None
     loadings = structure.loadings[list(issues)]
@@ -175,6 +176,10 @@ def persuade(
         got = loadings @ factor_step
         past = (got * want > 0) & (np.abs(got) > np.abs(want))
         scale = float(np.min(want[past] / got[past])) if past.any() else 1.0
+        # nor are the factors moved further than persuading on each issue alone would move them, one after the other: two
+        # restated issues with nearly parallel loadings would otherwise take a step of any size to meet both (|factors| 557)
+        length, alone = float(np.linalg.norm(factor_step)), float(np.sum(np.abs(want) / np.linalg.norm(loadings, axis=1)))
+        scale = min(scale, alone / length) if length > alone else scale
         factor_step = scale * factor_step
         _move_factors(citizen, structure, factor_step, anchor_follow)
         moved += bool(np.max(np.abs(scale * got)) >= PUSH_COUNTED * step)

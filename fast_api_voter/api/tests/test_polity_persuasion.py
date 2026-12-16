@@ -110,6 +110,24 @@ def test_a_step_that_would_carry_a_listener_past_one_issue_is_scaled_down_to_it(
     assert _logit(listener.issue_positions[0]) == pytest.approx(1.0) and _logit(listener.issue_positions[1]) == pytest.approx(1.0)
 
 
+def test_two_nearly_parallel_issues_pulled_apart_move_the_factors_no_further_than_each_issue_alone() -> None:
+    """Issues 0 and 1 load almost alike (singular values 1.4 and 1e-4) and are stated on either side of the listener: the
+    exact least-squares step meets both by a factor move of about 2e4, which threw a run's factors to 557. Capped, the
+    move is at most the two single-issue steps laid end to end (1 + 1), and issue 2, which loads on the second factor
+    alone, is not thrown out with it."""
+    structure = LatentStructure(loadings=np.array([[1.0, 0.0], [1.0, 1e-4], [0.0, 1.0]]), anchors=np.zeros((2, 2)), residuals=np.zeros((2, 3)))
+    citizens, _ = _world()
+    speaker, listener = citizens[0], citizens[1]
+    speaker.citizen_id, listener.citizen_id = 0, 1
+    listener.latent_factors = (0.0, 0.0)
+    listener.issue_positions = tuple(float(x) for x in structure.positions(np.zeros((1, 2)), [1])[0])  # 0.5 on every issue
+    speaker.revealed_position = (1.0 / (1.0 + np.exp(-1.0)), 1.0 / (1.0 + np.exp(1.0)), 0.5)  # logits 1 and -1
+    persuade([speaker, listener], structure, speaker, [0, 1], 1.0, [0.0, 1.0])
+    assert listener.latent_factors is not None
+    assert float(np.linalg.norm(listener.latent_factors)) <= 2.0 + 1e-9
+    assert abs(_logit(listener.issue_positions[2])) <= 2.0 + 1e-9
+
+
 def test_a_stated_bound_pulls_as_a_stated_edge_and_moves_nobody_already_beyond_it() -> None:
     at_one, structure = _world(1.0)
     at_edge, _ = _world(0.99)
