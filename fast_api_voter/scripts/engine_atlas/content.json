@@ -3061,7 +3061,7 @@
   },
   "exploration": {
    "file": "api/domain/polity/profiles.py",
-   "line": 259,
+   "line": 266,
    "label": "exploration",
    "expect": "def exploration_config(config: PolityConfig) -> PolityConfig:"
   }

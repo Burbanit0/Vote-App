@@ -78,7 +78,13 @@ def test_without_the_forum_its_shifts_and_party_moves_go_too_and_the_config_vali
 
     anchored = dataclasses.replace(base, dynamics=dataclasses.replace(base.dynamics, anchor_follow=0.5))
     validate_config(anchored)
-    validate_config(profiles.experiment_overrides(anchored, threshold=None, freeze_amendments=False, without=["forum"]))
+    kept = profiles.experiment_overrides(anchored, threshold=None, freeze_amendments=False, without=["forum"])
+    assert kept.dynamics.anchor_follow == 0.5  # ADR-043: the anchor follows persuasion too, which the forum ablation keeps
+    validate_config(kept)
+    silent = dataclasses.replace(anchored, dynamics=dataclasses.replace(anchored.dynamics, persuasion_step=0.0))
+    dropped = profiles.experiment_overrides(silent, threshold=None, freeze_amendments=False, without=["forum"])
+    assert dropped.dynamics.anchor_follow == 0.0  # nothing left for it to follow
+    validate_config(dropped)
 
 
 def test_the_sweep_takes_the_forum_arm(seed_sweep: Any) -> None:
@@ -135,6 +141,8 @@ def test_the_scenario_profile_hands_the_crowd_to_the_rules_and_keeps_the_agents(
     validate_config(scenario)
     twin = profiled("scenario", engine="deterministic")
     assert not twin.llm.enabled and not twin.agents.president and twin.dynamics.drift_std == 0.18
+    # ADR-043: the president persuades on the model engine; the twin has no president to persuade with
+    assert scenario.dynamics.persuasion_step == 0.05 and twin.dynamics.persuasion_step == explored.dynamics.persuasion_step == 0.0
     validate_config(twin)
     assert tuple(profiles.PROFILES) == ("flagship", "exploration", "scenario")
     # A flag outranks the profile, and the contradiction is refused rather than rewritten.
