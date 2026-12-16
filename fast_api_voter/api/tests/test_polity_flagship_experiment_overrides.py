@@ -135,6 +135,8 @@ def test_the_scenario_profile_hands_the_crowd_to_the_rules_and_keeps_the_agents(
     validate_config(scenario)
     twin = profiled("scenario", engine="deterministic")
     assert not twin.llm.enabled and not twin.agents.president and twin.dynamics.drift_std == 0.18
+    # ADR-043: the president persuades on the model engine; the twin has no president to persuade with
+    assert scenario.dynamics.persuasion_step == 0.05 and twin.dynamics.persuasion_step == explored.dynamics.persuasion_step == 0.0
     validate_config(twin)
     assert tuple(profiles.PROFILES) == ("flagship", "exploration", "scenario")
     # A flag outranks the profile, and the contradiction is refused rather than rewritten.

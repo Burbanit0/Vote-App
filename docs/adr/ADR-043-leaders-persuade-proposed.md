@@ -1,8 +1,8 @@
 # ADR-043 (proposed): a president's stated position can persuade
 
-**Status**: Option C built, off by default (`dynamics.persuasion_step` 0); no step adopted. The CPU test (below, 2026-12-16) finds the
-effect from 0.05, but its band guard already fails at step 0 on turnout. The owner's call (2026-12-16): find out why turnout sits at the
-band's ceiling first, then run the same test again.
+**Status**: Option C built (PR #1192); step 0.05 adopted in the scenario profile on the model engine (profile version 4), after the
+CPU test passed on its second run, once ADR-045 had fixed turnout (2026-12-16, below). The default stays 0, and the deterministic twin
+has no president to persuade with. The GPU check on the 27B comes next.
 **Date**: 2026-12-14
 **Context**: citizens' opinions follow almost the same path whoever governs (OBS-062, PR #1174; ADR-032 saw it first). Independent of
 [ADR-042](ADR-042-coalition-agreement-proposed.md). It should come after [ADR-044](ADR-044-opposition-and-conviction-proposed.md)'s conviction goal has been read on full runs (the 27B's four
@@ -126,3 +126,27 @@ and the table is the second batch, on the fixed code.
   move by a counted amount.
 
 By the registration, no step is adopted. 0.05 meets every guard but the band, which it fails only where step 0 already does.
+
+## The CPU test run again after ADR-045 (2026-12-16)
+
+The owner's call: fix turnout first, then run the same test unchanged. [ADR-045](ADR-045-habitual-abstention.md) keeps 5% of the
+citizens home at each vote on the model engine. The registration is unchanged; `polity-runs/bench/persuade2` holds a note that says
+so, byte-identical copies of `run.py` and `report.py`, and `RESULT.txt`. Seeds 1..30 as before, run on a local tree merging the
+mechanism (c10f8aa) with ADR-045 (72b59d6b); ADR-045's later fixes (the referendum and the audit sample) change nothing here: the
+240 runs hold no referendum and no audit ballot. No fallback.
+
+| step | 1: distance between the arms' mean opinions at year 8 | 2: spread kept, year 8 over year 1 (conviction / median) | 3: seeds in the band (conviction / median) | 4: distance between seeds, median arm |
+|---:|---|---|---|---|
+| 0 | 0.063 | 1.16 / 1.10 | 26 / 27 | 1 |
+| 0.05 | 0.115 (Holm p 0.0105) | 1.17 / 1.08 | 26 / 26 | 0.99 |
+| 0.1 | 0.202 (Holm p < 0.0001) | 1.28 / 1.09 | 22 / 23 | 1.03 |
+| 0.2 | 0.288 (Holm p < 0.0001) | 1.55 / 1.42 | 13 / 16 | 1.17 |
+
+- **Step 0.05 meets all four**, and so does 0.1; the registration adopts the smallest, **0.05**. At 0.2 the band fails (13 and 16
+  of 30).
+- **Reported**: re-elections per run 0.70 and 0.83 at 0.05 (0.63 and 0.93 at step 0); about 64 and 77 citizens a tick move by a
+  counted amount.
+
+The scenario profile on the model engine sets `dynamics.persuasion_step` to 0.05. What the CPU test cannot say is what a real
+president restates: the GPU check runs the 27B's four 8-year seeds (42, 1, 2, 3, forum off), registered against the block run
+without persuasion (`polity-runs/bench/fixed4`).
