@@ -253,7 +253,7 @@ from api.domain.polity.llm_client import (
 )
 from api.domain.polity.llm_schemas import ActingLeaderTurn, AmendingLeaderTurn, CampaigningNomineeTurn, AmendmentBallot, ForumTurn, LeaderTurn, PositionShift, PressureDecision, ReactionDecision
 from api.domain.polity.metrics import is_cohabitation, mobilization_rate
-from api.domain.polity.opinion_dynamics import NeighbourEdges, apply_dynamics, current_factors, shift_stance
+from api.domain.polity.opinion_dynamics import NeighbourEdges, apply_dynamics, current_factors, persuade, shift_stance
 from api.domain.polity.parties import Party, initialize_parties
 from api.domain.polity.shock import economic_shock_step, scandal_arrival
 from api.domain.polity.sortition_chamber import select_sortition_chamber
@@ -850,6 +850,8 @@ class TickContext:
     """ADR-014: what agents remember, a view over the journal kept across ticks."""
     agenda_moves: list[PositionShift] | None = None
     """The president agent's bill this tick (empty: none); None leaves the agenda to the formula."""
+    persuaded: int = 0
+    """ADR-043: citizens the president's restated positions moved this tick, for the opinion-dynamics event."""
     crowd: LlmClientProtocol | None = None
     """The model, for the crowd's batch decisions: `client` while llm.crowd, else None, and the
     rules decide for the crowd (plan-scenarios-v1 step 2)."""
@@ -1359,6 +1361,7 @@ def _phase_leaders(context: TickContext, state: TickState) -> None:
     shifts, bill = _turn_moves(outcome.turn, stated, state.legislature, agenda_closed, config)
     president.revealed_position = apply_shifts(stated, shifts)
     context.agenda_moves = bill
+    _persuade_listeners(context, state, president, outcome.turn)
     context.journal.write_event(
         tick=context.tick,
         event=AgentTurn(
@@ -1374,6 +1377,21 @@ def _phase_leaders(context: TickContext, state: TickState) -> None:
     _journal_clamped_dimensions(
         context.journal, tick=context.tick, citizen_id=president.citizen_id, decision_event="agent_turn",
         base=stated, shifts=shifts, result=president.revealed_position,
+    )
+
+
+def _persuade_listeners(context: TickContext, state: TickState, president: Citizen, turn: LeaderTurn | None) -> None:
+    """ADR-043: the issues the president's turn names, moved or only restated, draw toward the stated position those who
+    are enthusiastic about the president as they now stand (the emotions phase, later in the tick, would still weigh the
+    last tick's president), while dynamics.persuasion_step > 0."""
+    dynamics = context.config.dynamics
+    if dynamics.persuasion_step <= 0 or turn is None or not turn.positions:
+        return
+    assert context.latent is not None  # validate_config: persuasion_step needs dynamics.enabled
+    issues = sorted({position.dimension for position in turn.positions})
+    enthusiasm = [0.0 if c is president else appraise(self_gap(c, president), c.blank_threshold, 0.0, 1.0).enthusiasm for c in state.citizens]
+    context.persuaded = persuade(
+        state.citizens, context.latent, president, issues, dynamics.persuasion_step, enthusiasm, dynamics.anchor_follow,
     )
 
 
@@ -1517,6 +1535,7 @@ def _phase_opinion_dynamics(context: TickContext, state: TickState) -> None:
         event=OpinionDynamicsStep(
             mean_shift=step.mean_shift, max_shift=step.max_shift, influenced=step.influenced,
             **({"radicalised": step.radicalised} if context.config.dynamics.radical_step > 0 else {}),
+            **({"persuaded": context.persuaded} if context.config.dynamics.persuasion_step > 0 else {}),
         ),
         citizen_id=None,
     )

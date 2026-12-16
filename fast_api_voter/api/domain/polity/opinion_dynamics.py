@@ -123,13 +123,62 @@ def shift_stance(citizen: Citizen, structure: LatentStructure, issue: int, logit
     ADR-032 D: with `anchor_follow` > 0 the citizen's anchor moves that share of the same step, so part of
     the stance stays (the citizen's own anchor starts as the structure's, or a newcomer's, ADR-035)."""
     loading = structure.loadings[issue]
-    step = logit * loading / float(loading @ loading)
+    _move_factors(citizen, structure, logit * loading / float(loading @ loading), anchor_follow)
+
+
+def _move_factors(citizen: Citizen, structure: LatentStructure, step: np.ndarray, anchor_follow: float) -> None:
+    """Move one citizen's factors by `step`, recompute their issue positions, and their anchor by `anchor_follow` of it."""
     factors = current_factors([citizen], structure) + step
     citizen.latent_factors = tuple(float(x) for x in factors[0])
     citizen.issue_positions = tuple(float(x) for x in structure.positions(factors, [citizen.citizen_id])[0])
     if anchor_follow > 0:
         anchor = np.array(citizen.anchor_factors if citizen.anchor_factors is not None else structure.anchors[citizen.citizen_id])
         citizen.anchor_factors = tuple(float(x) for x in anchor + anchor_follow * step)
+
+
+STATED_EDGE = 0.01
+"""A stated position is read as at least this far inside [0, 1]: apply_shifts clamps targets onto 0 and 1, whose logit is
+infinite, and an edge at 1e-6 would let a stated 1.0 pull three times as hard as a stated 0.99."""
+
+
+def _logits(p: np.ndarray, edge: float = 1e-12) -> np.ndarray:
+    p = np.clip(p, edge, 1.0 - edge)
+    result: np.ndarray = np.log(p / (1.0 - p))
+    return result
+
+
+def persuade(
+    citizens: Sequence[Citizen], structure: LatentStructure, speaker: Citizen, issues: Sequence[int], step: float,
+    enthusiasm: Sequence[float], anchor_follow: float = 0.0,
+) -> int:
+    """ADR-043 option C: on the issues the speaker restated, every other citizen closes `step` x their `enthusiasm` (in
+    citizen order: what they feel for the speaker as the speaker now stands) of the logit gap between their view and the
+    stated position. One factor step for all the issues together (least squares on their loadings, so the issues that
+    load with them move too, and the order of the issues does not matter), scaled down where it would carry a citizen
+    past a stated position: with `step` <= 1 nobody goes past one. Returns the citizens moved by a counted amount: a
+    logit move on some restated issue reaching PUSH_COUNTED of the step, the share `radicalised` counts by."""
+    assert speaker.revealed_position is not None
+    loadings = structure.loadings[list(issues)]
+    said = np.array([speaker.revealed_position[i] for i in issues])
+    target = _logits(said, STATED_EDGE)
+    moved = 0
+    for citizen, feeling in zip(citizens, enthusiasm):
+        if citizen is speaker or feeling <= 0.0:
+            continue
+        view = np.array([citizen.issue_positions[i] for i in issues])
+        gap = target - _logits(view)
+        gap = np.where(gap * (said - view) > 0, gap, 0.0)  # a citizen beyond STATED_EDGE, on the side stated, is already there
+        want = step * feeling * gap
+        if not want.any():
+            continue
+        factor_step = np.linalg.lstsq(loadings, want, rcond=None)[0]
+        got = loadings @ factor_step
+        past = (got * want > 0) & (np.abs(got) > np.abs(want))
+        scale = float(np.min(want[past] / got[past])) if past.any() else 1.0
+        factor_step = scale * factor_step
+        _move_factors(citizen, structure, factor_step, anchor_follow)
+        moved += bool(np.max(np.abs(scale * got)) >= PUSH_COUNTED * step)
+    return moved
 
 
 def _anchors(citizens: Sequence[Citizen], structure: LatentStructure) -> np.ndarray:

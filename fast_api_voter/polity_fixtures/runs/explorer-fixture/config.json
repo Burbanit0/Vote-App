@@ -69,6 +69,7 @@
     "drift_std": 0.0,
     "enabled": false,
     "influence_step": 0.0,
+    "persuasion_step": 0.0,
     "radical_step": 0.0,
     "susceptibility": 1.0
   },
