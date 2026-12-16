@@ -2377,17 +2377,27 @@ def _confidence_vote(
     return retained
 
 
-def _voters(citizens: list[Citizen]) -> list[Citizen]:
-    """ADR-021: who casts a ballot -- a disengaged or exited citizen stays home, at every vote.
-    utility_ballot applies the same rule voter by voter (it returns None)."""
-    return [citizen for citizen in citizens if citizen.engaged]
+def _voters(citizens: list[Citizen], config: PolityConfig, tick: int) -> list[Citizen]:
+    """ADR-021: who casts a ballot -- a disengaged or exited citizen stays home, at every vote; and ADR-045,
+    so does one whom life keeps away this tick (`stays_home`)."""
+    return [citizen for citizen in citizens if citizen.engaged and not stays_home(citizen, config, tick)]
+
+
+def stays_home(citizen: Citizen, config: PolityConfig, tick: int) -> bool:
+    """ADR-045: kept away from this tick's votes for reasons outside politics, with probability
+    vote.habitual_abstention, decided by a hash of (seed, tick, citizen) as audit_sample is: the same citizens
+    at every vote of the tick and on every replay, and no draw taken from any of the run's random streams."""
+    share = config.vote.habitual_abstention
+    if share <= 0:
+        return False
+    return int(hashlib.sha256(f"{config.run.seed}:{tick}:{citizen.citizen_id}:home".encode()).hexdigest()[:8], 16) < share * 2**32
 
 
 def _llm_ballots(
     citizens: list[Citizen], nominees: list[Citizen], config: PolityConfig, journal: Journal, tick: int,
     llm_client: LlmClientProtocol,
 ) -> tuple[list[list[str]], int]:
-    voters = _voters(citizens)
+    voters = _voters(citizens, config, tick)
     outcome = cast_votes(voters, nominees, config, llm_client)
     _journal_vote_decisions(journal, tick, outcome, nominees, config, audit=False)
     return outcome.ballots, len(citizens) - len(voters)
@@ -2405,7 +2415,7 @@ def _presidential_ballots(
     vote_cast for an audit sample, journaled with `audit` and not counted."""
     if llm_client is not None and config.vote.mode == "llm":
         return _llm_ballots(citizens, nominees, config, journal, tick, llm_client)
-    cast = [utility_ballot(voter, nominees, config.vote, incumbent=incumbent) for voter in citizens]
+    cast = [utility_ballot(voter, nominees, config.vote, incumbent=incumbent) for voter in _voters(citizens, config, tick)]
     sample = audit_sample(citizens, config, tick) if llm_client is not None else []
     if sample:
         assert llm_client is not None
@@ -2650,7 +2660,7 @@ def _hold_legislative_election(
 ) -> tuple[dict[int, int], dict[int, float]]:
     votes: dict[int, float] = {party.party_id: 0.0 for party in parties}
     blank_count = 0
-    voters = _voters(citizens)
+    voters = _voters(citizens, config, tick)
     retrospection, margin, economic = config.vote.policy_retrospection, config.vote.strategic_margin, config.vote.economic_voting
     sincere = [choose_party(voter, parties, governing, retrospection, economic) for voter in voters]
     choices = strategic_choices(
@@ -3513,7 +3523,7 @@ def _run_accountability_phase(
         lost_confidence = False
         if holder.petition_open_since_tick is not None:  # step 5
             ratio = petition_pressure(holder, config.run.population_size)
-            voters = _voters(citizens)
+            voters = _voters(citizens, config, tick)
             # With no one left to vote (every citizen has given up) the vote is not held, and the
             # petition runs on until it expires: confidence_keep_ratio has no meaning over no ballots.
             if ratio >= config.petition.signature_threshold and voters:
@@ -3543,7 +3553,7 @@ def _run_accountability_phase(
 
         irregular = is_irregular(holder, config.institutions.president_term_limit)
         if floor_fires and config.legitimacy.floor_calls_vote:  # ADR-025: the floor calls a vote; a majority recalls
-            floor_fires, voters = False, _voters(citizens)
+            floor_fires, voters = False, _voters(citizens, config, tick)
             # A vote this tick already lost recalls by itself; with no one left to vote, no majority is against;
             # a president who stayed (ADR-022) cannot be recalled, so no vote is put.
             if voters and not lost_confidence and not irregular:

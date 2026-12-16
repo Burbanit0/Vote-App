@@ -261,6 +261,11 @@ class VoteConfig:
     legitimacy (with `legitimacy.approval_weight` above 0 the economy then persists in legitimacy's moving average).
     Needs `events.economic_shock_enabled` (without it x stays 0) and `vote.mode: utility` (the model's own ballots
     do not read it). Legislative elections judge it only while legislation runs: the governing record is built there."""
+    habitual_abstention: float = 0.0
+    """ADR-045: the chance that a citizen stays home at a vote for reasons outside politics, at every election and
+    recall vote, drawn afresh each tick from a hash of (seed, tick, citizen) so no other draw moves. Without it only
+    anger (ADR-021) and indifference (`turnout_cost`) keep anyone home, and a president nobody resents brings turnout
+    toward 1. 0 keeps everyone who is engaged voting."""
 
 
 @dataclass(frozen=True)
@@ -1007,6 +1012,7 @@ def _parse_vote(raw: dict[str, Any]) -> VoteConfig:
         policy_retrospection=_get_nonneg_float(s, "vote", "policy_retrospection"),
         economic_voting=_get_nonneg_float(s, "vote", "economic_voting"),
         strategic_margin=_get_nonneg_float(s, "vote", "strategic_margin"),
+        habitual_abstention=_get_ratio(s, "vote", "habitual_abstention"),
     )
 
 

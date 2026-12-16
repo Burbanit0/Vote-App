@@ -296,6 +296,9 @@ vote:
   valence: 0.0                  # poids de la valence (aucune source encore : 0)
   turnout_cost: 0.0             # abstention si le meilleur candidat vaut le vote
                                 #   blanc à moins de ce coût près (OBS-042)
+  habitual_abstention: 0.0      # [ADR-045] probabilité qu'un citoyen reste chez lui à un scrutin pour
+                                #   des raisons hors de la politique, tirée à chaque tick (hachage de
+                                #   graine, tick, citoyen) ; 0 : tout citoyen engagé vote
   economic_voting: 0.0          # [ADR-034] poids de x(t), l'économie au moment du scrutin, sur
                                 #   le sortant (et les partis au pouvoir) : bonne conjoncture (x > 0)
                                 #   récompense, mauvaise punit, pareil pour tous ; requiert
