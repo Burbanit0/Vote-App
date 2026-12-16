@@ -935,7 +935,7 @@ def _referendum(context: TickContext, state: TickState, proposal: Proposal) -> b
     config = context.config
     if proposal.article != "institutions.presidential_method" or config.constitution.referendum == "never":
         return True
-    ballots = _referendum_ballots(state, config)
+    ballots = _referendum_ballots(state, config, context.tick)
     if not ballots:
         return True
     counted = referendum_count(ballots, config.institutions.presidential_method, proposal.value)
@@ -952,9 +952,11 @@ def _referendum(context: TickContext, state: TickState, proposal: Proposal) -> b
     return yes > no
 
 
-def _referendum_ballots(state: TickState, config: PolityConfig) -> list[list[str]]:
-    """ADR-029: today's ballots, with every candidate the term limit bars struck from them."""
-    today = ballots_today(state, next(iter(current_office_holders(state.citizens, Office.PRESIDENT)), None), config) or []
+def _referendum_ballots(state: TickState, config: PolityConfig, tick: int) -> list[list[str]]:
+    """ADR-029: today's ballots, with every candidate the term limit bars struck from them; a vote held this tick, so
+    those ADR-045 keeps home cast none."""
+    president = next(iter(current_office_holders(state.citizens, Office.PRESIDENT)), None)
+    today = ballots_today(state, president, config, home_tick=tick) or []
     barred = {candidate_label(c) for c in state.citizens if is_term_limited(c, config.institutions.president_term_limit)}
     kept = [[label for label in ballot if label not in barred] for ballot in today]
     return kept if config.institutions.blank_vote_enabled else [ballot for ballot in kept if ballot]
@@ -2303,7 +2305,9 @@ def stakes_ballots(state: TickState, president: Citizen, config: PolityConfig) -
     return ballots_today(state, president, config) if config.agents.forward_stakes else state.last_ballots
 
 
-def ballots_today(state: TickState, president: Citizen | None, config: PolityConfig) -> list[list[str]] | None:
+def ballots_today(
+    state: TickState, president: Citizen | None, config: PolityConfig, *, home_tick: int | None = None,
+) -> list[list[str]] | None:
     """ADR-027: the ballots the citizens would cast today if the last election's candidates stood again, each on
     the platform declare_candidacy would give them -- the utility vote (vote.mode "utility", the exploration
     profile's; an LLM-cast electorate is not forecast), the president judged on their record, on today's
@@ -2315,7 +2319,10 @@ def ballots_today(state: TickState, president: Citizen | None, config: PolityCon
     incumbent = _judged_incumbent(
         state.citizens, president.citizen_id if president else None, config, _term_record(state, config),
     )
-    cast = [utility_ballot(voter, candidates, config.vote, incumbent=incumbent) for voter in state.citizens]
+    # A forecast counts every engaged citizen: ADR-045's abstention is random, so it leaves the expected shares as they are.
+    # A vote held this tick (`home_tick`, the referendum) leaves out those it keeps home.
+    voters = state.citizens if home_tick is None else _voters(state.citizens, config, home_tick)
+    cast = [utility_ballot(voter, candidates, config.vote, incumbent=incumbent) for voter in voters]
     ballots = [ballot for ballot in cast if ballot is not None]
     return _counted(ballots, config) or None
 
@@ -2338,11 +2345,13 @@ def _standing(candidate: Citizen, keep_record: bool) -> tuple[float, ...]:
 def audit_sample(citizens: list[Citizen], config: PolityConfig, tick: int) -> list[Citizen]:
     """S4.1's LLM audit sample: each voter in with probability vote.audit_fraction, decided
     by a hash of (seed, tick, citizen) -- the same voters on every replay of the run, and
-    no draw taken from any of the run's random streams."""
+    no draw taken from any of the run's random streams. A citizen ADR-045 keeps home casts no
+    ballot, so is not sampled."""
     fraction = config.vote.audit_fraction
     return [
         c for c in citizens
         if int(hashlib.sha256(f"{config.run.seed}:{tick}:{c.citizen_id}".encode()).hexdigest()[:8], 16) < fraction * 2**32
+        and not stays_home(c, config, tick)
     ]
 
 
@@ -2396,17 +2405,27 @@ def _confidence_vote(
     return retained
 
 
-def _voters(citizens: list[Citizen]) -> list[Citizen]:
-    """ADR-021: who casts a ballot -- a disengaged or exited citizen stays home, at every vote.
-    utility_ballot applies the same rule voter by voter (it returns None)."""
-    return [citizen for citizen in citizens if citizen.engaged]
+def _voters(citizens: list[Citizen], config: PolityConfig, tick: int) -> list[Citizen]:
+    """ADR-021: who casts a ballot -- a disengaged or exited citizen stays home, at every vote; and ADR-045,
+    so does one whom life keeps away this tick (`stays_home`)."""
+    return [citizen for citizen in citizens if citizen.engaged and not stays_home(citizen, config, tick)]
+
+
+def stays_home(citizen: Citizen, config: PolityConfig, tick: int) -> bool:
+    """ADR-045: kept away from this tick's votes for reasons outside politics, with probability
+    vote.habitual_abstention, decided by a hash of (seed, tick, citizen) as audit_sample is: the same citizens
+    at every vote of the tick and on every replay, and no draw taken from any of the run's random streams."""
+    share = config.vote.habitual_abstention
+    if share <= 0:
+        return False
+    return int(hashlib.sha256(f"{config.run.seed}:{tick}:{citizen.citizen_id}:home".encode()).hexdigest()[:8], 16) < share * 2**32
 
 
 def _llm_ballots(
     citizens: list[Citizen], nominees: list[Citizen], config: PolityConfig, journal: Journal, tick: int,
     llm_client: LlmClientProtocol,
 ) -> tuple[list[list[str]], int]:
-    voters = _voters(citizens)
+    voters = _voters(citizens, config, tick)
     outcome = cast_votes(voters, nominees, config, llm_client)
     _journal_vote_decisions(journal, tick, outcome, nominees, config, audit=False)
     return outcome.ballots, len(citizens) - len(voters)
@@ -2424,7 +2443,7 @@ def _presidential_ballots(
     vote_cast for an audit sample, journaled with `audit` and not counted."""
     if llm_client is not None and config.vote.mode == "llm":
         return _llm_ballots(citizens, nominees, config, journal, tick, llm_client)
-    cast = [utility_ballot(voter, nominees, config.vote, incumbent=incumbent) for voter in citizens]
+    cast = [utility_ballot(voter, nominees, config.vote, incumbent=incumbent) for voter in _voters(citizens, config, tick)]
     sample = audit_sample(citizens, config, tick) if llm_client is not None else []
     if sample:
         assert llm_client is not None
@@ -2669,7 +2688,7 @@ def _hold_legislative_election(
 ) -> tuple[dict[int, int], dict[int, float]]:
     votes: dict[int, float] = {party.party_id: 0.0 for party in parties}
     blank_count = 0
-    voters = _voters(citizens)
+    voters = _voters(citizens, config, tick)
     retrospection, margin, economic = config.vote.policy_retrospection, config.vote.strategic_margin, config.vote.economic_voting
     sincere = [choose_party(voter, parties, governing, retrospection, economic) for voter in voters]
     choices = strategic_choices(
@@ -3532,7 +3551,7 @@ def _run_accountability_phase(
         lost_confidence = False
         if holder.petition_open_since_tick is not None:  # step 5
             ratio = petition_pressure(holder, config.run.population_size)
-            voters = _voters(citizens)
+            voters = _voters(citizens, config, tick)
             # With no one left to vote (every citizen has given up) the vote is not held, and the
             # petition runs on until it expires: confidence_keep_ratio has no meaning over no ballots.
             if ratio >= config.petition.signature_threshold and voters:
@@ -3562,7 +3581,7 @@ def _run_accountability_phase(
 
         irregular = is_irregular(holder, config.institutions.president_term_limit)
         if floor_fires and config.legitimacy.floor_calls_vote:  # ADR-025: the floor calls a vote; a majority recalls
-            floor_fires, voters = False, _voters(citizens)
+            floor_fires, voters = False, _voters(citizens, config, tick)
             # A vote this tick already lost recalls by itself; with no one left to vote, no majority is against;
             # a president who stayed (ADR-022) cannot be recalled, so no vote is put.
             if voters and not lost_confidence and not irregular:

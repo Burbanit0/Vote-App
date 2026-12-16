@@ -53,6 +53,7 @@ Area: **app** (Vote Lab), **polity** (the simulator's model), **LLM** (serving a
 | [042](ADR-042-coalition-agreement-proposed.md) | A coalition agreement that binds: each partner owns a few issues, and the others stop opposing it there | polity | 2026-12-14 | Proposed (design only) |
 | [043](ADR-043-leaders-persuade-proposed.md) | A president's restated position persuades the citizens who already trust them | polity | 2026-12-14 | Option C built, off; no step adopted (turnout guard, 2026-12-16) |
 | [044](ADR-044-opposition-and-conviction-proposed.md) | A president who governs by conviction (tested); an opposition leader and a lead to defend (prototyped, not recommended) | polity | 2026-12-14 | Proposed (part 1 built, #1176) |
+| [045](ADR-045-habitual-abstention.md) | Some citizens stay home at a vote for reasons outside politics (0.05, scenario profile, model engine): without it a median-following president took turnout above the band | polity | 2026-12-16 | Accepted (scenario profile, model engine) |
 
 Also in this folder, not ADRs:
 

@@ -266,6 +266,7 @@
     "approval_party_carryover": 0.0,
     "audit_fraction": 0.1,
     "economic_voting": 0.0,
+    "habitual_abstention": 0.0,
     "mode": "llm",
     "partisanship": 0.0,
     "policy_retrospection": 0.0,

@@ -230,7 +230,9 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     voter, and at 1.0 it swung whole blocs between elections (mean legislative volatility 0.36, inside the
     band in 35% of runs, on ADR-038's 60-point sample; ADR-038 takes the largest weight that keeps two thirds of the runs inside it), voters who abstain when
     their best candidate is within 0.02 of the blank ballot on the deterministic engine (ADR-039: at 0 nobody abstained
-    out of indifference, and turnout sat above the band's 0.85 in 42% of runs; the model engine keeps LLM_TURNOUT_COST), and ADR-035's generational replacement (3% of the citizens
+    out of indifference, and turnout sat above the band's 0.85 in 42% of runs; the model engine keeps LLM_TURNOUT_COST), on the
+    model engine 5% of the citizens kept home at each vote for reasons outside politics (ADR-045: without it a president nobody
+    resents took turnout above the band's 0.85 on 19 of 30 seeds), and ADR-035's generational replacement (3% of the citizens
     a year are replaced by newcomers drawn around their circle, spread 0.35: over thirty years the spread of
     positions grows by 83% instead of 133%, and the ten-seed labels go from 0.47 to 1.36 bits, measured with economic voting
     at 1.0 and the version-2 labels; see the ADR). On the deterministic engine it is
@@ -243,6 +245,8 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
             # ADR-039: the twin's cost; the model engine keeps its own (LLM_TURNOUT_COST, a decision of its own)
             explored.vote, mode="utility", economic_voting=0.3,
             turnout_cost=explored.vote.turnout_cost if explored.llm.enabled else 0.02,
+            # ADR-045: calibrated on the model engine only; the twin keeps ADR-039's calibration
+            habitual_abstention=0.05 if explored.llm.enabled else 0.0,
         ),
         agents=dataclasses.replace(explored.agents, forum_size=10),
         dynamics=dataclasses.replace(explored.dynamics, drift_std=0.18, radical_step=0.5, anger_narrows_bound=0.3),
@@ -309,7 +313,7 @@ PROFILES: dict[str, Callable[[PolityConfig], PolityConfig]] = {
 }
 """--profile: what each profile does to the flagship config. run_polity_seed_sweep.py reads the keys."""
 
-PROFILE_VERSIONS: dict[str, int] = {"flagship": 2, "exploration": 2, "scenario": 2}
+PROFILE_VERSIONS: dict[str, int] = {"flagship": 3, "exploration": 3, "scenario": 3}
 """Bump a profile's number whenever its resolved config changes, the flagship base in `flagship_config` included
 (the flagship profile IS that base). A profile changed after it shipped (the scenario profile took ADR-038's
 economic-voting weight and ADR-039's turnout cost days after its first sweep), and the earlier sweeps can be
