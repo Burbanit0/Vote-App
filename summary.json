@@ -418,6 +418,31 @@
   },
   {
    "branches": [
+    "develop"
+   ],
+   "category": "test-flaky",
+   "count": 4,
+   "example": {
+    "job": "CI health audit (writes snapshot)",
+    "lines": [
+     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+     "##[error]The process '/usr/bin/git' failed with exit code 128"
+    ],
+    "pr": [],
+    "sha": "0210250e726f5f43da879e5d9d16f22dd2e3abe9",
+    "step": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49711793443"
+   },
+   "last_seen": "2026-12-16T03:39:16Z",
+   "signature": "test-flaky: ##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+   "workflows": [
+    "CI Health Watchdog"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
     "polity"
    ],
@@ -467,31 +492,6 @@
    "signature": "code: Ran # rules on # files: # finding.",
    "workflows": [
     "Security Audit"
-   ]
-  },
-  {
-   "branches": [
-    "develop"
-   ],
-   "category": "test-flaky",
-   "count": 3,
-   "example": {
-    "job": "CI health audit (writes snapshot)",
-    "lines": [
-     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-     "##[error]The process '/usr/bin/git' failed with exit code 128"
-    ],
-    "pr": [],
-    "sha": "0210250e726f5f43da879e5d9d16f22dd2e3abe9",
-    "step": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49466980208"
-   },
-   "last_seen": "2026-12-15T04:56:23Z",
-   "signature": "test-flaky: ##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-   "workflows": [
-    "CI Health Watchdog"
    ]
   },
   {
@@ -1028,9 +1028,9 @@
  "failures_by_category": {
   "advisory": 22,
   "code": 97,
-  "test-flaky": 29
+  "test-flaky": 30
  },
- "generated_at": "2026-12-16T03:36:34Z",
+ "generated_at": "2026-12-16T03:38:52Z",
  "grid": {
   "Backend CI": {
    "2026-11-16": {
@@ -1069,7 +1069,7 @@
     "success": 12
    },
    "2026-12-16": {
-    "success": 1
+    "success": 2
    }
   },
   "Backend Flaky Test Hunt": {
@@ -1263,7 +1263,7 @@
     "success": 61
    },
    "2026-12-16": {
-    "success": 9
+    "success": 10
    }
   },
   "CI Health Watchdog": {
@@ -1348,6 +1348,9 @@
     "failure": 1
    },
    "2026-12-15": {
+    "failure": 1
+   },
+   "2026-12-16": {
     "failure": 1
    }
   },
@@ -1552,7 +1555,7 @@
     "success": 12
    },
    "2026-12-16": {
-    "success": 1
+    "success": 2
    }
   },
   "Frontend CI": {
@@ -1593,7 +1596,7 @@
     "success": 13
    },
    "2026-12-16": {
-    "success": 1
+    "success": 2
    }
   },
   "Generated Artifacts Contract": {
@@ -2025,7 +2028,7 @@
    "2026-12-16": {
     "cancelled": 1,
     "skipped": 10,
-    "success": 17
+    "success": 19
    }
   },
   "zizmor online": {
@@ -2056,9 +2059,9 @@
   "Backend CI": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-16T00:06:17Z",
+   "created_at": "2026-12-16T03:33:23Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49680197784"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49710976228"
   },
   "Backend Flaky Test Hunt": {
    "branch": "polity",
@@ -2070,16 +2073,16 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-16T03:34:06Z",
+   "created_at": "2026-12-16T03:36:06Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49711078377"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49711362082"
   },
   "CI Health Watchdog": {
    "branch": "develop",
    "conclusion": "failure",
-   "created_at": "2026-12-15T04:56:23Z",
+   "created_at": "2026-12-16T03:39:16Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49466980208"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49711793443"
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "branch": "polity",
@@ -2105,16 +2108,16 @@
   "E2E Tests": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-16T00:06:17Z",
+   "created_at": "2026-12-16T03:33:23Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49680197672"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49710976209"
   },
   "Frontend CI": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-16T00:06:17Z",
+   "created_at": "2026-12-16T03:33:23Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49680197680"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49710976322"
   },
   "Generated Artifacts Contract": {
    "branch": "polity",
@@ -2168,9 +2171,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-16T03:36:06Z",
+   "created_at": "2026-12-16T03:39:42Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49711362091"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49711850491"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2180,7 +2183,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49693275414"
   }
  },
- "runs": 5025,
+ "runs": 5032,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2213,12 +2216,12 @@
     "2026-12-13": 306,
     "2026-12-14": 369,
     "2026-12-15": 359,
-    "2026-12-16": 191.5
+    "2026-12-16": 366
    },
    "p50_s": 356,
    "p95_s": 547,
    "queue_p50_s": 0,
-   "runs": 198
+   "runs": 199
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2326,12 +2329,12 @@
     "2026-12-13": 150,
     "2026-12-14": 138,
     "2026-12-15": 162,
-    "2026-12-16": 176
+    "2026-12-16": 168.0
    },
-   "p50_s": 205,
+   "p50_s": 204,
    "p95_s": 334,
    "queue_p50_s": 0,
-   "runs": 393
+   "runs": 394
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2531,12 +2534,12 @@
     "2026-12-13": 402,
     "2026-12-14": 392,
     "2026-12-15": 405,
-    "2026-12-16": 216.0
+    "2026-12-16": 390
    },
-   "p50_s": 431,
+   "p50_s": 430,
    "p95_s": 614,
    "queue_p50_s": 0,
-   "runs": 193
+   "runs": 194
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2569,12 +2572,12 @@
     "2026-12-13": 194,
     "2026-12-14": 11,
     "2026-12-15": 13.5,
-    "2026-12-16": 317
+    "2026-12-16": 319.0
    },
    "p50_s": 15,
    "p95_s": 341,
    "queue_p50_s": 0,
-   "runs": 209
+   "runs": 210
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2837,7 +2840,7 @@
    "p50_s": 26,
    "p95_s": 48,
    "queue_p50_s": 0,
-   "runs": 508
+   "runs": 510
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2950,9 +2953,9 @@
    "workflows": {
     "Backend CI": {
      "conclusion": "success",
-     "created_at": "2026-12-16T00:06:17Z",
-     "sha": "a358c2971d662c915cad5f7c26e92d5800e96381",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49680197784"
+     "created_at": "2026-12-16T03:33:23Z",
+     "sha": "b8ac1e2e16bc8fe12b52bcb16b0391562acdae41",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49710976228"
     },
     "Backend Flaky Test Hunt": {
      "conclusion": "success",
@@ -2974,15 +2977,15 @@
     },
     "E2E Tests": {
      "conclusion": "success",
-     "created_at": "2026-12-16T00:06:17Z",
-     "sha": "a358c2971d662c915cad5f7c26e92d5800e96381",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49680197672"
+     "created_at": "2026-12-16T03:33:23Z",
+     "sha": "b8ac1e2e16bc8fe12b52bcb16b0391562acdae41",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49710976209"
     },
     "Frontend CI": {
      "conclusion": "success",
-     "created_at": "2026-12-16T00:06:17Z",
-     "sha": "a358c2971d662c915cad5f7c26e92d5800e96381",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49680197680"
+     "created_at": "2026-12-16T03:33:23Z",
+     "sha": "b8ac1e2e16bc8fe12b52bcb16b0391562acdae41",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49710976322"
     },
     "Generated Artifacts Contract": {
      "conclusion": "success",
