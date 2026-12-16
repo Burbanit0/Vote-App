@@ -933,7 +933,7 @@ def _referendum(context: TickContext, state: TickState, proposal: Proposal) -> b
     config = context.config
     if proposal.article != "institutions.presidential_method" or config.constitution.referendum == "never":
         return True
-    ballots = _referendum_ballots(state, config)
+    ballots = _referendum_ballots(state, config, context.tick)
     if not ballots:
         return True
     counted = referendum_count(ballots, config.institutions.presidential_method, proposal.value)
@@ -950,9 +950,11 @@ def _referendum(context: TickContext, state: TickState, proposal: Proposal) -> b
     return yes > no
 
 
-def _referendum_ballots(state: TickState, config: PolityConfig) -> list[list[str]]:
-    """ADR-029: today's ballots, with every candidate the term limit bars struck from them."""
-    today = ballots_today(state, next(iter(current_office_holders(state.citizens, Office.PRESIDENT)), None), config) or []
+def _referendum_ballots(state: TickState, config: PolityConfig, tick: int) -> list[list[str]]:
+    """ADR-029: today's ballots, with every candidate the term limit bars struck from them; a vote held this tick, so
+    those ADR-045 keeps home cast none."""
+    president = next(iter(current_office_holders(state.citizens, Office.PRESIDENT)), None)
+    today = ballots_today(state, president, config, home_tick=tick) or []
     barred = {candidate_label(c) for c in state.citizens if is_term_limited(c, config.institutions.president_term_limit)}
     kept = [[label for label in ballot if label not in barred] for ballot in today]
     return kept if config.institutions.blank_vote_enabled else [ballot for ballot in kept if ballot]
@@ -2284,7 +2286,9 @@ def stakes_ballots(state: TickState, president: Citizen, config: PolityConfig) -
     return ballots_today(state, president, config) if config.agents.forward_stakes else state.last_ballots
 
 
-def ballots_today(state: TickState, president: Citizen | None, config: PolityConfig) -> list[list[str]] | None:
+def ballots_today(
+    state: TickState, president: Citizen | None, config: PolityConfig, *, home_tick: int | None = None,
+) -> list[list[str]] | None:
     """ADR-027: the ballots the citizens would cast today if the last election's candidates stood again, each on
     the platform declare_candidacy would give them -- the utility vote (vote.mode "utility", the exploration
     profile's; an LLM-cast electorate is not forecast), the president judged on their record, on today's
@@ -2296,7 +2300,10 @@ def ballots_today(state: TickState, president: Citizen | None, config: PolityCon
     incumbent = _judged_incumbent(
         state.citizens, president.citizen_id if president else None, config, _term_record(state, config),
     )
-    cast = [utility_ballot(voter, candidates, config.vote, incumbent=incumbent) for voter in state.citizens]
+    # A forecast counts every engaged citizen: ADR-045's abstention is random, so it leaves the expected shares as they are.
+    # A vote held this tick (`home_tick`, the referendum) leaves out those it keeps home.
+    voters = state.citizens if home_tick is None else _voters(state.citizens, config, home_tick)
+    cast = [utility_ballot(voter, candidates, config.vote, incumbent=incumbent) for voter in voters]
     ballots = [ballot for ballot in cast if ballot is not None]
     return _counted(ballots, config) or None
 
@@ -2319,11 +2326,13 @@ def _standing(candidate: Citizen, keep_record: bool) -> tuple[float, ...]:
 def audit_sample(citizens: list[Citizen], config: PolityConfig, tick: int) -> list[Citizen]:
     """S4.1's LLM audit sample: each voter in with probability vote.audit_fraction, decided
     by a hash of (seed, tick, citizen) -- the same voters on every replay of the run, and
-    no draw taken from any of the run's random streams."""
+    no draw taken from any of the run's random streams. A citizen ADR-045 keeps home casts no
+    ballot, so is not sampled."""
     fraction = config.vote.audit_fraction
     return [
         c for c in citizens
         if int(hashlib.sha256(f"{config.run.seed}:{tick}:{c.citizen_id}".encode()).hexdigest()[:8], 16) < fraction * 2**32
+        and not stays_home(c, config, tick)
     ]
 
 
