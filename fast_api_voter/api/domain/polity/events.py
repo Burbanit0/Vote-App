@@ -489,6 +489,7 @@ class OpinionDynamicsStep(Event):
     max_shift: float
     influenced: int
     radicalised: int = OMIT  # ADR-033: citizens an angry shock-struck push moved this update, present while radical_step > 0
+    persuaded: int = OMIT  # ADR-043: citizens the president's restated positions moved this tick, present while persuasion_step > 0
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -69,6 +69,7 @@
     "drift_std": 0.0,
     "enabled": false,
     "influence_step": 0.0,
+    "persuasion_step": 0.0,
     "radical_step": 0.0,
     "susceptibility": 1.0
   },
@@ -227,6 +228,8 @@
   "run": {
     "duration_years": 3,
     "population_size": 40,
+    "profile": "custom",
+    "profile_version": 0,
     "run_label": "golden",
     "seed": 42,
     "ticks_per_year": 4

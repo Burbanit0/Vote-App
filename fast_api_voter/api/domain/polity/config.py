@@ -318,6 +318,11 @@ class DynamicsConfig:
     too, so a stance taken in the forum is partly kept instead of being pulled back to where the citizen started.
     0 keeps the anchor where it was. Needs `dynamics.enabled`, `susceptibility` < 1 (the anchor is what the
     dynamics draw a citizen back to; at 1 it is never read) and `agents.stance_step` > 0 (the forum shift it follows)."""
+    persuasion_step: float = 0.0
+    """ADR-043 option C: when the president agent restates a position, every other citizen closes this share x their
+    enthusiasm of the logit gap to it on that issue (`opinion_dynamics.persuade`), never past it; the dynamics then
+    pull it back like a forum shift. 0 moves nobody. Needs `dynamics.enabled`, `emotions.enabled` (enthusiasm) and
+    `agents.president` (the turn that restates)."""
 
 
 @dataclass(frozen=True)
@@ -1033,6 +1038,7 @@ def _parse_dynamics(raw: dict[str, Any]) -> DynamicsConfig:
         radical_step=_get_nonneg_float(s, "dynamics", "radical_step"),
         anger_narrows_bound=_get_ratio(s, "dynamics", "anger_narrows_bound"),
         anchor_follow=_get_ratio(s, "dynamics", "anchor_follow"),
+        persuasion_step=_get_ratio(s, "dynamics", "persuasion_step"),
     )
 
 
@@ -1445,6 +1451,11 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "> 0 (ADR-032 D): the anchor is what the dynamics draw a citizen back to (at susceptibility 1 it is never read) "
         "and it moves only with a forum stance shift, so the setting would be silently inert"
     ) if c.dynamics.anchor_follow > 0 and not (c.dynamics.enabled and c.dynamics.susceptibility < 1 and c.agents.stance_step > 0) else None,
+    lambda c: (
+        "'dynamics.persuasion_step' > 0 requires 'dynamics.enabled', 'emotions.enabled' and 'agents.president' (ADR-043): "
+        "the step moves a citizen's latent factors, in proportion to their enthusiasm, when the president agent restates "
+        "a position, so without any of the three the setting would be silently inert"
+    ) if c.dynamics.persuasion_step > 0 and not (c.dynamics.enabled and c.emotions.enabled and c.agents.president) else None,
     lambda c: (
         "'parties.leader_rule' other than sticker requires 'parties.leader_step' > 0 (ADR-040): a leader that moves no "
         "distance would leave every platform where it is, silently"

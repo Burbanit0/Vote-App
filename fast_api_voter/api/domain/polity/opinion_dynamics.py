@@ -132,6 +132,37 @@ def shift_stance(citizen: Citizen, structure: LatentStructure, issue: int, logit
         citizen.anchor_factors = tuple(float(x) for x in anchor + anchor_follow * step)
 
 
+_LOGIT_EDGE = 1e-6
+"""A stated position of exactly 0 or 1 (apply_shifts clamps there) is read as this far inside, so its logit is finite."""
+
+
+def _logit(p: float) -> float:
+    p = min(max(p, _LOGIT_EDGE), 1.0 - _LOGIT_EDGE)
+    return float(np.log(p / (1.0 - p)))
+
+
+def persuade(
+    citizens: Sequence[Citizen], structure: LatentStructure, speaker: Citizen, issues: Sequence[int], step: float,
+    anchor_follow: float = 0.0,
+) -> int:
+    """ADR-043 option C: on each issue the speaker restated, every other citizen closes `step` x their enthusiasm
+    of the logit gap between their view and the speaker's stated position, through `shift_stance` (the issues that
+    load with it move too). With `step` <= 1 nobody goes past the stated position. Returns the citizens moved by a
+    counted amount: enthusiasm reaching PUSH_COUNTED, the share of the step `radicalised` counts by."""
+    assert speaker.revealed_position is not None
+    moved: set[int] = set()
+    for issue in issues:
+        stated = _logit(speaker.revealed_position[issue])
+        for citizen in citizens:
+            enthusiasm = citizen.enthusiasm or 0.0
+            if citizen is speaker or enthusiasm <= 0.0:
+                continue
+            shift_stance(citizen, structure, issue, step * enthusiasm * (stated - _logit(citizen.issue_positions[issue])), anchor_follow)
+            if enthusiasm >= PUSH_COUNTED:
+                moved.add(citizen.citizen_id)
+    return len(moved)
+
+
 def _anchors(citizens: Sequence[Citizen], structure: LatentStructure) -> np.ndarray:
     """Every citizen's anchor, row i for citizen_id i: the structure's, except where a citizen carries their own
     (a newcomer's, ADR-035)."""
