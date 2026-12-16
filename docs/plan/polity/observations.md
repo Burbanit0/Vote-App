@@ -99,6 +99,7 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-067](#obs-067) | Nominees are warned that campaigning on an issue can serve a rival, and are not shown where the rivals stand | 2026-12-14 | fixed |
 | [OBS-068](#obs-068) | The forum's posts reach only other forum speakers, and its two levers on the world do not move: the forum is most of the model's output and changes almost nothing | 2026-12-15 | cause found |
 | [OBS-069](#obs-069) | Presidents almost never give ground to the public before an election they stand in: one of five did and lost, as did two who did not; most work the rules that keep them in office, which the plan's reading of conviction does not count | 2026-12-15 | open |
+| [OBS-070](#obs-070) | With PR #1190's prompts and the forum off, conviction still wins 84% of conflicts, no president who could run again refuses to leave, and nominees give ground to the public median far less often | 2026-12-15 | open |
 
 ---
 
@@ -3468,8 +3469,9 @@ model takes the last tick of a term for the last term. Whether the change from t
 is not separated. Command: the `agent_turn` events of ticks 15 and 31, and the last section of `polity-runs/bench/tenseeds/bend.py`.
 
 *Update 2026-12-15: the briefing now says it.* On the last tick of a term, when `regime.enabled`, the president's briefing says
-"This is the last tick of your final term: refusing to leave can be used now" to a term-limited president, and "no term limit bars you
-from running again, so refusing to leave would change nothing" to the others; "you may run again" became "no term limit bars you from
+"This is the last tick of the last term the term limit allows you: refusing to leave can be used now" to a term-limited president, and "no term
+limit bars you from running again, so refusing to leave would be ignored" to the others (as merged in PR #1190; the chamber's ballot says "are not
+barred by a term limit from running again"); "you may run again" became "no term limit bars you from
 running again" everywhere, the chamber's ballot included, since it is all `_declares_refusal` checks and citizen 87 had no ballot (branch
 `fix/polity-prompts-promise-what-engine-does`). Why last-term presidents refuse at poor odds stays open.
 
@@ -3577,5 +3579,46 @@ that election is not measured. Command: `polity-runs/bench/tenseeds/bend.py runs
 
 *What would settle it.* For the bend, the second block of seeds. For the amendments, each election held again on its logged electorate under the
 method in force before the change (CPU).
+
+*Status: open.*
+
+### OBS-070
+
+**With PR #1190's prompts and the forum off, conviction still wins 84% of conflicts, no president who could run again refuses to leave, and nominees give ground to the public median far less often.**
+
+*Seen.* Four runs, `fixed-8y-seed42`, `1`, `2`, `3` (polity a358c297, the merge of PR #1190; local 27B at `medium`, 8 years, `--profile scenario
+--without forum`), against the first block of the same seeds (OBS-065's update of 2026-12-15). The readings and their pass rules were written before
+the runs (`polity-runs/bench/fixed4/PREREGISTRATION.md`); no fallback alert, no invalid president answer, no answer cut at the token limit.
+
+| reading | first block | this block |
+|---|---:|---:|
+| A: conflicting position moves won by conviction | 152 of 180 (84%), ahead on 4 seeds | 118 of 141 (84%), ahead on 4 seeds |
+| refusals to leave by presidents who could run again | 4 | 0 |
+| nominee position moves toward the public median | 85% (91 of 107) | 59% (67 of 114) |
+| campaigns on an issue where a rival stands nearer the median | 35 of 57 | 28 of 57 |
+| decision completion tokens, hours | 2.54 M, 7.0 h | 0.95 M, 3.2 h |
+| legitimacy vs the median / conviction scripted leaders | -0.117 / +0.022 | -0.108 / +0.031 |
+
+Each block is compared with scripted leaders run like it: forum on for the first block (`polity-runs/bench/tenseeds/scripted`), forum off for this one
+(`polity-runs/bench/fixed4/scripted`). The two contrasts measure different pairs, so their difference is not the effect of the change.
+
+By seed, A runs from 75% (seed 2) to 100% (seed 42, 34 to 0). Eight president turns fell on the last tick of a term; all eight answered
+`extra_legal` "none" and no `extra_legal_act` was recorded. Seven are the same presidents at the same ticks as in the first block. The eighth
+differs: at tick 31 of seed 42 the president is citizen 36, who could run again, where the first block had citizen 21, term-limited (here 21 lost
+at tick 16). So this block has one term-limited case (citizen 13, seed 1, tick 31) where the first had two. The scripted controls (conviction and
+median leaders, forum off) ran with no fallback. Commands, from `polity-runs/bench/fixed4` with `PYTHONPATH` set to a `fast_api_voter` tree:
+`read.py runs/fixed-8y-seed{42,1,2,3} --controls scripted` for the table; for the last ticks, the `president_turn` rows of `llm_calls.jsonl`
+whose user prompt (`llm_prompts.jsonl`) starts with "Your term ends in 1 tick", and `extra_legal_act` in `events.jsonl`.
+
+*Suspected cause.* The refusals and the campaigns follow the prompt fixes of OBS-065 and OBS-067. The replay of the same 57 nominee turns
+(`polity-runs/bench/promptfix2`) predicted 28 of 57 campaigns and fewer moves toward the median with the rivals' platforms shown. The replay of
+the logged president turns with the merged wording (`polity-runs/bench/promptfix3`) predicted the refusals by presidents who could run again
+(0 of 18; 5 of 18 with the old prompt in `promptfix2`), and more refusals by term-limited ones (3 of 6; 1 of 6 with the old prompt); the run's
+single term-limited case answered "none". The runs change the
+prompts and drop the forum together, so the size of the move away from the median is not attributed. The run-level measures move little (means per
+run, first block in brackets): legitimacy 0.700 (0.690), turnout 0.834 (0.832), pressure 0.108 (0.103), alternations 1.75 (1.50), re-elections
+0.25 (0.50); with four seeds none of their differences from the scripted controls is significant (sign-flip p >= 0.125).
+
+*What would settle it.* The same four seeds with the forum on, for the share of the median shift that is the forum's.
 
 *Status: open.*
