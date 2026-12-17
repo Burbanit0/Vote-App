@@ -973,10 +973,13 @@ class LeaderAnswer:
 
 
 def _pick_leaders(responders: Sequence[int], citizens: Sequence[Citizen]) -> dict[int, Citizen]:
+    """One leader per party, in `responders` order. Parties with members pick first: a party whose members all left
+    after the election borrows a citizen, and borrowing first could take the only member of a party still to pick."""
+    members = {c.party_affiliation for c in citizens}
     leaders: dict[int, Citizen] = {}
-    for pid in responders:
+    for pid in sorted(responders, key=lambda p: p not in members):  # stable: members first, else in order
         leaders[pid] = party_leader(pid, citizens, {leader.citizen_id for leader in leaders.values()})
-    return leaders
+    return {pid: leaders[pid] for pid in responders}
 
 
 def _others_said(
