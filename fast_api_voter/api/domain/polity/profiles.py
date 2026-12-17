@@ -233,10 +233,8 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     their best candidate is within 0.02 of the blank ballot on the deterministic engine (ADR-039: at 0 nobody abstained
     out of indifference, and turnout sat above the band's 0.85 in 42% of runs; the model engine keeps LLM_TURNOUT_COST), on the
     model engine 5% of the citizens kept home at each vote for reasons outside politics (ADR-045: without it a president nobody
-    resents took turnout above the band's 0.85 on 19 of 30 seeds), a president who pulls the opinion of the citizens
-    enthusiastic about them at a step of 0.2 (ADR-043: without it opinion followed nearly the same path whoever governed;
-    0.2 is the smallest step that moved it once the faulty joint step was replaced, with 28 and 25 of 30 runs in the band;
-    measured with the forum off), and ADR-035's generational replacement (3% of the citizens
+    resents took turnout above the band's 0.85 on 19 of 30 seeds); ADR-043's persuasion stays off (no step up to 0.2 moved
+    opinion measurably once its faulty step was fixed), and ADR-035's generational replacement (3% of the citizens
     a year are replaced by newcomers drawn around their circle, spread 0.35: over thirty years the spread of
     positions grows by 83% instead of 133%, and the ten-seed labels go from 0.47 to 1.36 bits, measured with economic voting
     at 1.0 and the version-2 labels; see the ADR). On the deterministic engine it is
@@ -253,11 +251,7 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
             habitual_abstention=0.05 if explored.llm.enabled else 0.0,
         ),
         agents=dataclasses.replace(explored.agents, forum_size=10),
-        dynamics=dataclasses.replace(
-            explored.dynamics, drift_std=0.18, radical_step=0.5, anger_narrows_bound=0.3,
-            # ADR-043: the president's speech pulls the listeners; needs the president agent (model engine only)
-            persuasion_step=0.2 if explored.agents.president else 0.0,
-        ),
+        dynamics=dataclasses.replace(explored.dynamics, drift_std=0.18, radical_step=0.5, anger_narrows_bound=0.3),
         citizens=dataclasses.replace(
             explored.citizens, static_population=False, replacement_per_year=0.03, newcomer_spread=0.35
         ),

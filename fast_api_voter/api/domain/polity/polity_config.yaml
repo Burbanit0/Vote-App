@@ -361,7 +361,7 @@ dynamics:
                                 #   à la position dite, sans la dépasser (exactement pour une question ; des questions
                                 #   qui chargent pareil et tirées en sens contraires se compensent en partie) ;
                                 #   requiert agents.president.
-                                #   Nul par défaut : le profil scenario le met à 0.2 (moteur modèle)
+                                #   Nul par défaut, profils compris : aucun pas adopté (ADR-043)
 
 emotions:
   enabled: false                # requiert awakening.enabled
