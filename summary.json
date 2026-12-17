@@ -976,7 +976,7 @@
   "code": 92,
   "test-flaky": 30
  },
- "generated_at": "2026-12-17T03:28:26Z",
+ "generated_at": "2026-12-17T03:37:26Z",
  "grid": {
   "Backend CI": {
    "2026-11-17": {
@@ -1109,11 +1109,14 @@
    "2026-12-16": {
     "cancelled": 1,
     "success": 4
+   },
+   "2026-12-17": {
+    "success": 1
    }
   },
   "CI Dashboard": {
    "2026-11-17": {
-    "success": 11
+    "success": 8
    },
    "2026-11-18": {
     "success": 25
@@ -1205,7 +1208,7 @@
     "success": 30
    },
    "2026-12-17": {
-    "success": 5
+    "success": 6
    }
   },
   "CI Health Watchdog": {
@@ -1829,7 +1832,7 @@
    "2026-11-17": {
     "cancelled": 10,
     "skipped": 26,
-    "success": 11
+    "success": 8
    },
    "2026-11-18": {
     "cancelled": 8,
@@ -1953,7 +1956,7 @@
    },
    "2026-12-17": {
     "skipped": 6,
-    "success": 8
+    "success": 9
    }
   },
   "zizmor online": {
@@ -1991,16 +1994,16 @@
   "Backend Flaky Test Hunt": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-16T18:48:31Z",
+   "created_at": "2026-12-17T03:18:53Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49876380135"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49966569276"
   },
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-17T03:25:16Z",
+   "created_at": "2026-12-17T03:27:08Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49967479752"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49967735434"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2096,9 +2099,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-17T03:27:08Z",
+   "created_at": "2026-12-17T03:37:15Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49967735549"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49969137268"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2108,7 +2111,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49693275414"
   }
  },
- "runs": 4650,
+ "runs": 4647,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2178,12 +2181,13 @@
     "2026-12-13": 856,
     "2026-12-14": 1099,
     "2026-12-15": 965,
-    "2026-12-16": 998.5
+    "2026-12-16": 998.5,
+    "2026-12-17": 1100
    },
-   "p50_s": 1043,
+   "p50_s": 1044,
    "p95_s": 1161,
    "queue_p50_s": 0,
-   "runs": 47
+   "runs": 48
   },
   "Branch Policy": {
    "daily_p50_s": {
@@ -2223,7 +2227,7 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-17": 245,
+    "2026-11-17": 240.0,
     "2026-11-18": 257,
     "2026-11-19": 256.0,
     "2026-11-20": 249.5,
@@ -2253,12 +2257,12 @@
     "2026-12-14": 138,
     "2026-12-15": 162,
     "2026-12-16": 158.5,
-    "2026-12-17": 141
+    "2026-12-17": 162.5
    },
    "p50_s": 197,
-   "p95_s": 306,
+   "p95_s": 298,
    "queue_p50_s": 0,
-   "runs": 384
+   "runs": 382
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2727,7 +2731,7 @@
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-17": 27,
+    "2026-11-17": 28.0,
     "2026-11-18": 25.5,
     "2026-11-19": 26,
     "2026-11-20": 22,
@@ -2757,12 +2761,12 @@
     "2026-12-14": 24,
     "2026-12-15": 24.5,
     "2026-12-16": 26,
-    "2026-12-17": 26.0
+    "2026-12-17": 25
    },
    "p50_s": 26,
    "p95_s": 47,
    "queue_p50_s": 0,
-   "runs": 484
+   "runs": 482
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2881,9 +2885,9 @@
     },
     "Backend Flaky Test Hunt": {
      "conclusion": "success",
-     "created_at": "2026-12-16T18:48:31Z",
-     "sha": "5ab28c534304e506f673ea7221ea1c08aac51c78",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49876380135"
+     "created_at": "2026-12-17T03:18:53Z",
+     "sha": "a10a775704399eb0f36f17ba39afee84f6bdcc58",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49966569276"
     },
     "Coverage-Guided Fuzzing (atheris)": {
      "conclusion": "success",
