@@ -235,8 +235,8 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     model engine 5% of the citizens kept home at each vote for reasons outside politics (ADR-045: without it a president nobody
     resents took turnout above the band's 0.85 on 19 of 30 seeds), a president who pulls the opinion of the citizens
     enthusiastic about them at a step of 0.2 (ADR-043: without it opinion followed nearly the same path whoever governed;
-    0.2 is the smallest step that moved it once the step was capped, with 27 and 23 of 30 runs in the band; measured with
-    the forum off), and ADR-035's generational replacement (3% of the citizens
+    0.2 is the smallest step that moved it once the faulty joint step was replaced, with 28 and 25 of 30 runs in the band;
+    measured with the forum off), and ADR-035's generational replacement (3% of the citizens
     a year are replaced by newcomers drawn around their circle, spread 0.35: over thirty years the spread of
     positions grows by 83% instead of 133%, and the ten-seed labels go from 0.47 to 1.36 bits, measured with economic voting
     at 1.0 and the version-2 labels; see the ADR). On the deterministic engine it is
