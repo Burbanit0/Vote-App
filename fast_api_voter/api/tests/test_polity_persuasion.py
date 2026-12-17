@@ -110,22 +110,37 @@ def test_a_step_that_would_carry_a_listener_past_one_issue_is_scaled_down_to_it(
     assert _logit(listener.issue_positions[0]) == pytest.approx(1.0) and _logit(listener.issue_positions[1]) == pytest.approx(1.0)
 
 
-def test_two_nearly_parallel_issues_pulled_apart_move_the_factors_no_further_than_each_issue_alone() -> None:
-    """Issues 0 and 1 load almost alike (singular values 1.4 and 1e-4) and are stated on either side of the listener: the
-    exact least-squares step meets both by a factor move of about 2e4, which threw a run's factors to 557. Capped, the
-    move is at most the two single-issue steps laid end to end (1 + 1), and issue 2, which loads on the second factor
-    alone, is not thrown out with it."""
-    structure = LatentStructure(loadings=np.array([[1.0, 0.0], [1.0, 1e-4], [0.0, 1.0]]), anchors=np.zeros((2, 2)), residuals=np.zeros((2, 3)))
+def _alone(loadings: list[list[float]], stated_logits: tuple[float, ...], issues: list[int]) -> tuple[Any, Any]:
+    """A listener at 0.5 everywhere, persuaded at full step and enthusiasm on `issues` of a hand-made structure."""
+    structure = LatentStructure(loadings=np.array(loadings), anchors=np.zeros((2, 2)), residuals=np.zeros((2, len(loadings))))
     citizens, _ = _world()
     speaker, listener = citizens[0], citizens[1]
     speaker.citizen_id, listener.citizen_id = 0, 1
     listener.latent_factors = (0.0, 0.0)
-    listener.issue_positions = tuple(float(x) for x in structure.positions(np.zeros((1, 2)), [1])[0])  # 0.5 on every issue
-    speaker.revealed_position = (1.0 / (1.0 + np.exp(-1.0)), 1.0 / (1.0 + np.exp(1.0)), 0.5)  # logits 1 and -1
-    persuade([speaker, listener], structure, speaker, [0, 1], 1.0, [0.0, 1.0])
-    assert listener.latent_factors is not None
-    assert float(np.linalg.norm(listener.latent_factors)) <= 2.0 + 1e-9
-    assert abs(_logit(listener.issue_positions[2])) <= 2.0 + 1e-9
+    listener.issue_positions = tuple(float(x) for x in structure.positions(np.zeros((1, 2)), [1])[0])
+    speaker.revealed_position = tuple(float(1.0 / (1.0 + np.exp(-x))) for x in stated_logits)
+    persuade([speaker, listener], structure, speaker, issues, 1.0, [0.0, 1.0])
+    return listener, [_logit(p) for p in listener.issue_positions]
+
+
+def test_two_nearly_parallel_issues_pulled_apart_cancel_and_move_no_other_issue() -> None:
+    """Issues 0 and 1 load almost alike (singular values 1.4 and 1e-4) and are stated on either side of the listener. One
+    joint least-squares step met both by a factor move of about 2e4 (|factors| 557 in a run); capping its length still
+    left it pointing along the second factor, so issue 2, which nobody restated, moved 2 logits. Summed, they cancel."""
+    _, logits = _alone([[1.0, 0.0], [1.0, 1e-4], [0.0, 1.0]], (1.0, -1.0, 0.0), [0, 1])
+    assert all(abs(x) < 1e-3 for x in logits)
+
+
+def test_two_issues_pulled_apart_each_move_toward_their_stated_position_never_past_it() -> None:
+    """60 degrees apart, stated at +1 and -1: each moves part of the way, the right way."""
+    _, logits = _alone([[1.0, 0.0], [0.5, 0.866], [0.0, 1.0]], (1.0, -1.0, 0.0), [0, 1])
+    assert 0.0 < logits[0] <= 1.0 and -1.0 <= logits[1] < 0.0
+
+
+def test_an_issue_no_factor_loads_on_is_left_alone_and_breaks_nothing() -> None:
+    with np.errstate(all="raise"):
+        _, logits = _alone([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], (1.0, 1.0, 0.0), [0, 1])
+    assert logits[1] == pytest.approx(1.0) and logits[2] == pytest.approx(0.0)
 
 
 def test_a_stated_bound_pulls_as_a_stated_edge_and_moves_nobody_already_beyond_it() -> None:

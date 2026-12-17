@@ -358,7 +358,9 @@ dynamics:
                                 #   requiert susceptibility < 1
   persuasion_step: 0.0          # [ADR-043 C] sur chaque question que le président (agent) réaffirme, chaque
                                 #   citoyen comble ceci x son enthousiasme pour lui de l'écart (en logit)
-                                #   à la position dite, sans la dépasser ; requiert agents.president.
+                                #   à la position dite, sans la dépasser (exactement pour une question ; des questions
+                                #   qui chargent pareil et tirées en sens contraires se compensent en partie) ;
+                                #   requiert agents.president.
                                 #   Nul par défaut : le profil scenario le met à 0.2 (moteur modèle)
 
 emotions:
