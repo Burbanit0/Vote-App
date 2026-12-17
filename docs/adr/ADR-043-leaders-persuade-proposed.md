@@ -1,8 +1,9 @@
 # ADR-043: a president's stated position can persuade
 
-**Status**: Accepted (scenario profile, model engine). Option C built (PR #1192); step 0.05 adopted in the scenario profile on the model engine (profile version 4), after the
-CPU test passed on its second run, once ADR-045 had fixed turnout (2026-12-16, below). The default stays 0, and the deterministic twin
-has no president to persuade with. The GPU check on the 27B comes next.
+**Status**: Option C built (PR #1192); **no step adopted**. Step 0.05 was adopted at first (PR #1194), on a CPU test that rested on a
+fault: one joint least-squares step for the restated issues could move the factors without bound. Fixed (each issue's own step, summed,
+with a restated issue the sum would drag back held still), the test finds no step up to 0.2 that passes its first reading, and the
+scenario profile goes back to 0 (profile version 6, 2026-12-16, below). Whether a larger step is worth a test is open.
 **Date**: 2026-12-14
 **Context**: citizens' opinions follow almost the same path whoever governs (OBS-062, PR #1174; ADR-032 saw it first). Independent of
 [ADR-042](ADR-042-coalition-agreement-proposed.md). It should come after [ADR-044](ADR-044-opposition-and-conviction-proposed.md)'s conviction goal has been read on full runs (the 27B's four
@@ -47,7 +48,8 @@ One setting, `dynamics.persuasion_step` (0 by default: today's rule, byte for by
 2. **Who.** Every other citizen, in proportion to their enthusiasm (ADR-012): 0 for a citizen at or past their tolerance of the president, up to 1 for one who
    stands exactly where the president does.
 3. **How much.** On that issue the citizen closes `persuasion_step` x enthusiasm of the gap between their view and the stated one, on the logit scale, through `shift_stance`.
-   They never go past the stated position. Issues that load together move together, as in the forum.
+   They never go past the stated position. Issues that load together move together, as in the forum. As built, that share is exact for
+   one issue (or issues whose loadings are orthogonal); issues of one turn that load alike and are pulled apart close less, or hold still.
 4. **How it fades.** Like a forum shift: 66% is left after a year and 3% after eight (ADR-032). `dynamics.anchor_follow` would keep more; it stays 0 here.
 5. **The opponent too**, only if ADR-044's parts 2 and 3 come back (their prototypes failed, and they are not recommended). Then an opposition leader's restated positions would persuade by the same rule, with enthusiasm measured from the citizen's distance to them.
 6. **What is journaled.** `opinion_dynamics_step` gains `persuaded`, the citizens moved by a counted amount, as `radicalised` does.
@@ -55,12 +57,15 @@ One setting, `dynamics.persuasion_step` (0 by default: today's rule, byte for by
 Needs `dynamics.enabled` (and, as built, the president agent). As built, the enthusiasm is the appraisal of the president as
 they stand after the turn (1 - gap / blank threshold, clamped), not the emotion carried from the last tick, which the emotions
 phase updates only later in the tick; a stated 0 or 1 is read as 0.01 or 0.99; and the issues of one turn move in one factor
-step, scaled down where it would carry a citizen past a stated position. No prompt changes for the mechanism to act. The president's rules should say that it exists, in one sentence; that is a prompt
+step, scaled down where it would carry a citizen past a stated position. That step is each restated issue's own step, summed,
+with the loading of any restated issue the sum would drag away from its stated position projected out, so that issue holds still
+(it was one joint least-squares step until the fault below). No prompt changes for the mechanism to act. The president's rules should say that it exists, in one sentence; that is a prompt
 change, measured on its own (ADR-030).
 
 ## Size, computed from the update rule
 
 Mean enthusiasm is 0.30 in the four model runs. The last column is an upper bound: the same issue restated every tick, neighbours left out.
+Both columns are for one issue a turn; a turn that restates issues which load alike closes less (see point 3).
 
 | `persuasion_step` | gap closed by one statement, average listener | gap closed at rest |
 |---:|---:|---:|
@@ -147,7 +152,67 @@ mechanism (c10f8aa) with ADR-045 (72b59d6b); ADR-045's later fixes (the referend
 - **Reported**: re-elections per run 0.70 and 0.83 at 0.05 (0.63 and 0.93 at step 0); about 64 and 77 citizens a tick move by a
   counted amount.
 
-The scenario profile on the model engine sets `dynamics.persuasion_step` to 0.05. What the CPU test cannot say is what a real
+The scenario profile on the model engine then set `dynamics.persuasion_step` to 0.05 (PR #1194; see the fault below). What the CPU test cannot say is what a real
 president restates, nor what persuasion does next to the forum's own stance shifts: both runs had the forum off, while the
 profile keeps it on. The GPU check runs the 27B's four 8-year seeds (42, 1, 2, 3, forum off), registered against the block run
 without persuasion (`polity-runs/bench/fixed4`).
+
+## The fault, the fix, and the test on the fixed step (2026-12-16)
+
+**The fault.** `persuade` solved one least-squares factor step for all the restated issues. Loadings are drawn at random per seed
+(20 issues on 2 factors), and nearly every seed has a pair whose loadings are almost parallel (singular values 1.43 and 0.0001 for
+issues 5 and 11 on one seed). Restated together, with the listener wanting them to move apart, the exact solution moved the factors
+as far as it took: steps of norm up to 239 in one tick, and factors reaching 557 by year 8 (about 3 is normal). In the second run's
+240 runs, factors went above 10 in 0, 1, 6 and 12 of 60 runs at steps 0, 0.05, 0.1 and 0.2. The overshoot rule looked only at the
+restated issues, which the solution met exactly. Found by the forum-on test below.
+
+**The fix**, reached in three steps, each the owner's call, the last two after `/code-review high`:
+1. "Narrow cap": the joint step no longer than the single-issue steps laid end to end. It bounded the length but kept the direction,
+   so an issue nobody restated still moved up to the cap every tick (`polity-runs/bench/persuade3`).
+2. "Summed issue steps": each restated issue's own step, along its loading, summed, the never-past rule scaling the sum. Issues that
+   load alike and are pulled apart cancel; but with unequal gaps the larger pull dragged the other restated issue away from its stated
+   position (19% of solves at 0.2, at most 0.74 logit; `persuade4`).
+3. "Drop conflicting issues", built as a projection: the loading of a restated issue the sum would drag away from its stated
+   position is projected out of the step until none moves that way, so that issue holds still (taking it out of the sum alone would not
+   stop the other pull dragging it). Which way is "away" is read from the side of the stated position the listener is on, so a listener
+   already at or past it holds too (a third review found that reading it from the wanted move, 0 there, missed them; the CPU numbers
+   came out the same to every printed digit, `persuade5` against `persuade6`). This is the code (`opinion_dynamics._held_still`). Its
+   cost: holding an issue still drops what offset it, so an issue nobody restated can move further than the sum would have moved it.
+
+After it no factor goes above 6.2 in any forum-off run, nor 6.3 with the forum on, as without persuasion
+(`polity-runs/bench/factors.py persuade6 persuadeforum5`).
+
+**The CPU test on the fixed step** (`polity-runs/bench/persuade6`: the registration, `run.py` and `report.py` unchanged, seeds 1..30):
+
+| step | 1: distance between the arms' mean opinions at year 8 | 2: spread kept, year 8 over year 1 (conviction / median) | 3: seeds in the band (conviction / median) | 4: distance between seeds, median arm |
+|---:|---|---|---|---|
+| 0 | 0.063 | 1.16 / 1.10 | 26 / 27 | 1 |
+| 0.05 | 0.064 (Holm p 0.74) | 1.14 / 1.08 | 29 / 25 | 1.01 |
+| 0.1 | 0.065 (Holm p 0.74) | 1.13 / 1.05 | 27 / 25 | 1.03 |
+| 0.2 | 0.087 (p 0.036, Holm p 0.11) | 1.11 / 1.03 | 26 / 25 | 1.02 |
+
+- **No step passes reading 1**, so the registration adopts none, and the scenario profile goes back to 0. The guards hold at every
+  step. 0.2 moves the electorates apart, but not by enough to clear the Holm correction over three steps.
+- **The second run's effect at 0.05 (0.115) came from the faulty step.** The intermediate fixes gave 0.2 (adopted by the rule in
+  `persuade3` and `persuade4`, Holm p 0.0006 and 0.036); on the final step it no longer clears it.
+- **Reported**: re-elections per run 0.73 and 0.93 at 0.2 (0.63 and 0.93 at step 0); about 62 and 75 citizens a tick move by a
+  counted amount.
+
+**The forum.** Both CPU tests run with the forum off; the profile keeps it on. For the 27B that changes nothing measurable: over every
+saved 27B run with a forum (7 runs, 2,135 forum turns) it never shifted a stance and changed party 4 times
+(`polity-runs/bench/persuadeforum/measure_27b.py`). qwen3:8b did use it (3.8% of turns shift, 19% change party, on the scenario
+profile), so the test was run with scripted speakers at those rates (`persuadeforum`, registered; `persuadeforum5` on the final step).
+The band fails already at step 0 (1 and 2 seeds of 30 in it, on volatility, from the party churn); at the registered 0.05 the
+distance does not grow (0.058 to 0.049). Reported only: at 0.2 it does (0.058 to 0.089, one-sided p 0.012), with the band at 2 and
+0 of 30. A model that uses the forum as the 8B did needs its own look at the band before persuasion matters. In `persuadeforum3` one
+run (0.1, median, seed 25) crashed in `agents.party_leader` (every member of a party already led another), a separate fault the
+8B-rate party churn reaches.
+
+**The GPU check on the faulty code** (`polity-runs/bench/persuade27b`, registered against `fixed4`, the 27B's four 8-year seeds at
+0.05, forum off, run before the fix): no factor went above 4.0, 0 fallbacks, 3.2 h. G1 (4 of 4 seeds in the band), G2 (spread 1.00) and
+F1 pass; **A fails its registered ceiling**: conviction won 142 of 150 conflicts (95%, the rule's band is 50 to 90%; fixed4 84%).
+It ran on the faulty step at a size no longer adopted, so it is a record only.
+
+**Profile versions.** `polity` carried scenario version 4 (0.05). This change is version 6 (persuasion off: the scenario profile
+resolves as it did at version 3). Version 5 is skipped: the bench trees of `persuade3`, `persuade4` and `persuade5` (and their forum
+runs) carried an unmerged version 5 at 0.2. Their runs set the step themselves, so their results do not depend on it.

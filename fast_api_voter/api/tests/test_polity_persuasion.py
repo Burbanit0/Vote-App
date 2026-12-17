@@ -97,8 +97,8 @@ def test_several_issues_move_in_one_step_whatever_their_order_and_nobody_goes_pa
 
 
 def test_a_step_that_would_carry_a_listener_past_one_issue_is_scaled_down_to_it() -> None:
-    """Issues 0 and 1 load alike and need different moves: the least-squares step splits the difference, which would
-    take issue 0 past the stated position, so the whole step shrinks until issue 0 lands on it."""
+    """Issues 0 and 1 load alike and need different moves (logits 1 and 3): their summed steps would take issue 0 to 4,
+    past the stated position, so the whole step shrinks until issue 0 lands on it."""
     structure = LatentStructure(loadings=np.array([[1.0, 0.0], [1.0, 0.0], [0.0, 1.0]]), anchors=np.zeros((2, 2)), residuals=np.zeros((2, 3)))
     citizens, _ = _world()
     speaker, listener = citizens[0], citizens[1]
@@ -108,6 +108,63 @@ def test_a_step_that_would_carry_a_listener_past_one_issue_is_scaled_down_to_it(
     speaker.revealed_position = (1.0 / (1.0 + np.exp(-1.0)), 1.0 / (1.0 + np.exp(-3.0)), 0.5)  # logits 1, 3, 0
     persuade([speaker, listener], structure, speaker, [0, 1, 2], 1.0, [0.0, 1.0])
     assert _logit(listener.issue_positions[0]) == pytest.approx(1.0) and _logit(listener.issue_positions[1]) == pytest.approx(1.0)
+
+
+def _alone(loadings: list[list[float]], stated_logits: tuple[float, ...], issues: list[int]) -> tuple[Any, Any]:
+    """A listener at 0.5 everywhere, persuaded at full step and enthusiasm on `issues` of a hand-made structure."""
+    structure = LatentStructure(loadings=np.array(loadings), anchors=np.zeros((2, 2)), residuals=np.zeros((2, len(loadings))))
+    citizens, _ = _world()
+    speaker, listener = citizens[0], citizens[1]
+    speaker.citizen_id, listener.citizen_id = 0, 1
+    listener.latent_factors = (0.0, 0.0)
+    listener.issue_positions = tuple(float(x) for x in structure.positions(np.zeros((1, 2)), [1])[0])
+    speaker.revealed_position = tuple(float(1.0 / (1.0 + np.exp(-x))) for x in stated_logits)
+    persuade([speaker, listener], structure, speaker, issues, 1.0, [0.0, 1.0])
+    return listener, [_logit(p) for p in listener.issue_positions]
+
+
+def test_two_nearly_parallel_issues_pulled_apart_cancel_and_move_no_other_issue() -> None:
+    """Issues 0 and 1 load almost alike (singular values 1.4 and 1e-4) and are stated on either side of the listener. One
+    joint least-squares step met both by a factor move of about 2e4 (|factors| 557 in a run); capping its length still
+    left it pointing along the second factor, so issue 2, which nobody restated, moved 2 logits. Summed, they cancel."""
+    _, logits = _alone([[1.0, 0.0], [1.0, 1e-4], [0.0, 1.0]], (1.0, -1.0, 0.0), [0, 1])
+    assert all(abs(x) < 1e-3 for x in logits)
+
+
+def test_two_issues_pulled_apart_each_move_toward_their_stated_position_never_past_it() -> None:
+    """60 degrees apart, stated at +1 and -1: each moves part of the way, the right way."""
+    _, logits = _alone([[1.0, 0.0], [0.5, 0.866], [0.0, 1.0]], (1.0, -1.0, 0.0), [0, 1])
+    assert 0.0 < logits[0] <= 1.0 and -1.0 <= logits[1] < 0.0
+
+
+def test_a_restated_issue_the_stronger_pull_would_drag_back_holds_still() -> None:
+    """60 degrees apart, stated at +1 and -3 from 0: summed, the pull on issue 1 drags issue 0 to -0.5, away from its +1.
+    Issue 0 holds still instead, and issue 1 still moves toward -3, never past it. Issue 2, which nobody restated, moves
+    more than it would have (-2.6 against -2.25 summed): holding an issue still drops what offset it."""
+    _, logits = _alone([[1.0, 0.0], [0.5, 0.866], [0.0, 1.0]], (1.0, -3.0, 0.0), [0, 1])
+    assert logits[0] == pytest.approx(0.0, abs=1e-12) and -3.0 <= logits[1] < 0.0
+    assert logits[2] == pytest.approx(-2.598, abs=1e-3)
+
+
+def test_a_restated_issue_already_at_or_past_its_stated_position_is_not_dragged_back() -> None:
+    """Stated at 1.0 and 0.0 (read as logits 4.6 and 0); the listener already sits at 0.995 on issue 0, past the stated edge,
+    so it wants nothing there. The pull on issue 1 alone would drag issue 0 down to about 3; it holds instead."""
+    structure = LatentStructure(loadings=np.array([[1.0, 0.0], [0.5, 0.866]]), anchors=np.zeros((2, 2)), residuals=np.zeros((2, 2)))
+    citizens, _ = _world()
+    speaker, listener = citizens[0], citizens[1]
+    speaker.citizen_id, listener.citizen_id = 0, 1
+    start = np.array([_logit(0.995), 0.0])
+    listener.latent_factors = tuple(float(x) for x in np.linalg.solve(structure.loadings, start))
+    listener.issue_positions = tuple(float(x) for x in structure.positions(np.array([listener.latent_factors]), [1])[0])
+    speaker.revealed_position = (1.0, 0.0)
+    persuade([speaker, listener], structure, speaker, [0, 1], 1.0, [0.0, 1.0])
+    assert _logit(listener.issue_positions[0]) == pytest.approx(start[0]) and _logit(listener.issue_positions[1]) < 0.0
+
+
+def test_an_issue_no_factor_loads_on_is_left_alone_and_breaks_nothing() -> None:
+    with np.errstate(all="raise"):
+        _, logits = _alone([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], (1.0, 1.0, 0.0), [0, 1])
+    assert logits[1] == pytest.approx(1.0) and logits[2] == pytest.approx(0.0)
 
 
 def test_a_stated_bound_pulls_as_a_stated_edge_and_moves_nobody_already_beyond_it() -> None:

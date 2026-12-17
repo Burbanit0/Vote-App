@@ -76,7 +76,7 @@ def test_without_the_forum_its_shifts_and_party_moves_go_too_and_the_config_vali
         profiles.experiment_overrides(arm, threshold=None, freeze_amendments=False, without=["forum"])
     import dataclasses
 
-    anchored = dataclasses.replace(base, dynamics=dataclasses.replace(base.dynamics, anchor_follow=0.5))
+    anchored = dataclasses.replace(base, dynamics=dataclasses.replace(base.dynamics, anchor_follow=0.5, persuasion_step=0.1))
     validate_config(anchored)
     kept = profiles.experiment_overrides(anchored, threshold=None, freeze_amendments=False, without=["forum"])
     assert kept.dynamics.anchor_follow == 0.5  # ADR-043: the anchor follows persuasion too, which the forum ablation keeps
@@ -141,8 +141,8 @@ def test_the_scenario_profile_hands_the_crowd_to_the_rules_and_keeps_the_agents(
     validate_config(scenario)
     twin = profiled("scenario", engine="deterministic")
     assert not twin.llm.enabled and not twin.agents.president and twin.dynamics.drift_std == 0.18
-    # ADR-043: the president persuades on the model engine; the twin has no president to persuade with
-    assert scenario.dynamics.persuasion_step == 0.05 and twin.dynamics.persuasion_step == explored.dynamics.persuasion_step == 0.0
+    # ADR-043: persuasion stays off (no step adopted once its fault was fixed)
+    assert scenario.dynamics.persuasion_step == twin.dynamics.persuasion_step == explored.dynamics.persuasion_step == 0.0
     validate_config(twin)
     assert tuple(profiles.PROFILES) == ("flagship", "exploration", "scenario")
     # A flag outranks the profile, and the contradiction is refused rather than rewritten.
