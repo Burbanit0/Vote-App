@@ -4,7 +4,8 @@ from __future__ import annotations
 import dataclasses
 import json
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 import yaml
@@ -27,7 +28,7 @@ from api.domain.polity.legislation import Bill, Legislature, assembly_vote, brok
 from api.domain.polity.llm_schemas import CoalitionDecision
 from api.domain.polity.parties import Party
 from api.domain.polity.profiles import flagship_config
-from api.domain.polity.run_polity_simulation import run_simulation
+from api.domain.polity.run_polity_simulation import _draft_bill, _rupture, run_simulation
 from api.domain.polity.simple_rules import form_coalition
 
 SEATS = {0: 40, 1: 35, 2: 25}
@@ -170,3 +171,42 @@ def test_a_scenario_run_draws_agreements_binds_votes_and_forms_again_after_a_rup
     assert enacted["event_type"] == "bill_enacted" and enacted["payload"]["bill_id"] == events[rupture]["payload"]["bill_id"]
     voted = [e for e in events[:rupture] if e["event_type"] == "bill_voted" and e["payload"]["bill_id"] == enacted["payload"]["bill_id"]][-1]
     assert not set(leavers) & set(voted["payload"]["yes_parties"])  # its allies carried it against them
+
+
+class _Journal:
+    def __init__(self) -> None:
+        self.events: list[Any] = []
+
+    def write_event(self, *, tick: int, event: Any, citizen_id: int | None = None) -> None:
+        self.events.append(event)
+
+
+def _ruptured(seats: dict[int, int]) -> tuple[Legislature, list[Any]]:
+    """Coalition (0, 1), party 0 owning issue 0 and party 1 issue 1; a law moves issue 0 away from party 0, which voted no."""
+    config = dataclasses.replace(load_config(), parties=dataclasses.replace(load_config().parties, agreement_issues=1))
+    parties = [Party(0, (0.9, 0.5)), Party(1, (0.5, 0.1)), Party(2, (0.2, 0.9))]
+    legislature = Legislature(policy=(0.4, 0.5), seats=seats, votes={k: float(v) for k, v in seats.items()}, coalition=(0, 1), agreement={0: 0, 1: 1})
+    journal = _Journal()
+    context = cast(Any, SimpleNamespace(config=config, journal=journal, tick=7))
+    state = cast(Any, SimpleNamespace(parties=parties))
+    _rupture(context, state, legislature, _bill((0,), (0.4,)), (0.5, 0.5), voted_for=(1, 2))
+    return legislature, journal.events
+
+
+def test_after_a_rupture_the_others_form_again_and_draw_a_new_agreement_among_themselves() -> None:
+    legislature, events = _ruptured({0: 40, 1: 35, 2: 25})
+    assert [type(e).__name__ for e in events] == ["CoalitionRuptured", "CoalitionFormed"]
+    assert events[0].leavers == [0] and events[0].issues == [0]
+    assert legislature.coalition == (1, 2) and legislature.excluded == (0,)
+    assert set(legislature.agreement or {}) == {0, 1} and set((legislature.agreement or {}).values()) == {1, 2}  # redrawn, party 0 out
+    assert events[1].agreement == legislature.agreement
+
+
+def test_a_rupture_that_leaves_no_majority_leaves_no_government_and_the_agenda_to_the_president() -> None:
+    legislature, events = _ruptured({0: 60, 1: 25, 2: 15})
+    assert [type(e).__name__ for e in events] == ["CoalitionRuptured", "CoalitionFailed"]
+    assert legislature.coalition is None and legislature.agreement is None
+    president = Citizen(citizen_id=9, issue_positions=(0.5, 0.5), issue_priorities=(1.0, 1.0), blank_threshold=0.5, ambition_score=0.5,
+                        party_affiliation=2, revealed_position=(0.0, 0.0))
+    bill = _draft_bill([Party(0, (0.9, 0.5))], legislature, president, load_config())
+    assert bill is not None and bill.agenda_setter == "president"
