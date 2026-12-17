@@ -396,8 +396,7 @@ def president_system_prompt(president: Citizen, config: PolityConfig) -> str:
             f"{legislation.assembly_majority_ratio:.0%} of the assembly's seats find it brings policy closer to their "
             "platforms; the sortition chamber may suspend it."
         )
-    if legislation.enabled and config.parties.agreement_issues > 0:
-        rules.append(agreement_rule(config))
+    rules += _agreement_rules(config)
     if config.agents.amendments:
         rules.append(_amendment_rules(config))
     if config.regime.enabled:
@@ -918,6 +917,11 @@ def agreement_rule(config: PolityConfig) -> str:
         "agreement: that partner leaves the coalition, and the other parties form one again at once without it, until the "
         "next legislative election."
     )
+
+
+def _agreement_rules(config: PolityConfig) -> list[str]:
+    """ADR-042: the rule, for a president whose bills it binds."""
+    return [agreement_rule(config)] if config.legislation.enabled and config.parties.agreement_issues > 0 else []
 
 
 def agreement_text(agreement: Mapping[int, int]) -> str:

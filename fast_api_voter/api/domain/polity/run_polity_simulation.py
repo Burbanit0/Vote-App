@@ -204,6 +204,7 @@ from api.domain.polity.journal import Journal, truncate_journal
 from api.domain.polity.legislation import (
     GOVERNMENT,
     PRESIDENT,
+    AssemblyVote,
     Bill,
     Legislature,
     assembly_vote,
@@ -1309,11 +1310,7 @@ def _read_bill(
         state.parties, legislature.seats, legislature.policy, bill, config.legislation.assembly_majority_ratio,
         legislature.agreement, legislature.coalition or (),
     )
-    journal.write_event(tick=tick, citizen_id=None, event=BillVoted(
-        bill_id=bill.bill_id, reading=reading, yes_seats=vote.yes_seats, no_seats=vote.no_seats,
-        yes_parties=list(vote.yes_parties), passed=int(vote.passed),
-        **({"conceded": list(vote.conceded)} if legislature.agreement else {}),
-    ))
+    journal.write_event(tick=tick, citizen_id=None, event=_bill_voted(bill, reading, vote, bound=bool(legislature.agreement)))
     if not vote.passed:
         return
     if config.legislation.cohabitation_block and _in_cohabitation(legislature, president) and moves_away(
@@ -1332,6 +1329,14 @@ def _read_bill(
         enacted=legislature.bills_enacted,
     ))
     _rupture(context, state, legislature, bill, before)
+
+
+def _bill_voted(bill: Bill, reading: int, vote: AssemblyVote, *, bound: bool) -> BillVoted:
+    """The reading's journal entry; ADR-042: under an agreement, the partners that conceded."""
+    return BillVoted(
+        bill_id=bill.bill_id, reading=reading, yes_seats=vote.yes_seats, no_seats=vote.no_seats,
+        yes_parties=list(vote.yes_parties), passed=int(vote.passed), **({"conceded": list(vote.conceded)} if bound else {}),
+    )
 
 
 def _agreement(
