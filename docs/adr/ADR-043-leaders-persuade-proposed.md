@@ -3,7 +3,9 @@
 **Status**: Option C built (PR #1192); **no step adopted**. Step 0.05 was adopted at first (PR #1194), on a CPU test that rested on a
 fault: one joint least-squares step for the restated issues could move the factors without bound. Fixed (each issue's own step, summed,
 with a restated issue the sum would drag back held still), the test finds no step up to 0.2 that passes its first reading, and the
-scenario profile goes back to 0 (profile version 6, 2026-12-16, below). Whether a larger step is worth a test is open.
+scenario profile goes back to 0 (profile version 6, 2026-12-16, below). **Closed: built, not adopted** (the owner's call,
+2026-12-17). The effect that looked real at 0.05 came from the fault, and on the fixed code even 0.2 misses the Holm-corrected test.
+The mechanism stays in the code, off by default and in every profile; no larger step is tested.
 **Date**: 2026-12-14
 **Context**: citizens' opinions follow almost the same path whoever governs (OBS-062, PR #1174; ADR-032 saw it first). Independent of
 [ADR-042](ADR-042-coalition-agreement-proposed.md). It should come after [ADR-044](ADR-044-opposition-and-conviction-proposed.md)'s conviction goal has been read on full runs (the 27B's four
