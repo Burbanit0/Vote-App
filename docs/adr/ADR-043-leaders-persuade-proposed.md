@@ -3,7 +3,7 @@
 **Status**: Option C built (PR #1192); **no step adopted**. Step 0.05 was adopted at first (PR #1194), on a CPU test that rested on a
 fault: one joint least-squares step for the restated issues could move the factors without bound. Fixed (each issue's own step, summed,
 with a restated issue the sum would drag back held still), the test finds no step up to 0.2 that passes its first reading, and the
-scenario profile goes back to 0 (profile version 5, 2026-12-16, below). Whether a larger step is worth a test is open.
+scenario profile goes back to 0 (profile version 6, 2026-12-16, below). Whether a larger step is worth a test is open.
 **Date**: 2026-12-14
 **Context**: citizens' opinions follow almost the same path whoever governs (OBS-062, PR #1174; ADR-032 saw it first). Independent of
 [ADR-042](ADR-042-coalition-agreement-proposed.md). It should come after [ADR-044](ADR-044-opposition-and-conviction-proposed.md)'s conviction goal has been read on full runs (the 27B's four
@@ -172,14 +172,17 @@ restated issues, which the solution met exactly. Found by the forum-on test belo
 2. "Summed issue steps": each restated issue's own step, along its loading, summed, the never-past rule scaling the sum. Issues that
    load alike and are pulled apart cancel; but with unequal gaps the larger pull dragged the other restated issue away from its stated
    position (19% of solves at 0.2, at most 0.74 logit; `persuade4`).
-3. "Drop conflicting issues", built as a projection: the loading of a restated issue the sum would drag back is projected out of the
-   step until none moves that way, so that issue holds still (taking it out of the sum alone would not stop the other pull dragging it).
-   This is the code (`opinion_dynamics._held_still`).
+3. "Drop conflicting issues", built as a projection: the loading of a restated issue the sum would drag away from its stated
+   position is projected out of the step until none moves that way, so that issue holds still (taking it out of the sum alone would not
+   stop the other pull dragging it). Which way is "away" is read from the side of the stated position the listener is on, so a listener
+   already at or past it holds too (a third review found that reading it from the wanted move, 0 there, missed them; the CPU numbers
+   came out the same to every printed digit, `persuade5` against `persuade6`). This is the code (`opinion_dynamics._held_still`). Its
+   cost: holding an issue still drops what offset it, so an issue nobody restated can move further than the sum would have moved it.
 
 After it no factor goes above 6.2 in any forum-off run, nor 6.3 with the forum on, as without persuasion
-(`polity-runs/bench/factors.py persuade5 persuadeforum4`).
+(`polity-runs/bench/factors.py persuade6 persuadeforum5`).
 
-**The CPU test on the fixed step** (`polity-runs/bench/persuade5`: the registration, `run.py` and `report.py` unchanged, seeds 1..30):
+**The CPU test on the fixed step** (`polity-runs/bench/persuade6`: the registration, `run.py` and `report.py` unchanged, seeds 1..30):
 
 | step | 1: distance between the arms' mean opinions at year 8 | 2: spread kept, year 8 over year 1 (conviction / median) | 3: seeds in the band (conviction / median) | 4: distance between seeds, median arm |
 |---:|---|---|---|---|
@@ -198,7 +201,7 @@ After it no factor goes above 6.2 in any forum-off run, nor 6.3 with the forum o
 **The forum.** Both CPU tests run with the forum off; the profile keeps it on. For the 27B that changes nothing measurable: over every
 saved 27B run with a forum (7 runs, 2,135 forum turns) it never shifted a stance and changed party 4 times
 (`polity-runs/bench/persuadeforum/measure_27b.py`). qwen3:8b did use it (3.8% of turns shift, 19% change party, on the scenario
-profile), so the test was run with scripted speakers at those rates (`persuadeforum`, registered; `persuadeforum4` on the final step).
+profile), so the test was run with scripted speakers at those rates (`persuadeforum`, registered; `persuadeforum5` on the final step).
 The band fails already at step 0 (1 and 2 seeds of 30 in it, on volatility, from the party churn); at the registered 0.05 the
 distance does not grow (0.058 to 0.049). Reported only: at 0.2 it does (0.058 to 0.089, one-sided p 0.012), with the band at 2 and
 0 of 30. A model that uses the forum as the 8B did needs its own look at the band before persuasion matters. In `persuadeforum3` one
@@ -210,6 +213,6 @@ run (0.1, median, seed 25) crashed in `agents.party_leader` (every member of a p
 F1 pass; **A fails its registered ceiling**: conviction won 142 of 150 conflicts (95%, the rule's band is 50 to 90%; fixed4 84%).
 It ran on the faulty step at a size no longer adopted, so it is a record only.
 
-**Profile versions.** `polity` carried scenario version 4 (0.05). This change is version 5 (persuasion off: the scenario profile
-resolves as it did at version 3). The bench trees of `persuade3` and `persuade4` carried an unmerged version 5 at 0.2; their runs set
-the step themselves, so their results do not depend on it.
+**Profile versions.** `polity` carried scenario version 4 (0.05). This change is version 6 (persuasion off: the scenario profile
+resolves as it did at version 3). Version 5 is skipped: the bench trees of `persuade3`, `persuade4` and `persuade5` (and their forum
+runs) carried an unmerged version 5 at 0.2. Their runs set the step themselves, so their results do not depend on it.
