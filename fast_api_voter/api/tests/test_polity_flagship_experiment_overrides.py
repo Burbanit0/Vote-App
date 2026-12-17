@@ -76,7 +76,7 @@ def test_without_the_forum_its_shifts_and_party_moves_go_too_and_the_config_vali
         profiles.experiment_overrides(arm, threshold=None, freeze_amendments=False, without=["forum"])
     import dataclasses
 
-    anchored = dataclasses.replace(base, dynamics=dataclasses.replace(base.dynamics, anchor_follow=0.5))
+    anchored = dataclasses.replace(base, dynamics=dataclasses.replace(base.dynamics, anchor_follow=0.5, persuasion_step=0.1))
     validate_config(anchored)
     kept = profiles.experiment_overrides(anchored, threshold=None, freeze_amendments=False, without=["forum"])
     assert kept.dynamics.anchor_follow == 0.5  # ADR-043: the anchor follows persuasion too, which the forum ablation keeps
