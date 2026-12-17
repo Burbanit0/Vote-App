@@ -233,8 +233,8 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     their best candidate is within 0.02 of the blank ballot on the deterministic engine (ADR-039: at 0 nobody abstained
     out of indifference, and turnout sat above the band's 0.85 in 42% of runs; the model engine keeps LLM_TURNOUT_COST), on the
     model engine 5% of the citizens kept home at each vote for reasons outside politics (ADR-045: without it a president nobody
-    resents took turnout above the band's 0.85 on 19 of 30 seeds); ADR-043's persuasion stays off (no step up to 0.2 moved
-    opinion measurably once its faulty step was fixed), and ADR-035's generational replacement (3% of the citizens
+    resents took turnout above the band's 0.85 on 19 of 30 seeds); ADR-043's persuasion stays off (once its faulty step was
+    fixed, no step up to 0.2 passed the registered test, Holm over three steps), and ADR-035's generational replacement (3% of the citizens
     a year are replaced by newcomers drawn around their circle, spread 0.35: over thirty years the spread of
     positions grows by 83% instead of 133%, and the ten-seed labels go from 0.47 to 1.36 bits, measured with economic voting
     at 1.0 and the version-2 labels; see the ADR). On the deterministic engine it is
@@ -315,7 +315,7 @@ PROFILES: dict[str, Callable[[PolityConfig], PolityConfig]] = {
 }
 """--profile: what each profile does to the flagship config. run_polity_seed_sweep.py reads the keys."""
 
-PROFILE_VERSIONS: dict[str, int] = {"flagship": 3, "exploration": 3, "scenario": 5}
+PROFILE_VERSIONS: dict[str, int] = {"flagship": 3, "exploration": 3, "scenario": 6}
 """Bump a profile's number whenever its resolved config changes, the flagship base in `flagship_config` included
 (the flagship profile IS that base). A profile changed after it shipped (the scenario profile took ADR-038's
 economic-voting weight and ADR-039's turnout cost days after its first sweep), and the earlier sweeps can be

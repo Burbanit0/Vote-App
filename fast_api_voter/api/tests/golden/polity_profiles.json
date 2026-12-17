@@ -12,6 +12,6 @@
   "scenario": {
     "deterministic": "e4bd6eedd2b4910d395104c9432ae7fe60a9fb151aee899acdf6943281a40ce3",
     "llm": "6f093e366fc271ea25107b481cf3e89e7fd527b28ecb30ebf2d5278d1f79adaa",
-    "version": 5
+    "version": 6
   }
 }

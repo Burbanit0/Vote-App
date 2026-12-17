@@ -177,7 +177,7 @@ def persuade(
         want = step * feeling * gap
         if not want.any():
             continue
-        factor_step = _held_still((want * weight) @ loadings, loadings, want)
+        factor_step = _held_still((want * weight) @ loadings, loadings, np.sign(said - view))
         got = loadings @ factor_step
         past = (got * want > 0) & (np.abs(got) > np.abs(want))
         scale = float(np.min(want[past] / got[past])) if past.any() else 1.0
@@ -187,13 +187,15 @@ def persuade(
     return moved
 
 
-def _held_still(factor_step: np.ndarray, loadings: np.ndarray, want: np.ndarray) -> np.ndarray:
-    """The summed step with the loading of every restated issue it would move away from the stated position projected
-    out, until it moves none that way: a listener pulled two ways on issues their views tie together holds still on the
-    one the other pull would drag back. A projection never lengthens the step, and the result does not depend on order."""
-    held = np.zeros(len(want), dtype=bool)
+def _held_still(factor_step: np.ndarray, loadings: np.ndarray, toward: np.ndarray) -> np.ndarray:
+    """The summed step with the loading of every restated issue it would move away from the stated position (`toward`:
+    the side it lies on, per issue) projected out, until it moves none that way: a listener pulled two ways on issues
+    their views tie together holds still on the one the other pull would drag back, and so does one already at or past
+    a stated position. A projection never lengthens the step, and the result does not depend on order; an issue nobody
+    restated can move further than the sum would have moved it."""
+    held = np.zeros(len(toward), dtype=bool)
     while True:
-        wrong = ~held & (want * (loadings @ factor_step) < 0)
+        wrong = ~held & (toward * (loadings @ factor_step) < 0)
         if not wrong.any():
             return factor_step
         held |= wrong

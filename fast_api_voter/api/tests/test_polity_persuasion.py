@@ -139,9 +139,26 @@ def test_two_issues_pulled_apart_each_move_toward_their_stated_position_never_pa
 
 def test_a_restated_issue_the_stronger_pull_would_drag_back_holds_still() -> None:
     """60 degrees apart, stated at +1 and -3 from 0: summed, the pull on issue 1 drags issue 0 to -0.5, away from its +1.
-    Issue 0 holds still instead, and issue 1 still moves toward -3, never past it."""
+    Issue 0 holds still instead, and issue 1 still moves toward -3, never past it. Issue 2, which nobody restated, moves
+    more than it would have (-2.6 against -2.25 summed): holding an issue still drops what offset it."""
     _, logits = _alone([[1.0, 0.0], [0.5, 0.866], [0.0, 1.0]], (1.0, -3.0, 0.0), [0, 1])
     assert logits[0] == pytest.approx(0.0, abs=1e-12) and -3.0 <= logits[1] < 0.0
+    assert logits[2] == pytest.approx(-2.598, abs=1e-3)
+
+
+def test_a_restated_issue_already_at_or_past_its_stated_position_is_not_dragged_back() -> None:
+    """Stated at 1.0 and 0.0 (read as logits 4.6 and 0); the listener already sits at 0.995 on issue 0, past the stated edge,
+    so it wants nothing there. The pull on issue 1 alone would drag issue 0 down to about 3; it holds instead."""
+    structure = LatentStructure(loadings=np.array([[1.0, 0.0], [0.5, 0.866]]), anchors=np.zeros((2, 2)), residuals=np.zeros((2, 2)))
+    citizens, _ = _world()
+    speaker, listener = citizens[0], citizens[1]
+    speaker.citizen_id, listener.citizen_id = 0, 1
+    start = np.array([_logit(0.995), 0.0])
+    listener.latent_factors = tuple(float(x) for x in np.linalg.solve(structure.loadings, start))
+    listener.issue_positions = tuple(float(x) for x in structure.positions(np.array([listener.latent_factors]), [1])[0])
+    speaker.revealed_position = (1.0, 0.0)
+    persuade([speaker, listener], structure, speaker, [0, 1], 1.0, [0.0, 1.0])
+    assert _logit(listener.issue_positions[0]) == pytest.approx(start[0]) and _logit(listener.issue_positions[1]) < 0.0
 
 
 def test_an_issue_no_factor_loads_on_is_left_alone_and_breaks_nothing() -> None:

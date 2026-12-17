@@ -328,7 +328,7 @@ class DynamicsConfig:
     """ADR-043 option C: on each issue the president agent's turn names, every other citizen closes this share x their
     enthusiasm for the president as they now stand (ADR-012's appraisal, 1 - gap / blank threshold, clamped) of the
     logit gap to the stated position (`opinion_dynamics.persuade`), never past it, exactly for one issue; issues that
-    load alike and are pulled apart cancel in part. The dynamics then pull it back like a forum shift. 0 moves nobody. Needs `dynamics.enabled` (the latent factors it moves) and `agents.president` (the turn)."""
+    load alike and are pulled apart cancel in part, and a restated issue the others would drag away holds still. The dynamics then pull it back like a forum shift. 0 moves nobody. Needs `dynamics.enabled` (the latent factors it moves) and `agents.president` (the turn)."""
 
 
 @dataclass(frozen=True)
