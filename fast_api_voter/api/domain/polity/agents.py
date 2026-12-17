@@ -975,7 +975,11 @@ def coalition_user_prompt(
         f"{_platform_gap(platforms[party_id], platforms[initiator])}.",
     ]
     if provisional is not None:
-        lines.append(f"The coalition now stands at {provisional} seats. The other leaders said:\n{others}")
+        lines.append(
+            f"The parties that answered join, the formateur's included, hold {provisional} seats. If the talks ended now, the "
+            "coalition would take from them, nearest the formateur's platform first, only the parties it needs for a majority. "
+            f"The other leaders said:\n{others}"
+        )
     if agreement is not None:
         lines.append(agreement)
     return "\n\n".join([*lines, memory, "Your turn."])
