@@ -97,8 +97,8 @@ def test_several_issues_move_in_one_step_whatever_their_order_and_nobody_goes_pa
 
 
 def test_a_step_that_would_carry_a_listener_past_one_issue_is_scaled_down_to_it() -> None:
-    """Issues 0 and 1 load alike and need different moves: the least-squares step splits the difference, which would
-    take issue 0 past the stated position, so the whole step shrinks until issue 0 lands on it."""
+    """Issues 0 and 1 load alike and need different moves (logits 1 and 3): their summed steps would take issue 0 to 4,
+    past the stated position, so the whole step shrinks until issue 0 lands on it."""
     structure = LatentStructure(loadings=np.array([[1.0, 0.0], [1.0, 0.0], [0.0, 1.0]]), anchors=np.zeros((2, 2)), residuals=np.zeros((2, 3)))
     citizens, _ = _world()
     speaker, listener = citizens[0], citizens[1]
@@ -135,6 +135,13 @@ def test_two_issues_pulled_apart_each_move_toward_their_stated_position_never_pa
     """60 degrees apart, stated at +1 and -1: each moves part of the way, the right way."""
     _, logits = _alone([[1.0, 0.0], [0.5, 0.866], [0.0, 1.0]], (1.0, -1.0, 0.0), [0, 1])
     assert 0.0 < logits[0] <= 1.0 and -1.0 <= logits[1] < 0.0
+
+
+def test_a_restated_issue_the_stronger_pull_would_drag_back_holds_still() -> None:
+    """60 degrees apart, stated at +1 and -3 from 0: summed, the pull on issue 1 drags issue 0 to -0.5, away from its +1.
+    Issue 0 holds still instead, and issue 1 still moves toward -3, never past it."""
+    _, logits = _alone([[1.0, 0.0], [0.5, 0.866], [0.0, 1.0]], (1.0, -3.0, 0.0), [0, 1])
+    assert logits[0] == pytest.approx(0.0, abs=1e-12) and -3.0 <= logits[1] < 0.0
 
 
 def test_an_issue_no_factor_loads_on_is_left_alone_and_breaks_nothing() -> None:

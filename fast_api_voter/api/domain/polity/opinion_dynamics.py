@@ -155,8 +155,9 @@ def persuade(
     citizen order: what they feel for the speaker as the speaker now stands) of the logit gap between their view and the
     stated position. Each issue's own factor step (along its loading, as `shift_stance` moves one issue, so the issues
     that load with it move too), summed, so the order of the issues does not matter, and scaled down where the sum would
-    carry a citizen past a stated position (with `step` <= 1 nobody goes past one). One issue, or issues whose loadings
-    are orthogonal, close exactly that share; issues that load alike and are pulled apart cancel, where one joint
+    carry a citizen past a stated position (with `step` <= 1 nobody goes past one). A restated issue the sum would move
+    away from its stated position holds still instead (`_held_still`). One issue, or issues whose loadings are
+    orthogonal, close exactly that share; issues that load alike and are pulled apart cancel, where one joint
     least-squares step would meet both by moving the factors without bound (ADR-043's fault: |factors| 557). Returns the
     citizens moved by a counted amount: a logit move on some restated issue reaching PUSH_COUNTED of the step, the share
     `radicalised` counts by."""
@@ -176,7 +177,7 @@ def persuade(
         want = step * feeling * gap
         if not want.any():
             continue
-        factor_step = (want * weight) @ loadings  # each issue's own step, summed
+        factor_step = _held_still((want * weight) @ loadings, loadings, want)
         got = loadings @ factor_step
         past = (got * want > 0) & (np.abs(got) > np.abs(want))
         scale = float(np.min(want[past] / got[past])) if past.any() else 1.0
@@ -184,6 +185,21 @@ def persuade(
         _move_factors(citizen, structure, factor_step, anchor_follow)
         moved += bool(np.max(np.abs(scale * got)) >= PUSH_COUNTED * step)
     return moved
+
+
+def _held_still(factor_step: np.ndarray, loadings: np.ndarray, want: np.ndarray) -> np.ndarray:
+    """The summed step with the loading of every restated issue it would move away from the stated position projected
+    out, until it moves none that way: a listener pulled two ways on issues their views tie together holds still on the
+    one the other pull would drag back. A projection never lengthens the step, and the result does not depend on order."""
+    held = np.zeros(len(want), dtype=bool)
+    while True:
+        wrong = ~held & (want * (loadings @ factor_step) < 0)
+        if not wrong.any():
+            return factor_step
+        held |= wrong
+        basis, size, _ = np.linalg.svd(loadings[held].T, full_matrices=False)
+        basis = basis[:, size > size[0] * 1e-12]  # the span of the held loadings
+        factor_step = factor_step - basis @ (basis.T @ factor_step)
 
 
 def _anchors(citizens: Sequence[Citizen], structure: LatentStructure) -> np.ndarray:
