@@ -14,6 +14,7 @@ from api.domain.polity.agents import (
     coalition_system_prompt,
     coalition_user_prompt,
     coalition_words,
+    _pick_leaders,
     party_leader,
 )
 from api.domain.polity.citizen import Citizen
@@ -48,6 +49,18 @@ def test_a_party_is_led_by_its_most_ambitious_member_and_no_one_leads_two() -> N
     assert party_leader(2, citizens).citizen_id == 3
     assert party_leader(9, citizens).citizen_id == 1  # a party with no member: the most ambitious citizen
     assert party_leader(9, citizens, taken={1, 2}).citizen_id == 4
+
+
+def test_a_party_left_without_members_never_borrows_the_only_member_of_another() -> None:
+    """Party 0 won seats but its members have all left; party 1's only member is the most ambitious citizen. Borrowing
+    for party 0 first took them, and party 1 had nobody left to lead it (max() of an empty list, an 8B-rate forum run)."""
+    def member(cid: int, party: int | None, ambition: float) -> Citizen:
+        return dataclasses.replace(_president(), citizen_id=cid, party_affiliation=party, ambition_score=ambition)
+
+    citizens = [member(0, 1, 0.9), member(1, None, 0.5), member(2, 2, 0.1)]
+    leaders = _pick_leaders([0, 1, 2], citizens)
+    assert list(leaders) == [0, 1, 2]
+    assert {pid: c.citizen_id for pid, c in leaders.items()} == {0: 1, 1: 0, 2: 2}
 
 
 def test_a_leader_is_told_where_the_formateur_differs_and_what_the_others_said() -> None:

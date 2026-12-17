@@ -1517,7 +1517,7 @@
     },
     {
      "file": "agents.py",
-     "line": 1003,
+     "line": 1006,
      "label": "negotiate_leaders",
      "expect": "def negotiate_leaders("
     }
