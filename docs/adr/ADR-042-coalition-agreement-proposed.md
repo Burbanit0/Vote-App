@@ -1,6 +1,7 @@
-# ADR-042 (proposed): a coalition agreement that binds
+# ADR-042: a coalition agreement that binds
 
-**Status**: Proposed. Nothing is built. The owner decides.
+**Status**: Accepted, option D (the owner's call for realism, 2026-12-17): built behind `parties.agreement_issues`, on at 2 in the
+scenario profile (version 7). On the CPU test it adds laws, not variety; see the decision below.
 **Date**: 2026-12-14
 **Context**: the 27B runs of December 2026 (OBS-055, OBS-056, OBS-063; the last is in PR #1174). Party leaders negotiate a
 coalition (ADR-019) and then nothing they agreed to has any effect.
@@ -78,7 +79,7 @@ alone is worth it. The 80% and 10% are proposals, not measured facts.
 **On the GPU only if the CPU test passes.** Four seeds on the 27B at `medium` effort with and without the agreement: eight runs of about two hours, one of which
 (seed 42 without) exists.
 
-## Decision asked
+## Decision asked (2026-12-14, answered below)
 
 1. Build option C behind `parties.agreement_issues`, default 0, and run the CPU test? 2. Are the 80% and 10% limits acceptable?
 
@@ -87,3 +88,39 @@ alone is worth it. The 80% and 10% are proposals, not measured facts.
 Giving each partner the issues it cares most about follows the portfolio-allocation view of cabinets (Laver and Shepsle, *Making and Breaking Governments*, 1996; cited from memory).
 Coalition governments fulfil fewer election pledges than single-party ones ([Thomson et al., 2017](https://ideas.repec.org/a/wly/amposc/v61y2017i3p527-542.html); abstract read, not the paper),
 so an agreement that passes nearly everything would be the less realistic result.
+
+## Decision (2026-12-17)
+
+The owner had both options prototyped on the CPU (`polity-runs/bench/agree`, preregistered: `PREREGISTRATION.md`, `PREREGISTRATION-D.md`;
+results in `RESULT.txt`, `RESULT-D.txt`), then chose **D, on, for realism**, knowing it adds no variety.
+
+- **C on the rule-only twin, as registered**: 1 passed (policy spread +6%, p 0.031), 2 passed (28% -> 47% of bills), 3 passed (1.003), 4 failed: 16/30
+  in band, the same as without the agreement (the twin keeps ADR-039's turnout; ADR-045 is the model engine's). With ADR-045's 0.05 on the twin too,
+  C misses 1 (p 0.19).
+- **D, the owner's choices**: a partner leaves when an *enacted* law moves an issue it owns away from its platform; the others form again at once
+  by `form_coalition`'s rule without it (excluded until the next legislative election); the twin runs with ADR-045 at 0.05. On 30 seeds, D against no
+  agreement: 1 failed (spread +8%, p 0.0625), 2 passed (22% -> 42%), 3 passed (1.005), 4 passed (24/30, control 25/30). By this ADR's rule, only 1
+  failing means it works and adds no variety.
+- **Why so little**: ruptures are rare (0.2 a run on the twin, 0.7 on the scripted-conviction stand-in), 24 of 27 come from a president's bill, every
+  re-form but one finds a majority, and the same party leads in 21 of 27. Most of the extra bills the agreement carries are the government's under
+  cohabitation, and the president then blocks them (twin: 58 more blocks for 71 more passes).
+
+**As built** (`legislation.draw_agreement`, `assembly_vote`, `broken_by`; `run_polity_simulation._rupture`):
+
+- Step 2 of option C, read literally, could turn a partner's yes into a no (setting aside an issue it liked). The agreement only ever concedes: a
+  partner votes yes when today's rule or the agreement's says so. The literal reading would have changed 17 votes on the D test.
+- A partner that voted for the law does not leave over it: only a law its allies carried against it breaks the agreement (the owner's
+  trigger, "its allies voted it through against it"). The prototype did not check the vote; on the D test this removes 1 of 28 departures
+  (0 of 6 on the twin, 1 of 22 on the conviction stand-in).
+- A re-form takes no talks, on either engine: the rule path, the leavers and dissolved parties left out, their seats still counted.
+- The next legislative election judges the coalition in office at its end (`_governing_record`, unchanged): a partner that left mid-term
+  is judged as opposition, and the parties that joined late carry the term's record. `coalition_lifespan` counts a re-formed coalition
+  as a new one, so scenario lifespans from version 7 are shorter than before by construction.
+- Journal: `coalition_formed` carries `agreement` (issue -> owner); `bill_voted` carries `conceded` while an agreement is in force; a new
+  `coalition_ruptured` (bill, leavers, issues; institutional, on the explorer's timeline) is followed the same tick by the `coalition_formed` or `coalition_failed` of the new coalition. The
+  agreement and the leavers are checkpointed.
+- Prompts: the party leaders and the president are told the rule; each leader in the talks sees the agreement of the coalition the talks
+  would form now with them in (the kernel's assembly rule on last round's answers); the president sees the agreement in force. With the setting at 0 every prompt is unchanged.
+- The built engine reproduces the prototype exactly on the 30 test seeds (votes, policy, elections, ruptures).
+
+**Not yet measured**: the prompts on the model (ADR-030), and the GPU step above (four 27B seeds with and without); each is asked for separately.

@@ -472,7 +472,7 @@ def test_with_the_crowd_off_each_hand_off_takes_the_right_client(tmp_path: Path,
     deliberation and the accountability phase always take the crowd's, which is None with the crowd off."""
     seen: dict[str, list[Any]] = {"coalition": [], "chamber": [], "accountability": []}
     real_accountability = engine._run_accountability_phase
-    monkeypatch.setattr(engine, "_form_and_journal_coalition", lambda parties, seats, votes, config, journal, tick, client, talks, answers: seen["coalition"].append(client))
+    monkeypatch.setattr(engine, "_form_and_journal_coalition", lambda parties, seats, votes, config, journal, tick, client, talks, answers, policy=None: seen["coalition"].append(client))
     monkeypatch.setattr(engine, "_run_chamber_deliberation", lambda citizens, config, journal, tick, client: seen["chamber"].append(client))
 
     def accountability(citizens: Any, config: Any, journal: Any, tick: int, llm_client: Any = None, **kwargs: Any) -> Any:

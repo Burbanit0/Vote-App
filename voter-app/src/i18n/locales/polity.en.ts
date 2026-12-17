@@ -81,6 +81,7 @@ const polityEn: PolityKeys = {
       bill_blocked: 'bill blocked',
       coalition_formed: 'coalition formed',
       coalition_failed: 'coalition failed',
+      coalition_ruptured: 'coalition broken',
       scandal_occurred: 'scandal',
       economic_shock_tick: 'economic shock',
       sortition_rotation: 'sortition chamber rotated',

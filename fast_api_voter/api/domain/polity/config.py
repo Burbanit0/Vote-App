@@ -193,6 +193,13 @@ class PartiesConfig:
     explorer polls nearby positions and takes the best. Anything but sticker needs `leader_step` > 0."""
     leader_step: float = 0.0
     """ADR-040: how far a leader moves its platform in a year, Euclidean over the issues (positions run 0 to 1), at most 1."""
+    agreement_issues: int = 0
+    """ADR-042 option D: when a coalition forms, each partner, most seats first, takes in turn the free issue where its
+    platform is farthest from policy, until it owns this many. On a bill, a partner sets aside the issues another partner
+    owns that the bill moves toward their owner, and judges the rest as before (it only ever concedes). A law that moves
+    an owned issue away from its owner, the owner voting against it, breaks the agreement: the owner leaves, excluded
+    until the next legislative election, and the remaining parties form again at once by `form_coalition`'s rule, with a new agreement.
+    0 is no agreement. Needs `legislation.enabled` (the bills it binds)."""
 
 
 @dataclass(frozen=True)
@@ -967,6 +974,7 @@ def _parse_parties(raw: dict[str, Any]) -> PartiesConfig:
         founding_lock_years=_get_nonneg_float(s, "parties", "founding_lock_years"),
         leader_rule=_get_enum(s, "parties", "leader_rule", set(LEADER_RULES)),
         leader_step=_get_ratio(s, "parties", "leader_step"),
+        agreement_issues=_get_nonneg_int(s, "parties", "agreement_issues"),
     )
 
 
@@ -1470,6 +1478,10 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "'parties.leader_rule' other than sticker requires 'parties.leader_step' > 0 (ADR-040): a leader that moves no "
         "distance would leave every platform where it is, silently"
     ) if c.parties.leader_rule != "sticker" and c.parties.leader_step <= 0 else None,
+    lambda c: (
+        "'parties.agreement_issues' > 0 requires 'legislation.enabled' (ADR-042): the agreement binds the partners' votes "
+        "on bills, so without legislation it would bind nothing, silently"
+    ) if c.parties.agreement_issues > 0 and not c.legislation.enabled else None,
     lambda c: (
         "'social_graph.rewire_per_year' and 'social_graph.evolving' go together (ADR-036): a share without 'evolving: true' "
         "would leave the ties fixed, and 'evolving: true' without a share would rewire nothing, both silently"
