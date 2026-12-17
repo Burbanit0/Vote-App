@@ -83,6 +83,7 @@ const polityPseudo: PolityKeys = {
       bill_blocked: '⟦prójét~~~ dé~ lóí~~ blóqúé~~~⟧',
       coalition_formed: '⟦çóálítíóñ~~~~ fórméé~~~⟧',
       coalition_failed: '⟦çóálítíóñ~~~~ ímpóssíblé~~~~⟧',
+      coalition_ruptured: '⟦çóálítíóñ~~~~ rómpúé~~~⟧',
       scandal_occurred: '⟦sçáñdálé~~~⟧',
       economic_shock_tick: '⟦çhóç~~ éçóñómíqúé~~~~⟧',
       sortition_rotation: '⟦çhámbré~~~ tíréé~~ áú~ sórt~~ réñóúvéléé~~~~⟧',

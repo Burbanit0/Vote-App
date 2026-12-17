@@ -6,7 +6,7 @@ runs them and journals what happened lives in run_polity_simulation.py.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 
 from api.domain.polity.accountability import weighted_euclidean
@@ -164,12 +164,15 @@ def assembly_vote(
     )
 
 
-def broken_by(agreement: Mapping[int, int], platforms: Mapping[int, Sequence[float]], before: Sequence[float], after: Sequence[float]) -> dict[int, int]:
+def broken_by(
+    agreement: Mapping[int, int], platforms: Mapping[int, Sequence[float]], before: Sequence[float], after: Sequence[float],
+    accepted: Collection[int] = (),
+) -> dict[int, int]:
     """ADR-042 option D: the owned issues (issue -> owner) a law moved away from their owner's platform. An owner
-    no longer among the parties (dissolved) owns nothing."""
+    no longer among the parties (dissolved) owns nothing, and one in `accepted` (it voted for the law) lets it pass."""
     return {
         d: owner for d, owner in agreement.items()
-        if owner in platforms and abs(after[d] - platforms[owner][d]) > abs(before[d] - platforms[owner][d])
+        if owner in platforms and owner not in accepted and abs(after[d] - platforms[owner][d]) > abs(before[d] - platforms[owner][d])
     }
 
 

@@ -65,6 +65,7 @@ def test_the_registry_reproduces_the_sets_three_modules_kept_by_hand() -> None:
     } | {"bill_proposed", "bill_blocked", "bill_enacted"} | {  # S4.2, ADR-015
         "constitution_amended", "amendment_proposed", "amendment_resolved", "referendum_held", "extra_legal_act",
         "campaign_run", "party_founded", "party_dissolved",
+        "coalition_ruptured",  # ADR-042
     }
     assert PRESIDENT_ELECTION_OUTCOMES == {"elected", "election_no_winner", "election_invalidated"}
     assert LLM_DECISION_EVENT_TYPES == set(LLM_DECISION_TYPES) | {"agent_turn", "amendment_vote", "forum_post"}  # the golden run has no agent

@@ -223,7 +223,7 @@ class CoalitionFormed(Event):
     coalition: list[int]
     seats: dict[int, int]
     rounds_used: int = OMIT  # LLM negotiation only
-    agreement: dict[int, int] = OMIT  # ADR-042: issue -> owning partner, present while parties.agreement_issues > 0
+    agreement: dict[int, int] = OMIT  # ADR-042: issue -> owning partner, present when an agreement is in force (two partners or more)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -232,6 +232,7 @@ class CoalitionRuptured(Event):
     coalition_formed or coalition_failed follows, the same tick, for the coalition formed again without it."""
 
     EVENT_TYPE = "coalition_ruptured"
+    INSTITUTIONAL = True
     bill_id: int
     leavers: list[int]
     issues: list[int]

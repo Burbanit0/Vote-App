@@ -197,8 +197,8 @@ class PartiesConfig:
     """ADR-042 option D: when a coalition forms, each partner, most seats first, takes in turn the free issue where its
     platform is farthest from policy, until it owns this many. On a bill, a partner sets aside the issues another partner
     owns that the bill moves toward their owner, and judges the rest as before (it only ever concedes). A law that moves
-    an owned issue away from its owner breaks the agreement: the owner leaves, excluded until the next legislative
-    election, and the remaining parties form again at once by `form_coalition`'s rule, with a new agreement.
+    an owned issue away from its owner, the owner voting against it, breaks the agreement: the owner leaves, excluded
+    until the next legislative election, and the remaining parties form again at once by `form_coalition`'s rule, with a new agreement.
     0 is no agreement. Needs `legislation.enabled` (the bills it binds)."""
 
 

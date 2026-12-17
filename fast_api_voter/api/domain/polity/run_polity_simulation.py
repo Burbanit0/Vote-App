@@ -1328,7 +1328,7 @@ def _read_bill(
         bill_id=bill.bill_id, dimensions=list(bill.dimensions), old_values=old_values, new_values=list(bill.proposal),
         enacted=legislature.bills_enacted,
     ))
-    _rupture(context, state, legislature, bill, before)
+    _rupture(context, state, legislature, bill, before, vote.yes_parties)
 
 
 def _bill_voted(bill: Bill, reading: int, vote: AssemblyVote, *, bound: bool) -> BillVoted:
@@ -1356,14 +1356,17 @@ def _coalition_event(coalition: list[int] | None, seats: dict[int, int], agreeme
     return CoalitionFormed(coalition=coalition, seats=seats, **extra)
 
 
-def _rupture(context: TickContext, state: TickState, legislature: Legislature, bill: Bill, before: tuple[float, ...]) -> None:
-    """ADR-042 option D: a law that moved an issue a partner owns away from its platform. The owner leaves, out of the
-    coalition until the next legislative election; the remaining seated parties form again at once by form_coalition's
-    rule (no talks), and draw a new agreement. Without a majority there is no government."""
+def _rupture(
+    context: TickContext, state: TickState, legislature: Legislature, bill: Bill, before: tuple[float, ...], voted_for: Sequence[int],
+) -> None:
+    """ADR-042 option D: a law its allies carried against a partner, moving an issue it owns away from its platform (a
+    partner that voted for the law has accepted it). The owner leaves, out of the coalition until the next legislative
+    election; the remaining seated parties form again at once by form_coalition's rule (no talks), and draw a new
+    agreement. Without a majority there is no government."""
     if not legislature.agreement:
         return
     platforms = {party.party_id: party.platform for party in state.parties}
-    broken = broken_by(legislature.agreement, platforms, before, legislature.policy)
+    broken = broken_by(legislature.agreement, platforms, before, legislature.policy, voted_for)
     if not broken:
         return
     config, journal, tick = context.config, context.journal, context.tick

@@ -37,6 +37,7 @@ from api.domain.polity.llm_behavior_engine import (
     _profile,
     _provisional_coalition_seats,
     _validated,
+    assemble_coalition,
     run_chunks,
     thinking_budget_body,
 )
@@ -186,7 +187,7 @@ def persona(citizen: Citizen, scale: bool = True) -> str:
 
 # ── memory ────────────────────────────────────────────────────────────────
 
-_PUBLIC_EVENT_TYPES = INSTITUTIONAL_EVENT_TYPES | {"bill_voted", "bill_blocked", "bill_reviewed", "bill_enacted", "coalition_ruptured"}
+_PUBLIC_EVENT_TYPES = INSTITUTIONAL_EVENT_TYPES | {"bill_voted", "bill_blocked", "bill_reviewed", "bill_enacted"}
 _OWN_EVENT_TYPES = frozenset({"agent_turn", "legitimacy_updated", "amendment_vote", "forum_post", "coalition_decision"})
 
 
@@ -913,8 +914,8 @@ def agreement_rule(config: PolityConfig) -> str:
         "A coalition binds its partners by an agreement: when it forms, each partner, most seats first, takes in turn the "
         f"issue on which its platform is farthest from the policy in force, until each owns {config.parties.agreement_issues}. "
         "A partner does not oppose a bill that moves another partner's issue toward that partner's platform, and judges the "
-        "rest of the bill as before. A law that moves an issue a partner owns away from that partner's platform breaks the "
-        "agreement: that partner leaves the coalition, and the other parties form one again at once without it, until the "
+        "rest of the bill as before. A law passed against a partner's vote that moves an issue it owns away from its platform "
+        "breaks the agreement: that partner leaves the coalition, and the other parties form one again at once without it, until the "
         "next legislative election."
     )
 
@@ -1039,16 +1040,19 @@ def _leader_decision(pid: int, turn: LeaderCoalitionTurn | None, prior: dict[int
 
 
 def _prospective_agreement(
-    pid: int, initiator: int, prior: dict[int, CoalitionDecision] | None, platforms: Mapping[int, Sequence[float]],
+    pid: int, initiator: int, prior: dict[int, CoalitionDecision] | None, platforms: Mapping[int, tuple[float, ...]],
     seats: Mapping[int, int], policy: Sequence[float] | None, config: PolityConfig,
 ) -> str | None:
-    """ADR-042: the agreement a coalition of the formateur, last round's joiners and this party would draw."""
+    """ADR-042: the agreement of the coalition the talks would form now if this party joined, assembled by the
+    kernel's own rule (`assemble_coalition`) from last round's answers; with no majority, of everyone who joined."""
     if config.parties.agreement_issues <= 0 or policy is None:
         return None
-    joined = [q for q, d in (prior or {}).items() if d.action == CoalitionAction.JOIN.value and q != pid]
-    partners = [initiator, *joined, pid]
+    me = CoalitionDecision(party_id=pid, action=CoalitionAction.JOIN.value, motif=CoalitionMotif.IDEOLOGICAL_PROXIMITY.value)
+    answers = [d for q, d in (prior or {}).items() if q != pid] + [me]
+    joined = [d.party_id for d in answers if d.action == CoalitionAction.JOIN.value]
+    partners = assemble_coalition(answers, initiator, dict(platforms), dict(seats), config.parties.coalition_majority_ratio) or [initiator, *joined]
     owned = draw_agreement(partners, seats, platforms, policy, config.parties.agreement_issues)
-    return f"If the coalition formed of parties {', '.join(map(str, sorted(partners)))}, the agreement would be: {agreement_text(owned)}."
+    return f"If the coalition formed now, of parties {', '.join(map(str, sorted(partners)))}, the agreement would be: {agreement_text(owned)}."
 
 
 def negotiate_leaders(
@@ -1062,7 +1066,7 @@ def negotiate_leaders(
     answer of the same round. It stops on the crowd's own rule (`_negotiation_converged`) or the
     round cap. A leader who never answers keeps their previous answer, or declines in round 1.
     `answers[(round, party_id)]` receives each leader's words for the journal. ADR-042: with an agreement, each leader
-    also sees the one the coalition would draw on `policy` if it formed of the formateur, last round's joiners and them."""
+    also sees the one the coalition the talks would form now, with them in, would draw on `policy`."""
     leaders = _pick_leaders(responders, citizens)
     party_of = {leader.citizen_id: pid for pid, leader in leaders.items()}
     rounds: list[list[CoalitionDecision]] = []

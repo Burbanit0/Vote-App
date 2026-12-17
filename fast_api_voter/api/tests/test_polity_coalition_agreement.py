@@ -86,6 +86,7 @@ def test_a_law_breaks_the_agreement_only_by_moving_an_owned_issue_away_from_its_
     assert broken_by(owned, platforms, (0.5, 0.5), (0.4, 0.5)) == {0: 0}  # issue 0 left party 0's platform
     assert broken_by(owned, platforms, (0.5, 0.5), (0.6, 0.5)) == {}  # toward it
     assert broken_by(owned, {1: (0.1, 0.5)}, (0.5, 0.5), (0.4, 0.5)) == {}  # party 0 dissolved
+    assert broken_by(owned, platforms, (0.5, 0.5), (0.4, 0.5), accepted=(0,)) == {}  # party 0 voted for the law
 
 
 def test_a_coalition_formed_again_leaves_the_leavers_out_but_counts_their_seats() -> None:
@@ -133,13 +134,19 @@ def test_a_leader_sees_the_agreement_of_the_formateur_last_rounds_joiners_and_th
     assert _prospective_agreement(2, 0, None, platforms, SEATS, policy, off) is None
     assert _prospective_agreement(2, 0, None, platforms, SEATS, None, on) is None
     alone = _prospective_agreement(2, 0, None, platforms, SEATS, policy, on)
-    assert alone is not None and alone.startswith("If the coalition formed of parties 0, 2,") and "party 1" not in alone
+    assert alone is not None and alone.startswith("If the coalition formed now, of parties 0, 2,") and "party 1" not in alone
     joined = {
         1: CoalitionDecision(party_id=1, action=CoalitionAction.JOIN.value, motif=CoalitionMotif.IDEOLOGICAL_PROXIMITY.value),
         2: CoalitionDecision(party_id=2, action=CoalitionAction.LEAVE.value, motif=CoalitionMotif.IDEOLOGICAL_DISTANCE_TOO_HIGH.value),
     }
+    # party 1 joined, and the formateur's 40 seats with its 35 already make a majority: party 2 would not be in it
     text = _prospective_agreement(2, 0, joined, platforms, SEATS, policy, on)
-    assert text is not None and "parties 0, 1, 2" in text and "party 1 owns 1 " in text and "party 2 owns 2 " in text
+    assert text is not None and "of parties 0, 1, the agreement" in text and "party 1 owns 1 " in text and "party 2" not in text
+    few = {0: 30, 1: 15, 2: 25, 3: 30}  # 30 + 15 is short of 50 of 100: the coalition needs party 2 as well
+    text = _prospective_agreement(2, 0, joined, platforms, few, policy, on)
+    assert text is not None and "of parties 0, 1, 2, the agreement" in text and "party 2 owns 2 " in text
+    nobody = {0: 10, 1: 10, 2: 10, 3: 70}  # no majority at all: everyone who joined
+    assert "of parties 0, 1, 2, the agreement" in (_prospective_agreement(2, 0, joined, platforms, nobody, policy, on) or "")
 
 
 def _run(tmp_path: Path, seed: int) -> list[dict[str, Any]]:
@@ -154,10 +161,12 @@ def test_a_scenario_run_draws_agreements_binds_votes_and_forms_again_after_a_rup
     formed = [e for e in events if e["event_type"] == "coalition_formed"]
     assert formed and all(len(e["payload"]["agreement"]) == 2 * len(e["payload"]["coalition"]) for e in formed if len(e["payload"]["coalition"]) > 1)
     assert any("conceded" in e["payload"] for e in events if e["event_type"] == "bill_voted")
-    [rupture] = [i for i, e in enumerate(events) if e["event_type"] == "coalition_ruptured"]
+    rupture = next(i for i, e in enumerate(events) if e["event_type"] == "coalition_ruptured")
     after = events[rupture + 1]
     assert after["event_type"] == "coalition_formed" and after["tick"] == events[rupture]["tick"]
     leavers = events[rupture]["payload"]["leavers"]
     assert not set(leavers) & set(after["payload"]["coalition"])
     enacted = events[rupture - 1]
     assert enacted["event_type"] == "bill_enacted" and enacted["payload"]["bill_id"] == events[rupture]["payload"]["bill_id"]
+    voted = [e for e in events[:rupture] if e["event_type"] == "bill_voted" and e["payload"]["bill_id"] == enacted["payload"]["bill_id"]][-1]
+    assert not set(leavers) & set(voted["payload"]["yes_parties"])  # its allies carried it against them

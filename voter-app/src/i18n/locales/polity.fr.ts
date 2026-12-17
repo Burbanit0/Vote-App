@@ -84,6 +84,7 @@ const polityFr = {
       bill_blocked: 'projet de loi bloqué',
       coalition_formed: 'coalition formée',
       coalition_failed: 'coalition impossible',
+      coalition_ruptured: 'coalition rompue',
       scandal_occurred: 'scandale',
       economic_shock_tick: 'choc économique',
       sortition_rotation: 'chambre tirée au sort renouvelée',

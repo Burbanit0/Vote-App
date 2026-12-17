@@ -1,4 +1,4 @@
-# ADR-042 (proposed): a coalition agreement that binds
+# ADR-042: a coalition agreement that binds
 
 **Status**: Accepted, option D (the owner's call for realism, 2026-12-17): built behind `parties.agreement_issues`, on at 2 in the
 scenario profile (version 7). On the CPU test it adds laws, not variety; see the decision below.
@@ -109,12 +109,18 @@ results in `RESULT.txt`, `RESULT-D.txt`), then chose **D, on, for realism**, kno
 
 - Step 2 of option C, read literally, could turn a partner's yes into a no (setting aside an issue it liked). The agreement only ever concedes: a
   partner votes yes when today's rule or the agreement's says so. The literal reading would have changed 17 votes on the D test.
+- A partner that voted for the law does not leave over it: only a law its allies carried against it breaks the agreement (the owner's
+  trigger, "its allies voted it through against it"). The prototype did not check the vote; on the D test this removes 1 of 28 departures
+  (0 of 6 on the twin, 1 of 22 on the conviction stand-in).
 - A re-form takes no talks, on either engine: the rule path, the leavers and dissolved parties left out, their seats still counted.
+- The next legislative election judges the coalition in office at its end (`_governing_record`, unchanged): a partner that left mid-term
+  is judged as opposition, and the parties that joined late carry the term's record. `coalition_lifespan` counts a re-formed coalition
+  as a new one, so scenario lifespans from version 7 are shorter than before by construction.
 - Journal: `coalition_formed` carries `agreement` (issue -> owner); `bill_voted` carries `conceded` while an agreement is in force; a new
-  `coalition_ruptured` (bill, leavers, issues) is followed the same tick by the `coalition_formed` or `coalition_failed` of the new coalition. The
+  `coalition_ruptured` (bill, leavers, issues; institutional, on the explorer's timeline) is followed the same tick by the `coalition_formed` or `coalition_failed` of the new coalition. The
   agreement and the leavers are checkpointed.
-- Prompts: the party leaders and the president are told the rule; each leader in the talks sees the agreement a coalition of the formateur,
-  last round's joiners and their own party would draw; the president sees the agreement in force. With the setting at 0 every prompt is unchanged.
+- Prompts: the party leaders and the president are told the rule; each leader in the talks sees the agreement of the coalition the talks
+  would form now with them in (the kernel's assembly rule on last round's answers); the president sees the agreement in force. With the setting at 0 every prompt is unchanged.
 - The built engine reproduces the prototype exactly on the 30 test seeds (votes, policy, elections, ruptures).
 
 **Not yet measured**: the prompts on the model (ADR-030), and the GPU step above (four 27B seeds with and without); each is asked for separately.
