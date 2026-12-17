@@ -976,7 +976,7 @@
   "code": 92,
   "test-flaky": 30
  },
- "generated_at": "2026-12-17T03:26:10Z",
+ "generated_at": "2026-12-17T03:28:26Z",
  "grid": {
   "Backend CI": {
    "2026-11-17": {
@@ -1205,7 +1205,7 @@
     "success": 30
    },
    "2026-12-17": {
-    "success": 4
+    "success": 5
    }
   },
   "CI Health Watchdog": {
@@ -1829,7 +1829,7 @@
    "2026-11-17": {
     "cancelled": 10,
     "skipped": 26,
-    "success": 12
+    "success": 11
    },
    "2026-11-18": {
     "cancelled": 8,
@@ -1998,9 +1998,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-17T03:22:34Z",
+   "created_at": "2026-12-17T03:25:16Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49967099060"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49967479752"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2253,12 +2253,12 @@
     "2026-12-14": 138,
     "2026-12-15": 162,
     "2026-12-16": 158.5,
-    "2026-12-17": 136.5
+    "2026-12-17": 141
    },
    "p50_s": 197,
    "p95_s": 306,
    "queue_p50_s": 0,
-   "runs": 383
+   "runs": 384
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2727,7 +2727,7 @@
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-17": 26.5,
+    "2026-11-17": 27,
     "2026-11-18": 25.5,
     "2026-11-19": 26,
     "2026-11-20": 22,
@@ -2762,7 +2762,7 @@
    "p50_s": 26,
    "p95_s": 47,
    "queue_p50_s": 0,
-   "runs": 485
+   "runs": 484
   },
   "zizmor online": {
    "daily_p50_s": {
