@@ -116,6 +116,11 @@ def test_the_leaders_and_the_president_are_told_the_agreement_only_when_there_is
                                   threshold=37.5, round_number=1, provisional=None, others="", memory="")
     assert coalition_user_prompt(**prompt) == coalition_user_prompt(**prompt, agreement=None)
     assert "the agreement would be" in coalition_user_prompt(**prompt, agreement="If the coalition formed of parties 0, 1, the agreement would be: x.")
+    # from round 2, the joiners' seats and which of them the coalition would take: only those it needs, nearest first
+    seats_line = coalition_user_prompt(**{**prompt, "round_number": 2, "provisional": 75})
+    assert "The parties that answered join, the formateur's included, hold 75 seats." in seats_line
+    assert "nearest the formateur's platform first, only the parties it needs to hold more than 37.5" in seats_line
+    assert "no more than that, there would be no government" in seats_line and "now stands at" not in seats_line
     assert agreement_rule(on) in president_system_prompt(leader, dataclasses.replace(on, legislation=dataclasses.replace(on.legislation, enabled=True)))
     assert "agreement" not in president_system_prompt(leader, off)
     briefing: dict[str, Any] = dict(

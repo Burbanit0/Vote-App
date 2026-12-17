@@ -1056,7 +1056,7 @@ def _prospective_agreement(
     answers = [d for q, d in (prior or {}).items() if q != pid] + [me]
     partners = assemble_coalition(answers, initiator, dict(platforms), dict(seats), config.parties.coalition_majority_ratio)
     if partners is None:
-        return "If the talks ended now, the parties that joined, yours included, would hold no majority: no government, so no agreement."
+        return "Even with your party, the parties that joined would hold no majority: no government, so no agreement."
     owned = draw_agreement(partners, seats, platforms, policy, config.parties.agreement_issues)
     return f"If the coalition formed now, of parties {', '.join(map(str, sorted(partners)))}, the agreement would be: {agreement_text(owned)}."
 
