@@ -146,8 +146,8 @@ def test_a_leader_sees_the_agreement_of_the_formateur_last_rounds_joiners_and_th
     few = {0: 30, 1: 15, 2: 25, 3: 30}  # 30 + 15 is short of 50 of 100: the coalition needs party 2 as well
     text = _prospective_agreement(2, 0, joined, platforms, few, policy, on)
     assert text is not None and "of parties 0, 1, 2, the agreement" in text and "party 2 owns 2 " in text
-    nobody = {0: 10, 1: 10, 2: 10, 3: 70}  # no majority at all: everyone who joined
-    assert "of parties 0, 1, 2, the agreement" in (_prospective_agreement(2, 0, joined, platforms, nobody, policy, on) or "")
+    nobody = {0: 10, 1: 10, 2: 10, 3: 70}  # no majority at all: no government, so no agreement to describe
+    assert "no government, so no agreement" in (_prospective_agreement(2, 0, joined, platforms, nobody, policy, on) or "")
 
 
 def _run(tmp_path: Path, seed: int) -> list[dict[str, Any]]:
