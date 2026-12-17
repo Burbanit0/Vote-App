@@ -28,6 +28,7 @@ from api.domain.polity.config import ARTICLES, ISSUE_COUNT_NAMED, PolityConfig
 from api.domain.polity.constitution import Proposal
 from api.domain.polity.events import INSTITUTIONAL_EVENT_TYPES
 from api.domain.polity.journal import JournalEvent
+from api.domain.polity.legislation import draw_agreement
 from api.domain.polity.llm_behavior_engine import (
     ResponseContext,
     _complete_and_decode_with_replay,
@@ -185,7 +186,7 @@ def persona(citizen: Citizen, scale: bool = True) -> str:
 
 # ── memory ────────────────────────────────────────────────────────────────
 
-_PUBLIC_EVENT_TYPES = INSTITUTIONAL_EVENT_TYPES | {"bill_voted", "bill_blocked", "bill_reviewed", "bill_enacted"}
+_PUBLIC_EVENT_TYPES = INSTITUTIONAL_EVENT_TYPES | {"bill_voted", "bill_blocked", "bill_reviewed", "bill_enacted", "coalition_ruptured"}
 _OWN_EVENT_TYPES = frozenset({"agent_turn", "legitimacy_updated", "amendment_vote", "forum_post", "coalition_decision"})
 
 
@@ -395,6 +396,8 @@ def president_system_prompt(president: Citizen, config: PolityConfig) -> str:
             f"{legislation.assembly_majority_ratio:.0%} of the assembly's seats find it brings policy closer to their "
             "platforms; the sortition chamber may suspend it."
         )
+    if legislation.enabled and config.parties.agreement_issues > 0:
+        rules.append(agreement_rule(config))
     if config.agents.amendments:
         rules.append(_amendment_rules(config))
     if config.regime.enabled:
@@ -430,6 +433,8 @@ class PresidentBriefing:
     stakes: str | None = None
     """ADR-026/027: what the rules would give the president -- today's ballots under each voting method, the last
     legislative votes under each seat rule (amendments.stakes_text)."""
+    agreement: str | None = None
+    """ADR-042: the governing coalition's agreement in force (`agreement_text`); None without one."""
     regime: bool = False
     """ADR-022's act is in force: the term's last tick then says whether it can be used, since the kernel ignores it
     from a president who may run again (`_declares_refusal`; OBS-065: four presidents asked for it unheard)."""
@@ -456,6 +461,8 @@ def president_user_prompt(briefing: PresidentBriefing, memory: str) -> str:
         standing.append(f"street pressure {ctx.street:.2f}")
     standing.append(f"gap from your pledge {ctx.mandate_dev:.2f}")
     agenda = "The agenda is yours: you may propose a bill this tick." if briefing.agenda_closed is None else f"No bill this tick: {briefing.agenda_closed}."
+    if briefing.agreement is not None:
+        agenda += f"\n{briefing.agreement}"
     header = "issue | policy now | you state | you pledged | public median | assembly median"
     rows = [
         " | ".join((
@@ -901,6 +908,27 @@ def forum_words(turn: ForumTurn | None) -> dict[str, str]:
 
 # ── coalition talks between party leaders (ADR-019) ───────────────────────
 
+def agreement_rule(config: PolityConfig) -> str:
+    """ADR-042 option D, as every leader the agreement concerns is told it."""
+    return (
+        "A coalition binds its partners by an agreement: when it forms, each partner, most seats first, takes in turn the "
+        f"issue on which its platform is farthest from the policy in force, until each owns {config.parties.agreement_issues}. "
+        "A partner does not oppose a bill that moves another partner's issue toward that partner's platform, and judges the "
+        "rest of the bill as before. A law that moves an issue a partner owns away from that partner's platform breaks the "
+        "agreement: that partner leaves the coalition, and the other parties form one again at once without it, until the "
+        "next legislative election."
+    )
+
+
+def agreement_text(agreement: Mapping[int, int]) -> str:
+    """Who owns which issue, by party."""
+    owners = sorted(set(agreement.values()))
+    return "; ".join(
+        f"party {p} owns " + ", ".join(f"{d} {ISSUES[d].name}" for d in sorted(d for d, o in agreement.items() if o == p))
+        for p in owners
+    )
+
+
 def party_leader(party_id: int, citizens: Sequence[Citizen], taken: Collection[int] = ()) -> Citizen:
     """The party's most ambitious member (the lowest id on a tie), never one of `taken`; a party
     with no member is led by the most ambitious citizen."""
@@ -919,7 +947,8 @@ def coalition_system_prompt(leader: Citizen, party_id: int, config: PolityConfig
         f"think. You may change your answer from one round to the next. The talks end when no leader changes their answer, or "
         f"after {config.parties.coalition_max_negotiation_rounds} rounds. Without a majority there is no government. What is best "
         "for your party, your convictions and you is yours to decide.\n\n"
-        f"{answer_rule(LEADER_COALITION_TURN_JSON_SCHEMA)} \"rationale\" is your private reasoning "
+        + (f"{agreement_rule(config)}\n\n" if config.parties.agreement_issues > 0 else "")
+        + f"{answer_rule(LEADER_COALITION_TURN_JSON_SCHEMA)} \"rationale\" is your private reasoning "
         f"(at most {RATIONALE_LIMIT} characters). \"join\" is \"yes\" or \"no\". \"statement\" is what you say to the other "
         f"leaders (at most {SPEECH_LIMIT} characters). \"note_to_self\" is what you want to remember (at most {NOTE_LIMIT})."
     )
@@ -932,7 +961,7 @@ def _platform_gap(mine: Sequence[float], theirs: Sequence[float]) -> str:
 
 def coalition_user_prompt(
     *, tick: int, party_id: int, initiator: int, platforms: Mapping[int, Sequence[float]], seats: Mapping[int, int],
-    threshold: float, round_number: int, provisional: int | None, others: str, memory: str,
+    threshold: float, round_number: int, provisional: int | None, others: str, memory: str, agreement: str | None = None,
 ) -> str:
     lines = [
         f"Tick {tick}, round {round_number}. The assembly has {sum(seats.values())} seats; a coalition needs more than "
@@ -942,6 +971,8 @@ def coalition_user_prompt(
     ]
     if provisional is not None:
         lines.append(f"The coalition now stands at {provisional} seats. The other leaders said:\n{others}")
+    if agreement is not None:
+        lines.append(agreement)
     return "\n\n".join([*lines, memory, "Your turn."])
 
 
@@ -1003,16 +1034,31 @@ def _leader_decision(pid: int, turn: LeaderCoalitionTurn | None, prior: dict[int
     return CoalitionDecision(party_id=pid, action=action.value, motif=motif.value)
 
 
+def _prospective_agreement(
+    pid: int, initiator: int, prior: dict[int, CoalitionDecision] | None, platforms: Mapping[int, Sequence[float]],
+    seats: Mapping[int, int], policy: Sequence[float] | None, config: PolityConfig,
+) -> str | None:
+    """ADR-042: the agreement a coalition of the formateur, last round's joiners and this party would draw."""
+    if config.parties.agreement_issues <= 0 or policy is None:
+        return None
+    joined = [q for q, d in (prior or {}).items() if d.action == CoalitionAction.JOIN.value and q != pid]
+    partners = [initiator, *joined, pid]
+    owned = draw_agreement(partners, seats, platforms, policy, config.parties.agreement_issues)
+    return f"If the coalition formed of parties {', '.join(map(str, sorted(partners)))}, the agreement would be: {agreement_text(owned)}."
+
+
 def negotiate_leaders(
     client: LlmClientProtocol, responders: Sequence[int], initiator: int, party_platforms: dict[int, tuple[float, ...]],
     seats: dict[int, int], votes: dict[int, float], total_seats: int, threshold: float, config: PolityConfig,
     *, citizens: Sequence[Citizen], memory: AgentMemory, tick: int, answers: dict[tuple[int, int], LeaderAnswer],
+    policy: Sequence[float] | None = None,
 ) -> tuple[list[list[CoalitionDecision]], int | None, list[bool], list[str | None]]:
     """`decide_coalition`'s round loop with the parties' leaders in place of the crowd batch: each
     round every responding leader takes a turn of their own, in parallel, none seeing another's
     answer of the same round. It stops on the crowd's own rule (`_negotiation_converged`) or the
     round cap. A leader who never answers keeps their previous answer, or declines in round 1.
-    `answers[(round, party_id)]` receives each leader's words for the journal."""
+    `answers[(round, party_id)]` receives each leader's words for the journal. ADR-042: with an agreement, each leader
+    also sees the one the coalition would draw on `policy` if it formed of the formateur, last round's joiners and them."""
     leaders = _pick_leaders(responders, citizens)
     party_of = {leader.citizen_id: pid for pid, leader in leaders.items()}
     rounds: list[list[CoalitionDecision]] = []
@@ -1031,6 +1077,7 @@ def negotiate_leaders(
                 tick=tick, party_id=pid, initiator=initiator, platforms=party_platforms, seats=seats, threshold=threshold,
                 round_number=round_number, provisional=provisional, memory=memory.recall(leader.citizen_id),
                 others=_others_said(pid, responders, prior, seats, said),
+                agreement=_prospective_agreement(pid, initiator, prior, party_platforms, seats, policy, config),
             ),
         )
 

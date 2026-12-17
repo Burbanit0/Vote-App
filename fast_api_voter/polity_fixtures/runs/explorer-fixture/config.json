@@ -185,6 +185,7 @@
     "intra_run_workers": 1
   },
   "parties": {
+    "agreement_issues": 0,
     "birth_enabled": false,
     "coalition_initiator": "largest_seats",
     "coalition_majority_ratio": 0.5,

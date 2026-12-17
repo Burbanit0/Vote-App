@@ -59,6 +59,7 @@ from api.domain.polity.agents import (
     PRESIDENT_TURN,
     AgentMemory,
     LeaderAnswer,
+    agreement_text,
     NomineeBriefing,
     PresidentBriefing,
     TurnOutcome,
@@ -154,6 +155,7 @@ from api.domain.polity.events import (
     CoalitionDecision,
     CoalitionFailed,
     CoalitionFormed,
+    CoalitionRuptured,
     ConfidenceVoteResult,
     ConfidenceVoteTriggered,
     EconomicShockTick,
@@ -205,9 +207,11 @@ from api.domain.polity.legislation import (
     Bill,
     Legislature,
     assembly_vote,
+    broken_by,
     chamber_review,
     congruence,
     draft_bill,
+    draw_agreement,
     moves_away,
     population_median,
 )
@@ -1161,14 +1165,18 @@ def _phase_legislative_election(context: TickContext, state: TickState) -> None:
         talks: Callable[..., Any] = _run_coalition_negotiation
         if context.config.agents.coalition:
             assert context.memory is not None  # agents.coalition builds the memory
-            talks = partial(negotiate_leaders, citizens=state.citizens, memory=context.memory, tick=context.tick, answers=answers)
+            talks = partial(
+                negotiate_leaders, citizens=state.citizens, memory=context.memory, tick=context.tick, answers=answers,
+                policy=legislature.policy if legislature is not None else None,
+            )
         coalition = _form_and_journal_coalition(
             state.parties, seats, votes, context.config, context.journal, context.tick,
             context.client if context.config.agents.coalition else context.crowd,  # the leaders' talks are agent turns
-            talks, answers,
+            talks, answers, policy=legislature.policy if legislature is not None else None,
         )
         if legislature is not None:
             legislature.seats, legislature.coalition = seats, tuple(coalition) if coalition else None
+            legislature.agreement, legislature.excluded = _agreement(coalition, seats, state.parties, legislature.policy, context.config), ()
             legislature.votes, legislature.votes_tick = votes, context.tick
             legislature.policy_at_assembly_start = legislature.policy
 
@@ -1297,10 +1305,14 @@ def _read_bill(
     only) the chamber's review; enacted if it survives."""
     config, journal, tick = context.config, context.journal, context.tick
     assert legislature.seats is not None and president.revealed_position is not None
-    vote = assembly_vote(state.parties, legislature.seats, legislature.policy, bill, config.legislation.assembly_majority_ratio)
+    vote = assembly_vote(
+        state.parties, legislature.seats, legislature.policy, bill, config.legislation.assembly_majority_ratio,
+        legislature.agreement, legislature.coalition or (),
+    )
     journal.write_event(tick=tick, citizen_id=None, event=BillVoted(
         bill_id=bill.bill_id, reading=reading, yes_seats=vote.yes_seats, no_seats=vote.no_seats,
         yes_parties=list(vote.yes_parties), passed=int(vote.passed),
+        **({"conceded": list(vote.conceded)} if legislature.agreement else {}),
     ))
     if not vote.passed:
         return
@@ -1312,12 +1324,56 @@ def _read_bill(
     if reading == 1 and _chamber_suspends(context, state, legislature, bill):
         return
     old_values = [legislature.policy[d] for d in bill.dimensions]
+    before = legislature.policy
     legislature.policy = bill.enacted(legislature.policy)
     legislature.bills_enacted += 1
     journal.write_event(tick=tick, citizen_id=None, event=BillEnacted(
         bill_id=bill.bill_id, dimensions=list(bill.dimensions), old_values=old_values, new_values=list(bill.proposal),
         enacted=legislature.bills_enacted,
     ))
+    _rupture(context, state, legislature, bill, before)
+
+
+def _agreement(
+    coalition: Sequence[int] | None, seats: dict[int, int], parties: Sequence[Party], policy: Sequence[float] | None, config: PolityConfig,
+) -> dict[int, int] | None:
+    """ADR-042: the agreement a coalition of two or more partners draws on `policy`; None when there is none."""
+    if config.parties.agreement_issues <= 0 or policy is None or coalition is None or len(coalition) < 2:
+        return None
+    return draw_agreement(coalition, seats, {p.party_id: p.platform for p in parties}, policy, config.parties.agreement_issues)
+
+
+def _coalition_event(coalition: list[int] | None, seats: dict[int, int], agreement: dict[int, int] | None, **extra: Any) -> CoalitionFormed | CoalitionFailed:
+    if coalition is None:
+        return CoalitionFailed(coalition=None, seats=seats, **extra)
+    if agreement is not None:
+        extra["agreement"] = agreement
+    return CoalitionFormed(coalition=coalition, seats=seats, **extra)
+
+
+def _rupture(context: TickContext, state: TickState, legislature: Legislature, bill: Bill, before: tuple[float, ...]) -> None:
+    """ADR-042 option D: a law that moved an issue a partner owns away from its platform. The owner leaves, out of the
+    coalition until the next legislative election; the remaining seated parties form again at once by form_coalition's
+    rule (no talks), and draw a new agreement. Without a majority there is no government."""
+    if not legislature.agreement:
+        return
+    platforms = {party.party_id: party.platform for party in state.parties}
+    broken = broken_by(legislature.agreement, platforms, before, legislature.policy)
+    if not broken:
+        return
+    config, journal, tick = context.config, context.journal, context.tick
+    assert legislature.seats is not None
+    leavers = sorted(set(broken.values()))
+    journal.write_event(tick=tick, citizen_id=None, event=CoalitionRuptured(bill_id=bill.bill_id, leavers=leavers, issues=sorted(broken)))
+    legislature.excluded = tuple(sorted({*legislature.excluded, *leavers}))
+    gone = {pid for pid in legislature.seats if pid not in platforms}  # dissolved since the election: no platform to form on
+    coalition = form_coalition(
+        platforms, legislature.seats, legislature.votes or {}, config.parties.coalition_tiebreak,
+        config.parties.coalition_majority_ratio, {*legislature.excluded, *gone},
+    )
+    legislature.coalition = tuple(coalition) if coalition else None
+    legislature.agreement = _agreement(coalition, legislature.seats, state.parties, legislature.policy, config)
+    journal.write_event(tick=tick, event=_coalition_event(coalition, legislature.seats, legislature.agreement))
 
 
 def _chamber_suspends(context: TickContext, state: TickState, legislature: Legislature, bill: Bill) -> bool:
@@ -1464,6 +1520,10 @@ def _president_briefing(
             config, president, stakes_ballots(state, president, config), legislature,
             barred=is_term_limited(president, config.institutions.president_term_limit), forward=config.agents.forward_stakes,
         ) if stakes_open else None,
+        agreement=(
+            f"The governing coalition (parties {', '.join(map(str, legislature.coalition or ()))}) is bound by its agreement: "
+            f"{agreement_text(legislature.agreement)}."
+        ) if legislature is not None and legislature.agreement else None,
         regime=config.regime.enabled,
     )
 
@@ -2740,23 +2800,21 @@ def _form_and_journal_coalition(
     llm_client: LlmClientProtocol | None,
     talks: Callable[..., Any] = _run_coalition_negotiation,
     answers: Mapping[tuple[int, int], LeaderAnswer] | None = None,
+    *,
+    policy: Sequence[float] | None = None,
 ) -> list[int] | None:
     """The governing coalition formed, or None (S4.2 keeps it for legislation). `talks` are the
-    party leaders' negotiation (agents.coalition), `answers` what they said in it."""
+    party leaders' negotiation (agents.coalition), `answers` what they said in it. ADR-042: the
+    agreement drawn on `policy` is journaled with it."""
     if llm_client is not None:
-        return _form_and_journal_coalition_llm(parties, seats, votes, config, journal, tick, llm_client, talks, {} if answers is None else answers)
+        return _form_and_journal_coalition_llm(
+            parties, seats, votes, config, journal, tick, llm_client, talks, {} if answers is None else answers, policy=policy,
+        )
     platforms = {party.party_id: party.platform for party in parties}
     coalition = form_coalition(
         platforms, seats, votes, config.parties.coalition_tiebreak, config.parties.coalition_majority_ratio
     )
-    journal.write_event(
-        tick=tick,
-        event=(
-            CoalitionFormed(coalition=coalition, seats=seats)
-            if coalition is not None
-            else CoalitionFailed(coalition=None, seats=seats)
-        ),
-    )
+    journal.write_event(tick=tick, event=_coalition_event(coalition, seats, _agreement(coalition, seats, parties, policy, config)))
     return coalition
 
 
@@ -2770,6 +2828,8 @@ def _form_and_journal_coalition_llm(
     llm_client: LlmClientProtocol,
     talks: Callable[..., Any],
     answers: Mapping[tuple[int, int], LeaderAnswer],
+    *,
+    policy: Sequence[float] | None = None,
 ) -> list[int] | None:
     """v2 increment 5's LLM path: decide_coalition replaces form_coalition's
     nearest-neighbour greedy aggregation with one join/leave decision per
@@ -2823,14 +2883,8 @@ def _form_and_journal_coalition_llm(
             ),
         )
         return None
-    journal.write_event(
-        tick=tick,
-        event=(
-            CoalitionFormed(coalition=outcome.coalition, seats=seats, rounds_used=len(outcome.rounds))
-            if outcome.coalition is not None
-            else CoalitionFailed(coalition=None, seats=seats, rounds_used=len(outcome.rounds))
-        ),
-    )
+    agreement = _agreement(outcome.coalition, seats, parties, policy, config)
+    journal.write_event(tick=tick, event=_coalition_event(outcome.coalition, seats, agreement, rounds_used=len(outcome.rounds)))
     return outcome.coalition
 
 

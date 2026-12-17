@@ -133,6 +133,9 @@ parties:
                               #   sticker (ne bouge pas), aggregator (vers ses partisans), hunter (garde son
                               #   cap tant que ses intentions de vote montent), explorer (sonde autour de lui)
   leader_step: 0.0            # [ADR-040] distance parcourue par an (euclidienne sur les enjeux, de 0 à 1)
+  agreement_issues: 0         # [ADR-042 D] enjeux que possède chaque partenaire d'une coalition : les autres ne s'opposent
+                              #   plus à un projet qui y va vers son programme ; une loi qui s'en éloigne rompt l'accord
+                              #   (le partenaire part, la coalition se reforme sans lui) ; 0 : pas d'accord
 
   # --- Formation de coalition (A5, §3.6.8) ---
   coalition_initiator: largest_seats   # [v0] largest_seats | largest_votes

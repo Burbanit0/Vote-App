@@ -702,6 +702,7 @@ def form_coalition(
     votes: dict[int, float],
     tiebreak: tuple[str, ...],
     majority_ratio: float,
+    excluded: Collection[int] = (),
 ) -> list[int] | None:
     """DEMARRAGE-polity-v0.md §4 — nearest-ideological-neighbour coalition
     formation. Returns the ordered list of party_ids in the governing
@@ -717,12 +718,15 @@ def form_coalition(
        of all seats; ties in distance broken by seats descending, then
        party_id (this second cascade never includes votes — a distinct,
        fixed rule from the initiator's).
+
+    ADR-042: `excluded` parties (partners that left over a broken agreement) take no part, but their
+    seats still count toward the majority.
     """
-    governing = [pid for pid, s in seats.items() if s > 0]
+    governing = [pid for pid, s in seats.items() if s > 0 and pid not in excluded]
     if not governing:
         return None
 
-    total_seats = sum(seats.values())
+    total_seats = sum(seats.values())  # ADR-042: the excluded parties' seats still count
     majority_threshold = majority_ratio * total_seats
 
     initiator = min(governing, key=lambda pid: tiebreak_key(pid, seats, votes, tiebreak))

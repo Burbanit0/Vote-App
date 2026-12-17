@@ -223,6 +223,18 @@ class CoalitionFormed(Event):
     coalition: list[int]
     seats: dict[int, int]
     rounds_used: int = OMIT  # LLM negotiation only
+    agreement: dict[int, int] = OMIT  # ADR-042: issue -> owning partner, present while parties.agreement_issues > 0
+
+
+@dataclass(frozen=True, kw_only=True)
+class CoalitionRuptured(Event):
+    """ADR-042 option D: a law moved an issue a partner owns away from its platform; the partner leaves, and a
+    coalition_formed or coalition_failed follows, the same tick, for the coalition formed again without it."""
+
+    EVENT_TYPE = "coalition_ruptured"
+    bill_id: int
+    leavers: list[int]
+    issues: list[int]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -436,6 +448,7 @@ class BillVoted(Event):
     no_seats: int
     yes_parties: list[int]
     passed: int
+    conceded: list[int] = OMIT  # ADR-042: partners voting yes only because the agreement binds them, present under an agreement
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -720,7 +733,7 @@ class ReferendumHeld(Event):
 EVENT_CLASSES: tuple[type[Event], ...] = (
     CandidacyDeclared, CandidacyConsidered, PartyNominationChoice, NominationLost, CampaignPositioning,
     ClampedAtBound, VoteCast, ElectionInvalidated, Elected, ElectionNoWinner, MandatePledgeDeclared,
-    SnapElectionTriggered, LegislativeResult, CoalitionFormed, CoalitionFailed, CoalitionDecision,
+    SnapElectionTriggered, LegislativeResult, CoalitionFormed, CoalitionFailed, CoalitionDecision, CoalitionRuptured,
     ScandalOccurred, EconomicShockTick, ReactionToEvent, RepresentativeResponse, MandateDeviationRecorded,
     PressureAction, PetitionLaunched, PetitionSigned, LegitimacyUpdated, ConfidenceVoteTriggered,
     ConfidenceVoteResult, PetitionExpired, Recalled, SortitionRotation, ChamberDeliberation,

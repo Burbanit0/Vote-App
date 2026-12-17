@@ -311,6 +311,8 @@ def _legislature_to_dict(legislature: Legislature) -> dict[str, Any]:
         data["seats"] = {str(k): v for k, v in legislature.seats.items()}
     if legislature.votes is not None:
         data["votes"] = {str(k): v for k, v in legislature.votes.items()}
+    if legislature.agreement is not None:
+        data["agreement"] = {str(k): v for k, v in legislature.agreement.items()}
     return data
 
 
@@ -322,6 +324,8 @@ def _legislature_from_dict(data: Mapping[str, Any]) -> Legislature:
         votes=None if data.get("votes") is None else {int(k): v for k, v in data["votes"].items()},
         votes_tick=data.get("votes_tick"),
         coalition=_optional_tuple(data["coalition"]),
+        agreement=None if data.get("agreement") is None else {int(k): v for k, v in data["agreement"].items()},
+        excluded=tuple(data.get("excluded", ())),
         policy_at_term_start=_optional_tuple(data["policy_at_term_start"]),
         policy_at_assembly_start=_optional_tuple(data["policy_at_assembly_start"]),
         suspended=None if bill is None else Bill(
