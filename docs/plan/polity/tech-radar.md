@@ -66,6 +66,16 @@ has already decided are worth revisiting later, plus a general-purpose slot for 
 | [TR-001](#tr-001) | 2026-09-26 | project | Baseline snapshot of the six watch items | watch |
 | [TR-002](#tr-002) | 2026-09-26 | project | Qwen4 preview family announced (Max/Flash/Plus/27B) | watch |
 | [TR-003](#tr-003) | 2026-09-26 | culture | Jev: a non-generative "decision" model, not an LLM | — |
+| [TR-004](#tr-004) | 2026-12-17 | project | llama.cpp IQ quants are not batch-invariant on RTX 50-series (#28111) | worth a probe |
+| [TR-005](#tr-005) | 2026-12-17 | project | Qwen4-35B-A3B: a 3B-active MoE that runs on 16 GB with RAM offload | worth a probe |
+| [TR-006](#tr-006) | 2026-12-17 | project | SGLang 1.0 and its deterministic mode | watch |
+| [TR-007](#tr-007) | 2026-12-17 | project | Qwen3.8-27B ends its turn inside the thinking block: an error class to count | worth a probe |
+| [TR-008](#tr-008) | 2026-12-17 | project | Hiding or moving the median in the leader prompt (anchoring test) | worth a probe |
+| [TR-009](#tr-009) | 2026-12-17 | project | Verbalized Sampling: stated probabilities over enum options against run-alike | worth a probe |
+| [TR-010](#tr-010) | 2026-12-17 | project | GEPA offline prompt optimisation on a frozen case bank | worth a probe |
+| [TR-011](#tr-011) | 2026-12-17 | project | Forum posts mapped to engine-read features; no-interaction twin and interaction share S | worth a probe |
+| [TR-012](#tr-012) | 2026-12-17 | project | Quantisation ladder: 3.23-bit IQ3_S against Q4/Q5 on polity's own decisions | worth a probe |
+| [TR-013](#tr-013) | 2026-12-17 | project | Gemma 4 26B-A4B as a second model family for claim robustness | watch |
 
 ## Log
 
@@ -129,3 +139,109 @@ output a typed decision with a confidence score, for the sub-steps that are real
 classification") is a pattern worth recognizing if it ever shows up in a free/open form.
 
 **Verdict:** — (culture note, not project-actionable; no test plan)
+
+### TR-004
+
+**What it is.** llama.cpp is the engine that serves polity's 27B model (llama-server). "Batch invariance" means a request gets bit-identical output whether the GPU processes it alone or together with other requests in the same step. llama.cpp issue #28111, open since 2026-08-31, shows that on RTX 50-series GPUs (architecture "SM120") the matrix multiply used for IQ-format quantised weights is bit-exact when 1-4 rows are processed together, but not at 5 or 8. The issue's test shapes are Qwen3.8 dense projections with `iq3_s` and `iq4_xs`, which is polity's model and quantisation family. A second contributor reproduced it on an RTX 5060 Ti and found that pinning one kernel parameter (`nwarps`) makes widths 2-8 bit-exact; that fix was not merged as of 2026-12-17. The server README separately warns that logits are not guaranteed bit-identical across batch sizes.
+
+**Why it matters here.** Watch item 1 (determinism). Production runs use `--parallel 4` on this exact card and quantisation. Four decoding slots stay inside the bit-exact range, but steps that mix a prefilling request with decoding ones do not, so two runs of the same seed may diverge depending on request timing. Polity measured about 4% of events diverging under vLLM concurrency (20 of 497); nobody has measured the llama.cpp figure.
+
+**How to test it.** Use one short, preregistered configuration (for example 2 years, population 100, forum off), one llama.cpp build, and the same flags apart from `--parallel`. Run seed 42 twice at `--parallel 4` and once at `--parallel 1`, and add a second `--parallel 1` run as the zero control. Diff `events.jsonl` between the pairs, and in `llm_calls.jsonl` find the first call whose request hash matches but whose response differs. Metrics: the share of events that differ between the two `-np 4` runs, and between `-np 4` and `-np 1`, against the vLLM baseline of 20/497, with the `-np 1` control expected at 0. Divergence between the two `-np 4` runs confirms that the issue affects polity; zero across them means it does not bite at this geometry. GPU step: ask first.
+
+**Verdict:** `worth a probe`. Sources: [llama.cpp #28111](https://github.com/ggml-org/llama.cpp/issues/28111) (read 2026-12-17); [llama.cpp #28108](https://github.com/ggml-org/llama.cpp/issues/28108); [llama-server README](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md).
+
+### TR-005
+
+**What it is.** Qwen4-35B-A3B is Alibaba's new open model (released 2026-12-03/04, Apache 2.0). It is a "mixture of experts": 35 billion parameters in total, but only about 3 billion are used for each token, so it runs much faster than a dense model of similar quality. It also has a 20.5-billion-parameter embedding table that can sit in system RAM. Users report 80 tok/s at IQ4_XS (100K context) and 38 tok/s at Q4_K_M on an RTX 5070 Ti with llama.cpp, with experts partly in RAM. A third-party harness at extra-high effort reports IFEval 82.4, BFCL 74.3 and GPQA-D 86.9, and switching thinking off halves IFBench. There is no official model card in the research, and no same-harness comparison with Qwen3.8-27B.
+
+**Why it matters here.** Watch item 4 (new Qwen releases), and run time. The December Tech Radar judged it "16 GB: no" under an FP8/vLLM assumption; community reports contradict that for 4-bit GGUF with RAM offload. If it held polity's decision quality, the 3.2-hour four-seed blocks could become much shorter, allowing more seeds. The risk is that 3 billion active parameters per token hold personas and issue positions less well across 4-12K prompts.
+
+**How to test it.** First, a fit check: load an IQ4_XS GGUF on the 5070 Ti with `--n-cpu-moe` or the expert cache, 4 slots of 16K, and record VRAM, RAM and tok/s. Then serve it with the same grammars and `reasoning_effort: medium`, and run `polity_prompt_quiz.py` on the same logged prompts as the 27B. Metrics: quiz accuracy per question type, grammar/parse failure rate, thinking cap-hit rate, and tokens per call. Only if the quiz is within the 27B's range, run the preregistered four-seed block (forum off) and compare conviction-wins share (84% baseline, OBS-070), refusals and wall time. GPU step: ask first. Switching model is the owner's decision.
+
+**Verdict:** `worth a probe`. Sources: [oinf.org Qwen4-35B-A3B](https://oinf.org/llms/qwen4-35b-a3b) (to 2026-12-11); [llamaperf RTX 5070 Ti](https://llamaperf.com/gpu/rtx-5070-ti) (community, 2026-12-08 to 12-17); Tech Radar Nov 28-Dec 7 (owner's Notion radar, private).
+
+### TR-006
+
+**What it is.** SGLang is an LLM serving engine, an alternative to vLLM, that reached its first 1.x release (1.0.0) on 2026-12-04. Its "deterministic mode" uses batch-invariant kernels, so the same request gives identical output however many others share the GPU. Its own blog (2025) gives a 25-45% throughput cost, and an independent paper measured 24-36%, up to 56%, on datacenter GPUs. In 1.0.0, per-request seeds are honoured even without deterministic mode, and reasoning-token counts are always reported. It needs a CUDA 13 driver. An open issue (2026-12-15) shows Qwen4's sparse-attention decode on SM120 still depending on batch size in deterministic mode.
+
+**Why it matters here.** Watch items 1 and 6. It has the most mature deterministic mode of the large engines, and a 25-45% cost would be far below the 11x polity measured for vLLM's flag. But it cannot serve a dense 27B on 16 GB: it would need 4-bit AWQ/NVFP4 weights of about 14-15 GB, which leaves almost no KV cache. It is only usable for the 8B, for a mixture-of-experts model, or on a rented card.
+
+**How to test it.** Only on a rented 24-32 GB card, or if polity moves to a model SGLang serves locally. Serve the same model twice, with and without `--enable-deterministic-inference`. Replay a fixed set of prompts taken from a polity call log at concurrency 8, twice per mode. Metrics: the share of byte-identical responses across the two passes, and the throughput ratio of deterministic to normal, compared with vLLM's 11x on the 5070 Ti.
+
+**Verdict:** `watch`. Sources: [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0); [LMSYS blog 2025-09-22](https://www.lmsys.org/blog/2025-09-22-sglang-deterministic/); [arXiv 2601.17768](https://arxiv.org/pdf/2601.17768); [SGLang #57022](https://github.com/sgl-project/sglang/issues/57022).
+
+### TR-007
+
+**What it is.** Qwen3.8-27B sometimes produces its end-of-turn token (`<|im_end|>`) while still inside its `<think>` block. The server then returns HTTP 200 with `finish_reason: stop` and empty content: no answer, and no error. In the report, the token sits among the two most likely for thousands of steps (log-probability -3 to -8) before winning, and the stops scatter between about 4K and 16K generated tokens. It was reported on vLLM (issue #55420, open as a feature request), where one user masks the token inside thinking with a logits processor. Because the cause is the model's own sampling, any engine can show it.
+
+**Why it matters here.** Watch item 5 (decision quality). Polity's thinking budget is 6,144 tokens, inside the reported range. With the grammar starting only after the thinking end tag, such a call produces no JSON. It is then probably counted as a parse failure or a retry, mixed in with the reasoning-loop truncations of OBS-008, which hides how often the model gives up silently.
+
+**How to test it.** No GPU needed. Scan the surviving 27B call logs (for example `bench/fixed4`, `bench/agree27b`) for calls with `finish_reason == "stop"`, empty or missing content, and reasoning tokens below the budget. Report the count per decision kind, the share of all calls, and the distribution of reasoning tokens at the stop. If it is non-zero, the proposal is to log it as a distinct error class in the call log and digest, separate from `length` truncations. Any mitigation (a logit bias or a mask inside thinking) would be a later, separate arm.
+
+**Verdict:** `worth a probe`. Sources: [vLLM #55420](https://github.com/vllm-project/vllm/issues/55420) (2026-09-05 and 2026-11-02, read 2026-12-17); [Unsloth Qwen3.8 docs](https://unsloth.ai/docs/models/qwen3.8).
+
+### TR-008
+
+**What it is.** "Anchoring": when a number appears in a prompt, LLM estimates move toward it. Log-probability studies show that the whole output distribution shifts, and instructions to ignore the anchor, or chain of thought, do not remove it. Separately, nine flagship LLMs voting on 48 real Swiss referenda behaved as centrists and change-averse, even though they lean left on questionnaires. And classical Downsian theory says a rational candidate moves to the median anyway.
+
+**Why it matters here.** Watch item 5. Leaders drift toward the public median, and the leader prompt shows them that median. The drift could come from the anchor, from the model's centrist prior, or from the real incentive of polity's electorate. Each cause calls for a different response, and no published study has measured this in a spatial-voting setting.
+
+**How to test it.** A preregistered three-arm comparison on matched seeds, with the forum off, the OBS-070 configuration as arm (a), and the quiz run first to confirm leaders still read their inputs:
+
+- (a) the current prompt;
+- (b) the median hidden, with poll shares only;
+- (c) the median shown shifted by a fixed offset along the axis.
+
+Metrics: the distance from each leader's platform to the true median at each election, and the share of nominees giving ground to the public median, as distributions across seeds against the rule-only twin. If (c) pulls toward the shown value, the cause is the anchor. If (b) still drifts as much as (a), the cause is the prior or the incentive, and the twin tells those two apart. Changing what the prompt shows is a mechanism change, for the owner to decide.
+
+**Verdict:** `worth a probe`. Sources: [arXiv 2511.05766](https://arxiv.org/html/2511.05766v1); [Springer s42001-025-00435-2](https://link.springer.com/10.1007/s42001-025-00435-2); [arXiv 2606.00048](https://arxiv.org/abs/2606.00048) (v3 2026-08-02); [arXiv 2601.07108](https://arxiv.org/html/2601.07108).
+
+### TR-009
+
+**What it is.** "Verbalized Sampling" (ICML 2026) is a training-free method against "mode collapse", the tendency of aligned models to give the single most typical answer. The model is asked for several options with stated probabilities, and code samples from them. Related work finds that log-probabilities concentrate mass on a few options and are miscalibrated, while probabilities the model states in words are better calibrated. The owner's radars reached the same idea through "Decision Models", which output a distribution over fixed options.
+
+**Why it matters here.** Watch item 5, and the persistent "runs look alike" pain point. Today a leader picks one enum value, so different seeds mostly reproduce the same modal choice. A stated distribution, sampled by polity's seeded random number generator, would make variation across seeds controllable and logged, instead of depending on sampling temperature.
+
+**How to test it.** Pick one discrete leader decision (for example coalition accept or reject, or a strategy enum). Add an arm whose grammar asks for a probability per enum option, normalised in code, with the engine sampling from it under the run seed. Metrics: between-seed divergence of trajectories and the variance of the decision's outcomes, against the current arm and the rule-only twin. On quiz cases with a known right answer, check that probability mass lands on that answer. If between-seed variance rises without losing quiz accuracy, the probe confirms. Evidence so far is abstract-level: exact Verbalized Sampling numbers were not retrieved.
+
+**Verdict:** `worth a probe`. Sources: [arXiv 2510.01171](https://arxiv.org/abs/2510.01171); [PMLR v306](https://proceedings.mlr.press/v306/zhang26hy.html); [arXiv 2411.05403](https://arxiv.org/abs/2411.05403); Research Radar Oct 31-Nov 6 (owner's Notion radar, private).
+
+### TR-010
+
+**What it is.** GEPA is an offline prompt optimiser (ICLR 2026 oral). A strong "reflection" model reads execution traces and feedback in plain language and proposes improved prompts, keeping a set of the best ones. The paper reports +6% on average over GRPO (a reinforcement-learning method), with up to 35x fewer rollouts, and more than 10% over the earlier optimiser MIPROv2. It ships in DSPy 3.x, marked experimental, and as a standalone `gepa` package.
+
+**Why it matters here.** Watch item 5. Prompt wording moves polity's results (OBS-019: a count went from 6 to 44 on a prompt change). GEPA would search the wording systematically against ground truth instead of by hand. It runs entirely outside the simulation loop, so runs stay reproducible.
+
+**How to test it.** Freeze one decision prompt and a case bank with ground truth (`bakeoff_cases.py`, quiz cases), split into train and hold-out. Run standalone `gepa` with the 27B as the task model and a strong reflection model, using the scorecard's per-case diagnoses as textual feedback. Metric: hold-out quiz and scorecard accuracy of the optimised prompt against the current one. If it improves, freeze it under a new `agent_prompt_version` and treat it as an arm in a preregistered seed block. Watch for overfitting to the bank, and for a cloud reflection model adding cost.
+
+**Verdict:** `worth a probe`. Sources: [arXiv 2507.19457](https://arxiv.org/abs/2507.19457); [dspy.ai GEPA](https://dspy.ai/api/optimizers/GEPA/overview/); [gepa-ai/gepa](https://github.com/gepa-ai/gepa).
+
+### TR-011
+
+**What it is.** Two measurement ideas for whether talk changes anything. The "interaction share" S (Couture, 2026) is the share of a no-interaction twin's forecast error that the interacting group removes; groups that do not interact get S = 0. The "flip rate" (PoliticalSim, November 2026) is the share of outcomes that reverse when one channel is removed; there, party discipline flipped 29% of bills and briefings 16%. The design pattern that gives talk an effect in hybrid simulations works differently from today's forum. The LLM writes a message, the message is turned into structured features (issue, direction, number of concrete claims, the sender's track record), and a calibrated rule updates the receivers. In human data, the number of fact-checkable claims was the main driver of persuasion.
+
+**Why it matters here.** Watch items 5 and 6. OBS-068 shows the forum is most of the model's output and changes almost nothing, which is expected while the rule crowd reads no text. Measuring S or the flip rate first gives a baseline. Any wiring of features into the crowd would be a new mechanism, which is the owner's decision.
+
+**How to test it.** Step 1, which may need no new GPU time: on existing matched forum-on and forum-off seed blocks, compute the flip rate of headline outcomes (election winners, referendum results, party splits). Compare it with the seed-to-seed noise of the forum-off arm. Polity has no real-world target, so S applies only where a reference target is defined. Step 2, only on the owner's go: an arm where each post is reduced to features that a small, preregistered rule feeds into citizens' salience or position, then re-measure the flip rate and S. Effects should be small and decaying, as in human studies.
+
+**Verdict:** `worth a probe` for step 1; step 2 is a mechanism decision. Sources: Research Radar Nov 7-27 (owner's Notion radar, private) (Couture, 2611.10367); [arXiv 2611.39340](https://arxiv.org/html/2611.39340v1); [arXiv 2507.13919](https://arxiv.org/abs/2507.13919); [arXiv 2610.37687](https://arxiv.org/abs/2610.37687).
+
+### TR-012
+
+**What it is.** "Quantisation" stores model weights in fewer bits to fit VRAM, at some cost in fidelity. Fidelity is measured by KLD, the divergence of the quantised model's next-token probabilities from full precision, and by top-token agreement. For Qwen3.8-27B, a vendor table gives a 13.84 GB IQ3_S file a KLD of 0.0325 and 92.4% agreement, against about 0.010 and 96% for Q4-class files. An independent test found Q2 to Q5 statistically tied on short benchmarks, but with thinking off. Polity's file is IQ3_S at 3.23 bits per weight, about 11 GB: smaller than any row in those tables.
+
+**Why it matters here.** Watch item 2 (quantisation reliability). Grammars remove broken JSON but not a valid but wrong enum choice. An 8% or larger top-token disagreement compounds over thousands of leader calls, and the repo's observations cite a paper linking 3.23-bit quantisation to longer reasoning, which would hit the 6,144 cap more often. If quantisation is a confound, every preregistered comparison inherits it.
+
+**How to test it.** On a rented 24-32 GB card running the same llama.cpp build and flags, serve IQ3_S 3.23, IQ4_XS and Q5_K_M (or Q6_K as the reference). Run `polity_prompt_quiz.py` and a replay of a fixed set of logged decision prompts through each. Metrics: quiz accuracy, the decision flip rate against the Q6 reference on identical prompts, mean reasoning tokens, and the cap-hit rate. Locally, UD-Q3_K_XL or IQ4_XS can also be tried with fewer slots or less context, to see what fits.
+
+**Verdict:** `worth a probe`. Sources: [Kingy AI](https://kingy.ai/blog/qwen3-8-27b-best-quantization-gguf/) (modified 2026-12-12); [QuantDiff](https://quantdiff.com/models/qwen3.8-27b/) (2026-11-19); [arXiv 2606.00206](https://arxiv.org/abs/2606.00206) (cited in polity's OBS log).
+
+### TR-013
+
+**What it is.** Gemma 4 is Google's 2026 open model family. Its 26B-A4B member is a mixture of experts with about 3.8 billion active parameters per token. It reports GPQA-D 82.3 in thinking mode, and runs at about 138 tok/s at 4-bit on an RTX 5070 Ti in a single community report. Google documents no thinking-budget control.
+
+**Why it matters here.** Watch item 6, and validity. The owner's radars repeatedly asked for "a second model family", because base-model effects can dominate persona effects. A seven-model study found that model identity explains under 3% of political-position variance, while framing explains 88-93%, so a second family will not fix median drift. Conformity and opinion dynamics, however, do vary by model, so a second family tests whether a headline claim depends on Qwen.
+
+**How to test it.** After TR-005 (the same loading recipe), run the quiz and one short preregistered seed block on Gemma 4 26B-A4B with polity's grammars. Metrics: dispersion and saturation of leader positions (the audit 2607.23519 recommends), the conviction-wins share, and whether each headline claim of the current block keeps its sign.
+
+**Verdict:** `watch`. Sources: [DeepMind Gemma 4](https://deepmind.google/models/gemma/gemma-4/); [llamaperf RTX 5070 Ti](https://llamaperf.com/gpu/rtx-5070-ti); [arXiv 2607.23519](https://arxiv.org/abs/2607.23519) (abstract only); Research Radar Oct 3-10 (owner's Notion radar, private).
