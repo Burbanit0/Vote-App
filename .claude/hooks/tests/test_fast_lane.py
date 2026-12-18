@@ -26,16 +26,20 @@ TEST = "fast_api_voter/api/tests/test_polity_config.py"
 
 def fake_python(directory: str, *, mypy_out: str = "", mypy_rc: int = 1, pytest_out: str = "", pytest_rc: int = 0,
                 probe_rc: int = 0) -> str:
-    """A stand-in interpreter: `-c` is the probe, `-m mypy` and `-m pytest` print what the test says."""
-    path = Path(directory, "fakepy")
+    """A stand-in interpreter: `-c` is the probe, `-m mypy` and `-m pytest` print what the test says
+    (kept in files, so quotes in a message cannot break the script)."""
+    d = Path(directory)
+    (d / "mypy.out").write_text(mypy_out + "\n")
+    (d / "pytest.out").write_text(pytest_out + "\n")
+    path = d / "fakepy"
     path.write_text(
         "#!/bin/sh\n"
         'echo "$@" >> "$0.calls"\n'
         'case "$1" in\n'
         f"  -c) exit {probe_rc} ;;\n"
         "  -m) case \"$2\" in\n"
-        f"    mypy) printf '%s\\n' '{mypy_out}'; exit {mypy_rc} ;;\n"
-        f"    pytest) printf '%s\\n' '{pytest_out}'; exit {pytest_rc} ;;\n"
+        f"    mypy) cat '{d}/mypy.out'; exit {mypy_rc} ;;\n"
+        f"    pytest) cat '{d}/pytest.out'; exit {pytest_rc} ;;\n"
         "  esac ;;\n"
         "esac\n"
     )
@@ -53,11 +57,17 @@ def hook(path: str, env: dict[str, str]) -> dict | None:
 
 
 class Targets(unittest.TestCase):
-    def test_source_file_gets_mypy_and_its_test_when_there_is_one(self):
-        has_test = (fast_lane.ROOT / "fast_api_voter/api/tests/test_config.py").is_file()
-        self.assertEqual(fast_lane.targets(SRC), (True, ["api/tests/test_config.py"] if has_test else []))
+    def test_source_file_gets_mypy_and_the_test_named_after_its_folder(self):
+        # domain/polity/config.py is tested by test_polity_config.py (folder_name), not test_config.py
+        self.assertEqual(fast_lane.targets(SRC), (True, ["api/tests/test_polity_config.py"]))
         self.assertEqual(fast_lane.targets("fast_api_voter/api/domain/polity/checkpoint.py"),
-                         (True, ["api/tests/test_checkpoint.py"] if (fast_lane.ROOT / "fast_api_voter/api/tests/test_checkpoint.py").is_file() else []))
+                         (True, ["api/tests/test_polity_checkpoint.py"]))
+
+    def test_source_file_without_a_test_still_gets_mypy(self):
+        self.assertEqual(fast_lane.targets("fast_api_voter/api/domain/polity/no_such_module_xyz.py"), (True, []))
+
+    def test_package_init_is_left_alone(self):
+        self.assertIsNone(fast_lane.targets("fast_api_voter/api/domain/polity/__init__.py"))
 
     def test_test_file_gets_only_itself(self):
         self.assertEqual(fast_lane.targets(TEST), (False, ["api/tests/test_polity_config.py"]))
@@ -70,12 +80,44 @@ class Targets(unittest.TestCase):
                     "scripts/check_x.py", "docs/README.md", "fast_api_voter/api/engine/data.json"):
             self.assertIsNone(fast_lane.targets(rel), rel)
 
-    def test_mypy_errors_keep_only_the_touched_file(self):
-        out = ("api/domain/polity/config.py:12: error: bad  [misc]\n"
-               "api/domain/polity/legislation.py:128: error: other  [index]\n"
-               "api/domain/polity/config.py:13: note: hint\n")
-        self.assertEqual(fast_lane.mypy_errors(out, "api/domain/polity/config.py"),
-                         ["api/domain/polity/config.py:12: error: bad  [misc]"])
+
+class MypyReport(unittest.TestCase):
+    OWN = "api/domain/polity/config.py"
+
+    def test_clean_run_says_nothing(self):
+        self.assertEqual(fast_lane.mypy_report(0, "Success", self.OWN), "")
+
+    def test_own_errors_are_shown_and_notes_are_not(self):
+        out = f"{self.OWN}:12: error: bad  [misc]\n{self.OWN}:13: note: hint\n"
+        text = fast_lane.mypy_report(1, out, self.OWN)
+        self.assertIn(f"{self.OWN}:12: error: bad", text)
+        self.assertNotIn("hint", text)
+
+    def test_errors_in_imported_files_are_counted_not_hidden(self):
+        out = "api/domain/polity/legislation.py:128: error: other  [index]\n"
+        text = fast_lane.mypy_report(1, out, self.OWN)
+        self.assertIn("1 more error(s) in files this one imports", text)
+
+    def test_a_mypy_that_did_not_finish_is_reported_not_taken_for_a_pass(self):
+        text = fast_lane.mypy_report(2, "mypy: can't read file 'api/x.py': No such file or directory", self.OWN)
+        self.assertIn("did not finish (exit 2)", text)
+        self.assertIn("can't read file", text)
+
+
+class Probe(unittest.TestCase):
+    """The probe is real code: run it with this interpreter."""
+
+    def run_probe(self, need, modules):
+        return subprocess.run([sys.executable, "-c", fast_lane.probe_code(need, modules)]).returncode
+
+    def test_new_enough_with_its_modules(self):
+        self.assertEqual(self.run_probe((3, 0), ("json", "unittest")), 0)
+
+    def test_too_old(self):
+        self.assertEqual(self.run_probe((99, 0), ("json",)), 3)
+
+    def test_missing_module_is_refused_even_when_the_version_is_fine(self):
+        self.assertEqual(self.run_probe((3, 0), ("json", "no_such_module_for_fast_lane")), 4)
 
 
 class Hook(unittest.TestCase):
@@ -102,10 +144,10 @@ class Hook(unittest.TestCase):
         self.assertIn("config.py:12: error: bad", spec["additionalContext"])
         self.assertNotIn("permissionDecision", spec)  # never blocks
 
-    def test_error_in_another_file_is_not_this_edits_problem(self):
+    def test_a_quote_in_a_message_survives(self):
         out = hook(str(fast_lane.ROOT / SRC),
-                   self.env(mypy_out="api/domain/polity/legislation.py:128: error: other  [index]"))
-        self.assertIsNone(out)
+                   self.env(mypy_out="api/domain/polity/config.py:12: error: Name 'x' is not defined  [name-defined]"))
+        self.assertIn("Name 'x' is not defined", out["hookSpecificOutput"]["additionalContext"])
 
     def test_reports_a_failing_test_file_with_the_tail_of_the_output(self):
         out = hook(str(fast_lane.ROOT / TEST), self.env(pytest_out="FAILED test_x - assert 1 == 2", pytest_rc=1))
@@ -122,9 +164,10 @@ class Hook(unittest.TestCase):
         self.assertEqual(self.calls(), "")
 
     def test_silent_when_no_interpreter_can_run_it(self):
+        # FAST_LANE_PYTHON is the only interpreter tried, so a venv on this machine cannot leak in
         env = self.env(probe_rc=3, mypy_out="api/domain/polity/config.py:12: error: bad")
-        env["PATH"] = self.tmp.name  # no python3 to fall back on
         self.assertIsNone(hook(str(fast_lane.ROOT / SRC), env))
+        self.assertNotIn("-m mypy", self.calls())
 
     def test_switched_off(self):
         env = self.env(mypy_out="api/domain/polity/config.py:12: error: bad")
