@@ -974,12 +974,12 @@
   "code": 93,
   "test-flaky": 31
  },
- "generated_at": "2026-12-18T00:16:45Z",
+ "generated_at": "2026-12-18T00:20:02Z",
  "grid": {
   "Backend CI": {
    "2026-11-18": {
     "failure": 1,
-    "success": 2
+    "success": 1
    },
    "2026-11-19": {
     "success": 1
@@ -1014,7 +1014,8 @@
     "success": 3
    },
    "2026-12-18": {
-    "cancelled": 1
+    "cancelled": 1,
+    "success": 1
    }
   },
   "Backend Flaky Test Hunt": {
@@ -1112,7 +1113,7 @@
   },
   "CI Dashboard": {
    "2026-11-18": {
-    "success": 20
+    "success": 19
    },
    "2026-11-19": {
     "success": 12
@@ -1204,7 +1205,7 @@
     "success": 25
    },
    "2026-12-18": {
-    "success": 4
+    "success": 5
    }
   },
   "CI Health Watchdog": {
@@ -1327,7 +1328,7 @@
   },
   "DAST \u2014 ZAP Baseline": {
    "2026-11-18": {
-    "success": 4
+    "success": 3
    },
    "2026-11-19": {
     "success": 2
@@ -1457,7 +1458,7 @@
   },
   "E2E Tests": {
    "2026-11-18": {
-    "success": 3
+    "success": 2
    },
    "2026-11-19": {
     "success": 1
@@ -1493,12 +1494,13 @@
     "success": 3
    },
    "2026-12-18": {
-    "cancelled": 1
+    "cancelled": 1,
+    "success": 1
    }
   },
   "Frontend CI": {
    "2026-11-18": {
-    "success": 3
+    "success": 2
    },
    "2026-11-19": {
     "success": 1
@@ -1539,7 +1541,7 @@
   },
   "Generated Artifacts Contract": {
    "2026-11-18": {
-    "success": 3
+    "success": 2
    },
    "2026-11-19": {
     "success": 1
@@ -1748,7 +1750,7 @@
   },
   "Security Audit": {
    "2026-11-18": {
-    "success": 3
+    "success": 2
    },
    "2026-11-23": {
     "success": 1
@@ -1792,7 +1794,7 @@
   },
   "Workflow Lint": {
    "2026-11-18": {
-    "success": 3
+    "success": 2
    },
    "2026-11-19": {
     "success": 1
@@ -1831,8 +1833,8 @@
   "polity red alert": {
    "2026-11-18": {
     "cancelled": 5,
-    "skipped": 38,
-    "success": 30
+    "skipped": 37,
+    "success": 28
    },
    "2026-11-19": {
     "skipped": 6,
@@ -1957,7 +1959,7 @@
    "2026-12-18": {
     "cancelled": 3,
     "skipped": 10,
-    "success": 11
+    "success": 13
    }
   },
   "zizmor online": {
@@ -1984,10 +1986,10 @@
  "latest_runs": {
   "Backend CI": {
    "branch": "polity",
-   "conclusion": "cancelled",
-   "created_at": "2026-12-18T00:05:50Z",
+   "conclusion": "success",
+   "created_at": "2026-12-18T00:10:44Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50189143781"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50189906504"
   },
   "Backend Flaky Test Hunt": {
    "branch": "polity",
@@ -1999,9 +2001,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T00:14:20Z",
+   "created_at": "2026-12-18T00:14:46Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50190461079"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50190524657"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2033,10 +2035,10 @@
   },
   "E2E Tests": {
    "branch": "polity",
-   "conclusion": "cancelled",
-   "created_at": "2026-12-18T00:05:50Z",
+   "conclusion": "success",
+   "created_at": "2026-12-18T00:10:44Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50189143740"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50189906428"
   },
   "Frontend CI": {
    "branch": "polity",
@@ -2097,9 +2099,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T00:14:46Z",
+   "created_at": "2026-12-18T00:19:59Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50190524656"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50191321754"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2109,11 +2111,11 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49693275414"
   }
  },
- "runs": 4695,
+ "runs": 4689,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
-    "2026-11-18": 485.5,
+    "2026-11-18": 499,
     "2026-11-19": 224.5,
     "2026-11-20": 17,
     "2026-11-21": 14,
@@ -2142,10 +2144,10 @@
     "2026-12-15": 359,
     "2026-12-16": 373.5,
     "2026-12-17": 419.5,
-    "2026-12-18": 13.5
+    "2026-12-18": 14
    },
    "p50_s": 361,
-   "p95_s": 547,
+   "p95_s": 549,
    "queue_p50_s": 0,
    "runs": 182
   },
@@ -2224,7 +2226,7 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-18": 262.5,
+    "2026-11-18": 257,
     "2026-11-19": 256.0,
     "2026-11-20": 249.5,
     "2026-11-21": 200,
@@ -2254,7 +2256,7 @@
     "2026-12-15": 162,
     "2026-12-16": 158.5,
     "2026-12-17": 152,
-    "2026-12-18": 159.0
+    "2026-12-18": 176
    },
    "p50_s": 194,
    "p95_s": 288,
@@ -2317,7 +2319,7 @@
   },
   "DAST \u2014 ZAP Baseline": {
    "daily_p50_s": {
-    "2026-11-18": 204.5,
+    "2026-11-18": 204,
     "2026-11-19": 212.5,
     "2026-11-20": 207,
     "2026-11-21": 211,
@@ -2351,7 +2353,7 @@
    "p50_s": 178,
    "p95_s": 221,
    "queue_p50_s": 0,
-   "runs": 65
+   "runs": 64
   },
   "Dependency Review": {
    "daily_p50_s": {
@@ -2431,7 +2433,7 @@
   },
   "E2E Tests": {
    "daily_p50_s": {
-    "2026-11-18": 445.0,
+    "2026-11-18": 429,
     "2026-11-19": 235.0,
     "2026-11-20": 265.5,
     "2026-11-21": 12,
@@ -2460,7 +2462,7 @@
     "2026-12-15": 405,
     "2026-12-16": 414.5,
     "2026-12-17": 404.0,
-    "2026-12-18": 28.0
+    "2026-12-18": 41
    },
    "p50_s": 423,
    "p95_s": 614,
@@ -2469,7 +2471,7 @@
   },
   "Frontend CI": {
    "daily_p50_s": {
-    "2026-11-18": 10.5,
+    "2026-11-18": 10,
     "2026-11-19": 110.5,
     "2026-11-20": 35.5,
     "2026-11-21": 10,
@@ -2501,13 +2503,13 @@
     "2026-12-18": 131.5
    },
    "p50_s": 16,
-   "p95_s": 329,
+   "p95_s": 328,
    "queue_p50_s": 0,
-   "runs": 197
+   "runs": 196
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
-    "2026-11-18": 82.0,
+    "2026-11-18": 77,
     "2026-11-19": 59.0,
     "2026-11-20": 21.5,
     "2026-11-21": 11,
@@ -2541,7 +2543,7 @@
    "p50_s": 87,
    "p95_s": 129,
    "queue_p50_s": 0,
-   "runs": 192
+   "runs": 191
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -2660,7 +2662,7 @@
   },
   "Security Audit": {
    "daily_p50_s": {
-    "2026-11-18": 166.0,
+    "2026-11-18": 165,
     "2026-11-19": 137,
     "2026-11-20": 178.0,
     "2026-11-21": 131,
@@ -2684,14 +2686,14 @@
     "2026-12-17": 157,
     "2026-12-18": 171.5
    },
-   "p50_s": 153,
-   "p95_s": 250,
+   "p50_s": 152,
+   "p95_s": 260,
    "queue_p50_s": 0,
-   "runs": 172
+   "runs": 171
   },
   "Workflow Lint": {
    "daily_p50_s": {
-    "2026-11-18": 11,
+    "2026-11-18": 10.5,
     "2026-11-19": 21.0,
     "2026-11-20": 22.5,
     "2026-11-21": 9,
@@ -2725,7 +2727,7 @@
    "p50_s": 16,
    "p95_s": 82,
    "queue_p50_s": 0,
-   "runs": 202
+   "runs": 201
   },
   "polity red alert": {
    "daily_p50_s": {
@@ -2875,10 +2877,10 @@
    "sha": "ffa9c0a368501a6b37662a7491f6a7476cea0f0c",
    "workflows": {
     "Backend CI": {
-     "conclusion": "cancelled",
-     "created_at": "2026-12-18T00:05:50Z",
-     "sha": "6ee975d87e37f4187a3cc24d5e05d7d1130aaee0",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50189143781"
+     "conclusion": "success",
+     "created_at": "2026-12-18T00:10:44Z",
+     "sha": "ffa9c0a368501a6b37662a7491f6a7476cea0f0c",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50189906504"
     },
     "Backend Flaky Test Hunt": {
      "conclusion": "success",
@@ -2899,10 +2901,10 @@
      "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50189143801"
     },
     "E2E Tests": {
-     "conclusion": "cancelled",
-     "created_at": "2026-12-18T00:05:50Z",
-     "sha": "6ee975d87e37f4187a3cc24d5e05d7d1130aaee0",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50189143740"
+     "conclusion": "success",
+     "created_at": "2026-12-18T00:10:44Z",
+     "sha": "ffa9c0a368501a6b37662a7491f6a7476cea0f0c",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50189906428"
     },
     "Frontend CI": {
      "conclusion": "success",
