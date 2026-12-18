@@ -100,6 +100,7 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-068](#obs-068) | The forum's posts reach only other forum speakers, and its two levers on the world do not move: the forum is most of the model's output and changes almost nothing | 2026-12-15 | cause found |
 | [OBS-069](#obs-069) | Presidents almost never give ground to the public before an election they stand in: one of five did and lost, as did two who did not; most work the rules that keep them in office, which the plan's reading of conviction does not count | 2026-12-15 | open |
 | [OBS-070](#obs-070) | With PR #1190's prompts and the forum off, conviction still wins 84% of conflicts, no president who could run again refuses to leave, and nominees give ground to the public median far less often | 2026-12-15 | open |
+| [OBS-071](#obs-071) | Guard A (conflicts won by conviction) read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the president prompt did not change, and the median moves come from two or three presidents whose behaviour swings from run to run | 2026-12-18 | open |
 
 ---
 
@@ -3620,5 +3621,42 @@ run, first block in brackets): legitimacy 0.700 (0.690), turnout 0.834 (0.832), 
 0.25 (0.50); with four seeds none of their differences from the scripted controls is significant (sign-flip p >= 0.125).
 
 *What would settle it.* The same four seeds with the forum on, for the share of the median shift that is the forum's.
+
+*Status: open.*
+
+### OBS-071
+
+**Guard A read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the president prompt did not change, and the median moves come from two or three presidents whose behaviour swings from run to run.**
+
+*Seen.* The four blocks of seeds 42, 1, 2, 3 (8 years, `--profile scenario`, local 27B at `medium`): `polity-runs/bench/tenseeds` (forum on),
+`bench/fixed4` (a358c297, forum off, [OBS-070](#obs-070)), and the two arms of `bench/agree27b` (forum off; `off` = d0f9ab59, `on` = a8fced1a with
+[ADR-042](../../adr/ADR-042-coalition-agreement-proposed.md)'s agreement). A is the share of a president's position moves, among those that go toward their
+conviction or toward the public median but not both, that go toward the conviction (`bench/conviction/report.py:score`); ADR-042's registered guard is 50-90%.
+
+| block | A | median moves | the presidents who made them | positions restated per turn (mean of 4 seeds) |
+|---|---:|---:|---|---:|
+| tenseeds | 84% (152/180) | 28 | seed 2 citizen 99: 15, seed 1 13: 6, seed 3 87: 4 | 2.11 |
+| fixed4 | 84% (118/141) | 23 | 99: 12, 87: 8, 13: 2 | 1.70 |
+| agree27b `off` | 92% (169/184) | 15 | 99: 9, seed 3 57 (elected where 87 had been): 4, 13: 2 | 2.33 |
+| agree27b `on` | 91% (103/113) | 10 | seed 2 78: 9, 99: 1 | 1.59 |
+
+- Citizen 99, president of seed 2 at ticks 0-15 in every block, made 15, 12, 9 and 1 median moves.
+- Seed 1's president 13 holds all 32 turns in every block and restates 1.94, 1.00, 1.97 and 1.00 positions a turn. Every president present in both
+  fixed4 and `off` restated more in `off` (5 of 5), and `on`, one commit later, is back down.
+- Between fixed4 and `off` the president prompt did not change: `git diff a358c297 d0f9ab59 -- fast_api_voter/api/domain/polity/agents.py` touches only how a
+  party leader is picked (#1196), and the run configs differ only by `vote.habitual_abstention` 0.05 ([ADR-045](../../adr/ADR-045-habitual-abstention.md)),
+  `dynamics.persuasion_step` 0 and the profile version. Seed 1's tick-0 president system prompt is byte-identical in both; its user prompt already differs
+  (the nominees campaigned on other issues; 13 abstentions against 11), and so does the president's note to self, which later prompts carry.
+- In `off` the share of issues on which conviction and median lie on opposite sides of the stated position was lower than in fixed4 (38% against 45%).
+
+To see it: `tenseeds/read_run.py <run dir>` (by-president counts) and the scripts of `bench/agree27b/a-rise/` (`situ.py`: moves and opposed issues;
+`rate.py`: positions per turn; `tick0.py 1 0`: the tick-0 prompts side by side), with `PYTHONPATH` set to a `fast_api_voter` tree; `A-RISE.md` there has the reading.
+
+*Suspected cause.* Run-to-run variation: the model samples at temperature 0.6, the runs part ways from tick 0, and with four seeds A rests on two or three
+presidents' median moves and on a restating habit that varies between runs. The blocks' differences do not line up with the commits. The direct
+measure, the same seed twice on one commit, has not been run, so ADR-045's abstention is not ruled out for `off`.
+
+*What would settle it.* Seed 42 (or seed 2, which holds most median moves) twice on one commit, and once on fixed4's commit: the spread between the two
+repeats against the difference between the commits.
 
 *Status: open.*
