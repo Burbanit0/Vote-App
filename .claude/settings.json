@@ -50,6 +50,11 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/remind_engine_parity_regen.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/fast_lane.py\"",
+            "timeout": 120
           }
         ]
       }
