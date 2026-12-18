@@ -1058,7 +1058,10 @@ def _prospective_agreement(
     if partners is None:
         return "Even with your party, the parties that joined would hold no majority: no government, so no agreement."
     owned = draw_agreement(partners, seats, platforms, policy, config.parties.agreement_issues)
-    return f"If the coalition formed now, of parties {', '.join(map(str, sorted(partners)))}, the agreement would be: {agreement_text(owned)}."
+    return (
+        f"If your party answers join and the talks end now, the coalition would be of parties {', '.join(map(str, sorted(partners)))}, "
+        f"and the agreement would be: {agreement_text(owned)}."
+    )
 
 
 def negotiate_leaders(

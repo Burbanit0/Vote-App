@@ -140,17 +140,17 @@ def test_a_leader_sees_the_agreement_of_the_formateur_last_rounds_joiners_and_th
     assert _prospective_agreement(2, 0, None, platforms, SEATS, policy, off) is None
     assert _prospective_agreement(2, 0, None, platforms, SEATS, None, on) is None
     alone = _prospective_agreement(2, 0, None, platforms, SEATS, policy, on)
-    assert alone is not None and alone.startswith("If the coalition formed now, of parties 0, 2,") and "party 1" not in alone
+    assert alone is not None and alone.startswith("If your party answers join and the talks end now, the coalition would be of parties 0, 2,") and "party 1" not in alone
     joined = {
         1: CoalitionDecision(party_id=1, action=CoalitionAction.JOIN.value, motif=CoalitionMotif.IDEOLOGICAL_PROXIMITY.value),
         2: CoalitionDecision(party_id=2, action=CoalitionAction.LEAVE.value, motif=CoalitionMotif.IDEOLOGICAL_DISTANCE_TOO_HIGH.value),
     }
     # party 1 joined, and the formateur's 40 seats with its 35 already make a majority: party 2 would not be in it
     text = _prospective_agreement(2, 0, joined, platforms, SEATS, policy, on)
-    assert text is not None and "of parties 0, 1, the agreement" in text and "party 1 owns 1 " in text and "party 2" not in text
+    assert text is not None and "of parties 0, 1, and the agreement" in text and "party 1 owns 1 " in text and "party 2" not in text
     few = {0: 30, 1: 15, 2: 25, 3: 30}  # 30 + 15 is short of 50 of 100: the coalition needs party 2 as well
     text = _prospective_agreement(2, 0, joined, platforms, few, policy, on)
-    assert text is not None and "of parties 0, 1, 2, the agreement" in text and "party 2 owns 2 " in text
+    assert text is not None and "of parties 0, 1, 2, and the agreement" in text and "party 2 owns 2 " in text
     nobody = {0: 10, 1: 10, 2: 10, 3: 70}  # no majority at all: no government, so no agreement to describe
     assert "no government, so no agreement" in (_prospective_agreement(2, 0, joined, platforms, nobody, policy, on) or "")
 
