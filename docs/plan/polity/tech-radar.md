@@ -67,7 +67,7 @@ has already decided are worth revisiting later, plus a general-purpose slot for 
 | [TR-002](#tr-002) | 2026-09-26 | project | Qwen4 preview family announced (Max/Flash/Plus/27B) | watch |
 | [TR-003](#tr-003) | 2026-09-26 | culture | Jev: a non-generative "decision" model, not an LLM | — |
 | [TR-004](#tr-004) | 2026-12-17 | project | llama.cpp IQ quants are not batch-invariant on RTX 50-series (#28111) | worth a probe |
-| [TR-005](#tr-005) | 2026-12-17 | project | Qwen4-35B-A3B: a 3B-active MoE that runs on 16 GB with RAM offload | worth a probe |
+| [TR-005](#tr-005) | 2026-12-17 | project | Qwen4-35B-A3B: a 3B-active MoE that runs on 16 GB with RAM offload | watch |
 | [TR-006](#tr-006) | 2026-12-17 | project | SGLang 1.0 and its deterministic mode | watch |
 | [TR-007](#tr-007) | 2026-12-17 | project | Qwen3.8-27B ends its turn inside the thinking block: an error class to count | watch |
 | [TR-008](#tr-008) | 2026-12-17 | project | Hiding or moving the median in the leader prompt (anchoring test) | worth a probe |
@@ -158,7 +158,23 @@ classification") is a pattern worth recognizing if it ever shows up in a free/op
 
 **How to test it.** First, a fit check: load an IQ4_XS GGUF on the 5070 Ti with `--n-cpu-moe` or the expert cache, 4 slots of 16K, and record VRAM, RAM and tok/s. Then serve it as the 27B is served on llama-server: with `POLITY_LLM_STRUCTURED_OUTPUT=schema` (the default grammar route is a vLLM-only field that llama-server ignores) and `reasoning_effort: medium`, under an alias and a model profile of its own in `model_profiles.py` (thinking switch, effort, context limit). OBS-058 shows a model served under an existing alias inherits that profile's settings and recorded name, so check that `run_metadata.json` names the served file. Then run `polity_prompt_quiz.py` on the same logged prompts as the 27B. Metrics: quiz accuracy per question type, grammar/parse failure rate, thinking cap-hit rate, and tokens per call. Only if the quiz is within the 27B's range, run the preregistered four-seed block (forum off) and compare conviction-wins share (84% baseline, OBS-070), refusals and wall time. GPU step: ask first. Switching model is the owner's decision.
 
-**Verdict:** `worth a probe`. Sources: [oinf.org Qwen4-35B-A3B](https://oinf.org/llms/qwen4-35b-a3b) (to 2026-12-11); [llamaperf RTX 5070 Ti](https://llamaperf.com/gpu/rtx-5070-ti) (community, 2026-12-08 to 12-17); Tech Radar Nov 28-Dec 7 (owner's Notion radar, private).
+**Result (2026-12-18, measured on polity).** The rule was fixed before any GPU step, in `polity-runs/bench/qwen4/PREREGISTRATION.md`, with one amendment written before the second quiz draw. Qwen4 was served as the 27B is: the UD-IQ4_XS file (4.25 bits per weight; the 27B is 3.23), llama.cpp build b13186, 4 slots of 16K, q8_0 KV cache, the 27B's client profile (thinking budget 6,144, `POLITY_LLM_STRUCTURED_OUTPUT=schema`). Qwen4's chat template raises an error on the `medium` effort that the 27B's profile sends, so `medium` was read as Qwen4's own default, `high` (owner's choice). The 27B therefore got no effort line and Qwen4 got "Reasoning effort is set to high.", so the two did not get the same instruction.
+
+- **Fit.** `--n-cpu-moe 8` ran out of memory, 12 loaded but used 15,778 MiB (above the 15,300 MiB limit), **16 fits at 14,114 MiB**, loads in 9 s and uses 6 GB of system RAM.
+- **Speed (one 512-token request, thinking on).** Decode 100.2 tok/s against the 27B's 60.2; prompt 106 against 210 tok/s (a single cold request; the quiz prompts are about 4,300 tokens for both). On the first quiz draw Qwen4 wrote a median 248 tokens per decision against 533, and a call took 15.6 s on average against 20.3 s.
+- **Quiz** (`polity_prompt_quiz.py` on the four fixed4 runs, 108 unique cases over two draws: 65 president turns, 43 nominee turns). Neither model gave an invalid or unanswered answer. The 27B was right on every question. Qwen4 was also at 100% on 9 of the 13 question types; the others:
+
+| Question type | 27B | Qwen4 | Gap |
+|---|---|---|---|
+| nominee_turn / rival_nearer | 43/43 | 40/43 (93.0%) | 3 |
+| president_turn / amendment_now | 65/65 | 62/65 (95.4%) | 3 |
+| president_turn / bill_now | 65/65 | 64/65 | 1 |
+| president_turn / elected_today | 65/65 | 64/65 | 1 |
+
+- **Against the rule** (90% on every type, no type more than 2 cases below the 27B, no more invalid answers than the 27B): the first and third clauses pass; the second **fails on two types by one case each**. No seed block is proposed.
+- **Reading.** The three `rival_nearer` misses were all in draw 1 and did not recur in draw 2 (32/32). `amendment_now` misses recurred, two of them on cases both draws share, and every wrong answer was "no": Qwen4 underestimates what a president can propose, which under polity's rules would bias its presidents towards inaction. The 27B's perfect score leaves no room for any miss rate under a gap clause of 2, so a few misses in 65 to 108 cases settle it. Part of the gap may be the effort line or the quantisation rather than the model; neither was separated.
+
+**Verdict:** `watch` (was `worth a probe`; changed after the quiz). Faster and cheaper, not yet as reliable on the quiz; switching is the owner's decision. Re-check if Qwen4 is served with a tuned profile or another effort level, if the quantisation changes (Q4_K_M or above), if the `amendment_now` prompt changes, or if a new draw is wanted. Sources: [oinf.org Qwen4-35B-A3B](https://oinf.org/llms/qwen4-35b-a3b) (to 2026-12-11); [llamaperf RTX 5070 Ti](https://llamaperf.com/gpu/rtx-5070-ti) (community, 2026-12-08 to 12-17); Tech Radar Nov 28-Dec 7 (owner's Notion radar, private).
 
 ### TR-006
 
