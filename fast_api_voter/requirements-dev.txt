@@ -89,4 +89,4 @@ types-PyYAML==6.0.12.20261111  # domain/polity/config.py — polity_config.yaml 
 # backend-ci-cd-pipeline.yml). frontend-ci-cd-pipeline.yml also runs it (against
 # lcov.info) via `pipx run`, constrained to requirements-dev.lock.txt, so this is
 # the only place the version is pinned.
-diff-cover==11.0.4
+diff-cover==12.0.0
