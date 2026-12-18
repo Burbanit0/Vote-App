@@ -90,7 +90,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 # now means logs; in 2.x it meant breadcrumbs, and logs were off): GlitchTip
 # is for errors, so `_no_sentry_logs` drops them on both versions. `options`
 # is for the tests' capturing transport.
-def _no_sentry_logs(log: Any, hint: Any) -> None:
+def _no_sentry_logs(_log: Any, _hint: Any) -> None:
     return None
 
 
