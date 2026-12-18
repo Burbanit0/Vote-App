@@ -36,7 +36,12 @@ owner's own model and effort, `--max-budget-usd 3` a run, `--permission-mode acc
 agent needs to read, test and edit; the repo's own edit guard on protected files still applies, and a task that needs one cannot be finished
 unattended), stdin from `/dev/null`, the backend's interpreter first on `PATH`. **It spends the logged-in account's usage allowance** (the dollar
 figures `claude` reports are API list prices, not an invoice), so it refuses to start without `--yes`. It runs one task at a time, repeats with
-`--repeat N`, and writes each run's raw `claude` output and one line of `runs.jsonl` into `--out`.
+`--repeat N`, and writes each run's raw `claude` output and one line of `runs.jsonl` into `--out` (appended: use a new `--out` for a new measurement).
+**It is not a sandbox.** The agent has the caller's whole environment (any token in it included; if `ANTHROPIC_API_KEY` is set the runs may be billed
+to that key) and the allowlisted shell commands, so it can read the rest of the disk, the real checkout and its `tasks.json` with the answers. Run it
+where that is acceptable, and read a suspiciously high pass rate with the agents' commands in hand. A run where no agent ran at all (not logged in, allowance used up, a flag the
+installed version refuses) is marked `invalid`, kept out of the pass rate and counted apart, and makes `run` exit 1; a timeout, or the agent's
+own turn or budget limit, is a task it did not finish and counts as a failure. Workspaces are kept (their diffs are what a reviewer reads): remove them by hand.
 
 Limits, by construction. The checks are Python tests of the backend and of `scripts/`; the frontend's tests need
 node_modules per commit and are left out. `--setup REF` replaces `CLAUDE.md`, `REVIEW.md`, `AGENTS.md` and `.claude/` with
@@ -53,9 +58,11 @@ cannot see it.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import shutil
+import signal
 import statistics
 import subprocess
 import sys
@@ -86,6 +93,9 @@ ALLOWLIST = tuple(f"Bash({name}:*)" for name in ("cd", "python", "python3", "pyt
                                                   "head", "tail", "wc", "sort", "diff"))
 DEFAULT_BUDGET_USD = 3.0  # `claude --max-budget-usd` for one run: a ceiling on the reported (API-list-price) cost
 DEFAULT_TIMEOUT = 1500  # seconds for one agent run
+# `claude` result subtypes where the agent ran and hit one of its own limits: a failed task, not a failed run
+AGENT_LIMITS = ("error_max_turns", "error_max_budget_usd")
+KILL_GRACE = 15  # seconds to collect the output of a killed agent
 DEFAULT_WORKDIR = Path(tempfile.gettempdir()) / f"{PROJECT_NAME}-eval"  # the name must be in the path, or A1's collector never sees the transcripts
 LEGS = ("base_tests_pass_at_base", "merge_tests_fail_at_base", "merge_tests_pass_at_merge")
 
@@ -352,11 +362,17 @@ def summarise_records(records: Sequence[Mapping[str, Any]], ledger: Mapping[str,
         index, pricing = index_by_session(ledger), ub.load_pricing()
         usage_of = [session_usage(index, r["sessions"], pricing) if r.get("sessions") else None for r in records]
     groups: dict[tuple[str, str], list[int]] = defaultdict(list)
+    invalid: dict[tuple[str, str], int] = defaultdict(int)
     for position, record in enumerate(records):
+        if record.get("invalid"):  # the agent never ran: not a result for or against the setup
+            invalid[(str(record["label"]), str(record["kind"]))] += 1
+            invalid[(str(record["label"]), "all")] += 1
+            continue
         groups[(str(record["label"]), str(record["kind"]))].append(position)
         groups[(str(record["label"]), "all")].append(position)
     rows: list[dict[str, Any]] = []
-    for (label, kind), positions in sorted(groups.items()):
+    for label, kind in sorted(set(groups) | set(invalid)):
+        positions = groups.get((label, kind), [])
         runs = [records[i] for i in positions]
         usage = [u for u in (usage_of[i] for i in positions) if u is not None]
         minutes = [float(r["review_minutes"]) for r in runs if r.get("review_minutes") is not None]
@@ -366,7 +382,7 @@ def summarise_records(records: Sequence[Mapping[str, Any]], ledger: Mapping[str,
             "median_tokens": int(statistics.median(u["tokens"] for u in usage)) if usage else None,
             "median_cost": statistics.median(u["cost"] for u in usage) if usage else None,
             "median_review_minutes": statistics.median(minutes) if minutes else None,
-            "runs_with_usage": len(usage), "runs_with_review_time": len(minutes),
+            "invalid_runs": invalid.get((label, kind), 0), "runs_with_usage": len(usage), "runs_with_review_time": len(minutes),
             "runs_with_unmatched_sessions": sum(1 for i in positions if records[i].get("sessions") and usage_of[i] is None and ledger is not None),
         })
     return rows
@@ -376,13 +392,13 @@ def render_report(rows: Sequence[Mapping[str, Any]]) -> str:
     def cell(value: Any, fmt: str) -> str:
         return "n/a" if value is None else format(value, fmt)
 
-    lines = ["| label | kind | runs | passed (of which config touched) | median tokens | median cost (API-equiv.) | median review min "
+    lines = ["| label | kind | runs | passed (of which config touched) | invalid runs | median tokens | median cost (API-equiv.) | median review min "
              "| runs with usage / review time / session not in the ledger |",
-             "|---|---|--:|--:|--:|--:|--:|--:|"]
+             "|---|---|--:|--:|--:|--:|--:|--:|--:|"]
     for r in rows:
         lines.append(
-            f"| {r['label']} | {r['kind']} | {r['runs']} | {r['passed']} ({r['passed'] / r['runs']:.0%}; {r['passed_with_config_touched']}) "
-            f"| {cell(r['median_tokens'], ',')} | {'n/a' if r['median_cost'] is None else '$' + format(r['median_cost'], '.2f')} "
+            f"| {r['label']} | {r['kind']} | {r['runs']} | {r['passed']} ({(r['passed'] / r['runs'] if r['runs'] else 0):.0%}; {r['passed_with_config_touched']}) "
+            f"| {r['invalid_runs']} | {cell(r['median_tokens'], ',')} | {'n/a' if r['median_cost'] is None else '$' + format(r['median_cost'], '.2f')} "
             f"| {cell(r['median_review_minutes'], '.1f')} | {r['runs_with_usage']} / {r['runs_with_review_time']} / {r['runs_with_unmatched_sessions']} |")
     return "\n".join(lines)
 
@@ -390,9 +406,10 @@ def render_report(rows: Sequence[Mapping[str, Any]]) -> str:
 # --- run: an unattended agent on a task -----------------------------------------------------------------
 
 def find_claude(explicit: str | None) -> str:
-    found = explicit or shutil.which("claude")
+    found = shutil.which(explicit) if explicit else shutil.which("claude")
     if not found:
-        raise SystemExit("no `claude` on PATH: pass --claude PATH (a VS Code install keeps it in "
+        raise SystemExit(f"no executable `claude` at {explicit!r}" if explicit else
+                         "no `claude` on PATH: pass --claude PATH (a VS Code install keeps it in "
                          "~/.vscode/extensions/anthropic.claude-code-<version>/resources/native-binary/claude)")
     return str(found)
 
@@ -404,29 +421,59 @@ def agent_command(claude: str, request: str, budget_usd: float, allow: Sequence[
 
 
 def run_agent(command: Sequence[str], workspace: Path, python: str, timeout: int) -> dict[str, Any]:
-    """Run the agent in the workspace with no stdin (it would otherwise wait for it) and the checks' interpreter first on PATH."""
-    env = {**os.environ, "PATH": str(Path(python).parent) + os.pathsep + os.environ.get("PATH", "")}
+    """Run the agent in the workspace with no stdin (it would otherwise wait for it) and the checks' interpreter first on PATH.
+
+    The agent gets the caller's whole environment and is not sandboxed: see the module docstring. It runs in its own process group,
+    and on a timeout the whole group is killed, so that nothing it started goes on writing in the workspace while it is checked."""
+    interpreter = os.path.abspath(shutil.which(python) or python)  # absolute, and not resolved: a venv's python is a symlink to its parent's
+    env = {**os.environ, "PATH": str(Path(interpreter).parent) + os.pathsep + os.environ.get("PATH", "")}
     started = time.monotonic()
     timed_out = False
+    process = subprocess.Popen(list(command), cwd=workspace, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               start_new_session=True)
     try:
-        done = subprocess.run(list(command), cwd=workspace, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout, check=False)
-        out, err = done.stdout, done.stderr
-    except subprocess.TimeoutExpired as expired:
+        out_bytes, err_bytes = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
         timed_out = True
-        out = expired.stdout.decode() if isinstance(expired.stdout, bytes) else (expired.stdout or "")
-        err = f"timed out after {timeout}s"
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
+        try:
+            out_bytes, err_bytes = process.communicate(timeout=KILL_GRACE)
+        except subprocess.TimeoutExpired:  # something outside the group still holds a pipe
+            out_bytes, err_bytes = b"", b""
+    out, err = out_bytes.decode("utf-8", errors="replace"), err_bytes.decode("utf-8", errors="replace")
+    if timed_out:
+        err = (err + f"\ntimed out after {timeout}s").strip()
     try:
         reply = json.loads(out)
     except ValueError:
         reply = {}
-    return {"stdout": out, "stderr": err, "wall_s": round(time.monotonic() - started), "timed_out": timed_out,
+    return {"stdout": out, "stderr": err, "wall_s": round(time.monotonic() - started), "timed_out": timed_out, "exit_code": process.returncode,
             "reply": reply if isinstance(reply, dict) else {}}
+
+
+def invalid_reason(outcome: Mapping[str, Any]) -> str | None:
+    """Why a run says nothing about the setup under test, or None. An agent that could not start (not logged in, allowance used up, a
+    flag refused, no reply at all) is a failed run, not a failed task: it must not lower a pass rate. A timeout, or a limit the agent hit
+    itself (turns, budget), is a task the agent did not finish, which does count."""
+    reply = outcome["reply"]
+    if outcome["timed_out"]:
+        return None
+    if not reply:
+        return f"no JSON reply (exit {outcome['exit_code']})"
+    if reply.get("is_error") and reply.get("subtype") not in AGENT_LIMITS:
+        return f"claude reported an error ({reply.get('subtype') or 'unknown'}, exit {outcome['exit_code']})"
+    return None
+
+
+def workspace_of(workdir: Path, task: Mapping[str, Any], rep: int) -> Path:
+    return workdir / f"{task['id']}-r{rep}"
 
 
 def run_task(root: Path, task: Mapping[str, Any], python: str, *, claude: str, workdir: Path, rep: int, label: str, setup: str | None, budget_usd: float,
              timeout: int, allow: Sequence[str], out_dir: Path, claude_version: str | None = None) -> dict[str, Any]:
     """One agent run on one task: a fresh workspace, the agent, the hidden tests, and the record (also appended to `out_dir/runs.jsonl`)."""
-    workspace = workdir / f"{task['id']}-r{rep}"
+    workspace = workspace_of(workdir, task, rep)
     if workspace.exists() and any(workspace.iterdir()):
         raise SystemExit(f"{workspace} is not empty: remove it, or pick another --workdir")
     make_workspace(root, workspace, task["base"], setup)
@@ -438,9 +485,10 @@ def run_task(root: Path, task: Mapping[str, Any], python: str, *, claude: str, w
     session = reply.get("session_id")
     result = check_task(root, task, workspace, python)
     result |= {"label": label, "sessions": [session] if session else [], "review_minutes": None, "when": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "rep": rep,
+               "invalid": invalid_reason(outcome),
                "agent": {"cost_usd": reply.get("total_cost_usd"), "is_error": reply.get("is_error"), "subtype": reply.get("subtype"),
-                         "wall_s": outcome["wall_s"], "timed_out": outcome["timed_out"], "permission_denials": len(reply.get("permission_denials") or []),
-                         "claude_version": claude_version}}
+                         "exit_code": outcome["exit_code"], "wall_s": outcome["wall_s"], "timed_out": outcome["timed_out"],
+                         "permission_denials": len(reply.get("permission_denials") or []), "claude_version": claude_version}}
     with (out_dir / "runs.jsonl").open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(result) + "\n")
     return result
@@ -521,26 +569,42 @@ def main(argv: list[str] | None = None) -> int:
             args.json.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
         return 0 if all(r["ok"] for r in results) else 1
     if args.command == "run":
+        if args.repeat < 1:
+            parser.error("--repeat must be at least 1")
         chosen = pick(tasks, args.names)
-        total = len(chosen) * max(1, args.repeat)
+        total = len(chosen) * args.repeat
         print(f"{total} agent run(s), each capped at ${args.budget_usd:g} of reported (API list price) cost, ${total * args.budget_usd:g} at most in all; "
               f"they count against the logged-in Claude account's usage allowance.")
         if not args.yes:
             print("not started: add --yes to go", file=sys.stderr)
             return 2
         claude = find_claude(args.claude)
-        version = subprocess.run([claude, "--version"], capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL).stdout.strip() or None
+        taken = [workspace_of(args.workdir, task, n) for n in range(1, args.repeat + 1) for task in chosen]
+        occupied = [str(path) for path in taken if path.exists() and any(path.iterdir())]
+        if occupied:  # before the first agent starts, so that nothing is spent on a batch that would stop half way
+            raise SystemExit("these workspaces are not empty: remove them, or pick another --workdir:\n  " + "\n  ".join(occupied))
+        try:
+            version = subprocess.run([claude, "--version"], capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL, timeout=60).stdout.strip() or None
+        except (OSError, subprocess.SubprocessError) as error:
+            raise SystemExit(f"cannot run {claude}: {error}") from error
+        if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
+            print("warning: ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN is set, so these runs may be billed to that key, not to the logged-in account's allowance", file=sys.stderr)
         if PROJECT_NAME not in str(args.workdir.resolve()):
             print(f"note: {args.workdir} has no {PROJECT_NAME!r} in its path, so A1's usage collector will not read these runs' transcripts", file=sys.stderr)
         allow = tuple(args.allow) if args.allow else ALLOWLIST
-        for rep_number in range(1, max(1, args.repeat) + 1):
+        invalid_runs = 0
+        for rep_number in range(1, args.repeat + 1):
             for task in chosen:
                 result = run_task(root, task, python, claude=claude, workdir=args.workdir, rep=rep_number, label=args.label, setup=args.setup,
                                   budget_usd=args.budget_usd, timeout=args.timeout, allow=allow, out_dir=args.out, claude_version=version)
                 agent = result["agent"]
-                print(f"{'PASS' if result['passed'] else 'FAIL'} {task['id']} r{rep_number} {agent['wall_s']}s ${agent['cost_usd'] or 0:.2f} "
+                invalid_runs += bool(result["invalid"])
+                verdict = f"INVALID ({result['invalid']})" if result["invalid"] else "PASS" if result["passed"] else "FAIL"
+                print(f"{verdict} {task['id']} r{rep_number} {agent['wall_s']}s ${agent['cost_usd'] or 0:.2f} "
                       f"files={result['change']['files']} denials={agent['permission_denials']}" + (" TIMED-OUT" if agent["timed_out"] else ""), flush=True)
-        return 0
+        if invalid_runs:
+            print(f"{invalid_runs} run(s) did not run an agent (see INVALID above): they are left out of `report`'s pass rate; fix the cause and run them again", file=sys.stderr)
+        return 1 if invalid_runs else 0
     task = pick(tasks, [args.task])[0]
     if args.command == "prepare":
         if args.dir.exists() and any(args.dir.iterdir()):

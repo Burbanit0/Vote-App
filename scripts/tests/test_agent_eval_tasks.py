@@ -10,11 +10,13 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from typing import Any
@@ -322,6 +324,13 @@ class RunTest(Repo):
         path.chmod(0o755)
         return str(path)
 
+    def tasks_file(self, *tasks: dict[str, Any]) -> Path:
+        directory = Path(tempfile.mkdtemp(prefix="eval-tasks-"))
+        self.addCleanup(lambda: shutil.rmtree(directory, ignore_errors=True))
+        path = directory / "tasks.json"
+        path.write_text(json.dumps({"tasks": list(tasks)}))
+        return path
+
     def dirs(self) -> tuple[Path, Path]:
         base = Path(tempfile.mkdtemp(prefix="eval-run-"))
         self.addCleanup(lambda: shutil.rmtree(base, ignore_errors=True))
@@ -352,15 +361,47 @@ class RunTest(Repo):
         self.assertEqual(len(lines), 1)
         self.assertEqual(json.loads(lines[0])["task"], "t1")
 
-    def test_an_agent_that_does_nothing_fails_and_one_that_prints_garbage_does_not_crash_the_run(self) -> None:
-        silent = self.run_one(self.fake_claude('echo "not json at all"'))
-        self.assertFalse(silent["passed"])
-        self.assertEqual((silent["sessions"], silent["agent"]["cost_usd"], silent["agent"]["is_error"]), ([], None, None))
+    def test_an_agent_that_does_nothing_fails_the_task(self) -> None:
+        result = self.run_one(self.fake_claude('echo \'{"session_id":"s","is_error":false,"subtype":"success"}\''))
+        self.assertFalse(result["passed"])
+        self.assertIsNone(result["invalid"])  # it ran: a task it did not do
+
+    def test_a_claude_that_did_not_run_an_agent_is_an_invalid_run_not_a_failed_task(self) -> None:
+        garbage = self.run_one(self.fake_claude('echo "not json at all"; exit 3'))
+        self.assertFalse(garbage["passed"])
+        self.assertEqual(garbage["invalid"], "no JSON reply (exit 3)")
+        self.assertEqual((garbage["sessions"], garbage["agent"]["cost_usd"], garbage["agent"]["exit_code"]), ([], None, 3))
+        refused = self.run_one(self.fake_claude('echo \'{"is_error":true,"subtype":"error_during_execution"}\'; exit 1'))
+        self.assertIn("error_during_execution", refused["invalid"])
+
+    def test_a_limit_the_agent_hit_itself_is_a_failed_task_and_so_is_a_timeout(self) -> None:
+        capped = self.run_one(self.fake_claude('echo \'{"session_id":"s","is_error":true,"subtype":"error_max_budget_usd","total_cost_usd":2.0}\'; exit 1'))
+        self.assertIsNone(capped["invalid"])
+        self.assertFalse(capped["passed"])
+        slow = self.run_one(self.fake_claude("exec sleep 30"), timeout=1)
+        self.assertIsNone(slow["invalid"])
+
+    def test_invalid_runs_are_left_out_of_the_pass_rate_and_counted_apart(self) -> None:
+        good = self.run_one(self.fake_claude(self.GOOD))
+        bad = self.run_one(self.fake_claude("exit 1"))
+        rows = {(r["label"], r["kind"]): r for r in et.summarise_records([good, bad], None)}
+        self.assertEqual((rows["L", "all"]["runs"], rows["L", "all"]["passed"], rows["L", "all"]["invalid_runs"]), (1, 1, 1))
+        only_bad = {(r["label"], r["kind"]): r for r in et.summarise_records([bad], None)}
+        self.assertEqual((only_bad["L", "all"]["runs"], only_bad["L", "all"]["invalid_runs"]), (0, 1))
+        self.assertIn("| 1 |", et.render_report(list(only_bad.values())))  # a label with only invalid runs still shows, with no division by zero
 
     def test_a_timeout_is_recorded_and_the_work_so_far_is_still_checked(self) -> None:
         result = self.run_one(self.fake_claude("printf new > code.txt; exec sleep 30"), timeout=1)
         self.assertTrue(result["agent"]["timed_out"])
         self.assertTrue(result["passed"])  # what it wrote before the timeout is checked
+
+    def test_a_timeout_kills_what_the_agent_started_too(self) -> None:
+        # a background child holds the output pipe: without killing the process group the run would wait for it
+        claude = self.fake_claude("sleep 30 &\nprintf new > code.txt\nwait")
+        started = time.monotonic()
+        result = self.run_one(claude, timeout=1)
+        self.assertLess(time.monotonic() - started, 20)
+        self.assertTrue(result["agent"]["timed_out"])
 
     def test_the_agent_gets_the_checks_interpreter_first_on_path(self) -> None:
         marker = self.fake_claude('printf \'{"session_id":"s","result":"%s"}\' "$PATH"')
@@ -368,6 +409,8 @@ class RunTest(Repo):
         self.addCleanup(lambda: shutil.rmtree(make, ignore_errors=True))
         outcome = et.run_agent([marker, "-p", "x"], make, "/some/venv/bin/python", 30)
         self.assertTrue(outcome["reply"]["result"].startswith("/some/venv/bin:"))
+        relative = et.run_agent([marker, "-p", "x"], make, "python3", 30)
+        self.assertTrue(relative["reply"]["result"].startswith("/"))  # never ".": the workspace must not be first on the agent's PATH
 
     def test_the_command_has_the_request_the_budget_and_the_allowlist(self) -> None:
         command = et.agent_command("claude", "do the thing", 3.0, ("Bash(cd:*)", "Bash(git:*)"))
@@ -390,10 +433,9 @@ class RunTest(Repo):
         self.assertFalse(out.exists())
 
     def test_without_yes_nothing_starts_and_the_plan_is_printed(self) -> None:
-        tasks_file = Path(tempfile.mkdtemp()) / "tasks.json"
-        tasks_file.write_text(json.dumps({"tasks": [self.task()]}))
+        tasks_file = self.tasks_file(self.task())
         workdir, out = self.dirs()
-        marker = Path(tempfile.mkdtemp()) / "ran"
+        marker = workdir.parent / "ran"
         claude = self.fake_claude(f"touch {marker}")
         stdout, stderr = io.StringIO(), io.StringIO()
         with mock.patch.object(et, "repo_root", return_value=self.root), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
@@ -406,8 +448,7 @@ class RunTest(Repo):
         self.assertFalse(workdir.exists())
 
     def test_run_repeats_each_task_and_report_reads_what_it_wrote(self) -> None:
-        tasks_file = Path(tempfile.mkdtemp()) / "tasks.json"
-        tasks_file.write_text(json.dumps({"tasks": [self.task(), self.task(id="t2")]}))
+        tasks_file = self.tasks_file(self.task(), self.task(id="t2"))
         workdir, out = self.dirs()
         stdout = io.StringIO()
         with mock.patch.object(et, "repo_root", return_value=self.root), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
@@ -420,18 +461,73 @@ class RunTest(Repo):
         rows = et.summarise_records(et.load_records(out / "runs.jsonl"), None)
         self.assertEqual({(r["kind"], r["runs"], r["passed"]) for r in rows}, {("bug", 4, 4), ("all", 4, 4)})
 
+    def run_main(self, *argv: str, **env: str) -> tuple[int, str, str]:
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch.object(et, "repo_root", return_value=self.root), mock.patch.dict(os.environ, env), \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = et.main(list(argv))
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_a_batch_with_an_occupied_workspace_stops_before_the_first_agent_starts(self) -> None:
+        tasks_file = self.tasks_file(self.task(), self.task(id="t2"))
+        workdir, out = self.dirs()
+        (workdir / "t2-r1").mkdir(parents=True)
+        (workdir / "t2-r1" / "left-over").write_text("x")
+        marker = workdir.parent / "ran"
+        with self.assertRaises(SystemExit) as caught:
+            self.run_main("--task-file", str(tasks_file), "run", "t1", "t2", "--label", "L", "--out", str(out), "--workdir", str(workdir),
+                          "--claude", self.fake_claude(f"touch {marker}"), "--yes")
+        self.assertIn("t2-r1", str(caught.exception))
+        self.assertFalse(marker.exists())  # t1 was not run either
+
+    def test_repeat_must_be_at_least_one(self) -> None:
+        tasks_file = self.tasks_file(self.task())
+        workdir, out = self.dirs()
+        with self.assertRaises(SystemExit) as caught:
+            self.run_main("--task-file", str(tasks_file), "run", "t1", "--repeat", "0", "--label", "L", "--out", str(out), "--workdir", str(workdir), "--yes")
+        self.assertEqual(caught.exception.code, 2)
+
+    def test_run_exits_1_and_says_so_when_a_run_never_ran_an_agent(self) -> None:
+        tasks_file = self.tasks_file(self.task())
+        workdir, out = self.dirs()
+        code, stdout, stderr = self.run_main("--task-file", str(tasks_file), "run", "t1", "--label", "L", "--out", str(out), "--workdir", str(workdir),
+                                             "--claude", self.fake_claude("exit 1"), "--yes")
+        self.assertEqual(code, 1)
+        self.assertIn("INVALID", stdout)
+        self.assertIn("left out of `report`", stderr)
+
+    def test_an_api_key_in_the_environment_is_warned_about(self) -> None:
+        tasks_file = self.tasks_file(self.task())
+        workdir, out = self.dirs()
+        _, _, stderr = self.run_main("--task-file", str(tasks_file), "run", "t1", "--label", "L", "--out", str(out), "--workdir", str(workdir),
+                                     "--claude", self.fake_claude(self.GOOD), "--yes", ANTHROPIC_API_KEY="sk-not-real")
+        self.assertIn("billed to that key", stderr)
+        self.assertNotIn("sk-not-real", stderr)
+
+    def test_a_bad_claude_path_is_a_clear_error_and_nothing_is_started(self) -> None:
+        tasks_file = self.tasks_file(self.task())
+        workdir, out = self.dirs()
+        with self.assertRaises(SystemExit) as caught:
+            self.run_main("--task-file", str(tasks_file), "run", "t1", "--label", "L", "--out", str(out), "--workdir", str(workdir),
+                          "--claude", "/no/such/claude", "--yes")
+        self.assertIn("/no/such/claude", str(caught.exception))
+        self.assertFalse(workdir.exists())
+
     def test_the_plan_notes_allowlist_v2_is_the_one_in_the_code(self) -> None:
         note = (et.repo_root() / "docs" / "plan" / "PLAN_AI_TOOLING_2026-12.md").read_text(encoding="utf-8")
         found = re.search(r"\*\*Allowlist v2\*\*[^`]*`Bash\(([^:)]*):\*\)`", note)
         self.assertIsNotNone(found)
         assert found is not None
-        self.assertEqual(found.group(1), "|".join(entry[len("Bash("):-len(":*)")] for entry in et.ALLOWLIST))
+        self.assertEqual(set(found.group(1).split("|")), {entry[len("Bash("):-len(":*)")] for entry in et.ALLOWLIST})
 
     def test_a_missing_claude_says_how_to_give_one(self) -> None:
         with mock.patch("shutil.which", return_value=None), self.assertRaises(SystemExit) as caught:
             et.find_claude(None)
         self.assertIn("--claude", str(caught.exception))
-        self.assertEqual(et.find_claude("/x/claude"), "/x/claude")
+        fake = self.fake_claude("exit 0")
+        self.assertEqual(et.find_claude(fake), fake)  # an explicit path is accepted when it is an executable
+        with self.assertRaises(SystemExit):
+            et.find_claude("/x/claude")
 
 
 class ReportTest(unittest.TestCase):
