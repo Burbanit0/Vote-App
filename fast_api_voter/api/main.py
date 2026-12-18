@@ -85,14 +85,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 # what turns every already-existing `log.error(..., exc_info=True)` call inside
 # a domain worker's own try/except (api/domain/**), and this file's catch-all
 # handler below, into a captured event, with zero per-file changes (see
-# api/tests/test_error_tracking.py and docs/exploration/EXP-013). `options` is
-# for the tests' capturing transport.
+# api/tests/test_error_tracking.py and docs/exploration/EXP-013). Once named,
+# 3.x also sends every INFO-and-above log line as a Sentry Log (its `level`
+# now means logs; in 2.x it meant breadcrumbs, and logs were off): GlitchTip
+# is for errors, so `_no_sentry_logs` drops them on both versions. `options`
+# is for the tests' capturing transport.
+def _no_sentry_logs(log: Any, hint: Any) -> None:
+    return None
+
+
 def _init_sentry(settings: Settings, **options: Any) -> None:
     if settings.glitchtip_dsn:
         sentry_sdk.init(
             dsn=settings.glitchtip_dsn,
             environment=settings.app_env,
             integrations=[LoggingIntegration(event_level=logging.ERROR)],
+            before_send_log=_no_sentry_logs,
             **options,
         )
 
