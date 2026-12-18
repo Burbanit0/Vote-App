@@ -205,4 +205,4 @@ part 1 has been read on full runs: persuasion by leaders who follow the median w
    or run-to-run variation explain the rise is not measured.
 2. **Parts 2 and 3: kept proposed, not built.** The prototypes above are their redesign brief: the rival who matters is read off the field (whoever would
    beat the president today), not fixed as one opponent, since elections here have 4 to 7 candidates; and the lever must act on votes, not only on salience.
-   The five other ways to oppose a president (above) are not recommended as written.
+   The four other ways to oppose a president (above) are not recommended as written.
