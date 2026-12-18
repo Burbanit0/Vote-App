@@ -291,6 +291,35 @@
   },
   {
    "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-5c97fc9a24",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-f59da1f3ef"
+   ],
+   "category": "code",
+   "count": 7,
+   "example": {
+    "job": "Playwright/Docker image version sync",
+    "lines": [
+     "##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@1.66.0, but this workflow pins mcr.microsoft.com/playwright:v1.65.2-noble. These must match exactly -- the e2e shards and visual-regression use the image's browsers (see docs/exploration/EXP-004). Update the `&playwright-image` line in the e2e job to v1.66.0-noble with that tag's digest.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1207
+    ],
+    "sha": "e75964806ac839efec5a247f37504b565677a35d",
+    "step": "Assert @playwright/test matches the Playwright image pin",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50313373858"
+   },
+   "last_seen": "2026-12-18T14:16:11Z",
+   "signature": "code: ##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@#.#, but this workflow pins mcr.microsoft.com/pl",
+   "workflows": [
+    "E2E Tests"
+   ]
+  },
+  {
+   "branches": [
     "chore/polity-stage1-cleanup",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81",
@@ -321,35 +350,6 @@
    "signature": "code: scripts/loadtest_v#_engine.py:#: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
    "workflows": [
     "Security Audit"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-5c97fc9a24",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-f59da1f3ef"
-   ],
-   "category": "code",
-   "count": 6,
-   "example": {
-    "job": "Playwright/Docker image version sync",
-    "lines": [
-     "##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@1.66.0, but this workflow pins mcr.microsoft.com/playwright:v1.65.2-noble. These must match exactly -- the e2e shards and visual-regression use the image's browsers (see docs/exploration/EXP-004). Update the `&playwright-image` line in the e2e job to v1.66.0-noble with that tag's digest.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1207
-    ],
-    "sha": "24bfbf8bc13067cd4d141373aed3576b46f51359",
-    "step": "Assert @playwright/test matches the Playwright image pin",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50312561417"
-   },
-   "last_seen": "2026-12-18T14:11:43Z",
-   "signature": "code: ##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@#.#, but this workflow pins mcr.microsoft.com/pl",
-   "workflows": [
-    "E2E Tests"
    ]
   },
   {
@@ -467,6 +467,36 @@
    "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and jsonschema-rs==#.# because these package versions have conflicting dependencies.",
    "workflows": [
     "Security Audit"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-f59da1f3ef"
+   ],
+   "category": "code",
+   "count": 3,
+   "example": {
+    "job": "Frontend: Tests + Coverage + Security",
+    "lines": [
+     "     \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  373ms",
+     "     \u00d7 clears away with the hero during the handover, on a desktop only 21ms",
+     " FAIL  src/components/home/__tests__/MethodStrip.test.tsx > MethodStrip > clears away with the hero during the handover, on a desktop only",
+     "Error: expect(element).not.toHaveAttribute(\"data-handover-out\") // element.hasAttribute(\"data-handover-out\")",
+     "##[error]Error: expect(element).not.toHaveAttribute(\"data-handover-out\") // element.hasAttribute(\"data-handover-out\")",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1207
+    ],
+    "sha": "24bfbf8bc13067cd4d141373aed3576b46f51359",
+    "step": "Tests with coverage",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50312560857"
+   },
+   "last_seen": "2026-12-18T14:11:43Z",
+   "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
+   "workflows": [
+    "Frontend CI"
    ]
   },
   {
@@ -664,36 +694,6 @@
    "signature": "code: Error: expect(page).toHaveScreenshot(expected) failed",
    "workflows": [
     "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-f59da1f3ef"
-   ],
-   "category": "code",
-   "count": 2,
-   "example": {
-    "job": "Frontend: Tests + Coverage + Security",
-    "lines": [
-     "     \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  341ms",
-     "     \u00d7 clears away with the hero during the handover, on a desktop only 14ms",
-     " FAIL  src/components/home/__tests__/MethodStrip.test.tsx > MethodStrip > clears away with the hero during the handover, on a desktop only",
-     "Error: expect(element).not.toHaveAttribute(\"data-handover-out\") // element.hasAttribute(\"data-handover-out\")",
-     "##[error]Error: expect(element).not.toHaveAttribute(\"data-handover-out\") // element.hasAttribute(\"data-handover-out\")",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1207
-    ],
-    "sha": "fed856c141c3daef22f24867f9bef695218d1016",
-    "step": "Tests with coverage",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50243936805"
-   },
-   "last_seen": "2026-12-18T06:55:57Z",
-   "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
-   "workflows": [
-    "Frontend CI"
    ]
   },
   {
@@ -946,10 +946,10 @@
  ],
  "failures_by_category": {
   "advisory": 21,
-  "code": 97,
+  "code": 99,
   "test-flaky": 31
  },
- "generated_at": "2026-12-18T14:13:20Z",
+ "generated_at": "2026-12-18T14:16:09Z",
  "grid": {
   "Backend CI": {
    "2026-11-19": {
@@ -1175,7 +1175,7 @@
     "success": 25
    },
    "2026-12-18": {
-    "success": 37
+    "success": 38
    }
   },
   "CI Health Watchdog": {
@@ -1414,7 +1414,7 @@
     "success": 7
    },
    "2026-12-18": {
-    "success": 21
+    "success": 22
    }
   },
   "E2E Tests": {
@@ -1453,7 +1453,7 @@
    },
    "2026-12-18": {
     "cancelled": 2,
-    "success": 6
+    "success": 7
    }
   },
   "Frontend CI": {
@@ -1899,7 +1899,7 @@
    },
    "2026-12-18": {
     "cancelled": 11,
-    "skipped": 116,
+    "skipped": 121,
     "success": 59
    }
   },
@@ -1942,9 +1942,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T14:08:00Z",
+   "created_at": "2026-12-18T14:12:46Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50311889355"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50312754630"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -1970,16 +1970,16 @@
   "Diff Mutation comment": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T14:12:26Z",
+   "created_at": "2026-12-18T14:16:26Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50312691493"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50313419751"
   },
   "E2E Tests": {
    "branch": "polity",
-   "conclusion": "cancelled",
-   "created_at": "2026-12-18T14:06:11Z",
+   "conclusion": "success",
+   "created_at": "2026-12-18T14:09:42Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50311567528"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50312191748"
   },
   "Frontend CI": {
    "branch": "polity",
@@ -2040,9 +2040,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-18T14:14:35Z",
+   "created_at": "2026-12-18T14:17:09Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50313083032"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50313546470"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2052,7 +2052,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50312191781"
   }
  },
- "runs": 5021,
+ "runs": 5042,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2090,7 +2090,7 @@
    "p50_s": 357,
    "p95_s": 549,
    "queue_p50_s": 0,
-   "runs": 197
+   "runs": 199
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2158,12 +2158,12 @@
     "2026-12-15": 11,
     "2026-12-16": 13,
     "2026-12-17": 11,
-    "2026-12-18": 19.5
+    "2026-12-18": 20
    },
    "p50_s": 12,
    "p95_s": 60,
    "queue_p50_s": 0,
-   "runs": 198
+   "runs": 199
   },
   "CI Dashboard": {
    "daily_p50_s": {
@@ -2197,12 +2197,12 @@
     "2026-12-15": 162,
     "2026-12-16": 158.5,
     "2026-12-17": 152,
-    "2026-12-18": 174
+    "2026-12-18": 175.0
    },
    "p50_s": 190,
    "p95_s": 283,
    "queue_p50_s": 0,
-   "runs": 407
+   "runs": 408
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2233,12 +2233,12 @@
     "2026-12-15": 11,
     "2026-12-16": 13,
     "2026-12-17": 11,
-    "2026-12-18": 17
+    "2026-12-18": 17.5
    },
    "p50_s": 12,
    "p95_s": 53,
    "queue_p50_s": 0,
-   "runs": 163
+   "runs": 164
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "daily_p50_s": {
@@ -2323,12 +2323,12 @@
     "2026-12-15": 11,
     "2026-12-16": 12,
     "2026-12-17": 10,
-    "2026-12-18": 15
+    "2026-12-18": 15.0
    },
    "p50_s": 12,
    "p95_s": 49,
    "queue_p50_s": 0,
-   "runs": 169
+   "runs": 170
   },
   "Diff Mutation": {
    "daily_p50_s": {
@@ -2342,12 +2342,12 @@
     "2026-12-15": 11,
     "2026-12-16": 10,
     "2026-12-17": 24,
-    "2026-12-18": 19
+    "2026-12-18": 18.5
    },
    "p50_s": 14,
    "p95_s": 68,
    "queue_p50_s": 0,
-   "runs": 143
+   "runs": 144
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
@@ -2361,12 +2361,12 @@
     "2026-12-15": 17,
     "2026-12-16": 12,
     "2026-12-17": 14,
-    "2026-12-18": 23
+    "2026-12-18": 22.5
    },
    "p50_s": 17,
    "p95_s": 91,
    "queue_p50_s": 0,
-   "runs": 144
+   "runs": 145
   },
   "E2E Tests": {
    "daily_p50_s": {
@@ -2399,12 +2399,12 @@
     "2026-12-15": 405,
     "2026-12-16": 414.5,
     "2026-12-17": 404.0,
-    "2026-12-18": 442.0
+    "2026-12-18": 449
    },
-   "p50_s": 423,
+   "p50_s": 424,
    "p95_s": 610,
    "queue_p50_s": 0,
-   "runs": 194
+   "runs": 195
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2506,12 +2506,12 @@
     "2026-12-15": 22.0,
     "2026-12-16": 23.5,
     "2026-12-17": 26,
-    "2026-12-18": 29.5
+    "2026-12-18": 31.5
    },
    "p50_s": 23,
    "p95_s": 96,
    "queue_p50_s": 0,
-   "runs": 204
+   "runs": 206
   },
   "Mutation Testing": {
    "daily_p50_s": {
@@ -2568,12 +2568,12 @@
     "2026-12-15": 42.0,
     "2026-12-16": 50,
     "2026-12-17": 59,
-    "2026-12-18": 46
+    "2026-12-18": 45.0
    },
    "p50_s": 38,
    "p95_s": 147,
    "queue_p50_s": 0,
-   "runs": 167
+   "runs": 168
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -2657,12 +2657,12 @@
     "2026-12-15": 16,
     "2026-12-16": 24.5,
     "2026-12-17": 16,
-    "2026-12-18": 33.5
+    "2026-12-18": 29
    },
    "p50_s": 17,
    "p95_s": 79,
    "queue_p50_s": 0,
-   "runs": 220
+   "runs": 221
   },
   "polity red alert": {
    "daily_p50_s": {
@@ -2836,10 +2836,10 @@
      "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50311567564"
     },
     "E2E Tests": {
-     "conclusion": "cancelled",
-     "created_at": "2026-12-18T14:06:11Z",
-     "sha": "5875c0e8da1e4a3b38d83fc9d667f451a814fe5b",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50311567528"
+     "conclusion": "success",
+     "created_at": "2026-12-18T14:09:42Z",
+     "sha": "de9ecd8954e4dafa80aa78d44b756235291a092d",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50312191748"
     },
     "Frontend CI": {
      "conclusion": "success",
