@@ -985,7 +985,7 @@
   "code": 108,
   "test-flaky": 32
  },
- "generated_at": "2026-12-18T16:37:13Z",
+ "generated_at": "2026-12-18T16:57:27Z",
  "grid": {
   "Backend CI": {
    "2026-11-19": {
@@ -1211,7 +1211,7 @@
     "success": 25
    },
    "2026-12-18": {
-    "success": 62
+    "success": 63
    }
   },
   "CI Health Watchdog": {
@@ -1456,7 +1456,7 @@
     "success": 7
    },
    "2026-12-18": {
-    "success": 35
+    "success": 36
    }
   },
   "E2E Tests": {
@@ -1569,7 +1569,7 @@
     "success": 4
    },
    "2026-12-18": {
-    "success": 14
+    "success": 15
    }
   },
   "Human review attestation": {
@@ -1661,7 +1661,7 @@
     "success": 2
    },
    "2026-12-18": {
-    "skipped": 42,
+    "skipped": 43,
     "success": 5
    }
   },
@@ -1810,7 +1810,7 @@
     "success": 4
    },
    "2026-12-18": {
-    "success": 14
+    "success": 15
    }
   },
   "polity red alert": {
@@ -1940,9 +1940,9 @@
     "success": 35
    },
    "2026-12-18": {
-    "cancelled": 21,
-    "skipped": 196,
-    "success": 96
+    "cancelled": 22,
+    "skipped": 202,
+    "success": 98
    }
   },
   "zizmor online": {
@@ -1984,9 +1984,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T16:33:10Z",
+   "created_at": "2026-12-18T16:35:06Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50339252355"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50339620758"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2012,9 +2012,9 @@
   "Diff Mutation comment": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T16:37:46Z",
+   "created_at": "2026-12-18T16:53:04Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50340126117"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50343006304"
   },
   "E2E Tests": {
    "branch": "polity",
@@ -2033,16 +2033,16 @@
   "Generated Artifacts Contract": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-18T16:25:41Z",
+   "created_at": "2026-12-18T16:56:23Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50337799354"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50343632581"
   },
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-18T16:38:10Z",
+   "created_at": "2026-12-18T16:52:40Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50340203346"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50342931672"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2075,16 +2075,16 @@
   "Workflow Lint": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-18T16:25:41Z",
+   "created_at": "2026-12-18T16:56:23Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50337799361"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50343632619"
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "skipped",
-   "created_at": "2026-12-18T16:37:49Z",
+   "conclusion": "success",
+   "created_at": "2026-12-18T16:58:14Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50340136345"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50343969965"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2094,7 +2094,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50312191781"
   }
  },
- "runs": 5447,
+ "runs": 5474,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2127,12 +2127,12 @@
     "2026-12-15": 359,
     "2026-12-16": 373.5,
     "2026-12-17": 419.5,
-    "2026-12-18": 40.0
+    "2026-12-18": 32
    },
-   "p50_s": 357,
+   "p50_s": 356,
    "p95_s": 552,
    "queue_p50_s": 0,
-   "runs": 213
+   "runs": 214
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2200,12 +2200,12 @@
     "2026-12-15": 11,
     "2026-12-16": 13,
     "2026-12-17": 11,
-    "2026-12-18": 21.5
+    "2026-12-18": 21
    },
    "p50_s": 13,
    "p95_s": 58,
    "queue_p50_s": 0,
-   "runs": 220
+   "runs": 221
   },
   "CI Dashboard": {
    "daily_p50_s": {
@@ -2239,12 +2239,12 @@
     "2026-12-15": 162,
     "2026-12-16": 158.5,
     "2026-12-17": 152,
-    "2026-12-18": 184.0
+    "2026-12-18": 185
    },
    "p50_s": 190,
    "p95_s": 287,
    "queue_p50_s": 0,
-   "runs": 432
+   "runs": 433
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2275,12 +2275,12 @@
     "2026-12-15": 11,
     "2026-12-16": 13,
     "2026-12-17": 11,
-    "2026-12-18": 16
+    "2026-12-18": 15.5
    },
    "p50_s": 12,
    "p95_s": 53,
    "queue_p50_s": 0,
-   "runs": 177
+   "runs": 178
   },
   "Citation Check": {
    "daily_p50_s": {
@@ -2375,12 +2375,12 @@
     "2026-12-15": 11,
     "2026-12-16": 12,
     "2026-12-17": 10,
-    "2026-12-18": 16
+    "2026-12-18": 15.5
    },
    "p50_s": 12,
    "p95_s": 49,
    "queue_p50_s": 0,
-   "runs": 183
+   "runs": 184
   },
   "Diff Mutation": {
    "daily_p50_s": {
@@ -2394,12 +2394,12 @@
     "2026-12-15": 11,
     "2026-12-16": 10,
     "2026-12-17": 24,
-    "2026-12-18": 18
+    "2026-12-18": 17.0
    },
    "p50_s": 14,
    "p95_s": 58,
    "queue_p50_s": 0,
-   "runs": 157
+   "runs": 158
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
@@ -2413,12 +2413,12 @@
     "2026-12-15": 17,
     "2026-12-16": 12,
     "2026-12-17": 14,
-    "2026-12-18": 22
+    "2026-12-18": 22.0
    },
    "p50_s": 17,
    "p95_s": 87,
    "queue_p50_s": 0,
-   "runs": 158
+   "runs": 159
   },
   "E2E Tests": {
    "daily_p50_s": {
@@ -2451,12 +2451,12 @@
     "2026-12-15": 405,
     "2026-12-16": 414.5,
     "2026-12-17": 404.0,
-    "2026-12-18": 448.5
+    "2026-12-18": 448
    },
    "p50_s": 425,
    "p95_s": 603,
    "queue_p50_s": 0,
-   "runs": 214
+   "runs": 215
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2489,12 +2489,12 @@
     "2026-12-15": 13.5,
     "2026-12-16": 199,
     "2026-12-17": 193,
-    "2026-12-18": 25
+    "2026-12-18": 24.5
    },
-   "p50_s": 17,
+   "p50_s": 16,
    "p95_s": 328,
    "queue_p50_s": 0,
-   "runs": 229
+   "runs": 230
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2532,7 +2532,7 @@
    "p50_s": 87,
    "p95_s": 153,
    "queue_p50_s": 0,
-   "runs": 224
+   "runs": 226
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -2558,12 +2558,12 @@
     "2026-12-15": 22.0,
     "2026-12-16": 23.5,
     "2026-12-17": 26,
-    "2026-12-18": 30.5
+    "2026-12-18": 30
    },
    "p50_s": 25,
    "p95_s": 96,
    "queue_p50_s": 0,
-   "runs": 234
+   "runs": 235
   },
   "Mutation Testing": {
    "daily_p50_s": {
@@ -2620,12 +2620,12 @@
     "2026-12-15": 42.0,
     "2026-12-16": 50,
     "2026-12-17": 59,
-    "2026-12-18": 48
+    "2026-12-18": 47.0
    },
    "p50_s": 41,
    "p95_s": 147,
    "queue_p50_s": 0,
-   "runs": 181
+   "runs": 182
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -2671,12 +2671,12 @@
     "2026-12-15": 150.5,
     "2026-12-16": 152.0,
     "2026-12-17": 157,
-    "2026-12-18": 165
+    "2026-12-18": 164
    },
    "p50_s": 154,
    "p95_s": 259,
    "queue_p50_s": 0,
-   "runs": 204
+   "runs": 206
   },
   "Workflow Lint": {
    "daily_p50_s": {
@@ -2714,7 +2714,7 @@
    "p50_s": 17,
    "p95_s": 76,
    "queue_p50_s": 0,
-   "runs": 239
+   "runs": 241
   },
   "polity red alert": {
    "daily_p50_s": {
@@ -2753,7 +2753,7 @@
    "p50_s": 26,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 557
+   "runs": 559
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2861,7 +2861,7 @@
    }
   },
   "polity": {
-   "sha": "13416af6948704da37771a8717c1ef619084406f",
+   "sha": "9fcfd35ca873589c03c2fe5b9a15ae7675b41394",
    "workflows": {
     "Backend CI": {
      "conclusion": "success",
@@ -2901,9 +2901,9 @@
     },
     "Generated Artifacts Contract": {
      "conclusion": "success",
-     "created_at": "2026-12-18T16:25:41Z",
-     "sha": "13416af6948704da37771a8717c1ef619084406f",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50337799354"
+     "created_at": "2026-12-18T16:56:23Z",
+     "sha": "9fcfd35ca873589c03c2fe5b9a15ae7675b41394",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50343632581"
     },
     "Mutation Testing": {
      "conclusion": "success",
@@ -2925,9 +2925,9 @@
     },
     "Workflow Lint": {
      "conclusion": "success",
-     "created_at": "2026-12-18T16:25:41Z",
-     "sha": "13416af6948704da37771a8717c1ef619084406f",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50337799361"
+     "created_at": "2026-12-18T16:56:23Z",
+     "sha": "9fcfd35ca873589c03c2fe5b9a15ae7675b41394",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50343632619"
     },
     "zizmor online": {
      "conclusion": "success",
