@@ -974,7 +974,7 @@
   "code": 93,
   "test-flaky": 31
  },
- "generated_at": "2026-12-18T00:20:02Z",
+ "generated_at": "2026-12-18T00:22:48Z",
  "grid": {
   "Backend CI": {
    "2026-11-18": {
@@ -1113,7 +1113,7 @@
   },
   "CI Dashboard": {
    "2026-11-18": {
-    "success": 19
+    "success": 18
    },
    "2026-11-19": {
     "success": 12
@@ -1205,7 +1205,7 @@
     "success": 25
    },
    "2026-12-18": {
-    "success": 5
+    "success": 6
    }
   },
   "CI Health Watchdog": {
@@ -1834,7 +1834,7 @@
    "2026-11-18": {
     "cancelled": 5,
     "skipped": 37,
-    "success": 28
+    "success": 26
    },
    "2026-11-19": {
     "skipped": 6,
@@ -2001,9 +2001,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T00:14:46Z",
+   "created_at": "2026-12-18T00:19:49Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50190524657"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50191297998"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2111,7 +2111,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49693275414"
   }
  },
- "runs": 4689,
+ "runs": 4687,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2226,7 +2226,7 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-18": 257,
+    "2026-11-18": 254.5,
     "2026-11-19": 256.0,
     "2026-11-20": 249.5,
     "2026-11-21": 200,
@@ -2256,10 +2256,10 @@
     "2026-12-15": 162,
     "2026-12-16": 158.5,
     "2026-12-17": 152,
-    "2026-12-18": 176
+    "2026-12-18": 165.5
    },
-   "p50_s": 194,
-   "p95_s": 288,
+   "p50_s": 193,
+   "p95_s": 287,
    "queue_p50_s": 0,
    "runs": 392
   },
@@ -2731,7 +2731,7 @@
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-18": 26.0,
+    "2026-11-18": 26.5,
     "2026-11-19": 26,
     "2026-11-20": 22,
     "2026-11-21": 23,
@@ -2766,7 +2766,7 @@
    "p50_s": 26,
    "p95_s": 48,
    "queue_p50_s": 0,
-   "runs": 501
+   "runs": 499
   },
   "zizmor online": {
    "daily_p50_s": {
