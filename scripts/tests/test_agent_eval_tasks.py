@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -308,6 +309,129 @@ class CheckTest(Repo):
         work = self.prepared()
         et.put_tests(self.root, work, self.task(tests=["tests/raw.bin"], solution=sha), sha)
         self.assertEqual((work / "tests" / "raw.bin").read_bytes(), raw)
+
+
+class RunTest(Repo):
+    """`run`, with a fake `claude` that is a shell script: no model, no allowance."""
+
+    def fake_claude(self, body: str) -> str:
+        directory = Path(tempfile.mkdtemp(prefix="eval-fake-claude-"))
+        self.addCleanup(lambda: shutil.rmtree(directory, ignore_errors=True))
+        path = directory / "claude"
+        path.write_text('#!/bin/sh\n[ "$1" = "--version" ] && { echo "9.9 (fake)"; exit 0; }\n' + body + "\n", encoding="utf-8")
+        path.chmod(0o755)
+        return str(path)
+
+    def dirs(self) -> tuple[Path, Path]:
+        base = Path(tempfile.mkdtemp(prefix="eval-run-"))
+        self.addCleanup(lambda: shutil.rmtree(base, ignore_errors=True))
+        return base / "work", base / "out"
+
+    def run_one(self, claude: str, **over: Any) -> dict[str, Any]:
+        workdir, out = self.dirs()
+        args: dict[str, Any] = {"claude": claude, "workdir": workdir, "rep": 1, "label": "L", "setup": None, "budget_usd": 2.0, "timeout": 30,
+                                "allow": et.ALLOWLIST, "out_dir": out, "claude_version": "9.9 (fake)"}
+        return et.run_task(self.root, self.task(), sys.executable, **(args | over))
+
+    GOOD = 'printf new > code.txt; echo \'{"session_id":"abc","total_cost_usd":0.25,"is_error":false,"subtype":"success","permission_denials":[{"a":1},{"a":2}]}\''
+
+    def test_an_agent_that_fixes_the_code_passes_and_the_run_is_recorded(self) -> None:
+        result = self.run_one(self.fake_claude(self.GOOD))
+        self.assertTrue(result["passed"])
+        self.assertEqual((result["sessions"], result["label"], result["rep"]), (["abc"], "L", 1))
+        self.assertEqual(result["agent"]["cost_usd"], 0.25)
+        self.assertEqual((result["agent"]["permission_denials"], result["agent"]["claude_version"], result["agent"]["timed_out"]), (2, "9.9 (fake)", False))
+        self.assertEqual(result["change"]["files"], 1)
+
+    def test_the_raw_output_and_one_line_of_runs_jsonl_are_written(self) -> None:
+        workdir, out = self.dirs()
+        et.run_task(self.root, self.task(), sys.executable, claude=self.fake_claude(self.GOOD), workdir=workdir, rep=2, label="L", setup=None,
+                    budget_usd=2.0, timeout=30, allow=et.ALLOWLIST, out_dir=out)
+        self.assertIn('"session_id":"abc"', (out / "t1-r2.claude.json").read_text())
+        lines = (out / "runs.jsonl").read_text().splitlines()
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(json.loads(lines[0])["task"], "t1")
+
+    def test_an_agent_that_does_nothing_fails_and_one_that_prints_garbage_does_not_crash_the_run(self) -> None:
+        silent = self.run_one(self.fake_claude('echo "not json at all"'))
+        self.assertFalse(silent["passed"])
+        self.assertEqual((silent["sessions"], silent["agent"]["cost_usd"], silent["agent"]["is_error"]), ([], None, None))
+
+    def test_a_timeout_is_recorded_and_the_work_so_far_is_still_checked(self) -> None:
+        result = self.run_one(self.fake_claude("printf new > code.txt; exec sleep 30"), timeout=1)
+        self.assertTrue(result["agent"]["timed_out"])
+        self.assertTrue(result["passed"])  # what it wrote before the timeout is checked
+
+    def test_the_agent_gets_the_checks_interpreter_first_on_path(self) -> None:
+        marker = self.fake_claude('printf \'{"session_id":"s","result":"%s"}\' "$PATH"')
+        make = Path(tempfile.mkdtemp(prefix="eval-ws-"))
+        self.addCleanup(lambda: shutil.rmtree(make, ignore_errors=True))
+        outcome = et.run_agent([marker, "-p", "x"], make, "/some/venv/bin/python", 30)
+        self.assertTrue(outcome["reply"]["result"].startswith("/some/venv/bin:"))
+
+    def test_the_command_has_the_request_the_budget_and_the_allowlist(self) -> None:
+        command = et.agent_command("claude", "do the thing", 3.0, ("Bash(cd:*)", "Bash(git:*)"))
+        self.assertEqual(command[:3], ["claude", "-p", "do the thing"])
+        self.assertEqual(command[command.index("--max-budget-usd") + 1], "3")
+        start = command.index("--allowedTools")
+        self.assertEqual(command[start + 1:start + 3], ["Bash(cd:*)", "Bash(git:*)"])
+        self.assertEqual(command[-1], "--strict-mcp-config")
+        self.assertEqual(command[command.index("--permission-mode") + 1], "acceptEdits")
+        self.assertIn("Bash(cd:*)", et.ALLOWLIST)
+        self.assertIn("Bash(python3:*)", et.ALLOWLIST)  # the two the first measurement's first allowlist lacked
+
+    def test_an_occupied_workspace_is_refused_before_anything_runs(self) -> None:
+        workdir, out = self.dirs()
+        (workdir / "t1-r1").mkdir(parents=True)
+        (workdir / "t1-r1" / "x").write_text("x")
+        with self.assertRaises(SystemExit):
+            et.run_task(self.root, self.task(), sys.executable, claude=self.fake_claude(self.GOOD), workdir=workdir, rep=1, label="L", setup=None,
+                        budget_usd=2.0, timeout=30, allow=et.ALLOWLIST, out_dir=out)
+        self.assertFalse(out.exists())
+
+    def test_without_yes_nothing_starts_and_the_plan_is_printed(self) -> None:
+        tasks_file = Path(tempfile.mkdtemp()) / "tasks.json"
+        tasks_file.write_text(json.dumps({"tasks": [self.task()]}))
+        workdir, out = self.dirs()
+        marker = Path(tempfile.mkdtemp()) / "ran"
+        claude = self.fake_claude(f"touch {marker}")
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch.object(et, "repo_root", return_value=self.root), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = et.main(["--task-file", str(tasks_file), "run", "t1", "--repeat", "2", "--label", "L", "--out", str(out), "--workdir", str(workdir), "--claude", claude])
+        self.assertEqual(code, 2)
+        self.assertIn("2 agent run(s)", stdout.getvalue())
+        self.assertIn("$6 at most", stdout.getvalue())
+        self.assertIn("--yes", stderr.getvalue())
+        self.assertFalse(marker.exists())  # the agent was never started
+        self.assertFalse(workdir.exists())
+
+    def test_run_repeats_each_task_and_report_reads_what_it_wrote(self) -> None:
+        tasks_file = Path(tempfile.mkdtemp()) / "tasks.json"
+        tasks_file.write_text(json.dumps({"tasks": [self.task(), self.task(id="t2")]}))
+        workdir, out = self.dirs()
+        stdout = io.StringIO()
+        with mock.patch.object(et, "repo_root", return_value=self.root), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+            code = et.main(["--task-file", str(tasks_file), "run", "t1", "t2", "--repeat", "2", "--label", "L", "--out", str(out), "--workdir", str(workdir),
+                            "--claude", self.fake_claude(self.GOOD), "--yes"])
+        self.assertEqual(code, 0)
+        self.assertEqual({r["agent"]["claude_version"] for r in et.load_records(out / "runs.jsonl")}, {"9.9 (fake)"})
+        self.assertEqual([line.split()[:3] for line in stdout.getvalue().splitlines() if line[:4] in ("PASS", "FAIL")],
+                         [["PASS", "t1", "r1"], ["PASS", "t2", "r1"], ["PASS", "t1", "r2"], ["PASS", "t2", "r2"]])
+        rows = et.summarise_records(et.load_records(out / "runs.jsonl"), None)
+        self.assertEqual({(r["kind"], r["runs"], r["passed"]) for r in rows}, {("bug", 4, 4), ("all", 4, 4)})
+
+    def test_the_plan_notes_allowlist_v2_is_the_one_in_the_code(self) -> None:
+        note = (et.repo_root() / "docs" / "plan" / "PLAN_AI_TOOLING_2026-12.md").read_text(encoding="utf-8")
+        found = re.search(r"\*\*Allowlist v2\*\*[^`]*`Bash\(([^:)]*):\*\)`", note)
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertEqual(found.group(1), "|".join(entry[len("Bash("):-len(":*)")] for entry in et.ALLOWLIST))
+
+    def test_a_missing_claude_says_how_to_give_one(self) -> None:
+        with mock.patch("shutil.which", return_value=None), self.assertRaises(SystemExit) as caught:
+            et.find_claude(None)
+        self.assertIn("--claude", str(caught.exception))
+        self.assertEqual(et.find_claude("/x/claude"), "/x/claude")
 
 
 class ReportTest(unittest.TestCase):

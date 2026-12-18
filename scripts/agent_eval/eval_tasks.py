@@ -17,6 +17,7 @@ read a suspiciously high pass rate with the agents' commands in hand.
     python3 scripts/agent_eval/eval_tasks.py prepare TASK DIR --setup origin/polity   # a history-free snapshot of the base commit,
                                                                                       # with the agent setup of that ref; the request on stdout
     python3 scripts/agent_eval/eval_tasks.py check TASK DIR --label L [--session ID] [--review-minutes N] [--record FILE]
+    python3 scripts/agent_eval/eval_tasks.py run TASK [TASK ...] --label L --setup origin/polity --out DIR --yes   # prepare, claude -p, check, record
     python3 scripts/agent_eval/eval_tasks.py report FILE [--ledger LEDGER]
 
 `validate` is the guarantee that a task measures the agent and not the setup. Each task must satisfy three legs:
@@ -29,6 +30,13 @@ A task failing a leg is reported, not repaired: fix the task or drop it.
 with is green", which is narrower than "the work is right": a reviewer's minutes (`--review-minutes`) are recorded beside it
 because the plan counts them as part of the cost. `report` gives the pass rate per label and kind, with tokens and
 API-equivalent cost when it is given the A1 ledger and the run recorded the Claude Code session that did the work.
+
+`run` is `prepare`, an unattended `claude -p`, `check` and `--record` in one go, with the rules of the first measurement as defaults: the
+owner's own model and effort, `--max-budget-usd 3` a run, `--permission-mode acceptEdits`, the allowlist `ALLOWLIST` below (the shell commands an
+agent needs to read, test and edit; the repo's own edit guard on protected files still applies, and a task that needs one cannot be finished
+unattended), stdin from `/dev/null`, the backend's interpreter first on `PATH`. **It spends the logged-in account's usage allowance** (the dollar
+figures `claude` reports are API list prices, not an invoice), so it refuses to start without `--yes`. It runs one task at a time, repeats with
+`--repeat N`, and writes each run's raw `claude` output and one line of `runs.jsonl` into `--out`.
 
 Limits, by construction. The checks are Python tests of the backend and of `scripts/`; the frontend's tests need
 node_modules per commit and are left out. `--setup REF` replaces `CLAUDE.md`, `REVIEW.md`, `AGENTS.md` and `.claude/` with
@@ -73,6 +81,12 @@ IDENTITY = ("-c", "user.name=eval", "-c", "user.email=eval@example.invalid", "-c
 # a leg 1 that "fails" must be a test failure (1) or a collection error such as a missing name (2); a timeout (124),
 # "no tests collected" (5) or a usage error is a broken task, not a failing test
 FAILS_AT_BASE = {1: "tests fail", 2: "collection error"}
+# what an agent may run in `run`, besides its own file tools: read, search, test and edit (allowlist "v2" of the first measurement)
+ALLOWLIST = tuple(f"Bash({name}:*)" for name in ("cd", "python", "python3", "pytest", "mypy", "ruff", "git", "ls", "grep", "rg", "cat", "sed", "awk",
+                                                  "head", "tail", "wc", "sort", "diff"))
+DEFAULT_BUDGET_USD = 3.0  # `claude --max-budget-usd` for one run: a ceiling on the reported (API-list-price) cost
+DEFAULT_TIMEOUT = 1500  # seconds for one agent run
+DEFAULT_WORKDIR = Path(tempfile.gettempdir()) / f"{PROJECT_NAME}-eval"  # the name must be in the path, or A1's collector never sees the transcripts
 LEGS = ("base_tests_pass_at_base", "merge_tests_fail_at_base", "merge_tests_pass_at_merge")
 
 
@@ -373,6 +387,65 @@ def render_report(rows: Sequence[Mapping[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+# --- run: an unattended agent on a task -----------------------------------------------------------------
+
+def find_claude(explicit: str | None) -> str:
+    found = explicit or shutil.which("claude")
+    if not found:
+        raise SystemExit("no `claude` on PATH: pass --claude PATH (a VS Code install keeps it in "
+                         "~/.vscode/extensions/anthropic.claude-code-<version>/resources/native-binary/claude)")
+    return str(found)
+
+
+def agent_command(claude: str, request: str, budget_usd: float, allow: Sequence[str]) -> list[str]:
+    """`claude -p` with the request and the rules of a run. `--allowedTools` takes every word after it, so it comes last but one."""
+    return [claude, "-p", request, "--output-format", "json", "--max-budget-usd", f"{budget_usd:g}", "--permission-mode", "acceptEdits",
+            "--allowedTools", *allow, "--strict-mcp-config"]
+
+
+def run_agent(command: Sequence[str], workspace: Path, python: str, timeout: int) -> dict[str, Any]:
+    """Run the agent in the workspace with no stdin (it would otherwise wait for it) and the checks' interpreter first on PATH."""
+    env = {**os.environ, "PATH": str(Path(python).parent) + os.pathsep + os.environ.get("PATH", "")}
+    started = time.monotonic()
+    timed_out = False
+    try:
+        done = subprocess.run(list(command), cwd=workspace, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout, check=False)
+        out, err = done.stdout, done.stderr
+    except subprocess.TimeoutExpired as expired:
+        timed_out = True
+        out = expired.stdout.decode() if isinstance(expired.stdout, bytes) else (expired.stdout or "")
+        err = f"timed out after {timeout}s"
+    try:
+        reply = json.loads(out)
+    except ValueError:
+        reply = {}
+    return {"stdout": out, "stderr": err, "wall_s": round(time.monotonic() - started), "timed_out": timed_out,
+            "reply": reply if isinstance(reply, dict) else {}}
+
+
+def run_task(root: Path, task: Mapping[str, Any], python: str, *, claude: str, workdir: Path, rep: int, label: str, setup: str | None, budget_usd: float,
+             timeout: int, allow: Sequence[str], out_dir: Path, claude_version: str | None = None) -> dict[str, Any]:
+    """One agent run on one task: a fresh workspace, the agent, the hidden tests, and the record (also appended to `out_dir/runs.jsonl`)."""
+    workspace = workdir / f"{task['id']}-r{rep}"
+    if workspace.exists() and any(workspace.iterdir()):
+        raise SystemExit(f"{workspace} is not empty: remove it, or pick another --workdir")
+    make_workspace(root, workspace, task["base"], setup)
+    outcome = run_agent(agent_command(claude, task["request"], budget_usd, allow), workspace, python, timeout)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"{task['id']}-r{rep}.claude.json").write_text(outcome["stdout"], encoding="utf-8")
+    (out_dir / f"{task['id']}-r{rep}.claude.err").write_text(outcome["stderr"] or "", encoding="utf-8")
+    reply = outcome["reply"]
+    session = reply.get("session_id")
+    result = check_task(root, task, workspace, python)
+    result |= {"label": label, "sessions": [session] if session else [], "review_minutes": None, "when": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "rep": rep,
+               "agent": {"cost_usd": reply.get("total_cost_usd"), "is_error": reply.get("is_error"), "subtype": reply.get("subtype"),
+                         "wall_s": outcome["wall_s"], "timed_out": outcome["timed_out"], "permission_denials": len(reply.get("permission_denials") or []),
+                         "claude_version": claude_version}}
+    with (out_dir / "runs.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(result) + "\n")
+    return result
+
+
 # --- command line --------------------------------------------------------------------------------------
 
 def main(argv: list[str] | None = None) -> int:
@@ -397,6 +470,18 @@ def main(argv: list[str] | None = None) -> int:
     p_check.add_argument("--session", action="append", default=[], help="Claude Code session id of the work (repeatable)")
     p_check.add_argument("--review-minutes", type=float)
     p_check.add_argument("--record", type=Path, help="append the result to this JSONL file")
+    p_run = sub.add_parser("run", help="prepare, run an unattended `claude -p`, check and record, for each task")
+    p_run.add_argument("names", nargs="+", metavar="TASK")
+    p_run.add_argument("--label", required=True, help="what is being measured: the setup, the model, the date")
+    p_run.add_argument("--out", type=Path, required=True, help="where the raw `claude` output and runs.jsonl go")
+    p_run.add_argument("--setup", metavar="REF", help="as for `prepare`: the agent setup under test (recommended: the ref being measured)")
+    p_run.add_argument("--repeat", type=int, default=1, help="runs per task (default 1)")
+    p_run.add_argument("--workdir", type=Path, default=DEFAULT_WORKDIR, help=f"where the workspaces go (default {DEFAULT_WORKDIR}); its path must contain {PROJECT_NAME!r}")
+    p_run.add_argument("--claude", help="the claude executable (default: `claude` on PATH)")
+    p_run.add_argument("--budget-usd", type=float, default=DEFAULT_BUDGET_USD, help=f"`--max-budget-usd` of one run (default {DEFAULT_BUDGET_USD:g})")
+    p_run.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT, help=f"seconds for one agent run (default {DEFAULT_TIMEOUT})")
+    p_run.add_argument("--allow", action="append", metavar="TOOL", help="an allowed tool, as `claude --allowedTools` takes it; repeat it to replace the default allowlist")
+    p_run.add_argument("--yes", action="store_true", help="go: the runs use the logged-in account's usage allowance")
     p_report = sub.add_parser("report")
     p_report.add_argument("records", type=Path)
     p_report.add_argument("--ledger", type=Path, help="the A1 ledger, to add tokens and cost")
@@ -435,6 +520,27 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             args.json.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
         return 0 if all(r["ok"] for r in results) else 1
+    if args.command == "run":
+        chosen = pick(tasks, args.names)
+        total = len(chosen) * max(1, args.repeat)
+        print(f"{total} agent run(s), each capped at ${args.budget_usd:g} of reported (API list price) cost, ${total * args.budget_usd:g} at most in all; "
+              f"they count against the logged-in Claude account's usage allowance.")
+        if not args.yes:
+            print("not started: add --yes to go", file=sys.stderr)
+            return 2
+        claude = find_claude(args.claude)
+        version = subprocess.run([claude, "--version"], capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL).stdout.strip() or None
+        if PROJECT_NAME not in str(args.workdir.resolve()):
+            print(f"note: {args.workdir} has no {PROJECT_NAME!r} in its path, so A1's usage collector will not read these runs' transcripts", file=sys.stderr)
+        allow = tuple(args.allow) if args.allow else ALLOWLIST
+        for rep_number in range(1, max(1, args.repeat) + 1):
+            for task in chosen:
+                result = run_task(root, task, python, claude=claude, workdir=args.workdir, rep=rep_number, label=args.label, setup=args.setup,
+                                  budget_usd=args.budget_usd, timeout=args.timeout, allow=allow, out_dir=args.out, claude_version=version)
+                agent = result["agent"]
+                print(f"{'PASS' if result['passed'] else 'FAIL'} {task['id']} r{rep_number} {agent['wall_s']}s ${agent['cost_usd'] or 0:.2f} "
+                      f"files={result['change']['files']} denials={agent['permission_denials']}" + (" TIMED-OUT" if agent["timed_out"] else ""), flush=True)
+        return 0
     task = pick(tasks, [args.task])[0]
     if args.command == "prepare":
         if args.dir.exists() and any(args.dir.iterdir()):
