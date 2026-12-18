@@ -174,19 +174,21 @@ classification") is a pattern worth recognizing if it ever shows up in a free/op
 - **Against the rule** (90% on every type, no type more than 2 cases below the 27B, no more invalid answers than the 27B): the first and third clauses pass; the second **fails on two types by one case each**. No seed block is proposed.
 - **Reading.** The three `rival_nearer` misses were all in draw 1 and did not recur in draw 2 (32/32). `amendment_now` misses recurred, two of them on cases both draws share, and every wrong answer was "no" (it said a president could not propose when it could). The full runs below do not show that: its presidents proposed more amendments, not fewer. The 27B's perfect score leaves no room for any miss rate under a gap clause of 2, so a few misses in 65 to 108 cases settle it. Part of the gap may be the effort line or the quantisation rather than the model; neither was separated.
 
-- **Full 8-year try-outs (2026-12-18; seed 42, forum off, the code of the 27B's fixed4 run, commit a358c297; one seed each, not preregistered).** Served as for the quiz; one run at the 27B's 6,144-token thinking cap and one at 10,240 (leader prompts are at most 4,820 tokens, so it fits the 16K slots). All three runs completed with no fallbacks, no refusals and no invalid presidents:
+- **Full 8-year try-outs (2026-12-18; seed 42, forum off, the code of the 27B's fixed4 run, commit a358c297; one seed each, not preregistered).** Served as for the quiz; runs at the 27B's 6,144-token thinking cap and at 10,240 (leader prompts are at most 4,820 tokens, so it fits the 16K slots), both at `high` effort, and one at `low` effort. All four runs completed with no fallbacks, no refusals and no invalid presidents:
 
-| Seed 42 | 27B, cap 6,144 | Qwen4, cap 6,144 | Qwen4, cap 10,240 |
-|---|---|---|---|
-| Wall time | 0.96 h | 1.50 h | 1.69 h |
-| Completion tokens | 272,000 | 519,000 | 544,000 |
-| Tokens per call, president / nominee | 3,113 / 4,976 | 5,244 / 6,244 | 6,747 / 9,734 |
-| Leader turns that reached the cap | 11 of 48 | 33 of 49 | 20 of 49 |
-| Conviction against median (presidents) | 34 to 0 (100%) | 12 to 8 (60%) | 10 to 6 (62%) |
-| Amendments proposed / adopted | 4 / 3 | 16 / 13 | 12 / 7 |
-| Presidents (citizen ids) | 21, 36, 14 | 21, 36, 13 | 21, 36, 14 |
+| Seed 42 | 27B, cap 6,144 | Qwen4 `high`, cap 6,144 | Qwen4 `high`, cap 10,240 | Qwen4 `low`, cap 6,144 |
+|---|---|---|---|---|
+| Wall time | 0.96 h | 1.53 h | 1.72 h | **0.64 h** |
+| Completion tokens | 272,000 | 519,000 | 544,000 | **192,000** |
+| Tokens per call, president / nominee | 3,113 / 4,976 | 5,244 / 6,244 | 6,747 / 9,734 | 1,687 / 3,112 |
+| Leader turns that reached the cap | 11 of 48 | 33 of 49 | 20 of 49 | 3 of 48 |
+| Conviction against median (presidents) | 34 to 0 (100%) | 12 to 8 (60%) | 10 to 6 (62%) | 19 to 12 (61%) |
+| Nominee moves toward the median | 22 of 34 | 21 of 35 | 22 of 34 | 33 of 38 |
+| Amendments proposed / adopted | 4 / 3 | 16 / 13 | 12 / 7 | 13 / 8 |
+| Presidents (citizen ids) | 21, 36, 14 | 21, 36, 13 | 21, 36, 14 | 21, 21, 36 |
+| Pattern, refusals to leave | alternation, 0 | alternation, 0 | alternation, 0 | **stasis, 1** (term-limited, last tick) |
 
-  Qwen4 decodes faster but a whole run is 56% to 76% slower, because it writes 1.9 to 2.0 times as many tokens. At the 6,144 cap, 163,500 of the 247,000 extra tokens come from 240 amendment votes against 60 (each vote costs about the same as before): there were four times as many amendments to vote on. Another 75,600 come from presidents thinking 68% longer per turn, and two thirds of the leader turns then ran into the cap. Lifting the cap to 10,240 let leaders think longer still (nominees nearly 9,700 tokens per turn), cost 12% more time and left the conviction signal unchanged (60% to 62%, against the 27B's 100%), so the cap is not what limits Qwen4 here. No empty or content-less stop appeared at 10,240 (the TR-007 re-check). The first two presidents are the same as the 27B's in every run. These are leads from one seed, not results.
+  Qwen4 decodes faster but a whole run is 60% to 79% slower, because it writes 1.9 to 2.0 times as many tokens. At the 6,144 cap, 163,500 of the 247,000 extra tokens come from 240 amendment votes against 60 (each vote costs about the same as before): there were four times as many amendments to vote on. Another 75,600 come from presidents thinking 68% longer per turn, and two thirds of the leader turns then ran into the cap. Lifting the cap to 10,240 let leaders think longer still (nominees nearly 9,700 tokens per turn), cost 12% more time and left the conviction signal unchanged (60% to 62%, against the 27B's 100%), so the cap is not what limits Qwen4 here. No empty or content-less stop appeared at 10,240 (the TR-007 re-check). The first two presidents are the same as the 27B's in every run. A fourth run at `low` effort (a level the template accepts, same cap of 6,144) finished in 0.64 h, 33% faster than the 27B, with 192,000 tokens and only 3 of 48 leader turns at the cap. Conviction against median did not move (61%, against 60% and 62% at `high`), so that signal is set by the model and not by its thinking time; what the effort changed was the regime. The low run ended in stasis (the first president was re-elected), one president refused to leave at the last tick, and nominees moved toward the median in 33 of 38 cases against about 60-65% elsewhere. Stasis also occurred for the 27B on another seed (fixed4 seed 1), so one seed cannot say whether `low` effort causes it. One of the 196 amendment votes at `low` ended with `finish_reason: stop`, empty content and the answer text inside the thinking field, the same symptom as TR-007; the client's retry recovered it. It is the first such case in any log scanned for TR-007. These are leads from one seed, not results.
 
 **Verdict:** `watch` (was `worth a probe`; changed after the quiz). Faster and cheaper, not yet as reliable on the quiz; switching is the owner's decision. Re-check if Qwen4 is served with a tuned profile or another effort level, if the quantisation changes (Q4_K_M or above), if the `amendment_now` prompt changes, or if a new draw is wanted. Sources: [oinf.org Qwen4-35B-A3B](https://oinf.org/llms/qwen4-35b-a3b) (to 2026-12-11); [llamaperf RTX 5070 Ti](https://llamaperf.com/gpu/rtx-5070-ti) (community, 2026-12-08 to 12-17); Tech Radar Nov 28-Dec 7 (owner's Notion radar, private).
 
