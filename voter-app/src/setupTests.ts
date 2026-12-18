@@ -12,10 +12,12 @@ import { vi } from 'vitest';
   advanceTimersToNextTimer: () => vi.advanceTimersToNextTimer(),
 };
 
-// jsdom doesn't implement window.matchMedia — required by every component
-// that does responsive checks (ElectionLabPage, several Simulation/* charts).
-// Polyfill returns a minimal MediaQueryList that always reports "not matching".
-if (typeof window !== 'undefined' && !window.matchMedia) {
+// A matchMedia that never matches, for every component that does responsive
+// checks (ElectionLabPage, several Simulation/* charts). Installed even when
+// jsdom has its own: jsdom 31.2 answers width queries against its window, so
+// "(min-width: 1024px)" would match and tests would render the desktop layout.
+// A test that needs a match sets its own with `fakeMedia` (src/test/frames.ts).
+if (typeof window !== 'undefined') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: (query: string) => ({
