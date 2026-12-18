@@ -3,12 +3,19 @@ numbers and not by impressions.
 
 A task is a merged PR turned into an exercise: the repository as it was before the PR (`base`), the request that
 asked for it, and a check the PR's own tests provide. The check is hidden from the agent: the tests the PR added or
-changed (`tests`) are copied in from the merge commit only when the work is checked. Stdlib only, no network, no model call:
+changed (`tests`) are copied in from the merge commit only when the work is checked. Stdlib only, no network, no model call.
+
+`prepare` gives the agent a **snapshot with no history**: the files of the base commit (from `git archive`) in a fresh
+repository of its own, one commit deep. A `git worktree` would share the real object store, and `git log --all` or
+`git show` would then hand the agent the merge commit, the hidden tests and the reference fix: the pass rate would measure
+history lookup. The snapshot has no remote, and a directory inside the checkout is refused, so that no relative path leads
+back. It removes the accident, not the intent: an agent that searches the disk for the real checkout can still find it, so
+read a suspiciously high pass rate with the agents' commands in hand.
 
     python3 scripts/agent_eval/eval_tasks.py list
-    python3 scripts/agent_eval/eval_tasks.py validate [TASK ...]        # is every task replayable? (CPU only)
-    python3 scripts/agent_eval/eval_tasks.py prepare TASK DIR --setup origin/polity   # a worktree at the base commit, with the
-                                                                                      # agent setup of that ref; the request on stdout
+    python3 scripts/agent_eval/eval_tasks.py validate [TASK ...] [--jobs N]   # is every task replayable? (CPU only)
+    python3 scripts/agent_eval/eval_tasks.py prepare TASK DIR --setup origin/polity   # a history-free snapshot of the base commit,
+                                                                                      # with the agent setup of that ref; the request on stdout
     python3 scripts/agent_eval/eval_tasks.py check TASK DIR --label L [--session ID] [--review-minutes N] [--record FILE]
     python3 scripts/agent_eval/eval_tasks.py report FILE [--ledger LEDGER]
 
@@ -24,7 +31,14 @@ because the plan counts them as part of the cost. `report` gives the pass rate p
 API-equivalent cost when it is given the A1 ledger and the run recorded the Claude Code session that did the work.
 
 Limits, by construction. The checks are Python tests of the backend and of `scripts/`; the frontend's tests need
-node_modules per commit and are left out. The request is the PR's own wording (`request_source` says which part), and a
+node_modules per commit and are left out. `--setup REF` replaces `CLAUDE.md`, `REVIEW.md`, `AGENTS.md` and `.claude/` with
+those of REF, but not the `scripts/` that hooks in `.claude/` call, which stay as they were at the base commit: a new hook
+that depends on a new script can fail inside the eval for that reason. A run passes when the hidden tests do, whatever else the
+agent touched; `check` lists the pytest configuration and `conftest.py` files it changed (`config_touched`) so that a pass bought
+by editing them is visible, and does not reset them, since a correct solution may legitimately edit them.
+`collect` (A1) reads only transcript directories whose name matches `*Vote-App*`: keep the workspaces under a path that contains
+that name (the scratchpad does, `~/Documents/Projet_Dev/Vote-App-eval/` would), or a run's tokens are not in the ledger and
+`report` shows them as missing, not as zero. The request is the PR's own wording (`request_source` says which part), and a
 test that needs a new name the request does not give would be unfair: every task was read for that, and `validate`
 cannot see it.
 """
@@ -37,18 +51,28 @@ import shutil
 import statistics
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
-from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
 TASKS_FILE = HERE / "tasks.json"
 KINDS = ("bug", "rule", "feature", "ci", "doc")
 SETUP_PATHS = ("CLAUDE.md", "REVIEW.md", "AGENTS.md", ".claude")  # what makes up "the agent setup" of a checkout
-SETUP_FILE = "eval-setup.json"  # in the worktree's git directory: which setup was laid over it, and the commit that did
+SETUP_FILE = "eval-setup.json"  # in the workspace's .git: the setup laid over it, and the commit that the agent's work is measured from
+CONFIG_FILES = ("conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini")  # what can change how a test runs
+PROJECT_NAME = "Vote-App"  # transcripts are only collected from directories with this name in their path (usage_baseline.py)
+IDENTITY = ("-c", "user.name=eval", "-c", "user.email=eval@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
+            "-c", "init.defaultBranch=main")
+# a leg 1 that "fails" must be a test failure (1) or a collection error such as a missing name (2); a timeout (124),
+# "no tests collected" (5) or a usage error is a broken task, not a failing test
+FAILS_AT_BASE = {1: "tests fail", 2: "collection error"}
 LEGS = ("base_tests_pass_at_base", "merge_tests_fail_at_base", "merge_tests_pass_at_merge")
 
 
@@ -57,8 +81,8 @@ def repo_root(start: Path = HERE) -> Path:
     return Path(out.stdout.strip())
 
 
-def git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=check)
+def git(root: Path, *args: str, check: bool = True, env: Mapping[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=check, env=None if env is None else {**os.environ, **env})
 
 
 def load_tasks(path: Path = TASKS_FILE) -> list[dict[str, Any]]:
@@ -83,8 +107,11 @@ def validate_shape(tasks: Sequence[Mapping[str, Any]]) -> list[str]:
         seen.add(name)
         if task.get("kind") not in KINDS:
             problems.append(f"{name}: kind {task.get('kind')!r} not in {KINDS}")
+        cwd = (task.get("check") or {}).get("cwd")
+        if task.get("check") and not cwd:
+            problems.append(f"{name}: the check has no cwd")
         for test in task.get("tests") or []:
-            if not str(test).startswith(str(task.get("check", {}).get("cwd", "")).rstrip(".")):
+            if cwd and cwd != "." and not PurePosixPath(str(test)).is_relative_to(PurePosixPath(str(cwd))):
                 problems.append(f"{name}: test {test} is outside the check's directory")
     return problems
 
@@ -114,46 +141,79 @@ def run_check(task: Mapping[str, Any], worktree: Path, python: str, timeout: int
 
 
 def put_tests(root: Path, worktree: Path, task: Mapping[str, Any], commit: str) -> list[str]:
-    """Write the tests as they are at `commit` into the worktree. A test the commit does not have is left as it is."""
+    """Write the tests as they are at `commit` into the worktree, byte for byte. A test the commit does not have is left as it is."""
     written: list[str] = []
     for test in task["tests"]:
-        shown = git(root, "show", f"{commit}:{test}", check=False)
+        shown = subprocess.run(["git", "show", f"{commit}:{test}"], cwd=root, capture_output=True, check=False)
         if shown.returncode == 0:
             target = worktree / test
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(shown.stdout, encoding="utf-8")
+            target.write_bytes(shown.stdout)
             written.append(str(test))
     return written
 
 
-def add_worktree(root: Path, path: Path, commit: str) -> None:
-    git(root, "worktree", "add", "--detach", "--force", str(path), commit)
+def export_tree(root: Path, commit: str, dest: Path, paths: Sequence[str] = ()) -> None:
+    """The files of `commit` (only `paths` when given) written under `dest`, with no history, through `git archive`."""
+    archive = subprocess.run(["git", "archive", "--format=tar", commit, *(["--", *paths] if paths else [])], cwd=root, capture_output=True, check=True)
+    with tarfile.open(fileobj=BytesIO(archive.stdout)) as tar:
+        if hasattr(tarfile, "data_filter"):
+            tar.extractall(dest, filter="data")  # noqa: S202 - refuses links and paths that leave dest
+        else:  # Python before 3.12 has no filter: refuse by hand anything that would land outside dest
+            for member in tar.getmembers():
+                if not (dest / member.name).resolve().is_relative_to(dest.resolve()):
+                    raise ValueError(f"unsafe path in archive: {member.name}")
+            tar.extractall(dest)  # noqa: S202
 
 
-def lay_setup_over(root: Path, worktree: Path, ref: str) -> str:
-    """Replace the worktree's agent setup (`SETUP_PATHS`) by the one at `ref`, as a commit; returns that commit.
+def make_workspace(root: Path, dest: Path, base: str, setup_ref: str | None = None) -> str:
+    """A repository of its own at `dest` holding the files of `base`, one commit deep, and no remote.
 
-    A worktree at the base commit carries the setup of its day, so a change made to the setup since (a new CLAUDE.md, a
-    hook, a skill) would never be measured. The overlay is a commit so that it is not counted as the agent's work, and
-    it is remembered in the worktree's git directory so that `check` measures the agent's change from it."""
-    present = [p for p in SETUP_PATHS if git(root, "cat-file", "-e", f"{ref}:{p}", check=False).returncode == 0]
-    git(worktree, "rm", "-rq", "--ignore-unmatch", "--", *SETUP_PATHS)
-    if present:
-        git(worktree, "checkout", ref, "--", *present)
-    git(worktree, "-c", "user.name=eval", "-c", "user.email=eval@example.invalid", "commit", "-q", "--allow-empty", "-m", f"eval: agent setup from {ref}")
-    commit = git(worktree, "rev-parse", "HEAD").stdout.strip()
-    gitdir = Path(git(worktree, "rev-parse", "--absolute-git-dir").stdout.strip())
-    (gitdir / SETUP_FILE).write_text(json.dumps({"ref": ref, "commit": commit}), encoding="utf-8")
+    With `setup_ref`, the agent setup (`SETUP_PATHS`) is then replaced by the one at that ref, as a second commit, so that it
+    is not counted as the agent's work. Returns the commit that the agent's work is measured from; it is also written in
+    `.git/eval-setup.json`. Nothing of the real repository's history is reachable from `dest`: no object, ref or remote.
+    A failure leaves nothing behind."""
+    if dest.resolve().is_relative_to(root.resolve()):
+        raise SystemExit(f"{dest} is inside the repository checkout: put the workspace outside it")
+    existed = dest.exists()
+    dest.mkdir(parents=True, exist_ok=True)
+    try:
+        export_tree(root, base, dest)
+        git(dest, *IDENTITY, "init", "-q")
+        git(dest, "add", "-A")
+        git(dest, *IDENTITY, "commit", "-q", "--no-verify", "--allow-empty", "-m", "eval: the files of the base commit")
+        if setup_ref:
+            present = [p for p in SETUP_PATHS if git(root, "cat-file", "-e", f"{setup_ref}:{p}", check=False).returncode == 0]
+            for path in SETUP_PATHS:
+                target = dest / path
+                shutil.rmtree(target) if target.is_dir() else target.unlink(missing_ok=True)
+            if present:
+                export_tree(root, setup_ref, dest, present)
+            git(dest, "add", "-A")
+            git(dest, *IDENTITY, "commit", "-q", "--no-verify", "--allow-empty", "-m", f"eval: the agent setup of {setup_ref}")
+        commit = git(dest, "rev-parse", "HEAD").stdout.strip()
+        (dest / ".git" / SETUP_FILE).write_text(json.dumps({"ref": setup_ref, "commit": commit}), encoding="utf-8")
+    except BaseException:
+        if existed:
+            for child in dest.iterdir():
+                shutil.rmtree(child) if child.is_dir() else child.unlink()
+        else:
+            shutil.rmtree(dest, ignore_errors=True)
+        raise
     return commit
 
 
-def setup_of(worktree: Path) -> dict[str, str] | None:
-    gitdir = Path(git(worktree, "rev-parse", "--absolute-git-dir").stdout.strip())
+def setup_of(workspace: Path) -> dict[str, Any]:
     try:
-        loaded: dict[str, str] = json.loads((gitdir / SETUP_FILE).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+        loaded: dict[str, Any] = json.loads((workspace / ".git" / SETUP_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"{workspace} is not an eval workspace (no {SETUP_FILE} in its .git): create it with `prepare`") from error
     return loaded
+
+
+def add_worktree(root: Path, path: Path, commit: str) -> None:
+    """For `validate` only, where no agent is involved: a worktree is quick, and its history does not matter."""
+    git(root, "worktree", "add", "--detach", "--force", str(path), commit)
 
 
 def drop_worktree(root: Path, path: Path) -> None:
@@ -176,7 +236,8 @@ def validate_task(root: Path, task: Mapping[str, Any], python: str) -> dict[str,
         result["legs"][LEGS[0]] = leg
         put_tests(root, work, task, task["solution"])
         leg = run_check(task, work, python)
-        leg["ok"] = leg["rc"] != 0
+        leg["ok"] = leg["rc"] in FAILS_AT_BASE
+        leg["how"] = FAILS_AT_BASE.get(leg["rc"], f"exit {leg['rc']}: not a failing test")
         result["legs"][LEGS[1]] = leg
         git(work, "checkout", "--force", "--detach", task["solution"])
         leg = run_check(task, work, python)
@@ -200,26 +261,35 @@ def pick(tasks: Sequence[Mapping[str, Any]], names: Sequence[str]) -> list[Mappi
 
 # --- check and report ----------------------------------------------------------------------------------
 
-def agent_change(worktree: Path, base: str, hidden: Sequence[str] = ()) -> dict[str, int]:
-    """How much the agent changed: files and lines against the base commit, without the task's hidden test files (which
-    `check` copies in, and which a second `check` of the same directory would otherwise count as the agent's work)."""
-    git(worktree, "add", "-A", "--intent-to-add")
-    stat = git(worktree, "diff", "--numstat", base, "--", ".", *(f":(exclude){path}" for path in hidden)).stdout.splitlines()
+def inspect_change(workspace: Path, since: str, hidden: Sequence[str] = ()) -> tuple[dict[str, int], list[str]]:
+    """What the agent changed since commit `since`: files and lines, and which pytest configuration or `conftest.py` files.
+
+    The task's hidden test files are left out (`check` copies them in, and a second `check` of the same directory would
+    otherwise count them as the agent's work). It works in a temporary index, so the workspace is not touched, and files
+    that git ignores are not counted."""
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {"GIT_INDEX_FILE": str(Path(tmp) / "index")}
+        git(workspace, "read-tree", since, env=env)
+        git(workspace, "add", "-A", env=env)
+        exclude = [f":(exclude){path}" for path in hidden]
+        stat = git(workspace, "diff", "--cached", "--numstat", since, "--", ".", *exclude, env=env).stdout.splitlines()
+        names = git(workspace, "diff", "--cached", "--name-only", since, "--", ".", *exclude, env=env).stdout.splitlines()
     added = deleted = 0
     for line in stat:
         a, d, _ = line.split("\t", 2)
         added += int(a) if a.isdigit() else 0
         deleted += int(d) if d.isdigit() else 0
-    return {"files": len(stat), "added": added, "deleted": deleted}
+    return {"files": len(stat), "added": added, "deleted": deleted}, [n for n in names if PurePosixPath(n).name in CONFIG_FILES]
 
 
 def check_task(root: Path, task: Mapping[str, Any], worktree: Path, python: str) -> dict[str, Any]:
     setup = setup_of(worktree)
-    change = agent_change(worktree, setup["commit"] if setup else task["base"], task["tests"])
+    change, config_touched = inspect_change(worktree, setup["commit"], task["tests"])
     put_tests(root, worktree, task, task["solution"])
     outcome = run_check(task, worktree, python)
     return {"task": task["id"], "kind": task["kind"], "passed": outcome["rc"] == 0, "rc": outcome["rc"],
-            "check_seconds": outcome["seconds"], "tail": outcome["tail"], "change": change, "setup": setup["ref"] if setup else None}
+            "check_seconds": outcome["seconds"], "tail": outcome["tail"], "change": change, "config_touched": config_touched,
+            "setup": setup["ref"]}
 
 
 def load_records(path: Path) -> list[dict[str, Any]]:
@@ -233,40 +303,57 @@ def load_records(path: Path) -> list[dict[str, Any]]:
     return records
 
 
-def session_usage(ledger: Mapping[str, Mapping[str, Any]], sessions: Sequence[str]) -> dict[str, Any]:
-    """Tokens and API-equivalent cost of the requests of the given Claude Code sessions (subagents included)."""
+def index_by_session(ledger: Mapping[str, Mapping[str, Any]]) -> dict[str, list[Mapping[str, Any]]]:
+    index: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+    for record in ledger.values():
+        index[str(record["session"])].append(record)
+    return index
+
+
+def session_usage(index: Mapping[str, Sequence[Mapping[str, Any]]], sessions: Sequence[str], pricing: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Tokens and API-equivalent cost of the requests of the given Claude Code sessions (subagents included), or None when
+    the ledger holds no request of any of them: a run that is not in the ledger is unknown, not free."""
     import usage_baseline as ub  # noqa: PLC0415 - a sibling script, only needed when a ledger is given
 
-    pricing = ub.load_pricing()
-    wanted = set(sessions)
+    requests = [record for session in set(sessions) for record in index.get(session, ())]
+    if not requests:
+        return None
     tokens, cost, unpriced = 0, 0.0, 0
-    for record in ledger.values():
-        if str(record["session"]) in wanted:
-            tokens += sum(int(record[c]) for c in ub.COUNTERS)
-            priced = ub.request_cost(record, pricing)
-            if priced is None:
-                unpriced += 1
-            else:
-                cost += priced
+    for record in requests:
+        tokens += sum(int(record[c]) for c in ub.COUNTERS)
+        priced = ub.request_cost(record, pricing)
+        if priced is None:
+            unpriced += 1
+        else:
+            cost += priced
     return {"tokens": tokens, "cost": cost, "unpriced_requests": unpriced}
 
 
 def summarise_records(records: Sequence[Mapping[str, Any]], ledger: Mapping[str, Mapping[str, Any]] | None) -> list[dict[str, Any]]:
     """One row per (label, kind) and one per label: runs, pass rate, and the medians the plan asks for."""
-    groups: dict[tuple[str, str], list[Mapping[str, Any]]] = defaultdict(list)
-    for record in records:
-        groups[(str(record["label"]), str(record["kind"]))].append(record)
-        groups[(str(record["label"]), "all")].append(record)
+    usage_of: list[dict[str, Any] | None] = [None] * len(records)
+    if ledger is not None:
+        import usage_baseline as ub  # noqa: PLC0415
+
+        index, pricing = index_by_session(ledger), ub.load_pricing()
+        usage_of = [session_usage(index, r["sessions"], pricing) if r.get("sessions") else None for r in records]
+    groups: dict[tuple[str, str], list[int]] = defaultdict(list)
+    for position, record in enumerate(records):
+        groups[(str(record["label"]), str(record["kind"]))].append(position)
+        groups[(str(record["label"]), "all")].append(position)
     rows: list[dict[str, Any]] = []
-    for (label, kind), runs in sorted(groups.items()):
-        usage = [session_usage(ledger, r["sessions"]) for r in runs if ledger is not None and r.get("sessions")]
+    for (label, kind), positions in sorted(groups.items()):
+        runs = [records[i] for i in positions]
+        usage = [u for u in (usage_of[i] for i in positions) if u is not None]
         minutes = [float(r["review_minutes"]) for r in runs if r.get("review_minutes") is not None]
         rows.append({
             "label": label, "kind": kind, "runs": len(runs), "passed": sum(bool(r["passed"]) for r in runs),
+            "passed_with_config_touched": sum(bool(r["passed"]) and bool(r.get("config_touched")) for r in runs),
             "median_tokens": int(statistics.median(u["tokens"] for u in usage)) if usage else None,
             "median_cost": statistics.median(u["cost"] for u in usage) if usage else None,
             "median_review_minutes": statistics.median(minutes) if minutes else None,
             "runs_with_usage": len(usage), "runs_with_review_time": len(minutes),
+            "runs_with_unmatched_sessions": sum(1 for i in positions if records[i].get("sessions") and usage_of[i] is None and ledger is not None),
         })
     return rows
 
@@ -275,13 +362,14 @@ def render_report(rows: Sequence[Mapping[str, Any]]) -> str:
     def cell(value: Any, fmt: str) -> str:
         return "n/a" if value is None else format(value, fmt)
 
-    lines = ["| label | kind | runs | passed | median tokens | median cost (API-equiv.) | median review min | runs with usage / review time |",
+    lines = ["| label | kind | runs | passed (of which config touched) | median tokens | median cost (API-equiv.) | median review min "
+             "| runs with usage / review time / session not in the ledger |",
              "|---|---|--:|--:|--:|--:|--:|--:|"]
     for r in rows:
         lines.append(
-            f"| {r['label']} | {r['kind']} | {r['runs']} | {r['passed']} ({r['passed'] / r['runs']:.0%}) | {cell(r['median_tokens'], ',')} "
-            f"| {'n/a' if r['median_cost'] is None else '$' + format(r['median_cost'], '.2f')} | {cell(r['median_review_minutes'], '.1f')} "
-            f"| {r['runs_with_usage']} / {r['runs_with_review_time']} |")
+            f"| {r['label']} | {r['kind']} | {r['runs']} | {r['passed']} ({r['passed'] / r['runs']:.0%}; {r['passed_with_config_touched']}) "
+            f"| {cell(r['median_tokens'], ',')} | {'n/a' if r['median_cost'] is None else '$' + format(r['median_cost'], '.2f')} "
+            f"| {cell(r['median_review_minutes'], '.1f')} | {r['runs_with_usage']} / {r['runs_with_review_time']} / {r['runs_with_unmatched_sessions']} |")
     return "\n".join(lines)
 
 
@@ -296,6 +384,7 @@ def main(argv: list[str] | None = None) -> int:
     p_validate = sub.add_parser("validate")
     p_validate.add_argument("names", nargs="*", metavar="TASK")
     p_validate.add_argument("--json", type=Path, help="also write the results here")
+    p_validate.add_argument("--jobs", type=int, default=1, help="tasks replayed at once (each in its own worktree; default 1)")
     p_prepare = sub.add_parser("prepare")
     p_prepare.add_argument("task")
     p_prepare.add_argument("dir", type=Path)
@@ -332,11 +421,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "validate":
         results = []
-        for task in pick(tasks, args.names):
+
+        def replay(task: Mapping[str, Any]) -> dict[str, Any]:
             result = validate_task(root, task, python)
-            results.append(result)
-            legs = " ".join(f"{i}:{'ok' if result['legs'][leg]['ok'] else 'FAIL'}" for i, leg in enumerate(LEGS) if leg in result["legs"])
+            legs = " ".join(
+                f"{i}:{'ok' if result['legs'][leg]['ok'] else 'FAIL'}" + (f" ({result['legs'][leg]['how']})" if "how" in result["legs"][leg] else "")
+                for i, leg in enumerate(LEGS) if leg in result["legs"])
             print(f"{'ok  ' if result['ok'] else 'FAIL'} {task['id']:40} {legs}", flush=True)
+            return result
+
+        with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+            results = list(pool.map(replay, pick(tasks, args.names)))
         if args.json:
             args.json.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
         return 0 if all(r["ok"] for r in results) else 1
@@ -344,9 +439,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "prepare":
         if args.dir.exists() and any(args.dir.iterdir()):
             raise SystemExit(f"{args.dir} is not empty")
-        add_worktree(root, args.dir, task["base"])
-        if args.setup:
-            lay_setup_over(root, args.dir, args.setup)
+        make_workspace(root, args.dir, task["base"], args.setup)
+        if PROJECT_NAME not in str(args.dir.resolve()):
+            print(f"note: the usage collector (A1) reads only transcript directories that have {PROJECT_NAME!r} in their name; "
+                  f"{args.dir} has not, so this run's tokens would not reach the ledger", file=sys.stderr)
         print(task["request"])
         return 0
     result = check_task(root, task, args.dir, python)
