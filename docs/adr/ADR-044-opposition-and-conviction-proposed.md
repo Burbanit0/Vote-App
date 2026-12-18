@@ -1,6 +1,6 @@
 # ADR-044 (proposed): an opposition leader, and a president who governs by conviction
 
-**Status**: Proposed. Part 1 is built in draft PR #1176, not merged; nothing else is built. The direction is the owner's (2026-12-14): a president should apply their own ideas rather than always align with the
+**Status**: Part 1 accepted: the conviction goal, merged as #1176 (2026-12-15) and read on the 27B (below, "Decision"). Parts 2 and 3 stay proposed, not built (the owner, 2026-12-18). The direction is the owner's (2026-12-14): a president should apply their own ideas rather than always align with the
 median, face an opponent, and need a strategy to keep the lead. Decided the same day: **the conviction goal is for every president**, replacing ADR-028's three. Test 1 was
 run that day too: the goal alone is enough (below). Parts 2 and 3, and four other ways to oppose a president, were then prototyped with scripted
 leaders: none added a counterweight while runs stayed plausible, so they are not recommended (below).
@@ -178,7 +178,7 @@ election. Same pact rule, 30 seeds, rules written first (`polity-runs/bench/endo
 election pact, an assembly bloc, party loyalty, endorsements) adds a counterweight a test can see while runs stay plausible. Parts 2 and 3 are not recommended. Part 1 (the
 conviction goal) stands on its own and is what the 27B four-seed run will test.
 
-**Test 3, on the GPU.** Seed 42 for 8 years, then seeds 1, 2 and 3 if it holds up. Read: does the lead change hands, do presidents lose elections they led, do runs differ more. *Superseded:* with parts 2 and 3 dropped there is no lead.
+**Test 3, on the GPU.** Seed 42 for 8 years, then seeds 1, 2 and 3 if it holds up. Read: does the lead change hands, do presidents lose elections they led, do runs differ more. *Superseded:* with parts 2 and 3 not built there is no lead.
 Part 1 is read on the 27B's seeds 42, 1, 2 and 3 instead, by the plan registered in `polity-runs/bench/tenseeds/PREREGISTRATION.md`: the share of conflicts the conviction wins over
 whole runs (pass 50-90%), and what it costs in legitimacy and pressure against scripted presidents on the same seeds.
 
@@ -189,7 +189,20 @@ The thresholds are proposals, not measured facts.
 1. The new goal, alone (test 1 passed; draft PR #1176). 2. Parts 2 and 3 are not recommended: five prototypes failed (above). 3. ADR-043 is not recommended before
 part 1 has been read on full runs: persuasion by leaders who follow the median would only pull everyone together. ADR-042 is independent and can go at any time.
 
-## Decision asked
+## Decision asked (2026-12-14, answered below)
 
 1. Ship the goal alone (#1176), and read it on the 27B's four 8-year seeds (decided 2026-12-14; `polity-runs/bench/tenseeds/PREREGISTRATION.md`)?
 2. Drop parts 2 and 3 as written, and leave the opposition out until a world change (party loyalty with endorsements) is wanted for its own sake?
+
+## Decision (2026-12-18)
+
+1. **Part 1, the goal alone: shipped and read.** #1176 merged on 2026-12-15. Two blocks of the 27B's seeds 42, 1, 2 and 3 (8 years, `medium` effort,
+   scenario profile), each preregistered, read the conviction winning **84%** of conflicts, ahead on all four seeds, inside the 50-90% band: 152 of 180 with
+   the forum on (`polity-runs/bench/tenseeds`), 118 of 141 with the forum off and #1190's prompt fixes (`polity-runs/bench/fixed4`, [OBS-070](../plan/polity/observations.md#obs-070)).
+   With the fixes, no president who could run again refused to leave office (4 refusals in the first block). Against scripted presidents on the same seeds,
+   legitimacy is lower than under median-following ones (-0.117, then -0.108) and close to conviction-scripted ones (+0.022, then +0.031); with four seeds none of these differences is significant (sign-flip p >= 0.125).
+   A later bench on the commit before ADR-042's agreement read 92% (169 of 184, `polity-runs/bench/agree27b`), above the band; whether the commits in between
+   or run-to-run variation explain the rise is not measured.
+2. **Parts 2 and 3: kept proposed, not built.** The prototypes above are their redesign brief: the rival who matters is read off the field (whoever would
+   beat the president today), not fixed as one opponent, since elections here have 4 to 7 candidates; and the lever must act on votes, not only on salience.
+   The five other ways to oppose a president (above) are not recommended as written.
