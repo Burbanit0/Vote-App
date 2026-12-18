@@ -19,6 +19,7 @@ import pytest
 import sentry_sdk
 from fastapi.testclient import TestClient
 from sentry_sdk.client import NonRecordingClient
+from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.transport import Transport
 
 from api.core.config import Settings
@@ -50,7 +51,7 @@ def sentry_events():
     # A syntactically valid DSN is required even though nothing is ever sent
     # over it (the fake transport intercepts everything) — sentry_sdk parses
     # it eagerly at init time.
-    sentry_sdk.init(dsn="https://[email protected]/1", transport=transport)
+    _init_sentry(Settings(glitchtip_dsn="https://[email protected]/1"), transport=transport)
     try:
         yield transport.events
     finally:
@@ -89,14 +90,18 @@ class TestSentryInitGating:
         calls = []
         monkeypatch.setattr(sentry_sdk, "init", lambda **kw: calls.append(kw))
         _init_sentry(Settings(glitchtip_dsn="https://public@glitchtip.example/7", app_env="production"))
+        assert len(calls) == 1
+        integrations = calls[0].pop("integrations")
         assert calls == [{"dsn": "https://public@glitchtip.example/7", "environment": "production"}]
+        # named explicitly: sentry-sdk 3 no longer enables the logging integration by default
+        assert [type(i) for i in integrations] == [LoggingIntegration]
 
 
 class TestCatchAllHandlerReportsToSentry:
     def test_unhandled_exception_is_captured_as_a_sentry_event(self, sentry_events, _raising_route):
         """The load-bearing claim of Lot 10.1: configure_logging()
         (api/engine/utils/logger.py) routes every `log.error(...)` through
-        stdlib logging, and sentry_sdk's default LoggingIntegration turns any
+        stdlib logging, and the LoggingIntegration _init_sentry names turns any
         stdlib `.error()`/`.exception()` call into a captured event — so the
         catch-all handler's own `_unhandled_log.error("http.unhandled_
         exception", ..., exc_info=True)` reaches GlitchTip with zero extra
