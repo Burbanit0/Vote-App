@@ -172,6 +172,14 @@ The repo's harness is ahead of the documents' blueprint. The gaps are narrow.
   mirrored, seeds, high-risk paths. Cheapest item with a direct effect on every PR. *Measure:* findings per review that are real, from the PR notes.
 - **B2. Fast lane after each edit (S).** A `PostToolUse` hook running `mypy` and the touched test file, non-blocking (the
   research's step 6; `bash_guard` already blocks, nothing runs checks). *Measure:* red CI runs per PR (`ci-status` counts).
+  *Status (2026-12-18, built, awaiting the owner's review of a held path):* `.claude/hooks/fast_lane.py`, registered under
+  `PostToolUse` for `Edit|Write|MultiEdit`. For a touched `fast_api_voter/api/**.py` it runs `mypy` on that file (keeping only
+  the errors reported in it: mypy also reports the files it imports) and `api/tests/test_<name>.py` when it exists (the same pairing
+  as `fast-gate.sh`); for a touched test file, that file with `-o addopts=""`. It prints only on a failure, as
+  `additionalContext`, and never blocks. It stays silent, not green, when no interpreter at `mypy.ini`'s `python_version` with
+  the backend dependencies is found, or a command exceeds `FAST_LANE_TIMEOUT` (90 s). `FAST_LANE=0` turns it off. **Not measured:**
+  on the laptop of the plan's author (Python 3.13, `mypy.ini` asks for 3.14) it never runs, so the real mypy and pytest path was
+  exercised by relaxing the version check, not as installed; *red CI runs per PR* needs weeks of use.
 - **B3. A Semgrep rule against unseeded randomness (S).** `.semgrep/` exists: add `random.`/`np.random.` without a seed
   in `api/domain/polity/` and the engine. *Measure:* zero hits on `polity`, then it guards.
 - **B4. A minimal third-party set, one at a time (M).** In this order, each judged on the A2 eval before the next:
