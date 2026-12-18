@@ -358,6 +358,31 @@
   },
   {
    "branches": [
+    "develop"
+   ],
+   "category": "test-flaky",
+   "count": 7,
+   "example": {
+    "job": "CI health audit (writes snapshot)",
+    "lines": [
+     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+     "##[error]The process '/usr/bin/git' failed with exit code 128"
+    ],
+    "pr": [],
+    "sha": "0210250e726f5f43da879e5d9d16f22dd2e3abe9",
+    "step": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50320433278"
+   },
+   "last_seen": "2026-12-18T14:54:41Z",
+   "signature": "test-flaky: ##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+   "workflows": [
+    "CI Health Watchdog"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1"
    ],
    "category": "code",
@@ -385,31 +410,6 @@
     "E2E Tests",
     "Frontend CI",
     "Generated Artifacts Contract"
-   ]
-  },
-  {
-   "branches": [
-    "develop"
-   ],
-   "category": "test-flaky",
-   "count": 6,
-   "example": {
-    "job": "CI health audit (writes snapshot)",
-    "lines": [
-     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-     "##[error]The process '/usr/bin/git' failed with exit code 128"
-    ],
-    "pr": [],
-    "sha": "0210250e726f5f43da879e5d9d16f22dd2e3abe9",
-    "step": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50082527387"
-   },
-   "last_seen": "2026-12-17T15:00:02Z",
-   "signature": "test-flaky: ##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-   "workflows": [
-    "CI Health Watchdog"
    ]
   },
   {
@@ -952,9 +952,9 @@
  "failures_by_category": {
   "advisory": 21,
   "code": 103,
-  "test-flaky": 31
+  "test-flaky": 32
  },
- "generated_at": "2026-12-18T14:49:51Z",
+ "generated_at": "2026-12-18T14:55:35Z",
  "grid": {
   "Backend CI": {
    "2026-11-19": {
@@ -1180,7 +1180,7 @@
     "success": 25
    },
    "2026-12-18": {
-    "success": 44
+    "success": 45
    }
   },
   "CI Health Watchdog": {
@@ -1265,6 +1265,9 @@
     "failure": 2
    },
    "2026-12-17": {
+    "failure": 1
+   },
+   "2026-12-18": {
     "failure": 1
    }
   },
@@ -1950,16 +1953,16 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T14:30:39Z",
+   "created_at": "2026-12-18T14:49:31Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50316012340"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50319485710"
   },
   "CI Health Watchdog": {
    "branch": "develop",
    "conclusion": "failure",
-   "created_at": "2026-12-17T15:00:02Z",
+   "created_at": "2026-12-18T14:54:41Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50082527387"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50320433278"
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "branch": "polity",
@@ -2060,7 +2063,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50312191781"
   }
  },
- "runs": 5152,
+ "runs": 5154,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2205,12 +2208,12 @@
     "2026-12-15": 162,
     "2026-12-16": 158.5,
     "2026-12-17": 152,
-    "2026-12-18": 184.0
+    "2026-12-18": 183
    },
    "p50_s": 190,
    "p95_s": 287,
    "queue_p50_s": 0,
-   "runs": 414
+   "runs": 415
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
