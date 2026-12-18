@@ -114,9 +114,9 @@ The research's strongest point: nothing below can be judged without a baseline.
     changed (`config_touched`, shown beside the pass count in `report`) and does not reset them, since a correct solution may edit them.
     The workspaces must live under a path that contains `Vote-App` (the scratchpad does; `~/Documents/Projet_Dev/Vote-App-eval/` would), or A1's
     `collect` never reads their transcripts and `report` shows those runs as "session not in the ledger", not as free.
-  - *How to measure (one run per task):* `prepare`, start `claude -p` inside the directory (with `< /dev/null`, see A3) with the
-    request, note the session id, then `check TASK DIR --label L --session ID --review-minutes N --record runs.jsonl`; `report
-    runs.jsonl --ledger ~/.local/share/vote-app/agent-usage.jsonl` gives the pass rate per label and kind, with tokens and cost from the A1 ledger.
+  - *How to measure:* `eval_tasks.py run TASK [TASK ...] --label L --setup origin/polity --out DIR --yes [--repeat N]` does, for each task, `prepare`, an unattended
+    `claude -p` (rules below), `check` and `--record`, and prints one line per run; `report DIR/runs.jsonl --ledger ~/.local/share/vote-app/agent-usage.jsonl`
+    gives the pass rate per label and kind, with tokens and cost from the A1 ledger. Run `A1 collect` first. Without `--yes`, `run` only prints how many runs it would start and at most how much they could cost. A run in which no agent ran (not logged in, allowance used up, a refused flag) is marked `invalid`, left out of the pass rate, counted in its own column and makes `run` exit 1; a timeout (the whole process group is killed) or the agent's own turn or budget limit counts as a failed task. `run` is **not a sandbox**: the agent has the caller's whole environment (an `ANTHROPIC_API_KEY` in it may bill that key, and `run` warns) and shell commands that can read the real checkout and its answers; workspaces are kept for review and removed by hand.
     A full pass is 17 agent runs; it counts against the owner's claude.ai allowance (the dollar figures are API list prices, not an invoice).
   - *First measurement, 2026-12-17 (owner's go): 31 runs, $14.78 API-equivalent.* **baseline-1:** all 17 tasks once, with the requests as first written and allowlist v1 (below). 14 pass.
     #749 and #1042 could not be done: the repo's edit guard refuses `scripts/check_ci_health.py` and `scripts/fast-gate.sh` and an unattended run has nobody to approve (count them as
@@ -136,7 +136,8 @@ The research's strongest point: nothing below can be judged without a baseline.
     --permission-mode acceptEdits --strict-mcp-config`, stdin from `/dev/null`, `prepare --setup origin/polity`, the backend's venv first on `PATH`, one task at a time. **Allowlist v1** (baseline-1):
     `Bash(python|pytest|mypy|ruff|git status|git diff|git log|ls|grep|rg|cat|sed|head|tail:*)`. **Allowlist v2** (baseline-2 and 2b): `Bash(cd|python|python3|pytest|mypy|ruff|git|ls|grep|rg|cat|sed|awk|head|tail|wc|sort|diff:*)`.
     v1 left out `cd` and `python3`, which caused about 4 permission denials per run against 1 with v2, at the same mean cost on the six tasks ($0.43). No run came near the $3 cap (the highest is $1.24).
-    The driver that does this is a scratch script, not in the repository, so these rules are the only record of how a run was made; it becomes a `run` command of `eval_tasks.py` if the eval is used again.
+    The rules are the defaults of `eval_tasks.py run` (its `ALLOWLIST` is v2; `--allow` replaces it); the 31 runs above were made with an equivalent scratch driver, and `run` builds the same `claude` command line.
+    `run` has been exercised with a fake `claude` only; its first real use has not been checked against the real binary.
   - *Not measured:* review minutes (the owner's time), the diffs' quality beyond the hidden tests (only #748 was read), and variance on the other 11 tasks.
 - **A3. Hygiene (S).** Record model ID, effort level and engine version on every AI-generated artifact and experiment
   (a retired model silently breaks reproducibility: Sonnet 4.5 went on 2026-11-30). Check `claude -p` and the Stop hook
