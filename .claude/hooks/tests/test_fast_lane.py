@@ -120,6 +120,17 @@ class Probe(unittest.TestCase):
         self.assertEqual(self.run_probe((3, 0), ("json", "no_such_module_for_fast_lane")), 4)
 
 
+class Registration(unittest.TestCase):
+    def test_settings_run_the_hook_after_every_kind_of_edit_with_a_timeout_above_the_budget(self):
+        settings = json.loads((fast_lane.ROOT / ".claude/settings.json").read_text())
+        found = [(group["matcher"], h) for group in settings["hooks"]["PostToolUse"] for h in group["hooks"]
+                 if "fast_lane.py" in h["command"]]
+        self.assertEqual(len(found), 1)
+        matcher, entry = found[0]
+        self.assertEqual(set(matcher.split("|")), {"Edit", "Write", "MultiEdit"})
+        self.assertGreater(entry["timeout"], 90)  # the hook's own budget (FAST_LANE_TIMEOUT) must fit inside
+
+
 class Hook(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
