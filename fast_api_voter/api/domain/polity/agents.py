@@ -975,7 +975,12 @@ def coalition_user_prompt(
         f"{_platform_gap(platforms[party_id], platforms[initiator])}.",
     ]
     if provisional is not None:
-        lines.append(f"The coalition now stands at {provisional} seats. The other leaders said:\n{others}")
+        lines.append(
+            f"The parties that answered join, the formateur's included, hold {provisional} seats. If the talks ended now, the "
+            f"coalition would take from them, nearest the formateur's platform first, only the parties it needs to hold more than "
+            f"{threshold:.1f}; if they hold no more than that, there would be no government. "
+            f"The other leaders said:\n{others}"
+        )
     if agreement is not None:
         lines.append(agreement)
     return "\n\n".join([*lines, memory, "Your turn."])
@@ -1044,13 +1049,14 @@ def _prospective_agreement(
     seats: Mapping[int, int], policy: Sequence[float] | None, config: PolityConfig,
 ) -> str | None:
     """ADR-042: the agreement of the coalition the talks would form now if this party joined, assembled by the
-    kernel's own rule (`assemble_coalition`) from last round's answers; with no majority, of everyone who joined."""
+    kernel's own rule (`assemble_coalition`) from last round's answers; with no majority, that there would be none."""
     if config.parties.agreement_issues <= 0 or policy is None:
         return None
     me = CoalitionDecision(party_id=pid, action=CoalitionAction.JOIN.value, motif=CoalitionMotif.IDEOLOGICAL_PROXIMITY.value)
     answers = [d for q, d in (prior or {}).items() if q != pid] + [me]
-    joined = [d.party_id for d in answers if d.action == CoalitionAction.JOIN.value]
-    partners = assemble_coalition(answers, initiator, dict(platforms), dict(seats), config.parties.coalition_majority_ratio) or [initiator, *joined]
+    partners = assemble_coalition(answers, initiator, dict(platforms), dict(seats), config.parties.coalition_majority_ratio)
+    if partners is None:
+        return "Even with your party, the parties that joined would hold no majority: no government, so no agreement."
     owned = draw_agreement(partners, seats, platforms, policy, config.parties.agreement_issues)
     return f"If the coalition formed now, of parties {', '.join(map(str, sorted(partners)))}, the agreement would be: {agreement_text(owned)}."
 

@@ -116,6 +116,11 @@ def test_the_leaders_and_the_president_are_told_the_agreement_only_when_there_is
                                   threshold=37.5, round_number=1, provisional=None, others="", memory="")
     assert coalition_user_prompt(**prompt) == coalition_user_prompt(**prompt, agreement=None)
     assert "the agreement would be" in coalition_user_prompt(**prompt, agreement="If the coalition formed of parties 0, 1, the agreement would be: x.")
+    # from round 2, the joiners' seats and which of them the coalition would take: only those it needs, nearest first
+    seats_line = coalition_user_prompt(**{**prompt, "round_number": 2, "provisional": 75})
+    assert "The parties that answered join, the formateur's included, hold 75 seats." in seats_line
+    assert "nearest the formateur's platform first, only the parties it needs to hold more than 37.5" in seats_line
+    assert "no more than that, there would be no government" in seats_line and "now stands at" not in seats_line
     assert agreement_rule(on) in president_system_prompt(leader, dataclasses.replace(on, legislation=dataclasses.replace(on.legislation, enabled=True)))
     assert "agreement" not in president_system_prompt(leader, off)
     briefing: dict[str, Any] = dict(
@@ -146,8 +151,8 @@ def test_a_leader_sees_the_agreement_of_the_formateur_last_rounds_joiners_and_th
     few = {0: 30, 1: 15, 2: 25, 3: 30}  # 30 + 15 is short of 50 of 100: the coalition needs party 2 as well
     text = _prospective_agreement(2, 0, joined, platforms, few, policy, on)
     assert text is not None and "of parties 0, 1, 2, the agreement" in text and "party 2 owns 2 " in text
-    nobody = {0: 10, 1: 10, 2: 10, 3: 70}  # no majority at all: everyone who joined
-    assert "of parties 0, 1, 2, the agreement" in (_prospective_agreement(2, 0, joined, platforms, nobody, policy, on) or "")
+    nobody = {0: 10, 1: 10, 2: 10, 3: 70}  # no majority at all: no government, so no agreement to describe
+    assert "no government, so no agreement" in (_prospective_agreement(2, 0, joined, platforms, nobody, policy, on) or "")
 
 
 def _run(tmp_path: Path, seed: int) -> list[dict[str, Any]]:

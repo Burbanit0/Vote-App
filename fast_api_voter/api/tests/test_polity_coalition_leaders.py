@@ -104,7 +104,7 @@ class _LeaderClient(_AgentFakeClient):
             return "{}"
         party = int(re.search(r"You lead party (\d+)", kwargs["system_prompt"]).group(1))  # type: ignore[union-attr]
         self.prompts.append(kwargs["user_prompt"])
-        joins = party % 2 == 0 or "The coalition now stands at" in kwargs["user_prompt"]
+        joins = party % 2 == 0 or "answered join, the formateur's included" in kwargs["user_prompt"]
         return json.dumps({"rationale": "r", "join": "yes" if joins else "no", "statement": f"party {party} speaks", "note_to_self": "n"})
 
 
