@@ -123,4 +123,28 @@ results in `RESULT.txt`, `RESULT-D.txt`), then chose **D, on, for realism**, kno
   would form now with them in (the kernel's assembly rule on last round's answers); the president sees the agreement in force. With the setting at 0 every prompt is unchanged.
 - The built engine reproduces the prototype exactly on the 30 test seeds (votes, policy, elections, ruptures).
 
-**Not yet measured**: the prompts on the model (ADR-030), and the GPU step above (four 27B seeds with and without); each is asked for separately.
+## Measured on the 27B (2026-12-18)
+
+`polity-runs/bench/agree27b`, preregistered (`PREREGISTRATION.md`, three amendments made before any `on` call): settings as the fixed4 bench (scenario
+profile, forum off, 8 years, 100 citizens, 15 seats, seeds 42, 1, 2, 3, Qwen3.8-27B IQ3_S on llama.cpp, `medium` effort). `off` is the commit before
+#1198, `on` the commit after #1201. Readings in `READINGS.txt`. Four seeds give sizes, not tests.
+
+- **The prompts (ADR-030)**: a quiz on 24 real prompts of each kind, every question at 90% or more, gated the `on` arm. It took four rounds. Two faults
+  were the quiz's (choices listed only in the schema; a question whose premise did not hold for a non-member). Two were the talks prompt's, fixed by
+  #1199 (the seat line counted every party that answered join as the coalition) and #1201 (the agreement line did not say it assumes the party joins).
+  The fourth round scored 24/24 on all seven questions.
+- **Stop rules**: none hit in either arm (no fallback, 0 invalid president answers, no answer cut at the token limit).
+- **Guard A fails**: conflicts won by conviction 91% pooled (103 of 113, ahead in 4 of 4 seeds), above the 90% ceiling. The `off` arm, without the agreement,
+  read 92% (169 of 184), so in this bench the ceiling does not separate the arms. The same model, settings and seeds read 84% (118 of 141) in the fixed4
+  bench, on an earlier tree; whether the rise to 92% comes from the commits in between or from run-to-run variation is not measured. Two `on` seeds had
+  only 8 and 11 such conflicts. **Guard F1 holds**: the only
+  refusals to leave (one per arm in seed 42, one more in `on` seed 1) are term-limited presidents on the last tick.
+- **What the agreement does** (`off` -> `on`, 52 bills voted in each): 31 -> 41 passed, 17 -> 22 enacted; 25 concessions (the conviction script on the
+  same commit: 5); 2 ruptures, one by a president's bill and one by a government's, both re-formed with a majority (the script: 2, both by a
+  president's bill); 6 bills drafted against an owned issue, 5 by the president, 2 enacted. In the talks, 31 of 82 statements name an issue the
+  leader would own. Too few ruptures to say whether the model's presidents break agreements less than a script that ignores them.
+- **The society** (paired by seed): small differences with mixed signs across seeds (legitimacy +0.019, pressure -0.010; sizes only, no noise
+  measure between two runs of one seed); alternations and re-elections equal; every run of both arms is inside the plausibility band.
+- **Cost**: 3.7 h and 1.10M completion tokens against 3.2 h and 0.93M (+17% tokens).
+
+**Decision (2026-12-18)**: the owner keeps D on in scenario profile v7, with guard A's failure recorded as is.
