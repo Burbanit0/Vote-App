@@ -80,6 +80,44 @@ The research's strongest point: nothing below can be judged without a baseline.
   fix, a CI break), each with an acceptance check the gates already provide (pytest, mypy, `fast-gate`, parity).
   Store them as a list of base commit + request + check, under `scripts/agent_eval/`. *Measure:* pass rate, tokens and
   review minutes per task on the current setup. Without this, B1 to B4 are opinions.
+  **Built 2026-12-17; no agent has run on it yet.**
+  - *What exists:* `scripts/agent_eval/tasks.json` (17 tasks: 7 bugs, 4 CI or script breaks, 4 features, 2 rules) and
+    `scripts/agent_eval/eval_tasks.py` (stdlib: `list`, `validate`, `prepare`, `check`, `report`). A task is a merged PR's
+    first-parent commit (the base), a request, and the tests that PR added or changed (the check), which stay out of the agent's
+    reach until `check` copies them in. `prepare` hands the agent a **snapshot with no history** (`git archive` of the base into a
+    fresh one-commit repository, no remote), not a `git worktree`: a worktree shares the object store, so `git log --all` would give
+    the agent the merge commit and the hidden tests. An agent that searches the disk can still find the real checkout; the
+    snapshot removes the accident, not the intent. Chosen from 419 merges on `polity` since 2026-09-15 (#514 to #1198); 89 had a Python test
+    and one to four source files; 40 of those were looked at (title and description) and the tests of about 25 were read.
+  - *Replayable, proved on CPU:* `validate` gives each task three legs, in a throwaway worktree: the tests as they were at the base pass
+    at the base (the environment works for that commit); the merge's tests **fail** at the base (not already solved); they **pass** at
+    the merge (solvable); leg 1 accepts only a failing test or a collection error (not a timeout or "no tests collected"). All 17 pass all three. Twenty-six candidates were replayed in all and none failed a leg; of those, nine were left
+    out for other reasons (six on reading, three not read), and one more (#947) was abandoned because its three heavy test files made the replay too slow.
+  - *Dropped for fairness:* a hidden test must not need a name or a format that the request cannot give. Left out for that: #1090
+    and #864 (new private names and a row schema), #1098 (a new class and its private fields), #911 and #779 (a tie rule and a
+    signature format too subtle to state), #901 and #969 (an exact note text and output format), #972 and #792 (a statistic and a new
+    script). #884, #861 and #1102 were not read. `validate` cannot see this: a scan of the identifiers the hidden tests add
+    that are neither in the base tree nor in the request found only stdlib, mock and OpenTelemetry names.
+  - *Not covered:* no doc-fix task (no merged doc PR has a gate that fails when the docs are wrong, which is this plan's own
+    criterion), and no frontend task (its tests need `node_modules` per commit). Two tasks say in `check_limits` what their check does not
+    see: #1088 changes both engines but only the backend half is checked, and #1042's bash tests run under this machine's `/bin/bash`.
+  - *Caveat on the requests.* The PRs' own requests are the owner's chat answers and make no sense alone (eight PRs have none), so
+    each task's request was **written for the eval**, with the solution in view, and the PR's own is kept beside it as `pr_request`.
+    They are probably more precise than a real one, so read a pass rate as an upper bound on what the same agent does with the
+    owner's wording. "Passes" also means only that the PR's own tests are green: review minutes (`check --review-minutes`) are
+    recorded beside it because the plan counts them.
+  - *The setup under test.* A snapshot of an old base carries that day's `CLAUDE.md`, `.claude/` and hooks, so a later change to the setup would
+    never be measured. `prepare TASK DIR --setup origin/polity` replaces `CLAUDE.md`, `REVIEW.md`, `AGENTS.md` and `.claude/` by those of that ref (as a
+    commit, so it is not counted as the agent's work); use it for every run, and name the ref in `--label`. The `scripts/` that the hooks call stay
+    at the base commit's version, so a new hook that needs a new script can fail inside the eval for that reason.
+  - *Reading a pass.* A run passes when the hidden tests do. `check` also lists the pytest configuration and `conftest.py` files that the agent
+    changed (`config_touched`, shown beside the pass count in `report`) and does not reset them, since a correct solution may edit them.
+    The workspaces must live under a path that contains `Vote-App` (the scratchpad does; `~/Documents/Projet_Dev/Vote-App-eval/` would), or A1's
+    `collect` never reads their transcripts and `report` shows those runs as "session not in the ledger", not as free.
+  - *How to measure (one run per task):* `prepare`, start `claude -p` inside the directory (with `< /dev/null`, see A3) with the
+    request, note the session id, then `check TASK DIR --label L --session ID --review-minutes N --record runs.jsonl`; `report
+    runs.jsonl --ledger ~/.local/share/vote-app/agent-usage.jsonl` gives the pass rate per label and kind, with tokens and cost from the A1 ledger.
+    A full pass is 17 agent runs and **costs real money**: not run, and asked for separately (§7).
 - **A3. Hygiene (S).** Record model ID, effort level and engine version on every AI-generated artifact and experiment
   (a retired model silently breaks reproducibility: Sonnet 4.5 went on 2026-11-30). Check `claude -p` and the Stop hook
   on the current Claude Code (2.1.346 here). *Measure:* run provenance already stamps vLLM and prompt hash; add the Claude
