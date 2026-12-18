@@ -117,7 +117,21 @@ The research's strongest point: nothing below can be judged without a baseline.
   - *How to measure (one run per task):* `prepare`, start `claude -p` inside the directory (with `< /dev/null`, see A3) with the
     request, note the session id, then `check TASK DIR --label L --session ID --review-minutes N --record runs.jsonl`; `report
     runs.jsonl --ledger ~/.local/share/vote-app/agent-usage.jsonl` gives the pass rate per label and kind, with tokens and cost from the A1 ledger.
-    A full pass is 17 agent runs and **costs real money**: not run, and asked for separately (§7).
+    A full pass is 17 agent runs; it counts against the owner's claude.ai allowance (the dollar figures are API list prices, not an invoice).
+  - *First measurement, 2026-12-17 (owner's go): 29 runs, $13.54 API-equivalent.* **baseline-1:** all 17 tasks once. 14 pass. #749 and #1042 could not be done:
+    the repo's edit guard refuses `scripts/check_ci_health.py` and `scripts/fast-gate.sh` and an unattended run has nobody to approve (count them as "blocked by the guard",
+    not as failures); #938 failed on an ambiguous sentence of the request. $8.42, 62 min of agent time, median 776k tokens and $0.36 per run (bug $0.36, ci $0.26, feature $0.60, rule $0.72).
+    **baseline-2:** six tasks (#931, #776, #785, #943, #849, #938) twice each, with a looser allowlist: 10 of 12 pass, $5.12, 42 min.
+  - *What the repeats showed.* Pass or fail was the same on every repeat of 4 of the 6 tasks. The two that moved were flaws in my requests, not luck of the agent:
+    #938 ("a method that would elect them elects no one", copied from the PR, read literally) and #943 (the hidden test wants `0.0%` for an empty share; the request did not say, one run passed by guessing it).
+    Both requests were reworded. `validate` cannot see this kind of flaw, and a scan of asserted literals found only #943's; repeating a run is what finds it. Cost per run on a passing task moved by 5 to 40%
+    between runs (#931: $0.36, $0.30, $0.30; #938: $0.99, $1.09, $1.24; #849: $0.43, then $0.27 twice, the drop coming with the looser allowlist); wall time varies far more, so use tokens and cost, not seconds. A setup change therefore has to flip a task or move the cost
+    by more than about a third to be seen with this list, and the six tasks repeated give only a rough idea of the spread. `num_turns` in Claude's JSON is not reliable (1 to 3 on runs that took minutes): do not use it.
+  - *Run rules (use the same ones to compare).* Claude Code 2.1.325, the owner's default model and effort (Sonnet 5.5, high, Opus 5.5 advisor), `claude -p <request> --output-format json --max-budget-usd 3
+    --permission-mode acceptEdits --strict-mcp-config`, stdin from `/dev/null`, `prepare --setup origin/polity`, the backend's venv first on `PATH`, one task at a time, and an allowlist of `Bash(cd|python|python3|pytest|mypy|ruff|git|ls|grep|rg|cat|sed|awk|head|tail|wc|sort|diff:*)`.
+    The first allowlist left out `cd` and `python3`, which caused about 4 denials per run against 1 with the second, at the same mean cost ($0.43 on the same six tasks). No run came near the $3 cap (the highest is $1.24).
+    The driver that does this is a scratch script, not in the repository; it becomes a `run` command of `eval_tasks.py` if the eval is used again.
+  - *Not measured:* review minutes (the owner's time), the diffs' quality beyond the hidden tests (only #748 was read), and variance on the other 11 tasks.
 - **A3. Hygiene (S).** Record model ID, effort level and engine version on every AI-generated artifact and experiment
   (a retired model silently breaks reproducibility: Sonnet 4.5 went on 2026-11-30). Check `claude -p` and the Stop hook
   on the current Claude Code (2.1.346 here). *Measure:* run provenance already stamps vLLM and prompt hash; add the Claude
