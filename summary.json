@@ -949,7 +949,7 @@
   "code": 96,
   "test-flaky": 31
  },
- "generated_at": "2026-12-18T09:47:05Z",
+ "generated_at": "2026-12-18T12:40:23Z",
  "grid": {
   "Backend CI": {
    "2026-11-19": {
@@ -990,9 +990,6 @@
    }
   },
   "Backend Flaky Test Hunt": {
-   "2026-11-18": {
-    "success": 1
-   },
    "2026-11-19": {
     "success": 2
    },
@@ -1086,7 +1083,7 @@
   },
   "CI Dashboard": {
    "2026-11-18": {
-    "success": 5
+    "success": 3
    },
    "2026-11-19": {
     "success": 12
@@ -1178,7 +1175,7 @@
     "success": 25
    },
    "2026-12-18": {
-    "success": 25
+    "success": 26
    }
   },
   "CI Health Watchdog": {
@@ -1297,9 +1294,6 @@
    }
   },
   "DAST \u2014 ZAP Baseline": {
-   "2026-11-18": {
-    "success": 1
-   },
    "2026-11-19": {
     "success": 2
    },
@@ -1779,7 +1773,7 @@
    "2026-11-18": {
     "cancelled": 3,
     "skipped": 2,
-    "success": 3
+    "success": 1
    },
    "2026-11-19": {
     "skipped": 6,
@@ -1943,9 +1937,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T08:46:52Z",
+   "created_at": "2026-12-18T09:46:36Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50259886972"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50269437351"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2053,7 +2047,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49693275414"
   }
  },
- "runs": 4863,
+ "runs": 4858,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2095,7 +2089,6 @@
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
-    "2026-11-18": 1067,
     "2026-11-19": 874.0,
     "2026-11-20": 681,
     "2026-11-21": 1036,
@@ -2129,7 +2122,7 @@
    "p50_s": 1045,
    "p95_s": 1161,
    "queue_p50_s": 0,
-   "runs": 53
+   "runs": 52
   },
   "Branch Policy": {
    "daily_p50_s": {
@@ -2169,7 +2162,7 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-18": 245,
+    "2026-11-18": 240,
     "2026-11-19": 256.0,
     "2026-11-20": 249.5,
     "2026-11-21": 200,
@@ -2199,12 +2192,12 @@
     "2026-12-15": 162,
     "2026-12-16": 158.5,
     "2026-12-17": 152,
-    "2026-12-18": 163
+    "2026-12-18": 163.5
    },
    "p50_s": 190,
    "p95_s": 276,
    "queue_p50_s": 0,
-   "runs": 398
+   "runs": 397
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2261,7 +2254,6 @@
   },
   "DAST \u2014 ZAP Baseline": {
    "daily_p50_s": {
-    "2026-11-18": 205,
     "2026-11-19": 212.5,
     "2026-11-20": 207,
     "2026-11-21": 211,
@@ -2292,10 +2284,10 @@
     "2026-12-17": 174.5,
     "2026-12-18": 177
    },
-   "p50_s": 178,
+   "p50_s": 177,
    "p95_s": 221,
    "queue_p50_s": 0,
-   "runs": 64
+   "runs": 63
   },
   "Dependency Review": {
    "daily_p50_s": {
@@ -2704,7 +2696,7 @@
    "p50_s": 26,
    "p95_s": 48,
    "queue_p50_s": 0,
-   "runs": 500
+   "runs": 498
   },
   "zizmor online": {
    "daily_p50_s": {
