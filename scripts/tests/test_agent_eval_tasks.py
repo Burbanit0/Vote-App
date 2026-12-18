@@ -412,6 +412,18 @@ class RunTest(Repo):
         relative = et.run_agent([marker, "-p", "x"], make, "python3", 30)
         self.assertTrue(relative["reply"]["result"].startswith("/"))  # never ".": the workspace must not be first on the agent's PATH
 
+    def test_the_agent_gets_no_stdin(self) -> None:
+        # with an inherited or piped stdin `cat` would wait for the caller; with /dev/null it returns at once, empty
+        claude = self.fake_claude("cat > stdin-seen; printf '{\"session_id\":\"s\"}'")
+        workspace = Path(tempfile.mkdtemp(prefix="eval-stdin-"))
+        self.addCleanup(lambda: shutil.rmtree(workspace, ignore_errors=True))
+        started = time.monotonic()
+        outcome = et.run_agent([claude, "-p", "x"], workspace, sys.executable, 20)
+        self.assertLess(time.monotonic() - started, 10)
+        self.assertFalse(outcome["timed_out"])
+        self.assertEqual((workspace / "stdin-seen").read_text(), "")
+        self.assertEqual(outcome["reply"], {"session_id": "s"})
+
     def test_the_command_has_the_request_the_budget_and_the_allowlist(self) -> None:
         command = et.agent_command("claude", "do the thing", 3.0, ("Bash(cd:*)", "Bash(git:*)"))
         self.assertEqual(command[:3], ["claude", "-p", "do the thing"])
