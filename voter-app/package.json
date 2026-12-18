@@ -15,7 +15,7 @@
     "d3": "^7.9.2",
     "i18next": "^27.2.10",
     "lucide-react": "^1.87.0",
-    "motion": "^14.14.0",
+    "motion": "^15.0.2",
     "openapi-fetch": "^0.17.0",
     "openapi-react-query": "^0.5.4",
     "react": "^19.3.1",
