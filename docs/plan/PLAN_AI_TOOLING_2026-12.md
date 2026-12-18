@@ -137,7 +137,12 @@ The research's strongest point: nothing below can be judged without a baseline.
     `Bash(python|pytest|mypy|ruff|git status|git diff|git log|ls|grep|rg|cat|sed|head|tail:*)`. **Allowlist v2** (baseline-2 and 2b): `Bash(cd|python|python3|pytest|mypy|ruff|git|ls|grep|rg|cat|sed|awk|head|tail|wc|sort|diff:*)`.
     v1 left out `cd` and `python3`, which caused about 4 permission denials per run against 1 with v2, at the same mean cost on the six tasks ($0.43). No run came near the $3 cap (the highest is $1.24).
     The rules are the defaults of `eval_tasks.py run` (its `ALLOWLIST` is v2; `--allow` replaces it); the 31 runs above were made with an equivalent scratch driver, and `run` builds the same `claude` command line.
-    `run` has been exercised with a fake `claude` only; its first real use has not been checked against the real binary.
+    `run` is tested with a fake `claude`, and was run once against the real one: a smoke test on #785 (2026-12-17, label "smoke run-command sonnet-5-5/high, setup=origin/polity@38cf4221, allowlist v2, CC 2.1.325",
+    session c0ffc16d-d33c-4e2b-9cf6-b0ae122aa143; `stamp` reads claude-sonnet-5-5, effort high, advisor claude-opus-5-5, Claude Code 2.1.325, the same as the baselines). Its hidden tests passed, in 43 s, for $0.36 reported cost.
+    The real binary accepted the command line, its JSON reply held every field `run` reads (`session_id`, `total_cost_usd`, `is_error`, `subtype`, `permission_denials`), and the A1 ledger found the session.
+    It has its own label and is **not** in the 31 baseline runs or their $14.78. Only the successful path has been seen against the real binary: not a timeout, a non-zero exit, a refused flag, or an agent
+    limit (`error_max_budget_usd`), so how `invalid_reason` sorts those on a real reply is unobserved. One known limit: a timeout counts as a task the agent did not finish, even if the agent never started
+    (a hang on a login prompt looks the same); read a timed-out run's `.claude.err` and change size before trusting it.
   - *Not measured:* review minutes (the owner's time), the diffs' quality beyond the hidden tests (only #748 was read), and variance on the other 11 tasks.
 - **A3. Hygiene (S).** Record model ID, effort level and engine version on every AI-generated artifact and experiment
   (a retired model silently breaks reproducibility: Sonnet 4.5 went on 2026-11-30). Check `claude -p` and the Stop hook
