@@ -144,6 +144,7 @@
     "dependabot/pip/fast_api_voter/polity/opentelemetry-instrumentation-asgi-0.66b3",
     "dependabot/pip/fast_api_voter/polity/opentelemetry-util-http-0.66b3",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-084d85d1c6",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-280f2a4efc",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-710a15cb29",
@@ -151,24 +152,21 @@
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-bb1a5c1bf1"
    ],
    "category": "code",
-   "count": 34,
+   "count": 36,
    "example": {
-    "job": "Generated artifacts in sync",
+    "job": "Backend: Tests + Coverage + Security",
     "lines": [
      "error: No solution found when resolving dependencies",
-     "##[error]Process completed with exit code 1.",
-     "Traceback (most recent call last):",
-     "##[error]Process completed with exit code 1.",
      "##[error]Process completed with exit code 1."
     ],
     "pr": [
-     1169
+     1210
     ],
-    "sha": "35e90187488a7094fc821229ec92e4ea7b449f6d",
-    "step": "Install backend dependencies",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48895240358"
+    "sha": "bece84febd07211b6ac43bdff756e4f26ed24a98",
+    "step": "Install production + dev dependencies (from the lockfile)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50244300883"
    },
-   "last_seen": "2026-12-11T23:08:20Z",
+   "last_seen": "2026-12-18T06:58:52Z",
    "signature": "code: error: No solution found when resolving dependencies",
    "workflows": [
     "Backend CI",
@@ -386,24 +384,25 @@
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-5c97fc9a24",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81"
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-f59da1f3ef"
    ],
    "category": "code",
-   "count": 4,
+   "count": 5,
    "example": {
     "job": "Playwright/Docker image version sync",
     "lines": [
-     "##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@1.65.2, but this workflow pins mcr.microsoft.com/playwright:v1.64.1-noble. These must match exactly -- the e2e shards and visual-regression use the image's browsers (see docs/exploration/EXP-004). Update the `&playwright-image` line in the e2e job to v1.65.2-noble with that tag's digest.",
+     "##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@1.66.0, but this workflow pins mcr.microsoft.com/playwright:v1.65.2-noble. These must match exactly -- the e2e shards and visual-regression use the image's browsers (see docs/exploration/EXP-004). Update the `&playwright-image` line in the e2e job to v1.66.0-noble with that tag's digest.",
      "##[error]Process completed with exit code 1."
     ],
     "pr": [
-     1152
+     1207
     ],
-    "sha": "df762dcc2b7b945c5f1b0c37528616faa1ed52a1",
+    "sha": "fed856c141c3daef22f24867f9bef695218d1016",
     "step": "Assert @playwright/test matches the Playwright image pin",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48284620144"
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50243936662"
    },
-   "last_seen": "2026-12-09T10:46:43Z",
+   "last_seen": "2026-12-18T06:55:57Z",
    "signature": "code: ##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@#.#, but this workflow pins mcr.microsoft.com/pl",
    "workflows": [
     "E2E Tests"
@@ -438,6 +437,36 @@
    "signature": "advisory: Fix: `npm audit fix --package-lock-only` with npm >= # (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an ",
    "workflows": [
     "Frontend CI"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-280f2a4efc",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-710a15cb29",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-98d5f6ff5a"
+   ],
+   "category": "code",
+   "count": 3,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2982) and jsonschema-rs==0.64.1 because these package versions have conflicting dependencies.",
+     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1210
+    ],
+    "sha": "bece84febd07211b6ac43bdff756e4f26ed24a98",
+    "step": "Install backend dependencies (hashed lockfile)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50244300871"
+   },
+   "last_seen": "2026-12-18T06:58:52Z",
+   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and jsonschema-rs==#.# because these package versions have conflicting dependencies.",
+   "workflows": [
+    "Security Audit"
    ]
   },
   {
@@ -496,35 +525,6 @@
    "signature": "code: E       AssertionError: ('the atlas points at code that moved or changed: run `python scripts/build_engine_atlas.py --relocate` (from fast_a",
    "workflows": [
     "Backend CI"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-710a15cb29",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-98d5f6ff5a"
-   ],
-   "category": "code",
-   "count": 2,
-   "example": {
-    "job": "Code Quality (dead code, duplication & complexity)",
-    "lines": [
-     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2975) and jsonschema-rs==0.63.2 because these package versions have conflicting dependencies.",
-     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1169
-    ],
-    "sha": "35e90187488a7094fc821229ec92e4ea7b449f6d",
-    "step": "Install backend dependencies (hashed lockfile)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48895240183"
-   },
-   "last_seen": "2026-12-11T23:08:20Z",
-   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and jsonschema-rs==#.# because these package versions have conflicting dependencies.",
-   "workflows": [
-    "Security Audit"
    ]
   },
   {
@@ -668,6 +668,36 @@
   },
   {
    "branches": [
+    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-f59da1f3ef"
+   ],
+   "category": "code",
+   "count": 2,
+   "example": {
+    "job": "Frontend: Tests + Coverage + Security",
+    "lines": [
+     "     \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  341ms",
+     "     \u00d7 clears away with the hero during the handover, on a desktop only 14ms",
+     " FAIL  src/components/home/__tests__/MethodStrip.test.tsx > MethodStrip > clears away with the hero during the handover, on a desktop only",
+     "Error: expect(element).not.toHaveAttribute(\"data-handover-out\") // element.hasAttribute(\"data-handover-out\")",
+     "##[error]Error: expect(element).not.toHaveAttribute(\"data-handover-out\") // element.hasAttribute(\"data-handover-out\")",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1207
+    ],
+    "sha": "fed856c141c3daef22f24867f9bef695218d1016",
+    "step": "Tests with coverage",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50243936805"
+   },
+   "last_seen": "2026-12-18T06:55:57Z",
+   "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
+   "workflows": [
+    "Frontend CI"
+   ]
+  },
+  {
+   "branches": [
     "develop"
    ],
    "category": "test-flaky",
@@ -717,6 +747,35 @@
    "signature": "advisory: To suppress version checks, run Trivy scans with the --skip-version-check flag",
    "workflows": [
     "Security Audit"
+   ]
+  },
+  {
+   "branches": [
+    "dependabot/pip/fast_api_voter/polity/sentry-sdk-3.1.0"
+   ],
+   "category": "code",
+   "count": 1,
+   "example": {
+    "job": "Backend: Tests + Coverage + Security",
+    "lines": [
+     "E       assert 'api.unhandled' in [None]",
+     "api/tests/test_error_tracking.py:123: AssertionError",
+     "  + Exception Group Traceback (most recent call last):",
+     "Traceback (most recent call last):",
+     "FAILED api/tests/test_error_tracking.py::TestCatchAllHandlerReportsToSentry::test_unhandled_exception_is_captured_as_a_sentry_event - AssertionError: [{'level': 'error', 'exception': {'values': [{'mechanism': {'type': 'chained', 'handled': False, 'exception_id': 1, 'source': '__cause__', 'parent_id': 0, 'is_exception_group': True}, 'module': None, 'type': 'ExceptionGroup', 'value': 'unhandled errors in a TaskGroup', 'stacktrace': {'frames': [{'filename': 'starlette/_utils.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/_utils.py', 'function': 'create_collapsing_task_group', 'module': 'starlette._utils', 'lineno': 104, 'pre_context': ['', '', '@asynccontextmanager', 'async def create_collapsing_task_group() -> AsyncGenerator[anyio.abc.TaskGroup, None]:', '    try:'], 'context_line': '        async with anyio.create_task_group() as tg:', 'post_context': ['            yield tg', '    except BaseExceptionGroup as excs:', '        if len(excs.exceptions) != 1:', '            raise', ''], 'vars': {'tg': '<anyio._backends._asyncio.TaskGroup object at 0x7f4f7e557cb0>', 'exc': \"ValueError('Lot 10.1 regression test \\u2014 this exception is intentional')\", 'context': 'None'}, 'in_app': False}, {'filename': 'anyio/_backends/_asyncio.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/anyio/_backends/_asyncio.py', 'function': '__aexit__', 'module': 'anyio._backends._asyncio', 'lineno': 871, 'pre_context': ['                if self._exceptions:', '                    # The exception that got us here should already have been', \"                    # added to self._exceptions so it's ok to break exception\", '                    # chaining and avoid adding a \"During handling of above...\"', '                    # for each nesting level.'], 'context_line': '                    raise BaseExceptionGroup(', 'post_context': ['                        \"unhandled errors in a TaskGroup\", self._exceptions', '                    ) from None', '                elif exc_val:', '                    raise exc_val', '            except BaseException as exc:'], 'vars': {'self': '<anyio._backends._asyncio.TaskGroup object at 0x7f4f7e557cb0>', 'exc_type': \"<class 'ValueError'>\", 'loop': '<_UnixSelectorEventLoop running=True closed=False debug=False>', 'wait_scope': '<anyio._backends._asyncio.CancelScope object at 0x7f4f7d79fe30>'}, 'in_app': False}]}}, {'mechanism': {'type': 'starlette', 'handled': False, 'exception_id': 0}, 'module': None, 'type': 'ValueError', 'value': 'Lot 10.1 regression test \\u2014 this exception is intentional', 'stacktrace': {'frames': [{'filename': 'starlette/applications.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/applications.py', 'function': '__call__', 'module': 'starlette.applications', 'lineno': 96, 'pre_context': ['', '    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:', '        scope[\"app\"] = self', '        if self.middleware_stack is None:', '            self.middleware_stack = self.build_middleware_stack()'], 'context_line': '        await self.middleware_stack(scope, receive, send)', 'post_context': ['', '    def mount(self, path: str, app: ASGIApp, name: str | None = None) -> None:', '        self.router.mount(path, app=app, name=name)  # pragma: no cover', '', '    def host(self, host: str, app: ASGIApp, name: str | None = None) -> None:'], 'vars': {'self': '<fastapi.applications.FastAPI object at 0x7f4fa3ac01a0>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function NativeTelemetry.__call__.<locals>.wrapped_receive at 0x7f4f7e549dd0>', 'send': '<function SentryAsgiMiddleware._run_app.<locals>._sentry_wrapped_send at 0x7f4f7e54a140>'}, 'in_app': False}, {'filename': 'starlette/middleware/errors.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/errors.py', 'function': '__call__', 'module': 'starlette.middleware.errors', 'lineno': 186, 'pre_context': ['                await response(scope, receive, send)', '', '            # We always continue to raise the exception.', '            # This allows servers to log the error, or allows test clients', '            # to optionally raise the error within the test case.'], 'context_line': '            raise exc', 'post_context': ['', '    def format_line(self, index: int, line: str, frame_lineno: int, frame_index: int) -> str:', '        values = {', '            # HTML escape - line could contain < or >', '            \"line\": html.escape(line).replace(\" \", \"&nbsp\"),'], 'vars': {'self': '<starlette.middleware.errors.ServerErrorMiddleware object at 0x7f4f90bc3620>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function NativeTelemetry.__call__.<locals>.wrapped_receive at 0x7f4f7e549dd0>', 'send': '<function SentryAsgiMiddleware._run_app.<locals>._sentry_wrapped_send at 0x7f4f7e54a140>', '_send': '<function ServerErrorMiddleware.__call__.<locals>._send at 0x7f4f7e54a2a0>', 'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'response': '<starlette.responses.JSONResponse object at 0x7f4f7e557b60>', 'response_started': 'False'}, 'in_app': False}, {'filename': 'starlette/middleware/errors.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/errors.py', 'function': '__call__', 'module': 'starlette.middleware.errors', 'lineno': 164, 'pre_context': ['            if message[\"type\"] == \"http.response.start\":', '                response_started = True', '            await send(message)', '', '        try:'], 'context_line': '            await self.app(scope, receive, _send)', 'post_context': ['        except Exception as exc:', '            request = Request(scope)', '            if self.debug:', '                # In debug mode, return traceback responses.', '                response = await run_in_threadpool(self.debug_response, request, exc)'], 'vars': {'self': '<starlette.middleware.errors.ServerErrorMiddleware object at 0x7f4f90bc3620>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function NativeTelemetry.__call__.<locals>.wrapped_receive at 0x7f4f7e549dd0>', 'send': '<function SentryAsgiMiddleware._run_app.<locals>._sentry_wrapped_send at 0x7f4f7e54a140>', '_send': '<function ServerErrorMiddleware.__call__.<locals>._send at 0x7f4f7e54a2a0>', 'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'response': '<starlette.responses.JSONResponse object at 0x7f4f7e557b60>', 'response_started': 'False'}, 'in_app': False}, {'filename': 'fastapi/telemetry/_asgi.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/fastapi/telemetry/_asgi.py', 'function': '__call__', 'module': 'fastapi.telemetry._asgi', 'lineno': 151, 'pre_context': ['    def __init__(self, app: ASGIApp) -> None:', '        self.app = app', '', '    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:', '        try:'], 'context_line': '            await self.app(scope, receive, send)', 'post_context': ['        except Exception as exc:', '            _exception(scope=scope, exc=exc)', '            raise', '', ''], 'vars': {'self': '<fastapi.telemetry._asgi.ExceptionTelemetryMiddleware object at 0x7f4f90bc34d0>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function NativeTelemetry.__call__.<locals>.wrapped_receive at 0x7f4f7e549dd0>', 'send': '<function ServerErrorMiddleware.__call__.<locals>._send at 0x7f4f7e54a2a0>'}, 'in_app': False}, {'filename': 'fastapi/_body_limit.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/fastapi/_body_limit.py', 'function': '__call__', 'module': 'fastapi._body_limit', 'lineno': 80, 'pre_context': ['    def __init__(self, app: ASGIApp, max_body_size: int | None) -> None:', '        self.app = wrap_app_with_body_limit(app, max_body_size)', '', '    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:', '        if MAX_BODY_SIZE_SCOPE_KEY not in scope:'], 'context_line': '            await self.app(scope, receive, send)', 'post_context': ['            return', '', \"        # A mounted app shares the parent's byte counter. Starlette leaves\", '        # errors to the parent, but our ServerErrorMiddleware would send a 500', '        # before they got there.'], 'vars': {'self': '<fastapi._body_limit.AppBodyLimitMiddleware object at 0x7f4f90bc3380>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function NativeTelemetry.__call__.<locals>.wrapped_receive at 0x7f4f7e549dd0>', 'send': '<function ServerErrorMiddleware.__call__.<locals>._send at 0x7f4f7e54a2a0>'}, 'in_app': False}, {'filename': 'prometheus_fastapi_instrumentator/middleware.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/prometheus_fastapi_instrumentator/middleware.py', 'function': '__call__', 'module': 'prometheus_fastapi_instrumentator.middleware', 'lineno': 180, 'pre_context': ['                await send(message)', '', '        try:', '            await self.app(scope, receive, send_wrapper)', '        except Exception as exc:'], 'context_line': '            raise exc', 'post_context': ['        finally:', '            status = (', '                str(status_code.value)', '                if isinstance(status_code, HTTPStatus)', '                else str(status_code)'], 'vars': {'self': '<prometheus_fastapi_instrumentator.middleware.PrometheusInstrumentatorMiddleware object at 0x7f4f90bc2cf0>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function NativeTelemetry.__call__.<locals>.wrapped_receive at 0x7f4f7e549dd0>', 'send': '<function ServerErrorMiddleware.__call__.<locals>._send at 0x7f4f7e54a2a0>', 'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'start_time': '431.836568859', 'is_templated': 'True', 'is_excluded': 'False', 'send_wrapper': '<function PrometheusInstrumentatorMiddleware.__call__.<locals>.send_wrapper at 0x7f4f7e54a4b0>', 'status': \"'5xx'\"}, 'in_app': False}, {'filename': 'prometheus_fastapi_instrumentator/middleware.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/prometheus_fastapi_instrumentator/middleware.py', 'function': '__call__', 'module': 'prometheus_fastapi_instrumentator.middleware', 'lineno': 178, 'pre_context': ['                    status_code = message[\"status\"]', '                    response_start_time = default_timer()', '                await send(message)', '', '        try:'], 'context_line': '            await self.app(scope, receive, send_wrapper)', 'post_context': ['        except Exception as exc:', '            raise exc', '        finally:', '            status = (', '                str(status_code.value)'], 'vars': {'self': '<prometheus_fastapi_instrumentator.middleware.PrometheusInstrumentatorMiddleware object at 0x7f4f90bc2cf0>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function NativeTelemetry.__call__.<locals>.wrapped_receive at 0x7f4f7e549dd0>', 'send': '<function ServerErrorMiddleware.__call__.<locals>._send at 0x7f4f7e54a2a0>', 'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'start_time': '431.836568859', 'is_templated': 'True', 'is_excluded': 'False', 'send_wrapper': '<function PrometheusInstrumentatorMiddleware.__call__.<locals>.send_wrapper at 0x7f4f7e54a4b0>', 'status': \"'5xx'\"}, 'in_app': False}, {'filename': 'starlette/middleware/base.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/base.py', 'function': '__call__', 'module': 'starlette.middleware.base', 'lineno': 203, 'pre_context': ['            return response', '', '        send_stream, recv_stream = anyio.create_memory_object_stream[Message]()', '        with recv_stream, send_stream:', '            async with create_collapsing_task_group() as task_group:'], 'context_line': '                response = await self.dispatch_func(request, call_next)', 'post_context': ['                await response(scope, wrapped_receive, send)', '                response_sent.set()', '                recv_stream.close()', '        if app_exc is not None and not exception_already_raised:', '            raise app_exc'], 'vars': {'self': '<starlette.middleware.base.BaseHTTPMiddleware object at 0x7f4f90b31bd0>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function NativeTelemetry.__call__.<locals>.wrapped_receive at 0x7f4f7e549dd0>', 'send': '<function PrometheusInstrumentatorMiddleware.__call__.<locals>.send_wrapper at 0x7f4f7e54a4b0>', 'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'call_next': '<function BaseHTTPMiddleware.__call__.<locals>.call_next at 0x7f4f7e54a610>', 'app_exc': \"ValueError('Lot 10.1 regression test \\u2014 this exception is intentional')\", 'exception_already_raised': 'True', 'recv_stream': 'MemoryObjectReceiveStream(_state=_MemoryObjectStreamState(max_buffer_size=0, buffer=deque([]), open_send_channels=0, open_receive_channels=0, waiting_receivers=OrderedDict(), waiting_senders=OrderedDict()), _closed=True, _waiters=None)', 'response_sent': '<anyio._backends._asyncio.Event object at 0x7f4f8e56dc10>'}, 'in_app': False}, {'filename': 'api/main.py', 'abs_path': '/home/runner/work/Vote-App/Vote-App/fast_api_voter/api/main.py', 'function': 'log_requests', 'module': 'api.main', 'lineno': 200, 'pre_context': ['    request: Request, call_next: Callable[[Request], Awaitable[Response]]', ') -> Response:', '    \"\"\"One JSON line per request, with duration_ms. Skips /api/v2/health', '    to keep uptime-monitor noise out of the stream.\"\"\"', '    t0 = time.perf_counter()'], 'context_line': '    response = await call_next(request)', 'post_context': ['    if request.url.path != \"/api/v2/health\":', '        _access_log.info(', '            \"http.request\",', '            method=request.method,', '            path=request.url.path,'], 'vars': {'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'call_next': '<function BaseHTTPMiddleware.__call__.<locals>.call_next at 0x7f4f7e54a610>', 't0': '431.83677237'}, 'in_app': True}, {'filename': 'starlette/middleware/base.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/base.py', 'function': 'call_next', 'module': 'starlette.middleware.base', 'lineno': 179, 'pre_context': ['                    # reraising here.', '                    # If exception has no cause but has context set then the context is', '                    # propagated as a cause with the reraise. This is necessary in order', '                    # to prevent `anyio.EndOfStream` from polluting the exception', '                    # context.'], 'context_line': '                    raise app_exc from app_exc.__cause__ or app_exc.__context__', 'post_context': ['                raise RuntimeError(\"No response returned.\")', '', '            assert message[\"type\"] == \"http.response.start\"', '', '            async def body_stream() -> BodyStreamGenerator:'], 'vars': {'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'coro': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.coro at 0x7f4f7e54aa30>', 'info': 'None', 'receive_or_disconnect': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54a770>', 'send_no_error': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54a8d0>', 'app_exc': \"ValueError('Lot 10.1 regression test \\u2014 this exception is intentional')\", 'exception_already_raised': 'True', 'recv_stream': 'MemoryObjectReceiveStream(_state=_MemoryObjectStreamState(max_buffer_size=0, buffer=deque([]), open_send_channels=0, open_receive_channels=0, waiting_receivers=OrderedDict(), waiting_senders=OrderedDict()), _closed=True, _waiters=None)', 'response_sent': '<anyio._backends._asyncio.Event object at 0x7f4f8e56dc10>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}}, 'in_app': False}, {'filename': 'starlette/middleware/base.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/base.py', 'function': 'coro', 'module': 'starlette.middleware.base', 'lineno': 149, 'pre_context': ['            async def coro() -> None:', '                nonlocal app_exc', '', '                with send_stream:', '                    try:'], 'context_line': '                        await self.app(scope, receive_or_disconnect, send_no_error)', 'post_context': ['                    except Exception as exc:', '                        app_exc = exc', '', '            task_group.start_soon(coro)', ''], 'vars': {'app_exc': \"ValueError('Lot 10.1 regression test \\u2014 this exception is intentional')\", 'receive_or_disconnect': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54a770>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'self': '<starlette.middleware.base.BaseHTTPMiddleware object at 0x7f4f90b31bd0>', 'send_no_error': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54a8d0>', 'send_stream': 'MemoryObjectSendStream(_state=_MemoryObjectStreamState(max_buffer_size=0, buffer=deque([]), open_send_channels=0, open_receive_channels=0, waiting_receivers=OrderedDict(), waiting_senders=OrderedDict()), _closed=True, _waiters=None)'}, 'in_app': False}, {'filename': 'starlette/middleware/base.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/base.py', 'function': '__call__', 'module': 'starlette.middleware.base', 'lineno': 203, 'pre_context': ['            return response', '', '        send_stream, recv_stream = anyio.create_memory_object_stream[Message]()', '        with recv_stream, send_stream:', '            async with create_collapsing_task_group() as task_group:'], 'context_line': '                response = await self.dispatch_func(request, call_next)', 'post_context': ['                await response(scope, wrapped_receive, send)', '                response_sent.set()', '                recv_stream.close()', '        if app_exc is not None and not exception_already_raised:', '            raise app_exc'], 'vars': {'self': '<starlette.middleware.base.BaseHTTPMiddleware object at 0x7f4f90b31d10>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54a770>', 'send': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54a8d0>', 'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'call_next': '<function BaseHTTPMiddleware.__call__.<locals>.call_next at 0x7f4f7e54ae50>', 'app_exc': \"ValueError('Lot 10.1 regression test \\u2014 this exception is intentional')\", 'exception_already_raised': 'True', 'recv_stream': 'MemoryObjectReceiveStream(_state=_MemoryObjectStreamState(max_buffer_size=0, buffer=deque([]), open_send_channels=0, open_receive_channels=0, waiting_receivers=OrderedDict(), waiting_senders=OrderedDict()), _closed=True, _waiters=None)', 'response_sent': '<anyio._backends._asyncio.Event object at 0x7f4f8e4315d0>'}, 'in_app': False}, {'filename': 'api/main.py', 'abs_path': '/home/runner/work/Vote-App/Vote-App/fast_api_voter/api/main.py', 'function': 'default_rate_limit_state', 'module': 'api.main', 'lineno': 186, 'pre_context': ['@app.middleware(\"http\")', 'async def default_rate_limit_state(', '    request: Request, call_next: Callable[[Request], Awaitable[Response]]', ') -> Response:', '    request.state.view_rate_limit = None'], 'context_line': '    return await call_next(request)', 'post_context': ['', '', '# \\u2500\\u2500 Access log middleware \\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500\\u2500', '_access_log = get_logger(\"api.access\")', ''], 'vars': {'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'call_next': '<function BaseHTTPMiddleware.__call__.<locals>.call_next at 0x7f4f7e54ae50>'}, 'in_app': True}, {'filename': 'starlette/middleware/base.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/base.py', 'function': 'call_next', 'module': 'starlette.middleware.base', 'lineno': 179, 'pre_context': ['                    # reraising here.', '                    # If exception has no cause but has context set then the context is', '                    # propagated as a cause with the reraise. This is necessary in order', '                    # to prevent `anyio.EndOfStream` from polluting the exception', '                    # context.'], 'context_line': '                    raise app_exc from app_exc.__cause__ or app_exc.__context__', 'post_context': ['                raise RuntimeError(\"No response returned.\")', '', '            assert message[\"type\"] == \"http.response.start\"', '', '            async def body_stream() -> BodyStreamGenerator:'], 'vars': {'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'coro': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.coro at 0x7f4f7e54b270>', 'info': 'None', 'receive_or_disconnect': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54afb0>', 'send_no_error': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54b110>', 'app_exc': \"ValueError('Lot 10.1 regression test \\u2014 this exception is intentional')\", 'exception_already_raised': 'True', 'recv_stream': 'MemoryObjectReceiveStream(_state=_MemoryObjectStreamState(max_buffer_size=0, buffer=deque([]), open_send_channels=0, open_receive_channels=0, waiting_receivers=OrderedDict(), waiting_senders=OrderedDict()), _closed=True, _waiters=None)', 'response_sent': '<anyio._backends._asyncio.Event object at 0x7f4f8e4315d0>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}}, 'in_app': False}, {'filename': 'starlette/middleware/base.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/base.py', 'function': 'coro', 'module': 'starlette.middleware.base', 'lineno': 149, 'pre_context': ['            async def coro() -> None:', '                nonlocal app_exc', '', '                with send_stream:', '                    try:'], 'context_line': '                        await self.app(scope, receive_or_disconnect, send_no_error)', 'post_context': ['                    except Exception as exc:', '                        app_exc = exc', '', '            task_group.start_soon(coro)', ''], 'vars': {'app_exc': \"ValueError('Lot 10.1 regression test \\u2014 this exception is intentional')\", 'receive_or_disconnect': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54afb0>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'self': '<starlette.middleware.base.BaseHTTPMiddleware object at 0x7f4f90b31d10>', 'send_no_error': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54b110>', 'send_stream': 'MemoryObjectSendStream(_state=_MemoryObjectStreamState(max_buffer_size=0, buffer=deque([]), open_send_channels=0, open_receive_channels=0, waiting_receivers=OrderedDict(), waiting_senders=OrderedDict()), _closed=True, _waiters=None)'}, 'in_app': False}, {'filename': 'starlette/middleware/base.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/base.py', 'function': '__call__', 'module': 'starlette.middleware.base', 'lineno': 203, 'pre_context': ['            return response', '', '        send_stream, recv_stream = anyio.create_memory_object_stream[Message]()', '        with recv_stream, send_stream:', '            async with create_collapsing_task_group() as task_group:'], 'context_line': '                response = await self.dispatch_func(request, call_next)', 'post_context': ['                await response(scope, wrapped_receive, send)', '                response_sent.set()', '                recv_stream.close()', '        if app_exc is not None and not exception_already_raised:', '            raise app_exc'], 'vars': {'self': '<starlette.middleware.base.BaseHTTPMiddleware object at 0x7f4f90bc2ba0>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54afb0>', 'send': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54b110>', 'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'call_next': '<function BaseHTTPMiddleware.__call__.<locals>.call_next at 0x7f4f7e54b7f0>', 'app_exc': \"ValueError('Lot 10.1 regression test \\u2014 this exception is intentional')\", 'exception_already_raised': 'True', 'recv_stream': 'MemoryObjectReceiveStream(_state=_MemoryObjectStreamState(max_buffer_size=0, buffer=deque([]), open_send_channels=0, open_receive_channels=0, waiting_receivers=OrderedDict(), waiting_senders=OrderedDict()), _closed=True, _waiters=None)', 'response_sent': '<anyio._backends._asyncio.Event object at 0x7f4f7f51ead0>'}, 'in_app': False}, {'filename': 'api/main.py', 'abs_path': '/home/runner/work/Vote-App/Vote-App/fast_api_voter/api/main.py', 'function': 'security_headers', 'module': 'api.main', 'lineno': 164, 'pre_context': ['# ZAP verification loop targets, not a full header-hardening pass.', '@app.middleware(\"http\")', 'async def security_headers(', '    request: Request, call_next: Callable[[Request], Awaitable[Response]]', ') -> Response:'], 'context_line': '    response = await call_next(request)', 'post_context': ['    response.headers[\"X-Content-Type-Options\"] = \"nosniff\"', '    return response', '', '', '# \\u2500\\u2500 Rate-limit state default (Lot 3, PLAN_SOLIDITE_TECHNIQUE.md \\u2014 \"R\\xe9silience'], 'vars': {'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'call_next': '<function BaseHTTPMiddleware.__call__.<locals>.call_next at 0x7f4f7e54b7f0>'}, 'in_app': True}, {'filename': 'starlette/middleware/base.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/base.py', 'function': 'call_next', 'module': 'starlette.middleware.base', 'lineno': 179, 'pre_context': ['                    # reraising here.', '                    # If exception has no cause but has context set then the context is', '                    # propagated as a cause with the reraise. This is necessary in order', '                    # to prevent `anyio.EndOfStream` from polluting the exception', '                    # context.'], 'context_line': '                    raise app_exc from app_exc.__cause__ or app_exc.__context__', 'post_context': ['                raise RuntimeError(\"No response returned.\")', '', '            assert message[\"type\"] == \"http.response.start\"', '', '            async def body_stream() -> BodyStreamGenerator:'], 'vars': {'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'coro': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.coro at 0x7f4f7e54bc10>', 'info': 'None', 'receive_or_disconnect': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send_no_error': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54bab0>', 'app_exc': \"ValueError('Lot 10.1 regression test \\u2014 this exception is intentional')\", 'exception_already_raised': 'True', 'recv_stream': 'MemoryObjectReceiveStream(_state=_MemoryObjectStreamState(max_buffer_size=0, buffer=deque([]), open_send_channels=0, open_receive_channels=0, waiting_receivers=OrderedDict(), waiting_senders=OrderedDict()), _closed=True, _waiters=None)', 'response_sent': '<anyio._backends._asyncio.Event object at 0x7f4f7f51ead0>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}}, 'in_app': False}, {'filename': 'starlette/middleware/base.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/base.py', 'function': 'coro', 'module': 'starlette.middleware.base', 'lineno': 149, 'pre_context': ['            async def coro() -> None:', '                nonlocal app_exc', '', '                with send_stream:', '                    try:'], 'context_line': '                        await self.app(scope, receive_or_disconnect, send_no_error)', 'post_context': ['                    except Exception as exc:', '                        app_exc = exc', '', '            task_group.start_soon(coro)', ''], 'vars': {'app_exc': \"ValueError('Lot 10.1 regression test \\u2014 this exception is intentional')\", 'receive_or_disconnect': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'self': '<starlette.middleware.base.BaseHTTPMiddleware object at 0x7f4f90bc2ba0>', 'send_no_error': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54bab0>', 'send_stream': 'MemoryObjectSendStream(_state=_MemoryObjectStreamState(max_buffer_size=0, buffer=deque([]), open_send_channels=0, open_receive_channels=0, waiting_receivers=OrderedDict(), waiting_senders=OrderedDict()), _closed=True, _waiters=None)'}, 'in_app': False}, {'filename': 'starlette/middleware/cors.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/cors.py', 'function': '__call__', 'module': 'starlette.middleware.cors', 'lineno': 91, 'pre_context': ['        if origin is not None and method == \"OPTIONS\" and \"access-control-request-method\" in headers:', '            response = self.preflight_response(request_headers=headers)', '            await response(scope, receive, send)', '            return', ''], 'context_line': '        await self.simple_response(scope, receive, send, request_headers=headers)', 'post_context': ['', '    def is_allowed_origin(self, origin: str) -> bool:', '        if self.allow_all_origins:', '            return True', ''], 'vars': {'self': '<starlette.middleware.cors.CORSMiddleware object at 0x7f4f90bc2a50>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54bab0>', 'method': \"'GET'\", 'headers': {'host': \"'testserver'\", 'accept': \"'*/*'\", 'accept-encoding': \"'gzip, deflate'\", 'connection': \"'keep-alive'\", 'user-agent': \"'testclient'\", 'sentry-trace': \"'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\", 'baggage': \"'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"}, 'origin': 'None'}, 'in_app': False}, {'filename': 'starlette/middleware/cors.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/cors.py', 'function': 'simple_response', 'module': 'starlette.middleware.cors', 'lineno': 149, 'pre_context': ['', '        return PlainTextResponse(\"OK\", status_code=200, headers=headers)', '', '    async def simple_response(self, scope: Scope, receive: Receive, send: Send, request_headers: Headers) -> None:', '        send = functools.partial(self.send, send=send, request_headers=request_headers)'], 'context_line': '        await self.app(scope, receive, send)', 'post_context': ['', '    async def send(self, message: Message, send: Send, request_headers: Headers) -> None:', '        if message[\"type\"] != \"http.response.start\":', '            await send(message)', '            return'], 'vars': {'self': '<starlette.middleware.cors.CORSMiddleware object at 0x7f4f90bc2a50>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': \"functools.partial(<bound method CORSMiddleware.send of <starlette.middleware.cors.CORSMiddleware object at 0x7f4f90bc2a50>>, send=<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54bab0>, request_headers=Headers({'host': 'testserver', 'accept': '*/*', 'accept-encoding': 'gzip, deflate', 'connection': 'keep-alive', 'user-agent': 'testclient', 'sentry-trace': '2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57', 'baggage': 'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'}))\", 'request_headers': {'host': \"'testserver'\", 'accept': \"'*/*'\", 'accept-encoding': \"'gzip, deflate'\", 'connection': \"'keep-alive'\", 'user-agent': \"'testclient'\", 'sentry-trace': \"'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\", 'baggage': \"'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"}}, 'in_app': False}, {'filename': 'starlette/middleware/exceptions.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/middleware/exceptions.py', 'function': '__call__', 'module': 'starlette.middleware.exceptions', 'lineno': 63, 'pre_context': ['        if scope[\"type\"] == \"http\":', '            conn = Request(scope, receive, send)', '        else:', '            conn = WebSocket(scope, receive, send)', ''], 'context_line': '        await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)', 'post_context': ['', '    async def http_exception(self, request: Request, exc: Exception) -> Response:', '        assert isinstance(exc, HTTPException)', '        if exc.status_code in {204, 304}:', '            return Response(status_code=exc.status_code, headers=exc.headers)'], 'vars': {'self': '<starlette.middleware.exceptions.ExceptionMiddleware object at 0x7f4f90bc2900>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': \"functools.partial(<bound method CORSMiddleware.send of <starlette.middleware.cors.CORSMiddleware object at 0x7f4f90bc2a50>>, send=<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54bab0>, request_headers=Headers({'host': 'testserver', 'accept': '*/*', 'accept-encoding': 'gzip, deflate', 'connection': 'keep-alive', 'user-agent': 'testclient', 'sentry-trace': '2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57', 'baggage': 'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'}))\", 'conn': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}}, 'in_app': False}, {'filename': 'starlette/_exception_handler.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/_exception_handler.py', 'function': 'wrapped_app', 'module': 'starlette._exception_handler', 'lineno': 53, 'pre_context': ['', '            if handler is None:', '                handler = _lookup_exception_handler(exception_handlers, exc)', '', '            if handler is None:'], 'context_line': '                raise exc', 'post_context': ['', '            if response_started:', '                raise RuntimeError(\"Caught handled exception, but response already started.\") from exc', '', '            if is_async_callable(handler):'], 'vars': {'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': \"functools.partial(<bound method CORSMiddleware.send of <starlette.middleware.cors.CORSMiddleware object at 0x7f4f90bc2a50>>, send=<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54bab0>, request_headers=Headers({'host': 'testserver', 'accept': '*/*', 'accept-encoding': 'gzip, deflate', 'connection': 'keep-alive', 'user-agent': 'testclient', 'sentry-trace': '2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57', 'baggage': 'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'}))\", 'sender': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec250>', 'handler': 'None', 'response_started': 'False', 'app': '<fastapi.middleware.asyncexitstack.AsyncExitStackMiddleware object at 0x7f4f90bc27b0>', 'conn': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'exception_handlers': {\"<class 'starlette.exceptions.HTTPException'>\": '<function http_exception_handler at 0x7f4fb1fa0720>', \"<class 'starlette.exceptions.WebSocketException'>\": '<bound method ExceptionMiddleware.websocket_exception of <starlette.middleware.exceptions.ExceptionMiddleware object at 0x7f4f90bc2900>>', \"<class 'fastapi.exceptions.RequestValidationError'>\": '<function request_validation_exception_handler at 0x7f4fb1fa1380>', \"<class 'fastapi.exceptions.WebSocketRequestValidationError'>\": '<function websocket_request_validation_exception_handler at 0x7f4fb1e34880>', \"<class 'slowapi.errors.RateLimitExceeded'>\": '<function _rate_limit_exceeded_handler at 0x7f4fb164b950>'}, 'status_handlers': {}}, 'in_app': False}, {'filename': 'starlette/_exception_handler.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/_exception_handler.py', 'function': 'wrapped_app', 'module': 'starlette._exception_handler', 'lineno': 42, 'pre_context': ['            if message[\"type\"] == \"http.response.start\":', '                response_started = True', '            await send(message)', '', '        try:'], 'context_line': '            await app(scope, receive, sender)', 'post_context': ['        except Exception as exc:', '            handler = None', '', '            if isinstance(exc, HTTPException):', '                handler = status_handlers.get(exc.status_code)'], 'vars': {'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': \"functools.partial(<bound method CORSMiddleware.send of <starlette.middleware.cors.CORSMiddleware object at 0x7f4f90bc2a50>>, send=<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.send_no_error at 0x7f4f7e54bab0>, request_headers=Headers({'host': 'testserver', 'accept': '*/*', 'accept-encoding': 'gzip, deflate', 'connection': 'keep-alive', 'user-agent': 'testclient', 'sentry-trace': '2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57', 'baggage': 'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'}))\", 'sender': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec250>', 'handler': 'None', 'response_started': 'False', 'app': '<fastapi.middleware.asyncexitstack.AsyncExitStackMiddleware object at 0x7f4f90bc27b0>', 'conn': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'exception_handlers': {\"<class 'starlette.exceptions.HTTPException'>\": '<function http_exception_handler at 0x7f4fb1fa0720>', \"<class 'starlette.exceptions.WebSocketException'>\": '<bound method ExceptionMiddleware.websocket_exception of <starlette.middleware.exceptions.ExceptionMiddleware object at 0x7f4f90bc2900>>', \"<class 'fastapi.exceptions.RequestValidationError'>\": '<function request_validation_exception_handler at 0x7f4fb1fa1380>', \"<class 'fastapi.exceptions.WebSocketRequestValidationError'>\": '<function websocket_request_validation_exception_handler at 0x7f4fb1e34880>', \"<class 'slowapi.errors.RateLimitExceeded'>\": '<function _rate_limit_exceeded_handler at 0x7f4fb164b950>'}, 'status_handlers': {}}, 'in_app': False}, {'filename': 'fastapi/middleware/asyncexitstack.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py', 'function': '__call__', 'module': 'fastapi.middleware.asyncexitstack', 'lineno': 18, 'pre_context': ['        self.context_name = context_name', '', '    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:', '        async with AsyncExitStack() as stack:', '            scope[self.context_name] = stack'], 'context_line': '            await self.app(scope, receive, send)', 'post_context': [], 'vars': {'self': '<fastapi.middleware.asyncexitstack.AsyncExitStackMiddleware object at 0x7f4f90bc27b0>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec250>', 'stack': '<contextlib.AsyncExitStack object at 0x7f4fa339e170>'}, 'in_app': False}, {'filename': 'starlette/routing.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/routing.py', 'function': '__call__', 'module': 'starlette.routing', 'lineno': 683, 'pre_context': ['', '    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:', '        \"\"\"', '        The main entry point to the Router class.', '        \"\"\"'], 'context_line': '        await self.middleware_stack(scope, receive, send)', 'post_context': ['', '    async def app(self, scope: Scope, receive: Receive, send: Send) -> None:', '        assert scope[\"type\"] in (\"http\", \"websocket\", \"lifespan\")', '', '        if \"router\" not in scope:'], 'vars': {'self': '<fastapi.routing.APIRouter object at 0x7f4fa3a844d0>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec250>'}, 'in_app': False}, {'filename': 'fastapi/routing.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/fastapi/routing.py', 'function': 'app', 'module': 'fastapi.routing', 'lineno': 2930, 'pre_context': ['                _route_selected(', '                    scope=scope,', '                    path=getattr(route, \"path_format\", None),', '                    mount=isinstance(route, routing.Mount),', '                )'], 'context_line': '                await route.handle(scope, receive, send)', 'post_context': ['                return', '            if match == Match.PARTIAL and partial is None:', '                partial = (route, child_scope)', '', '        if partial is not None:'], 'vars': {'self': '<fastapi.routing.APIRouter object at 0x7f4fa3a844d0>', 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec250>', 'partial': 'None', 'route': \"APIRoute(path='/api/v2/__test_only_raises_for_sentry_regression', name='_boom', methods=['GET'])\", 'match': '<Match.FULL: 2>', 'child_scope': {'endpoint': '<function _raising_route.<locals>._boom at 0x7f4f7e513c10>', 'path_params': {}, 'route': \"APIRoute(path='/api/v2/__test_only_raises_for_sentry_regression', name='_boom', methods=['GET'])\"}}, 'in_app': False}, {'filename': 'fastapi/routing.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/fastapi/routing.py', 'function': 'handle', 'module': 'fastapi.routing', 'lineno': 1376, 'pre_context': ['                await response(scope, receive, send)', '                return', '            assert effective_context.app is not None', '            await effective_context.app(scope, receive, send)', '            return'], 'context_line': '        await super().handle(scope, receive, send)', 'post_context': ['', '', '@dataclass', 'class _RouterIncludeContext:', '    included_router: \"APIRouter\"'], 'vars': {'self': \"APIRoute(path='/api/v2/__test_only_raises_for_sentry_regression', name='_boom', methods=['GET'])\", 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec250>', 'effective_context': 'None', '__class__': \"<class 'fastapi.routing.APIRoute'>\"}, 'in_app': False}, {'filename': 'starlette/routing.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/routing.py', 'function': 'handle', 'module': 'starlette.routing', 'lineno': 289, 'pre_context': ['                raise HTTPException(status_code=405, headers=headers)', '            else:', '                response = PlainTextResponse(\"Method Not Allowed\", status_code=405, headers=headers)', '            await response(scope, receive, send)', '        else:'], 'context_line': '            await self.app(scope, receive, send)', 'post_context': ['', '    def __eq__(self, other: Any) -> bool:', '        return (', '            isinstance(other, Route)', '            and self.path == other.path'], 'vars': {'self': \"APIRoute(path='/api/v2/__test_only_raises_for_sentry_regression', name='_boom', methods=['GET'])\", 'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec250>'}, 'in_app': False}, {'filename': 'fastapi/routing.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/fastapi/routing.py', 'function': 'app', 'module': 'fastapi.routing', 'lineno': 176, 'pre_context': ['                    \"and is not raising the exception again. Read more about it in the \"', '                    \"docs: https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/#dependencies-with-yield-and-except\"', '                )', '', '        # Same as in Starlette'], 'context_line': '        await wrap_app_handling_exceptions(app, request)(scope, receive, send)', 'post_context': ['', '    return app', '', '', '# Copy of starlette.routing.websocket_session modified to include the'], 'vars': {'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec250>', 'app': '<function request_response.<locals>.app.<locals>.app at 0x7f4f7e5ec460>', 'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'f': '<function patch_get_request_handler.<locals>._sentry_get_request_handler.<locals>._sentry_app at 0x7f4f7e548040>'}, 'in_app': False}, {'filename': 'starlette/_exception_handler.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/_exception_handler.py', 'function': 'wrapped_app', 'module': 'starlette._exception_handler', 'lineno': 53, 'pre_context': ['', '            if handler is None:', '                handler = _lookup_exception_handler(exception_handlers, exc)', '', '            if handler is None:'], 'context_line': '                raise exc', 'post_context': ['', '            if response_started:', '                raise RuntimeError(\"Caught handled exception, but response already started.\") from exc', '', '            if is_async_callable(handler):'], 'vars': {'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec250>', 'sender': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec720>', 'handler': 'None', 'response_started': 'False', 'app': '<function request_response.<locals>.app.<locals>.app at 0x7f4f7e5ec460>', 'conn': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'exception_handlers': {\"<class 'starlette.exceptions.HTTPException'>\": '<function http_exception_handler at 0x7f4fb1fa0720>', \"<class 'starlette.exceptions.WebSocketException'>\": '<bound method ExceptionMiddleware.websocket_exception of <starlette.middleware.exceptions.ExceptionMiddleware object at 0x7f4f90bc2900>>', \"<class 'fastapi.exceptions.RequestValidationError'>\": '<function request_validation_exception_handler at 0x7f4fb1fa1380>', \"<class 'fastapi.exceptions.WebSocketRequestValidationError'>\": '<function websocket_request_validation_exception_handler at 0x7f4fb1e34880>', \"<class 'slowapi.errors.RateLimitExceeded'>\": '<function _rate_limit_exceeded_handler at 0x7f4fb164b950>'}, 'status_handlers': {}}, 'in_app': False}, {'filename': 'starlette/_exception_handler.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/_exception_handler.py', 'function': 'wrapped_app', 'module': 'starlette._exception_handler', 'lineno': 42, 'pre_context': ['            if message[\"type\"] == \"http.response.start\":', '                response_started = True', '            await send(message)', '', '        try:'], 'context_line': '            await app(scope, receive, sender)', 'post_context': ['        except Exception as exc:', '            handler = None', '', '            if isinstance(exc, HTTPException):', '                handler = status_handlers.get(exc.status_code)'], 'vars': {'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec250>', 'sender': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec720>', 'handler': 'None', 'response_started': 'False', 'app': '<function request_response.<locals>.app.<locals>.app at 0x7f4f7e5ec460>', 'conn': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'exception_handlers': {\"<class 'starlette.exceptions.HTTPException'>\": '<function http_exception_handler at 0x7f4fb1fa0720>', \"<class 'starlette.exceptions.WebSocketException'>\": '<bound method ExceptionMiddleware.websocket_exception of <starlette.middleware.exceptions.ExceptionMiddleware object at 0x7f4f90bc2900>>', \"<class 'fastapi.exceptions.RequestValidationError'>\": '<function request_validation_exception_handler at 0x7f4fb1fa1380>', \"<class 'fastapi.exceptions.WebSocketRequestValidationError'>\": '<function websocket_request_validation_exception_handler at 0x7f4fb1e34880>', \"<class 'slowapi.errors.RateLimitExceeded'>\": '<function _rate_limit_exceeded_handler at 0x7f4fb164b950>'}, 'status_handlers': {}}, 'in_app': False}, {'filename': 'fastapi/routing.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/fastapi/routing.py', 'function': 'app', 'module': 'fastapi.routing', 'lineno': 162, 'pre_context': ['            response_awaited = False', '            async with AsyncExitStack() as request_stack:', '                scope[\"fastapi_inner_astack\"] = request_stack', '                async with AsyncExitStack() as function_stack:', '                    scope[\"fastapi_function_astack\"] = function_stack'], 'context_line': '                    response = await f(request)', 'post_context': ['                await response(scope, receive, send)', '                # Continues customization', '                response_awaited = True', '            if not response_awaited:', '                raise FastAPIError('], 'vars': {'scope': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'receive': '<function BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.receive_or_disconnect at 0x7f4f7e54b950>', 'send': '<function wrap_app_handling_exceptions.<locals>.wrapped_app.<locals>.sender at 0x7f4f7e5ec720>', 'response_awaited': 'False', 'request_stack': '<contextlib.AsyncExitStack object at 0x7f4fa339c320>', 'function_stack': '<contextlib.AsyncExitStack object at 0x7f4fa339f020>', 'f': '<function patch_get_request_handler.<locals>._sentry_get_request_handler.<locals>._sentry_app at 0x7f4f7e548040>', 'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}}, 'in_app': False}, {'filename': 'fastapi/routing.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/fastapi/routing.py', 'function': 'app', 'module': 'fastapi.routing', 'lineno': 763, 'pre_context': ['                    status_code=status_code, solved_result=solved_result', '                )', '                response = actual_response_class(content=gen, **response_args)', '                response.headers.raw.extend(solved_result.response.headers.raw)', '            else:'], 'context_line': '                raw_response = await run_endpoint_function(', 'post_context': ['                    dependant=dependant,', '                    values=solved_result.values,', '                    is_coroutine=is_coroutine,', '                )', '                if isinstance(raw_response, Response):'], 'vars': {'request': {'type': \"'http'\", 'http_version': \"'1.1'\", 'method': \"'GET'\", 'path': \"'/api/v2/__test_only_raises_for_sentry_regression'\", 'raw_path': \"b'/api/v2/__test_only_raises_for_sentry_regression'\", 'root_path': \"''\", 'scheme': \"'http'\", 'query_string': \"b''\", 'headers': [[\"b'host'\", \"b'testserver'\"], [\"b'accept'\", \"b'*/*'\"], [\"b'accept-encoding'\", \"b'gzip, deflate'\"], [\"b'connection'\", \"b'keep-alive'\"], [\"b'user-agent'\", \"b'testclient'\"], [\"b'sentry-trace'\", \"b'2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57'\"], [\"b'baggage'\", \"b'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'\"]], 'client': [\"'testclient'\", '50000']}, 'telemetry_data': 'TelemetryData(request=<starlette.requests.Request object at 0x7f4f7e5ec310>, websocket=None, body=None, values={}, errors=[])', 'response': 'None', 'file_stack': '<contextlib.AsyncExitStack object at 0x7f4fa339e170>', 'mount_path': \"''\", 'body': 'PydanticUndefined', 'errors': [], 'async_exit_stack': '<contextlib.AsyncExitStack object at 0x7f4fa339c320>', 'solved_result': 'SolvedDependency(values={}, errors=[], background_tasks=None, response=<starlette.responses.Response object at 0x7f4f8c033150>, dependency_cache={})', '_serialize_data': '<function get_request_handler.<locals>.app.<locals>._serialize_data at 0x7f4f7e5497a0>'}, 'in_app': False}, {'filename': 'fastapi/routing.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/fastapi/routing.py', 'function': 'run_endpoint_function', 'module': 'fastapi.routing', 'lineno': 384, 'pre_context': ['', '    if is_coroutine:', '        with _operation(name=\"endpoint\", function=dependant.call):', '            return await dependant.call(**values)', '    else:'], 'context_line': '        return await run_in_threadpool(', 'post_context': ['            _run_sync_endpoint, function=dependant.call, arguments=values', '        )', '', '', 'def _build_response_args('], 'vars': {'dependant': \"Dependant(path_params=[], query_params=[], header_params=[], cookie_params=[], body_params=[], dependencies=[], name=None, call=<function _raising_route.<locals>._boom at 0x7f4f7e513d70>, request_param_name=None, websocket_param_name=None, http_connection_param_name=None, response_param_name=None, background_tasks_param_name=None, security_scopes_param_name=None, own_oauth_scopes=None, parent_oauth_scopes=None, use_cache=True, path='/api/v2/__test_only_raises_for_sentry_regression', scope='function', concurrency=None)\", 'values': {}, 'is_coroutine': 'False'}, 'in_app': False}, {'filename': 'starlette/concurrency.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/starlette/concurrency.py', 'function': 'run_in_threadpool', 'module': 'starlette.concurrency', 'lineno': 34, 'pre_context': ['            task_group.start_soon(run, functools.partial(func, **kwargs))', '', '', 'async def run_in_threadpool(func: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> T:', '    func = functools.partial(func, *args, **kwargs)'], 'context_line': '    return await anyio.to_thread.run_sync(func)', 'post_context': ['', '', 'class _StopIteration(Exception):', '    pass', ''], 'vars': {'func': 'functools.partial(<function _run_sync_endpoint at 0x7f4fb1d80d50>, function=<function _raising_route.<locals>._boom at 0x7f4f7e513d70>, arguments={})', 'args': [], 'kwargs': {'function': '<function _raising_route.<locals>._boom at 0x7f4f7e513d70>', 'arguments': {}}}, 'in_app': False}, {'filename': 'anyio/to_thread.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/anyio/to_thread.py', 'function': 'run_sync', 'module': 'anyio.to_thread', 'lineno': 65, 'pre_context': ['            \"deprecated since AnyIO 4.1.0; use `abandon_on_cancel=` instead\",', '            DeprecationWarning,', '            stacklevel=2,', '        )', ''], 'context_line': '    return await get_async_backend().run_sync_in_worker_thread(', 'post_context': ['        func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter', '    )', '', '', 'def current_default_thread_limiter() -> CapacityLimiter:'], 'vars': {'func': 'functools.partial(<function _run_sync_endpoint at 0x7f4fb1d80d50>, function=<function _raising_route.<locals>._boom at 0x7f4f7e513d70>, arguments={})', 'abandon_on_cancel': 'False', 'cancellable': 'None', 'limiter': 'None', 'args': []}, 'in_app': False}, {'filename': 'anyio/_backends/_asyncio.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/anyio/_backends/_asyncio.py', 'function': 'run_sync_in_worker_thread', 'module': 'anyio._backends._asyncio', 'lineno': 2779, 'pre_context': ['                    worker_scope = scope', '                else:', '                    worker_scope = scope._parent_scope', '', '                worker.queue.put_nowait((context, func, args, future, worker_scope))'], 'context_line': '                return await future', 'post_context': ['', '    @classmethod', '    def check_cancelled(cls) -> None:', '        scope: CancelScope | None = threadlocals.current_cancel_scope', '        while scope is not None:'], 'vars': {'cls': \"<class 'anyio._backends._asyncio.AsyncIOBackend'>\", 'func': 'functools.partial(<function _run_sync_endpoint at 0x7f4fb1d80d50>, function=<function _raising_route.<locals>._boom at 0x7f4f7e513d70>, arguments={})', 'args': [], 'abandon_on_cancel': 'False', 'limiter': 'None', 'idle_workers': 'deque([<WorkerThread(AnyIO worker thread, started daemon 139977916667584)>])', 'workers': ['<WorkerThread(AnyIO worker thread, started daemon 139977916667584)>'], 'scope': '<anyio._backends._asyncio.CancelScope object at 0x7f4f7e558050>', 'future': \"<Future finished exception=ValueError('Lot 10.1 regression test \\u2014 this exception is intentional')>\", 'root_task': \"<Task pending name='anyio.from_thread.start_blocking_portal.<locals>.run_portal' coro=<start_blocking_portal.<locals>.run_portal() running at /opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/anyio/_backends/_asyncio.py:2604> wait_for=<Future pending cb=[Task.task_wakeup()]> cb=[_run_until_complete_cb() at /opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/asyncio/base_events.py:181, <1 more>, WorkerThread.stop()]>\"}, 'in_app': False}, {'filename': 'anyio/_backends/_asyncio.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/anyio/_backends/_asyncio.py', 'function': 'run', 'module': 'anyio._backends._asyncio', 'lineno': 1124, 'pre_context': ['                result = None', '                exception: BaseException | None = None', '                if not future.cancelled():', '                    threadlocals.current_cancel_scope = cancel_scope', '                    try:'], 'context_line': '                        result = context.run(func, *args)', 'post_context': ['                    except BaseException as exc:', '                        exception = exc', '                    finally:', '                        del threadlocals.current_cancel_scope', ''], 'vars': {'self': '<WorkerThread(AnyIO worker thread, started daemon 139977916667584)>'}, 'in_app': False}, {'filename': 'fastapi/telemetry/_api.py', 'abs_path': '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/fastapi/telemetry/_api.py', 'function': '_run_sync_endpoint', 'module': 'fastapi.telemetry._api', 'lineno': 244, 'pre_context': ['', 'def _run_sync_endpoint(', '    *, function: Callable[..., Any], arguments: dict[str, Any]', ') -> Any:', '    with _operation(name=\"endpoint\", function=function):'], 'context_line': '        return function(**arguments)', 'post_context': ['', '', 'def _route_selected(', '    *, scope: MutableMapping[str, Any], path: str | None, mount: bool = False', ') -> None:'], 'vars': {'function': '<function _raising_route.<locals>._boom at 0x7f4f7e513d70>', 'arguments': {}}, 'in_app': False}, {'filename': 'api/tests/test_error_tracking.py', 'abs_path': '/home/runner/work/Vote-App/Vote-App/fast_api_voter/api/tests/test_error_tracking.py', 'function': '_boom', 'module': 'api.tests.test_error_tracking', 'lineno': 69, 'pre_context': ['    guards in production. Removed again after the test so it never leaks into', '    the running app or other tests.\"\"\"', '', '    @fastapi_app.get(_RAISING_PATH)', '    def _boom() -> None:'], 'context_line': '        raise ValueError(\"Lot 10.1 regression test \\u2014 this exception is intentional\")', 'post_context': ['', '    yield _RAISING_PATH', '    fastapi_app.router.routes = [', '        r for r in fastapi_app.router.routes if getattr(r, \"path\", None) != _RAISING_PATH', '    ]'], 'vars': {}, 'in_app': True}]}}]}, 'event_id': '2a3b8fb878f046268a053c6676647653', 'timestamp': '2026-12-18T07:09:56.902551Z', 'contexts': {'trace': {'trace_id': '2745fd1a36d743709132eb5f9d165085', 'span_id': 'a47e4f0f61376a7a', 'parent_span_id': 'acec2acb6940bd57'}, 'runtime': {'name': 'CPython', 'version': '3.14.11', 'build': '3.14.11 (main, Dec  9 2026, 00:29:10) [GCC 15.2.0]'}}, 'transaction': '/api/v2/__test_only_raises_for_sentry_regression', 'transaction_info': {'source': <SegmentNameSource.ROUTE: 'route'>}, 'breadcrumbs': {'values': []}, 'extra': {'sys.argv': ['-c']}, 'modules': {'typing-inspection': '0.4.5', 'jedi': '0.20.1', 'opentelemetry-exporter-otlp-proto-http': '1.46.1', 'httpx': '0.29.0', 'python-socketio': '5.19.0', 'pyyaml': '6.0.4', 'redis': '8.2.0', 'anyio': '4.16.0', 'wsproto': '1.3.2', 'mutmut': '3.10.0', 'certifi': '2026.11.20', 'wrapt': '2.5.2', 'xenon': '0.9.3', 'textual': '8.2.8', 'aiohttp': '3.14.5', 'python-dotenv': '1.2.4', 'sentry-sdk': '3.1.0', 'pytest-xdist': '3.8.0', 'boolean.py': '5.0', 'scipy': '1.18.1', 'chardet': '7.7.0', 'duckdb': '2.0.1', 'click': '8.5.1', 'yarl': '1.25.1', 'pathspec': '1.1.1', 'asgiref': '3.13.0', 'opentelemetry-api': '1.46.1', 'ast_serialize': '0.13.1', 'uvloop': '0.23.0', 'aiohappyeyeballs': '2.7.1', 'hypothesis-graphql': '0.13.7', 'typing_extensions': '4.16.0', 'vulture': '2.16', 'harfile': '0.7.1', 'setproctitle': '1.3.8', 'py-serializable': '2.2.0', 'pytest-benchmark': '5.3.1', 'diff_cover': '11.0.4', 'annotated-doc': '0.0.7', 'colorama': '0.4.6', 'opentelemetry-exporter-otlp-common': '0.67b1', 'coverage': '7.18.0', 'protobuf': '7.36.2', 'urllib3': '2.8.0', 'rich': '15.0.0', 'httptools': '0.9.0', 'opentelemetry-exporter-http-transport': '0.67b1', 'opentelemetry-semantic-conventions': '0.67b1', 'pytest': '9.2.0', 'six': '1.17.0', 'cyclonedx-python-lib': '11.14.0', 'structlog': '26.1.0', 'prometheus-fastapi-instrumentator': '8.1.0', 'py-cpuinfo2': '10.1.1', 'filelock': '4.3.3', 'pytest-cov': '7.1.0', 'mdit-py-plugins': '0.7.0', 'mando': '0.7.1', 'cachecontrol': '0.15.0', 'requests': '2.34.2', 'pip_api': '0.0.35', 'tomli': '2.5.0', 'libcst': '1.9.0', 'z3-solver': '5.4.2.0', 'packageurl-python': '0.17.6', 'pip_audit': '2.10.1', 'pip': '26.3', 'networkx': '3.7', 'attrs': '26.1.0', 'opentelemetry-proto': '1.46.1', 'import-linter': '2.17', 'librt': '0.17.0', 'pygments': '2.21.0', 'websockets': '17.4', 'python-engineio': '4.15.2', 'atheris': '3.1.0', 'docutils': '0.23.1', 'platformdirs': '4.14.9', 'mypy_extensions': '1.2.0', 'tomlkit': '0.15.3', 'markupsafe': '3.0.4', 'schemathesis': '4.35.0', 'pydantic': '2.14.4', 'simple-websocket': '1.1.0', 'markdown': '3.11.4', 'stevedore': '5.10.0', 'pydantic_core': '2.50.5', 'charset-normalizer': '3.5.3', 'opentelemetry-instrumentation-fastapi': '0.67b1', 'httpcore': '1.0.9', 'slowapi': '0.1.10', 'h11': '0.16.0', 'defusedxml': '0.7.1', 'watchfiles': '1.3.0', 'jsonschema_rs': '0.64.1', 'pyparsing': '3.3.3', 'radon': '6.0.1', 'marimo': '0.26.1', 'multidict': '6.9.1', 'limits': '5.8.0', 'requirements-parser': '0.13.1', 'opentelemetry-sdk': '1.46.1', 'license-expression': '30.4.4', 'msgpack': '1.2.4', 'itsdangerous': '2.2.0', 'cogapp': '3.6.1', 'bidict': '0.24.1', 'idna': '3.21', 'python-multipart': '0.0.34', 'mypy': '2.4.1', 'hypothesis': '6.170.28', 'propcache': '0.5.4', 'syrupy': '7.0.3', 'pymdown-extensions': '11.0.2', 'opentelemetry-instrumentation-asgi': '0.67b1', 'deprecated': '3.0.1', 'graphql-core': '3.2.14', 'prometheus_client': '0.26.0', 'narwhals': '2.30.0', 'fastapi': '0.165.1', 'opentelemetry-exporter-otlp-proto-common': '1.46.1', 'parso': '0.8.7', 'psutil': '7.2.2', 'uvicorn': '0.55.0', 'pyzmq': '27.3.0', 'grimp': '3.20', 'aiosignal': '1.4.0', 'annotated-types': '0.8.0', 'pip-requirements-parser': '32.0.1', 'sortedcontainers': '2.4.0', 'mdurl': '0.1.2', 'ruff': '0.17.6', 'starlette': '1.10.0', 'googleapis-common-protos': '1.76.0', 'tomli_w': '1.2.0', 'pytest-randomly': '5.1.0', 'werkzeug': '3.1.9', 'markdown-it-py': '4.3.0', 'opentelemetry-instrumentation': '0.67b1', 'pydantic-settings': '2.16.4', 'msgspec': '0.23.0', 'linkify-it-py': '2.2.0', 'pyrate-limiter': '4.6.0', 'frozenlist': '1.8.0', 'types-pyyaml': '6.0.12.20261111', 'deptry': '0.25.1', 'iniconfig': '2.3.1', 'pytest-asyncio': '1.5.0', 'opentelemetry-util-http': '0.67b1', 'bandit': '1.9.4', 'numpy': '2.5.5', 'pluggy': '1.7.0', 'jinja2': '3.1.6', 'packaging': '26.4', 'execnet': '2.1.2'}, 'request': {'method': 'GET', 'headers': {'host': 'testserver', 'accept': '*/*', 'accept-encoding': 'gzip, deflate', 'connection': 'keep-alive', 'user-agent': 'testclient', 'sentry-trace': '2745fd1a36d743709132eb5f9d165085-acec2acb6940bd57', 'baggage': 'sentry-trace_id=2745fd1a36d743709132eb5f9d165085,sentry-environment=production,sentry-release=a40be27c77ae6f405247d545c7097d9338ddda36'}, 'url': 'http://testserver/api/v2/__test_only_raises_for_sentry_regression', 'env': {'REMOTE_ADDR': 'testclient'}}, 'release': 'a40be27c77ae6f405247d545c7097d9338ddda36', 'environment': 'production', 'server_name': 'runnervmee2he', 'sdk': {'name': 'sentry.python.fastapi', 'version': '3.1.0', 'packages': [{'name': 'pypi:sentry-sdk', 'version': '3.1.0'}], 'integrations': ['aiohttp', 'argv', 'atexit', 'dedupe', 'excepthook', 'fastapi', 'httpx', 'modules', 'redis', 'starlette', 'stdlib', 'threading', 'unraisablehook']}, 'platform': 'python'}]",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1211
+    ],
+    "sha": "655f49772473c0980a1d9cfe3482da2808e278b6",
+    "step": "Tests with coverage (90% minimum)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50244396182"
+   },
+   "last_seen": "2026-12-18T06:59:39Z",
+   "signature": "code: E       assert 'api.unhandled' in [None]",
+   "workflows": [
+    "Backend CI"
    ]
   },
   {
@@ -859,35 +918,6 @@
   },
   {
    "branches": [
-    "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1"
-   ],
-   "category": "code",
-   "count": 1,
-   "example": {
-    "job": "Frontend: Tests + Coverage + Security",
-    "lines": [
-     "     \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  788ms",
-     "##[error]src/components/lab/BlankVotePanel.tsx(300,34): error TS2345: Argument of type 'TFunction<\"playground\", undefined>' is not assignable to parameter of type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
-     "##[error]src/components/playground/ParliamentCanvas.tsx(255,36): error TS2345: Argument of type 'TFunction<\"playground\", undefined>' is not assignable to parameter of type '(key: string, opts?: Record<string, unknown> | undefined) => string'.",
-     "##[error]src/components/shared/results/MethodGroupDonut.tsx(125,13): error TS2322: Type 'TFunction<\"translation\", undefined>' is not assignable to type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
-     "##[error]src/components/shared/results/MethodGroupDonut.tsx(182,81): error TS2322: Type 'TFunction<\"translation\", undefined>' is not assignable to type '(k: string, o?: Record<string, unknown> | undefined) => string'.",
-     "##[error]Process completed with exit code 2."
-    ],
-    "pr": [
-     1120
-    ],
-    "sha": "08e1ba0e37f3a23d0458dcbf316457bed8da9dc8",
-    "step": "Build",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/44691465741"
-   },
-   "last_seen": "2026-11-20T06:57:39Z",
-   "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
-   "workflows": [
-    "Frontend CI"
-   ]
-  },
-  {
-   "branches": [
     "claude/adoring-thompson-1csvik"
    ],
    "category": "test-flaky",
@@ -916,10 +946,10 @@
  ],
  "failures_by_category": {
   "advisory": 21,
-  "code": 90,
+  "code": 96,
   "test-flaky": 31
  },
- "generated_at": "2026-12-18T05:17:27Z",
+ "generated_at": "2026-12-18T08:47:04Z",
  "grid": {
   "Backend CI": {
    "2026-11-19": {
@@ -1148,7 +1178,7 @@
     "success": 25
    },
    "2026-12-18": {
-    "success": 23
+    "success": 24
    }
   },
   "CI Health Watchdog": {
@@ -1355,7 +1385,7 @@
     "success": 4
    },
    "2026-12-18": {
-    "success": 2
+    "success": 3
    }
   },
   "Diff Mutation comment": {
@@ -1390,7 +1420,7 @@
     "success": 7
    },
    "2026-12-18": {
-    "success": 8
+    "success": 16
    }
   },
   "E2E Tests": {
@@ -1594,7 +1624,7 @@
     "success": 2
    },
    "2026-12-18": {
-    "skipped": 11
+    "skipped": 24
    }
   },
   "Mutation Testing": {
@@ -1873,8 +1903,8 @@
    },
    "2026-12-18": {
     "cancelled": 4,
-    "skipped": 45,
-    "success": 35
+    "skipped": 93,
+    "success": 36
    }
   },
   "zizmor online": {
@@ -1913,9 +1943,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T03:57:20Z",
-   "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50220997461"
+   "created_at": "2026-12-18T05:17:15Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50231062086"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -1932,18 +1962,18 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50040124454"
   },
   "DAST \u2014 ZAP Baseline": {
-   "branch": "polity",
+   "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T00:50:09Z",
-   "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50195913236"
+   "created_at": "2026-12-18T08:43:42Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50259402785"
   },
   "Diff Mutation comment": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T04:58:28Z",
+   "created_at": "2026-12-18T07:00:36Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50228616271"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50244531859"
   },
   "E2E Tests": {
    "branch": "polity",
@@ -1969,9 +1999,9 @@
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-18T04:58:50Z",
+   "created_at": "2026-12-18T07:12:06Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50228657821"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50246137128"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2010,10 +2040,10 @@
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "skipped",
-   "created_at": "2026-12-18T05:00:41Z",
+   "conclusion": "success",
+   "created_at": "2026-12-18T08:46:52Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50228889569"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50259886773"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2023,7 +2053,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49693275414"
   }
  },
- "runs": 4692,
+ "runs": 4860,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2056,12 +2086,12 @@
     "2026-12-15": 359,
     "2026-12-16": 373.5,
     "2026-12-17": 419.5,
-    "2026-12-18": 27.5
+    "2026-12-18": 40.0
    },
    "p50_s": 357,
    "p95_s": 547,
    "queue_p50_s": 0,
-   "runs": 185
+   "runs": 191
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2130,12 +2160,12 @@
     "2026-12-15": 11,
     "2026-12-16": 13,
     "2026-12-17": 11,
-    "2026-12-18": 18.0
+    "2026-12-18": 19.0
    },
    "p50_s": 12,
    "p95_s": 60,
    "queue_p50_s": 0,
-   "runs": 184
+   "runs": 192
   },
   "CI Dashboard": {
    "daily_p50_s": {
@@ -2169,12 +2199,12 @@
     "2026-12-15": 162,
     "2026-12-16": 158.5,
     "2026-12-17": 152,
-    "2026-12-18": 171
+    "2026-12-18": 166.0
    },
    "p50_s": 190,
    "p95_s": 276,
    "queue_p50_s": 0,
-   "runs": 396
+   "runs": 397
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2205,12 +2235,12 @@
     "2026-12-15": 11,
     "2026-12-16": 13,
     "2026-12-17": 11,
-    "2026-12-18": 11.0
+    "2026-12-18": 15.5
    },
    "p50_s": 12,
-   "p95_s": 47,
+   "p95_s": 53,
    "queue_p50_s": 0,
-   "runs": 150
+   "runs": 158
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "daily_p50_s": {
@@ -2260,12 +2290,12 @@
     "2026-12-15": 161.0,
     "2026-12-16": 162,
     "2026-12-17": 174.5,
-    "2026-12-18": 160.0
+    "2026-12-18": 177
    },
-   "p50_s": 177,
+   "p50_s": 178,
    "p95_s": 221,
    "queue_p50_s": 0,
-   "runs": 63
+   "runs": 64
   },
   "Dependency Review": {
    "daily_p50_s": {
@@ -2296,12 +2326,12 @@
     "2026-12-15": 11,
     "2026-12-16": 12,
     "2026-12-17": 10,
-    "2026-12-18": 13.5
+    "2026-12-18": 14.5
    },
    "p50_s": 12,
-   "p95_s": 45,
+   "p95_s": 47,
    "queue_p50_s": 0,
-   "runs": 156
+   "runs": 164
   },
   "Diff Mutation": {
    "daily_p50_s": {
@@ -2315,12 +2345,12 @@
     "2026-12-15": 11,
     "2026-12-16": 10,
     "2026-12-17": 24,
-    "2026-12-18": 13.5
+    "2026-12-18": 16.0
    },
    "p50_s": 13,
-   "p95_s": 80,
+   "p95_s": 68,
    "queue_p50_s": 0,
-   "runs": 130
+   "runs": 138
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
@@ -2334,12 +2364,12 @@
     "2026-12-15": 17,
     "2026-12-16": 12,
     "2026-12-17": 14,
-    "2026-12-18": 20.5
+    "2026-12-18": 22.5
    },
-   "p50_s": 15,
+   "p50_s": 16,
    "p95_s": 91,
    "queue_p50_s": 0,
-   "runs": 131
+   "runs": 139
   },
   "E2E Tests": {
    "daily_p50_s": {
@@ -2372,12 +2402,12 @@
     "2026-12-15": 405,
     "2026-12-16": 414.5,
     "2026-12-17": 404.0,
-    "2026-12-18": 35.0
+    "2026-12-18": 415
    },
-   "p50_s": 419,
-   "p95_s": 603,
+   "p50_s": 422,
+   "p95_s": 620,
    "queue_p50_s": 0,
-   "runs": 182
+   "runs": 189
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2410,12 +2440,12 @@
     "2026-12-15": 13.5,
     "2026-12-16": 199,
     "2026-12-17": 193,
-    "2026-12-18": 15
+    "2026-12-18": 26.5
    },
    "p50_s": 16,
-   "p95_s": 327,
+   "p95_s": 328,
    "queue_p50_s": 0,
-   "runs": 197
+   "runs": 204
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2448,12 +2478,12 @@
     "2026-12-15": 87.0,
     "2026-12-16": 89.0,
     "2026-12-17": 92.5,
-    "2026-12-18": 28
+    "2026-12-18": 79.0
    },
    "p50_s": 87,
-   "p95_s": 132,
+   "p95_s": 144,
    "queue_p50_s": 0,
-   "runs": 192
+   "runs": 199
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -2479,12 +2509,12 @@
     "2026-12-15": 22.0,
     "2026-12-16": 23.5,
     "2026-12-17": 26,
-    "2026-12-18": 22
+    "2026-12-18": 26
    },
    "p50_s": 23,
-   "p95_s": 101,
+   "p95_s": 89,
    "queue_p50_s": 0,
-   "runs": 185
+   "runs": 193
   },
   "Mutation Testing": {
    "daily_p50_s": {
@@ -2541,12 +2571,12 @@
     "2026-12-15": 42.0,
     "2026-12-16": 50,
     "2026-12-17": 59,
-    "2026-12-18": 30.5
+    "2026-12-18": 39.0
    },
    "p50_s": 36,
-   "p95_s": 141,
+   "p95_s": 147,
    "queue_p50_s": 0,
-   "runs": 154
+   "runs": 162
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -2592,12 +2622,12 @@
     "2026-12-15": 150.5,
     "2026-12-16": 152.0,
     "2026-12-17": 157,
-    "2026-12-18": 146
+    "2026-12-18": 162.5
    },
    "p50_s": 152,
-   "p95_s": 250,
+   "p95_s": 260,
    "queue_p50_s": 0,
-   "runs": 172
+   "runs": 179
   },
   "Workflow Lint": {
    "daily_p50_s": {
@@ -2630,12 +2660,12 @@
     "2026-12-15": 16,
     "2026-12-16": 24.5,
     "2026-12-17": 16,
-    "2026-12-18": 16
+    "2026-12-18": 21
    },
    "p50_s": 16,
    "p95_s": 82,
    "queue_p50_s": 0,
-   "runs": 203
+   "runs": 211
   },
   "polity red alert": {
    "daily_p50_s": {
@@ -2669,12 +2699,12 @@
     "2026-12-15": 24.5,
     "2026-12-16": 26,
     "2026-12-17": 27,
-    "2026-12-18": 27
+    "2026-12-18": 27.0
    },
    "p50_s": 26,
    "p95_s": 48,
    "queue_p50_s": 0,
-   "runs": 498
+   "runs": 499
   },
   "zizmor online": {
    "daily_p50_s": {
