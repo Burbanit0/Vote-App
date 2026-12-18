@@ -25,6 +25,8 @@ on:
       - 'docs/research/**'
       - 'docs/preprint/**'
       - 'scripts/check_citations.py'
+      - 'scripts/tests/test_check_citations.py'
+      - '.github/workflows/citation-check.yml'
 
 permissions:
   contents: read
@@ -42,8 +44,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Checker's own tests
-        run: python3 -m unittest discover -s scripts/tests -p 'test_check_citations.py' -v
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
       - name: Check citations
         shell: bash
         run: |
@@ -59,3 +62,6 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+      - name: Checker's own tests
+        if: ${{ !cancelled() }}  # after the report, so a failing test never hides it
+        run: python3 -m unittest discover -s scripts/tests -p 'test_check_citations.py' -v

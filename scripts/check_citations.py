@@ -6,11 +6,12 @@ owner's, a tool never rewrites it). It prints a report and exits 1 when a
 *gating* check fails.
 
 Gating:
-  1. every key cited by `\\cite`, `\\citep`, `\\citet`... in `docs/preprint/*.tex`
-     is an entry of `docs/preprint/references.bib`;
+  1. every key cited by `\\cite`, `\\citep`, `\\citet`... in a `.tex` file under `docs/preprint/`
+     (a `\\cite` may span lines) is an entry of `docs/preprint/references.bib`;
   2. every reference listed in THEORY.md's "## 11. Références" section (author
      surname and year) has an entry in `docs/research/bibliography.bib` whose
-     author field names that surname and whose year matches;
+     author field names that surname (as a whole word, every author of the entry) and whose year
+     matches; a bullet whose format is not recognised is listed, never skipped silently;
   3. no `.bib` file defines the same key twice.
 
 Advisory (printed, never fails the check):
@@ -40,7 +41,7 @@ PREPRINT_BIB = "docs/preprint/references.bib"
 REFS_HEADING = re.compile(r"^## 11\.\s", re.MULTILINE)
 
 _ENTRY = re.compile(r"^@(\w+)\s*\{\s*([^,\s]+)\s*,", re.MULTILINE)
-_CITE = re.compile(r"\\(?:[A-Za-z]*cite[A-Za-z]*)\*?(?:\s*\[[^\]]*\]){0,2}\s*\{([^}]*)\}")
+_CITE = re.compile(r"\\(?:[A-Za-z]*cite[A-Za-z]*)\*?(?:\s*\[[^\]]*\]){0,2}\s*\{([^}]*)\}")  # \s spans lines
 _LISTED = re.compile(r"^- \*\*(.+?)\*\*\s*\((\d{4})[a-z]?\)", re.MULTILINE)
 _MENTION = re.compile(r"\b([A-ZÀ-Ý][A-Za-zÀ-ÿ'’\-]{2,})(?: et al\.)?(?:,| \()\s?\(?(\d{4})[a-z]?\)?")
 
@@ -67,13 +68,10 @@ def fold(text: str) -> str:
     return re.sub(r"[^a-z]", "", text.encode("ascii", "ignore").decode().lower())
 
 
-def _field(body: str, name: str) -> str:
-    m = re.search(rf"\b{name}\s*=\s*", body, re.IGNORECASE)
-    if not m:
-        return ""
-    i = m.end()
+def _value(body: str, i: int) -> tuple[str, int]:
+    """The value starting at body[i] (braced, quoted or bare) and the index after it."""
     if i >= len(body):
-        return ""
+        return "", i
     if body[i] == "{":
         depth, j = 0, i
         while j < len(body):
@@ -81,11 +79,38 @@ def _field(body: str, name: str) -> str:
             j += 1
             if depth == 0:
                 break
-        return body[i + 1:j - 1]
+        return body[i + 1:j - 1], j
     if body[i] == '"':
-        j = body.find('"', i + 1)
-        return body[i + 1:j if j != -1 else len(body)]
-    return re.split(r"[,\s}]", body[i:], maxsplit=1)[0]
+        j = i + 1
+        while j < len(body) and body[j] != '"':
+            j += 2 if body[j] == "\\" else 1
+        return body[i + 1:j], j + 1
+    m = re.match(r"[^,\s}]*", body[i:])
+    end = i + (m.end() if m else 0)
+    return body[i:end], end
+
+
+_FIELD_START = re.compile(r"\s*(\w+)\s*=\s*")
+
+
+def fields_of(body: str) -> dict[str, str]:
+    """The top-level `name = value` fields of an entry body, so text inside a title never reads as a field."""
+    out: dict[str, str] = {}
+    i = 0
+    while True:
+        m = _FIELD_START.match(body, i)
+        if not m:
+            nxt = body.find(",", i)
+            if nxt == -1:
+                return out
+            i = nxt + 1
+            continue
+        value, i = _value(body, m.end())
+        out.setdefault(m.group(1).lower(), value)
+        nxt = body.find(",", i)
+        if nxt == -1:
+            return out
+        i = nxt + 1
 
 
 def parse_bib(text: str) -> list[BibEntry]:
@@ -94,8 +119,9 @@ def parse_bib(text: str) -> list[BibEntry]:
     for n, m in enumerate(starts):
         end = starts[n + 1].start() if n + 1 < len(starts) else len(text)
         body = text[m.end():end]
-        out.append(BibEntry(m.group(2), m.group(1).lower(), _field(body, "author") or _field(body, "editor"),
-                            re.sub(r"\D", "", _field(body, "year"))[:4]))
+        f = fields_of(body)
+        out.append(BibEntry(m.group(2), m.group(1).lower(), f.get("author") or f.get("editor", ""),
+                            re.sub(r"\D", "", f.get("year", ""))[:4]))
     return out
 
 
@@ -110,14 +136,14 @@ def duplicate_keys(entries: list[BibEntry]) -> list[str]:
 
 
 def cited_keys(tex: str) -> dict[str, int]:
-    """Keys cited in LaTeX source (comment lines ignored), with the line of the first use."""
+    """Keys cited in LaTeX source (comments ignored; a command may span lines), with the line of the first use."""
+    text = "\n".join(re.sub(r"(?<!\\)%.*", "", line) for line in tex.splitlines())
     found: dict[str, int] = {}
-    for lineno, line in enumerate(tex.splitlines(), 1):
-        line = re.sub(r"(?<!\\)%.*", "", line)
-        for m in _CITE.finditer(line):
-            for key in (k.strip() for k in m.group(1).split(",")):
-                if key and key != "*":
-                    found.setdefault(key, lineno)
+    for m in _CITE.finditer(text):
+        lineno = text.count("\n", 0, m.start()) + 1
+        for key in (k.strip() for k in m.group(1).split(",")):
+            if key and key != "*":
+                found.setdefault(key, lineno)
     return found
 
 
@@ -131,16 +157,33 @@ def listed_references(section: str) -> list[tuple[list[str], str, str]]:
     out = []
     for m in _LISTED.finditer(section):
         raw = m.group(1)
-        names = [p.split(",")[0].strip() for p in re.split(r"\s*(?:&|\band\b|\bet\b)\s*", raw)]
+        names = [p.split(",")[0].strip() for p in re.split(r"\s*(?:&|\band\b)\s*", re.sub(r"\s*\bet al\.?", "", raw))]
         names = [n for n in names if n]
         if names:
             out.append((names, m.group(2), raw))
     return out
 
 
+def unparsed_bullets(section: str) -> list[str]:
+    """Bold bullets of section 11 that carry no `(YYYY)` right after the authors: not checked, so listed."""
+    return [ln.strip() for ln in section.splitlines() if ln.startswith("- **") and not _LISTED.match(ln)]
+
+
+def author_words(author: str) -> set[str]:
+    """Folded whole words of a bib author field."""
+    return {w for w in (fold(x) for x in re.split(r"[\s,&\-]+|\band\b", author)) if w}
+
+
 def resolves(surnames: list[str], year: str, entries: list[BibEntry]) -> bool:
-    first = fold(surnames[0])
-    return any(e.year == year and first and first in fold(e.author) for e in entries)
+    """An entry of that year whose author field has every surname as a whole word."""
+    wanted = [{w for w in (fold(x) for x in re.split(r"[\s\-]+", n)) if w} for n in surnames]
+    return any(e.year == year and all(w and w <= author_words(e.author) for w in wanted) for e in entries)
+
+
+def first_surname(author: str) -> str:
+    """Surname of the first author, in `Last, First` or `First Last` order."""
+    first = re.split(r"\band\b", author)[0].strip()
+    return first.split(",")[0].strip() if "," in first else (first.split()[-1] if first.split() else "")
 
 
 def mentions(body: str) -> list[tuple[str, str, int]]:
@@ -174,7 +217,10 @@ def run(root: Path) -> Report:
     # 1. The preprint's \cite keys.
     keys = {e.key for e in pre_entries}
     cited: dict[str, tuple[str, int]] = {}
-    for tex in sorted((root / PREPRINT_DIR).glob("*.tex")):
+    texes = sorted((root / PREPRINT_DIR).rglob("*.tex"))
+    if not texes:
+        rep.gating.append(f"{PREPRINT_DIR}: no .tex file found, so no \\cite key was checked")
+    for tex in texes:
         for key, lineno in cited_keys(tex.read_text(encoding="utf-8")).items():
             cited.setdefault(key, (tex.relative_to(root).as_posix(), lineno))
     for key, (where, lineno) in sorted(cited.items()):
@@ -189,6 +235,10 @@ def run(root: Path) -> Report:
         if not section:
             rep.gating.append(f"{THEORY}: no '## 11.' references section found")
         listed = listed_references(section)
+        if section and not listed:
+            rep.gating.append(f"{THEORY} section 11: no reference of the form '- **Author, I.** (YYYY)' was read: format changed?")
+        for bullet in unparsed_bullets(section):
+            rep.advisory.append(f"{THEORY} section 11: not checked (no '(YYYY)' after the authors): {bullet[:80]}")
         for names, year, raw in listed:
             if not resolves(names, year, res_entries):
                 rep.gating.append(f"{THEORY} section 11: '{raw}' ({year}) has no entry in {RESEARCH_BIB}")
@@ -200,13 +250,13 @@ def run(root: Path) -> Report:
         seen: set[tuple[str, str]] = set()
         for surname, year, lineno in mentions(body):
             tag = (fold(surname), year)
-            if tag in known or tag in seen:
+            parts = [fold(p) for p in surname.split("-") if fold(p)]  # `Balinski-Young 1982`
+            if tag in known or tag in seen or (parts and all((p, year) in known for p in parts)):
                 continue
             seen.add(tag)
             rep.advisory.append(f"{THEORY}:{lineno}: '{surname} {year}' is not in section 11 (a citation or not: read it)")
-        listed_tags = {(fold(names[0]), y) for names, y, _ in listed}
         for e in res_entries:
-            if (fold(e.author.split(",")[0].split(" and ")[0]), e.year) not in listed_tags:
+            if (fold(first_surname(e.author)), e.year) not in known:
                 rep.advisory.append(f"{RESEARCH_BIB}: '{e.key}' is not listed in {THEORY} section 11")
     return rep
 

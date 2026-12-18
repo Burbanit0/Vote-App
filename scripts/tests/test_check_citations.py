@@ -92,6 +92,65 @@ class Parsing(unittest.TestCase):
         self.assertEqual(cc.duplicate_keys(entries), ["a"])
 
 
+class Hardening(unittest.TestCase):
+    def test_cite_split_over_lines_is_read(self):
+        got = cc.cited_keys("see \\citep{a,\n b} and \\citep[see][]\n{c} then \\citep{d}")
+        self.assertEqual(got, {"a": 1, "b": 1, "c": 2, "d": 3})
+
+    def test_a_short_surname_is_not_found_inside_a_longer_one(self):
+        hansen = [cc.BibEntry("hansen1999", "article", "Hansen, Bob", "1999")]
+        self.assertFalse(cc.resolves(["Sen"], "1999", hansen))
+        self.assertTrue(cc.resolves(["Hansen"], "1999", hansen))
+
+    def test_every_author_of_an_entry_must_be_in_the_bib(self):
+        only_balinski = [cc.BibEntry("b", "book", "Balinski, Michel", "1982")]
+        self.assertFalse(cc.resolves(["Balinski", "Young"], "1982", only_balinski))
+
+    def test_first_last_author_order_resolves(self):
+        e = [cc.BibEntry("x", "book", "Michel Balinski and H. Peyton Young", "1982")]
+        self.assertTrue(cc.resolves(["Balinski", "Young"], "1982", e))
+        self.assertEqual(cc.first_surname("Michel Balinski and H. Peyton Young"), "Balinski")
+        self.assertEqual(cc.first_surname("Balinski, Michel and Young, H."), "Balinski")
+
+    def test_et_al_and_hyphenated_surnames_resolve(self):
+        listed = cc.listed_references("- **Iyengar, S. et al.** (2019). x\n- **Brill, M. & Schmidt-Kraepelin, U.** (2026). y\n")
+        self.assertEqual([n for n, _, _ in listed], [["Iyengar"], ["Brill", "Schmidt-Kraepelin"]])
+        bib = [cc.BibEntry("i", "article", "Iyengar, Shanto and others", "2019"),
+               cc.BibEntry("b", "misc", "Brill, Markus and Schmidt-Kraepelin, Ulrike", "2026")]
+        self.assertTrue(cc.resolves(["Iyengar"], "2019", bib))
+        self.assertTrue(cc.resolves(["Brill", "Schmidt-Kraepelin"], "2026", bib))
+
+    def test_text_inside_a_title_is_not_a_field(self):
+        e = cc.parse_bib("@article{k, title = {A note on author = Someone Else, year = 1900}, author = {Real, Ann}, year = {2001}}")
+        self.assertEqual((e[0].author, e[0].year), ("Real, Ann", "2001"))
+
+    def test_hyphenated_compound_name_matches_its_two_listed_authors(self):
+        root = tree()
+        (root / "THEORY.md").write_text(THEORY.replace("Arrow (1951) shows", "Balinski-Young (1982) shows"),
+                                        encoding="utf-8")
+        self.assertNotIn("Balinski-Young", "\n".join(cc.run(root).advisory))
+
+    def test_bullets_without_a_year_are_listed_not_skipped(self):
+        root = tree()
+        (root / "THEORY.md").write_text(THEORY + "- **MGGG** (Algorithmic redistricting) : mggg.org\n", encoding="utf-8")
+        rep = cc.run(root)
+        self.assertTrue(any("MGGG" in m and "not checked" in m for m in rep.advisory))
+
+    def test_a_section_11_in_a_format_nothing_parses_is_gating(self):
+        root = tree()
+        (root / "THEORY.md").write_text("# T\n\n## 11. Références\n\n- Arrow 1951 Social Choice\n", encoding="utf-8")
+        self.assertTrue(any("format changed" in m for m in cc.run(root).gating))
+
+    def test_no_tex_file_is_gating_and_nested_ones_are_read(self):
+        root = tree()
+        (root / "docs/preprint/main.tex").unlink()
+        self.assertTrue(any("no .tex file" in m for m in cc.run(root).gating))
+        nested = root / "docs/preprint/sections/intro.tex"
+        nested.parent.mkdir()
+        nested.write_text("\\citep{ghost}", encoding="utf-8")
+        self.assertTrue(any("sections/intro.tex" in m for m in cc.run(root).gating))
+
+
 class Run(unittest.TestCase):
     def test_clean_tree_passes_and_advisory_names_the_unlisted_mentions(self):
         rep = cc.run(tree())
@@ -154,9 +213,6 @@ class Main(unittest.TestCase):
             root = tree()
             (root / "docs/preprint/main.tex").write_text("\\citep{ghost}", encoding="utf-8")
             self.assertEqual(cc.main(["--root", str(root)]), 1)
-
-    def test_the_real_repository_has_no_unresolved_citation(self):
-        self.assertEqual(cc.run(Path(__file__).resolve().parents[2]).gating, [])
 
 
 if __name__ == "__main__":
