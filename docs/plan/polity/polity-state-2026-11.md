@@ -58,6 +58,7 @@ something where it plays leaders) are both unmeasured. That measurement is the h
   method, the threshold and the seat rule among twelve dimensions, and its boxes name them
   (alternation with IRV, Borda, Copeland or Schulze under D'Hondt; realignment with plurality or
   two-round; stasis with largest remainder): `fast_api_voter/scripts/run_polity_catalogue_results.md`.
+  With ten seeds per point on profile version 7 only the realignment cut holds (Stage 4a, EXP-033).
 - **Boundaries are clean.** One adapter to the voting engine (`ballot_and_aggregation.py`), a
   read-only explorer confined to its root, a typed frontend on generated OpenAPI types.
 - **The test suite is large.** 95 `test_polity_*` files and about 2,400 tests; 146 of them are
@@ -209,9 +210,10 @@ Small PRs, each with the golden byte-identical.
   setting's effect from seed noise. Which cuts are expected to hold is written down before the run:
   the method and the seat rule for alternation, plurality and two-round for realignment, largest
   remainder for stasis. **Done 2026-12-18 ([EXP-033](../../exploration/EXP-033-institutional-catalogue-ten-seeds.md)):**
-  only plurality and two-round favouring realignment holds (lift 1.80); seed noise carries most of each
-  label (ICC 0.02-0.17), and economy volatility and polarization pressure explain most of what varies
-  between points (exploratory), the method and the seat rule at most 7%.
+  of the three cuts tested, only plurality and two-round favouring realignment holds (lift 1.80); seed
+  noise carries most of each label (ICC 0.02-0.17). Exploratory: economy volatility (polarization pressure
+  for realignment) accounts for 12-49% of the per-point shares, the method at most 7%, the seat rule
+  under 1%. The 4b cells are the owner's choice.
 - **4b.** If G2 passed: model leaders on the two or three most original cells, five to ten seeds
   each. This replaces the GPU stage `plan-scenarios-v1.md` step 6 left open, and differs from it:
   step 6 asked for 3 to 5 runs with the **model crowd** per cell; here the crowd stays rule-based

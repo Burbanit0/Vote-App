@@ -1,7 +1,7 @@
 # EXP-033 — The institutional catalogue with ten seeds per point (Stage 4a)
 
 - **Date**: 2026-12-18 · **Status**: measured, preregistered; CPU only, rule-only scenario twin · **Real cost**: about 2 h 10 min of CPU on 8 workers (10,000 runs), no GPU
-- **Verdict in one sentence**: with ten seeds per point, one of the three registered institutional cuts holds (plurality and two-round favour realignment, lift 1.80); the method and seat-rule cut for alternation and the largest-remainder cut for stasis do not; seed noise carries most of each label's variance, and the environment settings (economy volatility, polarization pressure), not the institutions, explain most of what varies between points (exploratory).
+- **Verdict in one sentence**: on profile version 7 with ten seeds per point, one of the three registered institutional cuts holds (plurality and two-round favour realignment, lift 1.80) and the other two do not (method and seat rule for alternation, largest remainder for stasis); seed noise carries most of each label's variance, and in an exploratory reading the environment settings (economy volatility, polarization pressure) account for more of the per-point shares than the method or the seat rule do.
 
 ## Starting hypothesis
 
@@ -47,8 +47,8 @@ plausibility band: 33.3%.
 - **One-seed map:** a single seed (repeat 0) gives a modal label of its point at 687 of 1,000 points (69%; 75 points have tied modes). On average,
   64% of a point's runs carry its modal label.
 
-**Exploratory, not registered** (`explore.py runs`, output in `EXPLORE.txt`). The share of the between-point variance of each archetype's share
-that each dimension explains (eta², levels or tertiles):
+**Exploratory, not registered** (`explore.py runs`, output in `EXPLORE.txt`). The share of the variance of each archetype's per-point share (its
+ten-seed share, so seed noise is still in the denominator: most of it for stasis) that each dimension explains on its own (eta², levels or tertiles):
 
 | archetype | largest | second | method | seat rule |
 |---|---|---|---:|---:|
@@ -64,17 +64,22 @@ About 2 h 10 min of CPU and one stop. Reading takes 18 s.
 
 ## Verdict and why
 
-- The single-seed map overstated what the institutions do on the twin. Of its institutional cuts, only plurality and two-round favouring
-  realignment survives ten seeds.
+- Of the three cuts taken from sweep 5's boxes, two do not hold on profile version 7: method and seat rule for alternation, largest remainder
+  for stasis. Plurality and two-round favouring realignment holds. Only these three single-dimension cuts were tested; the boxes' other cuts
+  (stasis's method set and threshold, realignment's seat rule and pressure, churn's seat rule, the band boxes) were not. This does not say
+  whether sweep 5's boxes were seed noise: the profile has changed since (ADR-040's and ADR-042's rules among others), and that comparison was
+  not registered.
 - Seed noise is the larger part of each label. Stasis in particular is almost all noise: its ICC is 0.016.
-- The two environment settings carry most of what does vary between points: economy volatility (alternation, churn, stasis) and polarization
-  pressure (realignment).
+- In the exploratory reading, economy volatility accounts for the largest share for alternation (0.35), churn (0.49) and stasis (0.12), and
+  polarization pressure for realignment (0.29); the method reaches 0.07 at most and the seat rule 0.006.
 
-For Stage 4, the most distinct cells for 4b are economy volatility × polarization pressure, rather than method × seat rule; the owner
-confirms that choice. The decisions of 4c (ADR-031, ADR-032's options) are the owner's, on these numbers and 2b's.
+For 4b, the exploratory reading suggests cells along economy volatility × polarization pressure rather than method × seat rule; it is not a
+registered result, and the choice of cells is the owner's. The decisions of 4c (ADR-031, ADR-032's options) are the owner's, on these numbers
+and 2b's.
 
 ## What I take from it
 
-A map built from one run per point should be read as a hypothesis. Ten seeds turned four of its boxes into one cut that holds.
+A map built from one run per point is a set of hypotheses: of three cuts read off it, one held at ten seeds. Testing them needs the repeats,
+and a comparison with the old map needs its rows kept.
 
 Not covered: the model engine; one population size and one run length; other realignment and churn thresholds.
