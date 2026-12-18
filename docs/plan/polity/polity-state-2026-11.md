@@ -208,7 +208,10 @@ Small PRs, each with the golden byte-identical.
 - **4a.** The catalogue with **ten seeds per point** (about 80 minutes of CPU), to separate a
   setting's effect from seed noise. Which cuts are expected to hold is written down before the run:
   the method and the seat rule for alternation, plurality and two-round for realignment, largest
-  remainder for stasis.
+  remainder for stasis. **Done 2026-12-18 ([EXP-033](../../exploration/EXP-033-institutional-catalogue-ten-seeds.md)):**
+  only plurality and two-round favouring realignment holds (lift 1.80); seed noise carries most of each
+  label (ICC 0.02-0.17), and economy volatility and polarization pressure explain most of what varies
+  between points (exploratory), the method and the seat rule at most 7%.
 - **4b.** If G2 passed: model leaders on the two or three most original cells, five to ten seeds
   each. This replaces the GPU stage `plan-scenarios-v1.md` step 6 left open, and differs from it:
   step 6 asked for 3 to 5 runs with the **model crowd** per cell; here the crowd stays rule-based
