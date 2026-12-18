@@ -69,7 +69,7 @@ has already decided are worth revisiting later, plus a general-purpose slot for 
 | [TR-004](#tr-004) | 2026-12-17 | project | llama.cpp IQ quants are not batch-invariant on RTX 50-series (#28111) | worth a probe |
 | [TR-005](#tr-005) | 2026-12-17 | project | Qwen4-35B-A3B: a 3B-active MoE that runs on 16 GB with RAM offload | worth a probe |
 | [TR-006](#tr-006) | 2026-12-17 | project | SGLang 1.0 and its deterministic mode | watch |
-| [TR-007](#tr-007) | 2026-12-17 | project | Qwen3.8-27B ends its turn inside the thinking block: an error class to count | worth a probe |
+| [TR-007](#tr-007) | 2026-12-17 | project | Qwen3.8-27B ends its turn inside the thinking block: an error class to count | watch |
 | [TR-008](#tr-008) | 2026-12-17 | project | Hiding or moving the median in the leader prompt (anchoring test) | worth a probe |
 | [TR-009](#tr-009) | 2026-12-17 | project | Verbalized Sampling: stated probabilities over enum options against run-alike | worth a probe |
 | [TR-010](#tr-010) | 2026-12-17 | project | GEPA offline prompt optimisation on a frozen case bank | worth a probe |
@@ -178,7 +178,20 @@ classification") is a pattern worth recognizing if it ever shows up in a free/op
 
 **How to test it.** No GPU needed. Scan the surviving 27B call logs (for example `bench/fixed4`, `bench/agree27b`) among parse failures and retries for calls with `finish_reason == "stop"` (recorded per call in `llm_calls.jsonl`), empty or missing content, and reasoning tokens below the budget. Report the count per decision kind, the share of all calls, and the distribution of reasoning tokens at the stop. If it is non-zero, the proposal is to log it as a distinct error class in the call log and digest, separate from `length` truncations. Any mitigation (a logit bias or a mask inside thinking) would be a later, separate arm.
 
-**Verdict:** `worth a probe`. Sources: [vLLM #55420](https://github.com/vllm-project/vllm/issues/55420) (2026-09-05 and 2026-11-02, read 2026-12-17); [Unsloth Qwen3.8 docs](https://unsloth.ai/docs/models/qwen3.8).
+**Result (2026-12-17, the scan above, CPU only).** Zero cases. The scan covered every `llm_calls.jsonl` under `polity-runs` whose `run_metadata.json` names a model:
+
+| Model | Logs | Calls | Empty `stop` | Non-JSON `stop` |
+|---|---|---|---|---|
+| `qwen3.8:27b-iq3_s` (fixed4, tenseeds, agree27b, persuade27b, effortsetting) | 18 | 6,306 | 0 | 0 |
+| `qwen3.8:27b` (rented RTX Pro 6000) | 2 | 3,071 | 0 | 0 |
+| `qwen3:8b` | 4,095 | 349,207 | 0 | 0 |
+
+- Every `finish_reason == "length"` record is a `budget_probe` with `completion_tokens == 1`: a deliberate one-token prompt-size probe, not a truncation.
+- Every `decision` call ended with `stop` and parseable JSON. Only one was retried (`attempt == 1`, a chamber deliberation on the rented card).
+- The risk window was sampled. 221 of 3,137 IQ3_S decisions (7%) generated at least 4,000 tokens, 91 reached the 6,144 thinking cap, and the longest ran to 6,551. None ended empty.
+- The cap is what keeps polity out of the 6K-16K part of the reported range.
+
+**Verdict:** `watch` (was `worth a probe`; changed after the scan). Re-check by re-running the scan if the thinking budget goes above 6,144, if the model or its quantisation changes, or if the engine changes. Sources: [vLLM #55420](https://github.com/vllm-project/vllm/issues/55420) (2026-09-05 and 2026-11-02, read 2026-12-17); [Unsloth Qwen3.8 docs](https://unsloth.ai/docs/models/qwen3.8).
 
 ### TR-008
 
