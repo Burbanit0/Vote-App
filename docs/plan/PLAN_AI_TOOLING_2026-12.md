@@ -273,6 +273,15 @@ Steps, in order:
 - **F1. A citation check in CI (M).** Every key cited in `THEORY.md` and the preprint resolves in
   `docs/research/bibliography.bib` and `docs/preprint/references.bib`. A pinned verifier script run by the check, a
   report read by the owner; no tool edits a `.bib` file. *Measure:* zero unresolved keys on `polity`.
+  *Status (2026-12-18, built, awaiting the owner's review of a workflow):* `scripts/check_citations.py` (offline, stdlib, reads and
+  never writes) and `.github/workflows/citation-check.yml` (not a required check; runs on the files it reads). THEORY.md cites by
+  prose (`Arrow (1951)`), not by key, so "every key cited in THEORY.md" became: every reference listed in its section 11 has an
+  entry in `bibliography.bib` (surname and year), plus every `\cite` key of the preprint resolves in `references.bib`, plus no duplicate
+  key. First run on `polity`: **2 unresolved** (Geanakoplos 2005 and McKelvey 1976 were in section 11 and not in the `.bib`); the
+  PR adds those two entries, transcribed from section 11, as its own commit: drop it if you would rather write them yourself.
+  It also lists, for the owner to read and never failing the job, 25 prose mentions that section 11 does not list (some are not
+  citations: `Brexit`, `GPU`), 25 `.bib` entries that section 11 does not list, and the 7 section 11 bullets with no year (organisations) that it
+  does not check. It does not check that a DOI or a title is real.
 - **F2. Zotero and DBLP via MCP (S, optional).** Only if the owner already uses Zotero.
 - **F3. Persona calibration against public surveys (M, Stage 4 material).** Calibrate and publish the gaps. This is
   Polity science, so it needs the owner's go and a diversity measurement first.
