@@ -414,6 +414,37 @@
   },
   {
    "branches": [
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-03f5b7e829",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-280f2a4efc",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-710a15cb29",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-98d5f6ff5a"
+   ],
+   "category": "code",
+   "count": 4,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2982) and jsonschema-rs==0.64.1 because these package versions have conflicting dependencies.",
+     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1214
+    ],
+    "sha": "03f4b5c64e0c17289a0bd90a899d8f5e9b71e014",
+    "step": "Install backend dependencies (hashed lockfile)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50315015872"
+   },
+   "last_seen": "2026-12-18T14:25:09Z",
+   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and jsonschema-rs==#.# because these package versions have conflicting dependencies.",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/i18next-27.1.1",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-f59da1f3ef"
    ],
@@ -471,36 +502,6 @@
    "signature": "advisory: Fix: `npm audit fix --package-lock-only` with npm >= # (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an ",
    "workflows": [
     "Frontend CI"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-280f2a4efc",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-710a15cb29",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-98d5f6ff5a"
-   ],
-   "category": "code",
-   "count": 3,
-   "example": {
-    "job": "Code Quality (dead code, duplication & complexity)",
-    "lines": [
-     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2982) and jsonschema-rs==0.64.1 because these package versions have conflicting dependencies.",
-     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1210
-    ],
-    "sha": "bece84febd07211b6ac43bdff756e4f26ed24a98",
-    "step": "Install backend dependencies (hashed lockfile)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50244300871"
-   },
-   "last_seen": "2026-12-18T06:58:52Z",
-   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and jsonschema-rs==#.# because these package versions have conflicting dependencies.",
-   "workflows": [
-    "Security Audit"
    ]
   },
   {
@@ -950,10 +951,10 @@
  ],
  "failures_by_category": {
   "advisory": 21,
-  "code": 102,
+  "code": 103,
   "test-flaky": 31
  },
- "generated_at": "2026-12-18T14:26:07Z",
+ "generated_at": "2026-12-18T14:28:43Z",
  "grid": {
   "Backend CI": {
    "2026-11-19": {
@@ -1179,7 +1180,7 @@
     "success": 25
    },
    "2026-12-18": {
-    "success": 41
+    "success": 42
    }
   },
   "CI Health Watchdog": {
@@ -1903,7 +1904,7 @@
    },
    "2026-12-18": {
     "cancelled": 20,
-    "skipped": 131,
+    "skipped": 133,
     "success": 66
    }
   },
@@ -1946,9 +1947,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T14:22:23Z",
+   "created_at": "2026-12-18T14:25:27Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50314499348"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50315071156"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2044,9 +2045,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-18T14:26:19Z",
+   "created_at": "2026-12-18T14:29:10Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50315230476"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50315735017"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2056,7 +2057,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50312191781"
   }
  },
- "runs": 5134,
+ "runs": 5139,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2201,12 +2202,12 @@
     "2026-12-15": 162,
     "2026-12-16": 158.5,
     "2026-12-17": 152,
-    "2026-12-18": 177
+    "2026-12-18": 180.0
    },
    "p50_s": 190,
-   "p95_s": 287,
+   "p95_s": 283,
    "queue_p50_s": 0,
-   "runs": 411
+   "runs": 412
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2403,12 +2404,12 @@
     "2026-12-15": 405,
     "2026-12-16": 414.5,
     "2026-12-17": 404.0,
-    "2026-12-18": 449
+    "2026-12-18": 450.5
    },
    "p50_s": 424,
    "p95_s": 610,
    "queue_p50_s": 0,
-   "runs": 197
+   "runs": 198
   },
   "Frontend CI": {
    "daily_p50_s": {
