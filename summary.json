@@ -416,6 +416,37 @@
   },
   {
    "branches": [
+    "develop",
+    "docs/polity-stage4a-catalogue-ten-seeds"
+   ],
+   "category": "test-flaky",
+   "count": 6,
+   "example": {
+    "job": "Post the Diff Mutation comments",
+    "lines": [
+     "##[error]fatal: unable to access 'https://github.com/Burbanit0/Vote-App/': Failed to connect to github.com port 443 after 40 ms: Could not connect to server",
+     "##[error]fatal: unable to access 'https://github.com/Burbanit0/Vote-App/': Failed to connect to github.com port 443 after 42 ms: Could not connect to server",
+     "##[error]fatal: unable to access 'https://github.com/Burbanit0/Vote-App/': Failed to connect to github.com port 443 after 36 ms: Could not connect to server",
+     "##[error]The process '/usr/bin/git' failed with exit code 128"
+    ],
+    "pr": [],
+    "sha": "0210250e726f5f43da879e5d9d16f22dd2e3abe9",
+    "step": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50378496580"
+   },
+   "last_seen": "2026-12-18T20:07:49Z",
+   "signature": "test-flaky: ##[error]fatal: unable to access 'https://github.com/Burbanit#/Vote-App/': Failed to connect to github.com port # after # ms: Could not conn",
+   "workflows": [
+    "Backend CI",
+    "Diff Mutation comment",
+    "Frontend CI",
+    "Generated Artifacts Contract",
+    "Human review attestation",
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-03f5b7e829",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-280f2a4efc",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-710a15cb29",
@@ -443,36 +474,6 @@
    "last_seen": "2026-12-18T15:39:16Z",
    "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and jsonschema-rs==#.# because these package versions have conflicting dependencies.",
    "workflows": [
-    "Security Audit"
-   ]
-  },
-  {
-   "branches": [
-    "develop",
-    "docs/polity-stage4a-catalogue-ten-seeds"
-   ],
-   "category": "test-flaky",
-   "count": 5,
-   "example": {
-    "job": "Post the Diff Mutation comments",
-    "lines": [
-     "##[error]fatal: unable to access 'https://github.com/Burbanit0/Vote-App/': Failed to connect to github.com port 443 after 40 ms: Could not connect to server",
-     "##[error]fatal: unable to access 'https://github.com/Burbanit0/Vote-App/': Failed to connect to github.com port 443 after 42 ms: Could not connect to server",
-     "##[error]fatal: unable to access 'https://github.com/Burbanit0/Vote-App/': Failed to connect to github.com port 443 after 36 ms: Could not connect to server",
-     "##[error]The process '/usr/bin/git' failed with exit code 128"
-    ],
-    "pr": [],
-    "sha": "0210250e726f5f43da879e5d9d16f22dd2e3abe9",
-    "step": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50378496580"
-   },
-   "last_seen": "2026-12-18T20:07:49Z",
-   "signature": "test-flaky: ##[error]fatal: unable to access 'https://github.com/Burbanit#/Vote-App/': Failed to connect to github.com port # after # ms: Could not conn",
-   "workflows": [
-    "Diff Mutation comment",
-    "Frontend CI",
-    "Generated Artifacts Contract",
-    "Human review attestation",
     "Security Audit"
    ]
   },
@@ -1042,9 +1043,9 @@
  "failures_by_category": {
   "advisory": 21,
   "code": 111,
-  "test-flaky": 37
+  "test-flaky": 38
  },
- "generated_at": "2026-12-18T20:27:33Z",
+ "generated_at": "2026-12-18T20:30:14Z",
  "grid": {
   "Backend CI": {
    "2026-11-19": {
@@ -1271,7 +1272,7 @@
     "success": 25
    },
    "2026-12-18": {
-    "success": 87
+    "success": 88
    }
   },
   "CI Health Watchdog": {
@@ -1558,7 +1559,7 @@
    },
    "2026-12-18": {
     "cancelled": 3,
-    "success": 16
+    "success": 17
    }
   },
   "Frontend CI": {
@@ -1996,8 +1997,8 @@
    },
    "2026-12-18": {
     "cancelled": 32,
-    "skipped": 267,
-    "success": 140
+    "skipped": 269,
+    "success": 141
    }
   },
   "zizmor online": {
@@ -2039,9 +2040,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-18T20:23:56Z",
+   "created_at": "2026-12-18T20:24:38Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50381176938"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50381297027"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2081,9 +2082,9 @@
   "E2E Tests": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-18T18:29:51Z",
+   "created_at": "2026-12-18T20:20:52Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50361048922"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50380650317"
   },
   "Frontend CI": {
    "branch": "polity",
@@ -2143,10 +2144,10 @@
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "success",
-   "created_at": "2026-12-18T20:28:04Z",
+   "conclusion": "skipped",
+   "created_at": "2026-12-18T20:31:24Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50381874399"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50382453208"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2156,7 +2157,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50345677518"
   }
  },
- "runs": 5839,
+ "runs": 5847,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2188,12 +2189,12 @@
     "2026-12-15": 359,
     "2026-12-16": 373.5,
     "2026-12-17": 419.5,
-    "2026-12-18": 384
+    "2026-12-18": 392
    },
-   "p50_s": 361,
+   "p50_s": 362,
    "p95_s": 552,
    "queue_p50_s": 0,
-   "runs": 229
+   "runs": 231
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2299,12 +2300,12 @@
     "2026-12-15": 162,
     "2026-12-16": 158.5,
     "2026-12-17": 152,
-    "2026-12-18": 185
+    "2026-12-18": 188.0
    },
    "p50_s": 190,
-   "p95_s": 288,
+   "p95_s": 290,
    "queue_p50_s": 0,
-   "runs": 456
+   "runs": 457
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2508,12 +2509,12 @@
     "2026-12-15": 405,
     "2026-12-16": 414.5,
     "2026-12-17": 404.0,
-    "2026-12-18": 450.0
+    "2026-12-18": 451
    },
    "p50_s": 427,
    "p95_s": 603,
    "queue_p50_s": 0,
-   "runs": 229
+   "runs": 230
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2798,12 +2799,12 @@
     "2026-12-15": 24.5,
     "2026-12-16": 26,
     "2026-12-17": 27,
-    "2026-12-18": 30.0
+    "2026-12-18": 30
    },
    "p50_s": 27,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 600
+   "runs": 601
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2945,9 +2946,9 @@
     },
     "E2E Tests": {
      "conclusion": "success",
-     "created_at": "2026-12-18T18:29:51Z",
-     "sha": "2689e254503143f9b3bfcaf3da3a7297233718e1",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50361048922"
+     "created_at": "2026-12-18T20:20:52Z",
+     "sha": "f60a49de3d6ee5019cdff3128f0193bef009d75e",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50380650317"
     },
     "Frontend CI": {
      "conclusion": "success",
