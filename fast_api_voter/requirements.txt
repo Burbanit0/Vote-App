@@ -34,7 +34,7 @@ prometheus_client==0.26.0      # api/routes/metrics.py imports CONTENT_TYPE_LATE
 python-dotenv==1.2.4          # 1.2.2: GHSA-mf9w-mj56-hr94 (set_key symlink-follow)
 structlog==26.1.0              # JSON structured logging (api/engine/utils/logger.py)
 PyYAML==6.0.4                  # domain/polity/config.py — polity_config.yaml loader
-sentry-sdk==2.74.0             # Lot 10.1 — error tracking client, points at a
+sentry-sdk==3.1.0             # Lot 10.1 — error tracking client, points at a
                                 # self-hosted GlitchTip DSN (GLITCHTIP_DSN),
                                 # never Sentry SaaS; GlitchTip speaks the same
                                 # ingestion API so this is the correct package
