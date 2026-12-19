@@ -331,6 +331,31 @@
   },
   {
    "branches": [
+    "develop"
+   ],
+   "category": "test-flaky",
+   "count": 8,
+   "example": {
+    "job": "CI health audit (writes snapshot)",
+    "lines": [
+     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+     "##[error]The process '/usr/bin/git' failed with exit code 128"
+    ],
+    "pr": [],
+    "sha": "0210250e726f5f43da879e5d9d16f22dd2e3abe9",
+    "step": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50496183169"
+   },
+   "last_seen": "2026-12-19T14:00:43Z",
+   "signature": "test-flaky: ##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+   "workflows": [
+    "CI Health Watchdog"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-4fe945949a",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-5c97fc9a24",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
@@ -356,31 +381,6 @@
    "signature": "code: ##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@#.#, but this workflow pins mcr.microsoft.com/pl",
    "workflows": [
     "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
-    "develop"
-   ],
-   "category": "test-flaky",
-   "count": 7,
-   "example": {
-    "job": "CI health audit (writes snapshot)",
-    "lines": [
-     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-     "##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-     "##[error]The process '/usr/bin/git' failed with exit code 128"
-    ],
-    "pr": [],
-    "sha": "0210250e726f5f43da879e5d9d16f22dd2e3abe9",
-    "step": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50320433278"
-   },
-   "last_seen": "2026-12-18T14:54:41Z",
-   "signature": "test-flaky: ##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-   "workflows": [
-    "CI Health Watchdog"
    ]
   },
   {
@@ -1043,9 +1043,9 @@
  "failures_by_category": {
   "advisory": 21,
   "code": 111,
-  "test-flaky": 38
+  "test-flaky": 39
  },
- "generated_at": "2026-12-19T12:22:07Z",
+ "generated_at": "2026-12-19T14:01:52Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1180,7 +1180,7 @@
   },
   "CI Dashboard": {
    "2026-11-19": {
-    "success": 4
+    "success": 3
    },
    "2026-11-20": {
     "success": 6
@@ -1272,7 +1272,7 @@
     "success": 100
    },
    "2026-12-19": {
-    "success": 18
+    "success": 19
    }
   },
   "CI Health Watchdog": {
@@ -1358,6 +1358,9 @@
    },
    "2026-12-18": {
     "failure": 1
+   },
+   "2026-12-19": {
+    "failure": 1
    }
   },
   "Citation Check": {
@@ -1366,9 +1369,6 @@
    }
   },
   "Coverage-Guided Fuzzing (atheris)": {
-   "2026-11-19": {
-    "success": 1
-   },
    "2026-11-26": {
     "success": 1
    },
@@ -2055,16 +2055,16 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-19T09:21:37Z",
-   "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50470218238"
+   "created_at": "2026-12-19T12:21:54Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50486772719"
   },
   "CI Health Watchdog": {
    "branch": "develop",
    "conclusion": "failure",
-   "created_at": "2026-12-18T14:54:41Z",
+   "created_at": "2026-12-19T14:00:43Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50320433278"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50496183169"
   },
   "Citation Check": {
    "branch": "polity",
@@ -2287,7 +2287,7 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-19": 269.5,
+    "2026-11-19": 283,
     "2026-11-20": 249.5,
     "2026-11-21": 200,
     "2026-11-22": 211.0,
@@ -2317,9 +2317,9 @@
     "2026-12-16": 158.5,
     "2026-12-17": 152,
     "2026-12-18": 183.0,
-    "2026-12-19": 183.0
+    "2026-12-19": 182
    },
-   "p50_s": 190,
+   "p50_s": 189,
    "p95_s": 290,
    "queue_p50_s": 0,
    "runs": 478
@@ -2371,7 +2371,6 @@
   },
   "Coverage-Guided Fuzzing (atheris)": {
    "daily_p50_s": {
-    "2026-11-19": 1839,
     "2026-11-26": 1844,
     "2026-12-04": 1835,
     "2026-12-10": 1847,
@@ -2385,7 +2384,7 @@
    "p50_s": 1844,
    "p95_s": 1852,
    "queue_p50_s": 0,
-   "runs": 18
+   "runs": 17
   },
   "DAST \u2014 ZAP Baseline": {
    "daily_p50_s": {
