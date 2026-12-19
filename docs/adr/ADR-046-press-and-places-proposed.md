@@ -9,14 +9,15 @@ counter-power. This ADR says what to build first and why, and what the two earli
 
 ## What the runs show
 
-- **The forum is the largest cost and moves nobody.** A Qwen4 8-year run on seed 42 with the forum on (PR #1202, TR-005) took 2.36 h against 1.53 h without it.
-  The 330 forum posts used 444,000 of its 885,000 completion tokens. On every one of them the model answered `shift_direction: none`, so no stance changed,
-  and the same three presidents won as without the forum. 17 posts asked for a party move, and one party was founded.
+- **The forum is the largest cost and moves nobody (OBS-068, OBS-053).** On the 27B's four 8-year seeds, `shift_issue` is -1 in all 1,320 forum turns, two turns changed
+  party, and the forum is 65% of completion tokens. Its posts are read only by other forum speakers. Shown to the president, they change the president's speech (195 pressed issues
+  named against 118) and not their moves (acted on 89 against 91). The forum was therefore switched off in the scenario runs (`--without forum`, PR #1188).
+- **A second model does the same.** A Qwen4 8-year run on seed 42 with the forum back on (PR #1202, not merged; TR-005 and TR-011 are in that PR's
+  `docs/plan/polity/tech-radar.md`) took 2.36 h against 1.53 h without it, and 330 forum posts used 444,000 of its 885,000 completion tokens. Qwen4 answered
+  `shift_direction: none` on all 330, the same three presidents won, 17 posts asked for a party move and one party was founded.
 - **The engine never reads the words.** A post reaches other speakers' prompts through the feed (the last 8 posts, from graph neighbours, the president and
-  nominees, and for a chamber member the other members). It reaches the crowd only through two structured fields: the stance shift and the party move.
-  The prompt itself says "Do not move for the sake of it: most turns change nothing."
-- **That is not only Qwen4.** Across about 1,900 earlier runs with at least 100 forum posts (several models and profiles, not separated here), 2.3% of
-  posts carried a shift, and the best runs about 10%. No run was checked to see which model wrote which.
+  nominees, and for a chamber member the other members), and the crowd only through two structured fields: the stance shift and the party move. The forum prompt says
+  "Do not move for the sake of it: most turns change nothing" (OBS-068's option D, not tested on its own).
 - **Two direct ways to give talk or opposition a weight have been tried and failed.** ADR-043 built a president's persuasion; on the fixed code no step up to 0.2
   passes its test. ADR-044 prototyped one opponent, an election pact, an assembly bloc, party loyalty and endorsements: none adds a counterweight a test can see while
   runs stay plausible. The reasons that matter here: voters choose by distance and owe nothing to a party, and the president's party already loses 58% of elections
@@ -31,20 +32,28 @@ It is not another opposition mechanism (ADR-044 closed that), and not a presiden
 
 ## Options
 
-**A. Leave it.** The forum stays an expensive record. Cost: nothing, and half the tokens of a forum-on run.
+**A. Leave it.** The forum stays off in the scenario runs (PR #1188) and nothing reads the talk. Cost: nothing.
 
 **B. Places to talk first** (threads with replies, party caucuses, neighbourhood and public channels). Realistic, and ADR-016 left it out until "the logs must show
 demand". The logs show the opposite: plenty of talk, no reader. More places would add text and no effect. Not first.
 
 **C. A rule-only press (recommended first).** A deterministic press office, no model, that turns events the journal already holds into stories and delivers them to part of
 the citizens.
-1. **Stories.** Read off existing events, with no new facts: the pledge a president declared (`mandate_pledge_declared`) against what they then proposed and
-   signed; a bill passed or failed against the share of citizens who opposed it; turnout; a recall or a refusal to leave; an economy shock the scenario scripted (ADR-034).
+1. **Stories.** One kind first: the pledge gap, the distance between the president's declared `pledged_platform` (`mandate_pledge_declared`) and where they now stand
+   (`revealed_position`, the `mandate_deviation_recorded` and `representative_response` series). Later kinds, each a new derived quantity to define before use: a bill
+   passed against the share of citizens who opposed it, turnout, a recall, a scripted economy shock (ADR-034). A comparison of the pledge with bills proposed or signed
+   would be new derived data, not a reading of events.
 2. **Reach.** Each citizen reads the press with a probability set by an outlet's reach (a setting), through the social graph's degrees and their engagement
-   (ADR-021). Those who read are informed; the others are not. That is the new thing: today the record counts the same for every citizen, and `legitimacy.passive_erosion_weight`,
-   which would let the pledge gap weigh, is 0 for everyone.
-3. **Effect.** Only through levers that already exist and were measured: a small `raise_salience` step on the issue of the story (as ADR-023's campaigns, so with the
-   OBS-036 cap on one-issue citizens), and the pledge gap entering the record of the citizens who read it. No stance shift.
+   (ADR-021). Those who read are informed; the others are not. That is the new thing: the vote reads one record per incumbent for every voter, and nobody is
+   uninformed.
+3. **Effect, two parts, one of them new vote code.**
+   - **Salience:** a `raise_salience` step on the story's issue for readers, as ADR-023's campaigns. Campaigns are bounded by `campaign.max_reached` (who is reached each
+     tick) and the OBS-036 fix; a press that reaches a fraction of all citizens every tick is not. It needs its own per-citizen bound (a per-tick budget, or a ceiling on one
+     issue's share), written before any run; the 0.30 attention guard below only detects the failure after it.
+   - **Record:** the vote today reads `record = 2 x legitimacy_capital - 1` (`incumbent_record`), identical for every voter, plus a voter-specific policy term and a
+     voter-independent economy term. A per-reader pledge-gap term is not an existing lever: it is a new term in `_retrospective_term` (or a per-voter record),
+     so a new vote rule with its own tests. The only existing way for the gap to weigh is `legitimacy.passive_erosion_weight`, which is global and 0 in every profile.
+     Option C therefore needs one new vote term; the ADR does not claim otherwise.
 4. **Off by default**, like every new mechanism here.
 
 **D. Read the posts as structured features** (TR-011 step 2): a post becomes issue, direction, number of concrete claims and the sender's track record, and a calibrated
@@ -66,10 +75,17 @@ C, then E, then B and D only on what C measures. A, F stay as they are.
 ## Test for C, to register before any run
 
 CPU only, scripted leaders, 30 seeds, the pattern of ADR-044's prototypes (rules written first, in `polity-runs/bench/press/PREREGISTRATION.md`).
-Arms: no press; press with reach 0.2; press with reach 0.5. Leaders: a script that keeps its pledge and one that drifts to the median (the conviction and median scripts of
-`bench/tenseeds`).
-- **Passes if** with the press a president who drifts from their pledge loses elections more often than one who keeps it (sign-flip test, p < 0.05, Holm over the
-  two reaches), and the press-free arm shows no such gap. That is accountability, and it is what a press is for.
+Arms: no press; press with reach 0.2; press with reach 0.5. Leaders: a script that keeps its pledge and one that drifts to the median (the conviction and median scripts
+of `bench/tenseeds`).
+- **Profile.** The scenario profile, with `vote.approval`, the legitimacy loop and `floor_calls_vote` read from the config actually used and written into the
+  preregistration. At defaults `vote.approval` is 0 and the record weighs nothing, so a run there could not show an effect at any reach.
+- **Pledge scope.** Under the shipped `pledge_scope: top_k_priorities`, the deviation that feeds the vote (`mandate_deviation`) can read exactly 0.0 for drift outside the
+  president's top priorities (`accountability.py`); `unified_mandate_deviation` is measurement only. The arms use `full_platform`, or the press computes its own
+  deviation from `revealed_position`. Either way the story and the term that moves the vote use the same number.
+- **What decides E.** Not the sign of the gap alone: a coded penalty on the drifter guarantees one. The reading is the **size of the gap in elections lost, and whether it
+  grows with reach** (0 against 0.2 against 0.5). The expected sign in the press-free arm is written before the run: the median pays there (ADR-044), so a drifter
+  may win slightly more. Passes if the drifter's disadvantage against the keeper is larger at reach 0.5 than at 0.2 and than without the press (sign-flip test, p < 0.05,
+  Holm over the two reaches). Recalls and snap elections are counted as losses of office with the elections, since `floor_calls_vote` lets a falling legitimacy call a vote.
 - **Guards:** turnout inside the band; two thirds of the runs inside the plausibility band; at year 8 the median citizen's heaviest issue holds at most 0.30 of
   their attention; no more than 2 extra points of stasis or alternation against the press-free arm unless the divergence test also passes.
 - Thresholds are proposals, not measured facts.
@@ -78,13 +94,13 @@ If C fails, E is not built and the idea stays closed like ADR-044's parts 2 and 
 
 ## Risks
 
-- **Read as a global lever it adds nothing.** If reach is 1, C is `passive_erosion_weight` and a salience step, both already available. The reach is the whole point,
-  so the test uses two reaches and not one.
+- **Read as a global lever it adds nothing.** At reach 1, C is close to `passive_erosion_weight` (not equal: that weight also lowers legitimacy and so can call a recall) plus a
+  salience step. The reach is the whole point, so the test uses two reaches and not one.
 - **One-issue citizens** (OBS-036). The salience step is capped as campaigns are.
 - **Prompts write the behaviour.** A model journalist told to hold leaders to account will do so every tick. As with ADR-030, its prompt and its field order are measured
   on their own before a run.
-- **Not checked while writing this ADR:** how the vote reads the record today, in code. The option C text assumes it counts equally for every citizen. The first step of
-  the build is to confirm that, and to change the ADR if it is wrong.
+- **Checked while writing this ADR:** the vote's record term is the same for every voter (`incumbent_record`), the policy term is voter-specific, the economy term is not.
+  Not checked: the scenario profile's exact values for `vote.approval` and the legitimacy loop; the preregistration fixes them from the config.
 
 ## Decisions asked
 
