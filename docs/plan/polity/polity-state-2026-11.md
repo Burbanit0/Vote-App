@@ -187,8 +187,28 @@ Small PRs, each with the golden byte-identical.
   Stages 3 and 4 run as written. If they do not, the instrument is the rule engine and its
   catalogue, the model becomes an optional narrator and limit-tester, Stage 3 shrinks to 3d, and
   this page says so.
+  **Decided 2026-12-18: G2 fails.** Nothing measured shows the 27B's leaders adding variety that a rule of acting on
+  one's convictions does not give:
+  - Ten seeds of scripted leaders, from no move to random extremes: the seed sets 62% of a run's spread, the leader 22%.
+    A conviction leader is barely told apart from no leader (`polity-runs/bench/tenseeds/CEILING.txt`).
+  - Four paired seeds, 27B minus the conviction script (`bench/fixed4/RESULT.txt`):
+    - alternations and re-elections +0;
+    - legitimacy +0.031, with all four seeds the same way (p = 0.125, the smallest four seeds allow), and parties −0.072.
+    - Legitimacy is small but above one seed's rerun spread on either commit (0.014 and 0.024).
+    - Parties is inside one commit's spread (0.142) and above the other's (0.034).
+    - The comparison is a four-seed mean against a one-seed spread. ADR-042's agreement changed the texture (concessions, ruptures),
+    not the outcomes (`bench/agree27b/READINGS.txt`).
+  - Seed 2 rerun on one commit ([OBS-071](observations.md#obs-071)): guard A 87%, 63%, 93%. A rerun lands as far from the first run
+    as the conviction script does (trajectory distance 1.16 against 1.25, and 1.38 against 1.39); the preregistered
+    reading is formally undecided, ratios 0.93 and 0.99 where 1 was needed (`bench/variance/RESULT.txt`).
+  So the instrument is the rule engine and its catalogue, the model is an optional narrator and limit-tester,
+  Stage 3 shrinks to 3d, and 4b runs, if at all, as narrated example runs, not as a measurement.
+  What this does not cover: 500 citizens or 30 years, the 8B with the current prompts, and the model's
+  constitutional amendments on their own (no run isolates them).
 
 ### Stage 3. A leader tier that can be trusted
+
+*G2 failed (2026-12-18): only 3d remains; 3a to 3c and 3e are not planned.*
 
 - **3a.** A ground-truth case family for agent turns in the bake-off bank, about 30 to 40 cases.
 - **3b.** The thinking budget for leaders: OBS-054's replay again, **serial** this time. It already
@@ -214,7 +234,7 @@ Small PRs, each with the golden byte-identical.
   noise carries most of each label (ICC 0.02-0.17). Exploratory: economy volatility (polarization pressure
   for realignment) accounts for 12-49% of the per-point shares, the method at most 7%, the seat rule
   under 1%. The 4b cells are the owner's choice.
-- **4b.** If G2 passed: model leaders on the two or three most original cells, five to ten seeds
+- **4b.** *Not run as written: G2 failed (2026-12-18).* If G2 passed: model leaders on the two or three most original cells, five to ten seeds
   each. This replaces the GPU stage `plan-scenarios-v1.md` step 6 left open, and differs from it:
   step 6 asked for 3 to 5 runs with the **model crowd** per cell; here the crowd stays rule-based
   and the model plays the leaders, in line with the scenario profile. Step 6's stage as written is
