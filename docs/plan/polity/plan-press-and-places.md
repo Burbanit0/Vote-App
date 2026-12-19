@@ -1,6 +1,6 @@
 # Press and places to talk: build order
 
-> **status:** proposed. Nothing is built. The decision record is [ADR-046](../../adr/ADR-046-press-and-places-proposed.md); this note says in which order to
+> **status:** step 4 run (2026-12-19) and not passed; steps 5 and 6 are not built. Nothing is built in the engine. The decision record is [ADR-046](../../adr/ADR-046-press-and-places-proposed.md); this note says in which order to
 > build it and under which gate. Written 2026-12-18 at the owner's request ("a real place to chat", "journalists or any counter power").
 
 **Why.** The forum is the largest cost of a model run and moves nobody (OBS-068); the engine reads no words. Two direct ways to give talk or opposition a weight (ADR-043,
@@ -17,6 +17,8 @@ ADR-044) have been tried and did not pass. What no one has tried is controlling 
 | 4 | Run the CPU test, 30 seeds, scripted leaders. | step 3 | ADR-046's pass rule | hours, CPU |
 | 5 | If it passes: a model journalist (option E), one or two calls a tick, stories only from cited event ids, same delivery rule. Prompt and field order measured on their own (ADR-030). | step 4 passed | a GPU readout on the 27B seeds, preregistered | GPU, ask first |
 | 6 | Only then: places to talk (threads, caucuses, channels) and posts read as structured features (TR-011 step 2). | steps 4 and 5 | owner's decision | later |
+
+**Step 4 result (2026-12-19):** the verdict fails at WEIGHT 1 (L at reach 0.5 minus 0: +0.10 for both drifter scripts, Holm p = 0.50; the dose ordering holds), so steps 5 and 6 are not built and ADR-046 records the result. A larger weight or a salience step would be a new, separately registered test, and the owner's call.
 
 If step 4 fails, steps 5 and 6 are not built and ADR-046 is closed with the result, as ADR-044 closed its parts 2 and 3.
 

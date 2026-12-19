@@ -1,6 +1,6 @@
 # ADR-046 (proposed): a press, and places to talk
 
-**Status**: Proposed, nothing built. The owner asked on 2026-12-18 for "a real place to chat" and for roles such as journalists or a
+**Status**: Proposed, nothing built in the engine. **Test for C run on 2026-12-19: it did not pass** (below); E is not built. Closing the idea, or testing a larger weight, is the owner's call. The owner asked on 2026-12-18 for "a real place to chat" and for roles such as journalists or a
 counter-power. This ADR says what to build first and why, and what the two earlier counter-power attempts already rule out.
 **Date**: 2026-12-18
 **Context**: [ADR-016](ADR-016-forum.md) (the forum), [ADR-017](ADR-017-opinion-change.md) (opinion change),
@@ -90,7 +90,32 @@ of `bench/tenseeds`).
   their attention; no more than 2 extra points of stasis or alternation against the press-free arm unless the divergence test also passes.
 - Thresholds are proposals, not measured facts.
 
-If C fails, E is not built and the idea stays closed like ADR-044's parts 2 and 3.
+If C fails, E is not built and the idea stays closed like ADR-044's parts 2 and 3. **C failed (below).**
+
+## Result of the test for C (2026-12-19)
+
+Run as written in `polity-runs/bench/press/PREREGISTRATION.md` (written before the registered runs; the sizing look used seeds 101 to 103 at reach 0 only), as a prototype outside the engine, on
+the commit of the tenseeds scripted runs (94bd5795): the newer `polity` prompts are in a different column layout that the scripted driver cannot parse. 12 arms (three scripts, reach 0, 0.2, 0.5, 1.0), 30 seeds,
+360 runs, no fallback, WEIGHT 1, no salience step. The press was a wrapper on `simple_rules._retrospective_term` (the vote's and the approval's record term).
+
+- **Control held.** The `silent` leader never moves, so its gap is exactly 0, and its four arms were identical on every seed (winners, losses, turnout).
+- **The verdict fails.** Offices lost per run, L = presidents who stood and lost, plus recalls (there were none), at reach 0 / 0.2 / 0.5 / 1.0:
+
+| script | L at 0 | 0.2 | 0.5 | 1.0 | L(0.5) - L(0), paired | Holm p |
+|---|---:|---:|---:|---:|---:|---:|
+| median (drifts to the public median) | 0.30 | 0.33 | 0.40 | 0.47 | +0.10 | 0.50 |
+| conviction (drifts to its own views) | 0.80 | 0.87 | 0.90 | 0.93 | +0.10 | 0.50 |
+
+  At reach 1.0 (a ceiling, no verdict) the differences are +0.17 (p = 0.13) and +0.13 (p = 0.38).
+- **The direction is right and the dose ordering holds**, but 30 seeds see an effect of the size of about 0.3 per run, and the press adds 0.1 at reach 0.5 and under 0.2 at reach 1.0. At this weight the press moves who holds
+  office by about one election in ten runs, not enough to read.
+- **Guards:** the press moved stasis and alternation counts by at most 1 of 30, turnout and margin by under 0.01. Plausibility: the `median` script is inside the band in 16 of 30 runs in every arm, press or not, so the "20 of 30" guard fails
+  at reach 0 already and says nothing about the press. The other two scripts are at 24 and 25 of 30 in every arm.
+- **What else the arms show.** The keeper (`silent`) loses office more often (0.73 per run) than the median-following leader (0.30) and about as often as the conviction one (0.80). In this world a leader who keeps their pledge
+  is not rewarded for it, and the press is the only thing here that would. That is the case for a larger weight, not a result for it.
+
+What it changes: at WEIGHT 1 an informed minority or majority does not change who rules, and ADR-046's own rule says E is then not built. Two things are not tested and would be a different, unregistered question: a larger weight
+(a reader's penalty here is about 0.1 at the mean gap), and the salience step. The harness is a bench prototype and nothing of it is in the engine.
 
 ## Risks
 
@@ -104,6 +129,6 @@ If C fails, E is not built and the idea stays closed like ADR-044's parts 2 and 
 
 ## Decisions asked
 
-1. Register and run the CPU test for C (no GPU, a few hours)?
-2. Keep E (a model journalist) as a later step, built only if C passes?
-3. Keep B (places to talk) and D (posts as features) closed until C has been read?
+1. C failed at WEIGHT 1 and no salience step. Close ADR-046 like ADR-044's parts 2 and 3, or register one more CPU test with a larger weight (and, separately, the salience step)?
+2. If it stays open, keep E (a model journalist) a later step, built only if a test passes?
+3. Keep B (places to talk) and D (posts as features) closed until then?
