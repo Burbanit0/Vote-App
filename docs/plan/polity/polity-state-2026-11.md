@@ -194,7 +194,8 @@ Small PRs, each with the golden byte-identical.
   - Four paired seeds, 27B minus the conviction script (`bench/fixed4/RESULT.txt`):
     - alternations and re-elections +0;
     - legitimacy +0.031, with all four seeds the same way (p = 0.125, the smallest four seeds allow), and parties −0.072.
-    - These two are small, but above one seed's rerun spread on one commit (legitimacy 0.014 to 0.024, parties 0.034 to 0.142).
+    - Legitimacy is small but above one seed's rerun spread on either commit (0.014 and 0.024).
+    - Parties is inside one commit's spread (0.142) and above the other's (0.034).
     - The comparison is a four-seed mean against a one-seed spread. ADR-042's agreement changed the texture (concessions, ruptures),
     not the outcomes (`bench/agree27b/READINGS.txt`).
   - Seed 2 rerun on one commit ([OBS-071](observations.md#obs-071)): guard A 87%, 63%, 93%. A rerun lands as far from the first run
