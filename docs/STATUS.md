@@ -62,7 +62,7 @@ Phase 4, which W6 was the last build item of; what remains of it waits on you (b
 
 ## Open questions
 
-- Polity: does the model, playing the leaders, add variety worth its cost (gate G2 of [`polity-state-2026-11.md`](plan/polity/polity-state-2026-11.md))? **Answered 2026-12-18: no.** The owner failed G2: the 27B's leaders land where a conviction rule lands, within rerun noise (OBS-071). The rule engine and its catalogue are the instrument; the model is an optional narrator.
+- Polity: does the model, playing the leaders, add variety worth its cost (gate G2 of [`polity-state-2026-11.md`](plan/polity/polity-state-2026-11.md))? **Answered 2026-12-18: no.** The owner failed G2. Nothing measured shows the 27B's leaders adding variety a conviction rule does not. On one seed, a rerun lands as far from the first run as that rule does; the preregistered reading is formally undecided (OBS-071). The rule engine and its catalogue are the instrument; the model is an optional narrator.
 - Why does founding not follow the stated threshold (OBS-045)? Rerun with every answer logged:
   all 14 founders it should have stopped founded, and none of 240 answers names the seat bar; those
   that say which threshold they mean cite the founding rule, also when it is worded without its

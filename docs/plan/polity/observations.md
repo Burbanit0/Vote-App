@@ -100,7 +100,7 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-068](#obs-068) | The forum's posts reach only other forum speakers, and its two levers on the world do not move: the forum is most of the model's output and changes almost nothing | 2026-12-15 | cause found |
 | [OBS-069](#obs-069) | Presidents almost never give ground to the public before an election they stand in: one of five did and lost, as did two who did not; most work the rules that keep them in office, which the plan's reading of conviction does not count | 2026-12-15 | open |
 | [OBS-070](#obs-070) | With PR #1190's prompts and the forum off, conviction still wins 84% of conflicts, no president who could run again refuses to leave, and nominees give ground to the public median far less often | 2026-12-15 | open |
-| [OBS-071](#obs-071) | Guard A (conflicts won by conviction) read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the median moves come from two or three presidents whose behaviour swings between blocks, and repeats diverge from tick 0 despite a fixed request seed | 2026-12-18 | cause found |
+| [OBS-071](#obs-071) | Guard A (conflicts won by conviction) read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the median moves come from two or three presidents whose behaviour swings between blocks, and repeats diverge from tick 0 despite a fixed request seed | 2026-12-18 | explained |
 
 ---
 
@@ -3677,7 +3677,7 @@ a358c297 (fixed4), same settings, 0 fallbacks and 0 invalid answers in every run
 - **Same commit, 30 points apart.** The registered rule's "run variation" holds on both of its conditions: the d0f9ab59 runs span 30 points
   (at least the 12-point gap between the blocks was needed), and an a358c297 run (90%) is above a d0f9ab59 run (63%).
 - The rise from 84% to 92% is within what rerunning one seed on one commit gives. ADR-045's share in it is not separated, and does not need to be.
-- **Outcomes on one seed, three reruns:** alternations 2 and re-elections 0 in all five runs; legitimacy spans 0.024, turnout 0.023.
+- **Outcomes on one seed:** alternations 2 and re-elections 0 in all five runs. On one commit, legitimacy spans 0.024 and 0.014, turnout 0.023 and 0.008.
 - **For gate G2:** a 27B rerun lands as far from the first run as the conviction script does (trajectory distance, mean 1.16 against 1.25 on
   d0f9ab59, 1.38 against 1.39 on a358c297). The registered reading is formally undecided (ratios 0.93 and 0.99 where 1 was needed). The owner
   decided G2 on these numbers ([`polity-state-2026-11.md`](polity-state-2026-11.md), Stage 2).
@@ -3685,4 +3685,5 @@ a358c297 (fixed4), same settings, 0 fallbacks and 0 invalid answers in every run
 
 To see it: `bench/variance/read.py` and `v4.py` (`PYTHONPATH` = a `fast_api_voter` tree); `RESULT.txt` has the reading.
 
-*Status: cause found* (run-to-run variation of the llama server under concurrent slots).
+*Status: explained.* The rise is run-to-run variation, shown by the reruns. Why the server's answers vary between runs (the batching order
+across slots, or the sampler) is still the suspicion above: not isolated.

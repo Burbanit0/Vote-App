@@ -187,16 +187,19 @@ Small PRs, each with the golden byte-identical.
   Stages 3 and 4 run as written. If they do not, the instrument is the rule engine and its
   catalogue, the model becomes an optional narrator and limit-tester, Stage 3 shrinks to 3d, and
   this page says so.
-  **Decided 2026-12-18: G2 fails.** On every outcome measured, the 27B's leaders land where a rule of acting on
-  one's convictions lands, and their difference from it is within what rerunning one seed gives:
+  **Decided 2026-12-18: G2 fails.** Nothing measured shows the 27B's leaders adding variety that a rule of acting on
+  one's convictions does not give:
   - Ten seeds of scripted leaders, from no move to random extremes: the seed sets 62% of a run's spread, the leader 22%.
     A conviction leader is barely told apart from no leader (`polity-runs/bench/tenseeds/CEILING.txt`).
-  - Four paired seeds, 27B minus the conviction script: alternations and re-elections +0, legitimacy +0.031,
-    parties −0.072 (`bench/fixed4/RESULT.txt`). ADR-042's agreement changed the texture (concessions, ruptures),
+  - Four paired seeds, 27B minus the conviction script (`bench/fixed4/RESULT.txt`):
+    - alternations and re-elections +0;
+    - legitimacy +0.031, with all four seeds the same way (p = 0.125, the smallest four seeds allow), and parties −0.072.
+    - These two are small, but above one seed's rerun spread on one commit (legitimacy 0.014 to 0.024, parties 0.034 to 0.142).
+    - The comparison is a four-seed mean against a one-seed spread. ADR-042's agreement changed the texture (concessions, ruptures),
     not the outcomes (`bench/agree27b/READINGS.txt`).
   - Seed 2 rerun on one commit ([OBS-071](observations.md#obs-071)): guard A 87%, 63%, 93%. A rerun lands as far from the first run
     as the conviction script does (trajectory distance 1.16 against 1.25, and 1.38 against 1.39); the preregistered
-    reading is formally undecided (`bench/variance/RESULT.txt`).
+    reading is formally undecided, ratios 0.93 and 0.99 where 1 was needed (`bench/variance/RESULT.txt`).
   So the instrument is the rule engine and its catalogue, the model is an optional narrator and limit-tester,
   Stage 3 shrinks to 3d, and 4b runs, if at all, as narrated example runs, not as a measurement.
   What this does not cover: 500 citizens or 30 years, the 8B with the current prompts, and the model's
