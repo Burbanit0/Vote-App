@@ -192,25 +192,23 @@
     "fix/i18next-27-react-i18next-18"
    ],
    "category": "test-flaky",
-   "count": 22,
+   "count": 23,
    "example": {
     "job": "CI health check",
     "lines": [
-     "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib",
-     "ci-health snapshot generated_at=2026-11-17T17:33:36Z (559.9h ago)",
+     "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.11/x64/lib",
+     "ci-health snapshot generated_at=2026-12-11T01:25:47Z (256.4h ago)",
      "\ud83d\udd34 CI health check failed:",
-     "  - the ci-health snapshot itself is 559.9h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
+     "  - the ci-health snapshot itself is 256.4h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
      "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
      "##[error]Process completed with exit code 1."
     ],
-    "pr": [
-     1152
-    ],
-    "sha": "8c9cdf5541d81dbd2a63ed0bfef3719b129eee2f",
+    "pr": [],
+    "sha": "0210250e726f5f43da879e5d9d16f22dd2e3abe9",
     "step": "Verify",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/48690589868"
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50862154875"
    },
-   "last_seen": "2026-12-11T01:29:45Z",
+   "last_seen": "2026-12-21T17:49:38Z",
    "signature": "test-flaky: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
    "workflows": [
     "CI Health Watchdog"
@@ -1039,9 +1037,9 @@
  "failures_by_category": {
   "advisory": 21,
   "code": 102,
-  "test-flaky": 40
+  "test-flaky": 41
  },
- "generated_at": "2026-12-21T16:16:37Z",
+ "generated_at": "2026-12-21T17:50:32Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1176,7 +1174,7 @@
   },
   "CI Dashboard": {
    "2026-11-21": {
-    "success": 2
+    "success": 1
    },
    "2026-11-22": {
     "success": 6
@@ -1268,7 +1266,7 @@
     "success": 8
    },
    "2026-12-21": {
-    "success": 7
+    "success": 8
    }
   },
   "CI Health Watchdog": {
@@ -1350,6 +1348,9 @@
     "failure": 1
    },
    "2026-12-20": {
+    "failure": 1
+   },
+   "2026-12-21": {
     "failure": 1
    }
   },
@@ -1869,9 +1870,6 @@
    }
   },
   "polity red alert": {
-   "2026-11-21": {
-    "success": 1
-   },
    "2026-11-22": {
     "skipped": 6,
     "success": 3
@@ -2039,16 +2037,16 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-21T15:10:57Z",
+   "created_at": "2026-12-21T16:16:27Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50830714242"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50843885750"
   },
   "CI Health Watchdog": {
    "branch": "develop",
    "conclusion": "failure",
-   "created_at": "2026-12-20T14:21:32Z",
+   "created_at": "2026-12-21T17:49:38Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50636780438"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50862154875"
   },
   "Citation Check": {
    "branch": "polity",
@@ -2265,7 +2263,7 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-21": 203.0,
+    "2026-11-21": 190,
     "2026-11-22": 211.0,
     "2026-11-23": 232.5,
     "2026-11-24": 236,
@@ -2295,7 +2293,7 @@
     "2026-12-18": 183.0,
     "2026-12-19": 179,
     "2026-12-20": 164.0,
-    "2026-12-21": 157
+    "2026-12-21": 159.0
    },
    "p50_s": 185,
    "p95_s": 287,
@@ -2748,7 +2746,6 @@
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-21": 22,
     "2026-11-22": 24,
     "2026-11-23": 29.0,
     "2026-11-24": 29.5,
@@ -2783,7 +2780,7 @@
    "p50_s": 27,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 633
+   "runs": 632
   },
   "zizmor online": {
    "daily_p50_s": {
