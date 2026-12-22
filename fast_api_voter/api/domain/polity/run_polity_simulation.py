@@ -2455,7 +2455,9 @@ def _confidence_vote(
     once recalled the same tick, because the floor was read before the vote resolved (2026-09-11)."""
     journal.write_event(tick=tick, event=trigger, citizen_id=holder.citizen_id)
     ballots = [build_confidence_ballot(c, holder) for c in voters]
-    retained = resolve_confidence_vote(ballots, config.petition.confidence_vote_format)
+    retained = resolve_confidence_vote(
+        ballots, config.petition.confidence_vote_format, config.petition.confidence_retain_ratio
+    )
     keep_ratio = confidence_keep_ratio(ballots)
     journal.write_event(
         tick=tick,

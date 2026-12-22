@@ -158,18 +158,20 @@ def confidence_keep_ratio(ballots: list[bool]) -> float:
     return sum(ballots) / len(ballots)
 
 
-def resolve_confidence_vote(ballots: list[bool], ballot_format: str = "binary") -> bool:
+def resolve_confidence_vote(ballots: list[bool], ballot_format: str = "binary", retain_ratio: float = 0.5) -> bool:
     """§7bis.4a's binary référendum sur le maintien: True = retained.
     Re-checks ballot_format at the call site rather than trusting the
     loader transitively -- same guard style as
     generate_population's position_dist check and
     accountability.mandate_deviation's deviation_metric check.
 
-    Retained iff confidence_keep_ratio(ballots) > 0.5, STRICTLY -- a tie
-    removes. The question put to the population is the maintien, so the
+    Retained iff confidence_keep_ratio(ballots) > retain_ratio, STRICTLY -- a
+    tie removes. The question put to the population is the maintien, so the
     maintien is what must command a majority: "more than half of us want
     you gone" is the externally legible sentence §7.2's fixed floor exists
-    to protect."""
+    to protect. `retain_ratio` (`petition.confidence_retain_ratio`, 0.5 by
+    default) raises that bar (ADR-031 option C): above 0.5, a president a
+    majority keeps can still lose."""
     if ballot_format not in _CONFIDENCE_VOTE_BALLOT_FORMATS:
         raise NotImplementedError(f"petition.confidence_vote_format {ballot_format!r} not supported")
-    return confidence_keep_ratio(ballots) > 0.5
+    return confidence_keep_ratio(ballots) > retain_ratio

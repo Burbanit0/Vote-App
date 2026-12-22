@@ -1,6 +1,6 @@
 # ADR-031 (proposed): an accountability signal with range
 
-**Status**: Proposed — for the owner's decision; nothing here changes the engine. Option B was chosen first (2026-10-21) and is **blocked on a model run**: see "Option B on the rule-only twin" below.
+**Status**: Option C chosen by the owner (2026-12-22, Stage 4c), with ADR-025's rule restated; built as `petition.confidence_retain_ratio` (0.5 by default, so no run changes), to be read as a catalogue dimension before any value is adopted. Option B is closed: its levers are the model's, and gate G2 failed. See "Decision (2026-12-22)" at the end.
 **Date**: 2026-10-21
 **Context**: proposition #3 of the 2026-10-21 polity-engine investigation. ADR-025 removed the recalls of presidents
 the population still approved (OBS-047). Since then no president has been recalled, and the question is whether the
@@ -141,3 +141,29 @@ for ev in glob.glob(sys.argv[1]+'/*/*/events.jsonl'):
 print({k:c[k] for k in ('bill_proposed','bill_enacted','confidence_vote_result','recalled','agent_turn')},'lost',lost)" <dir>/0.03-0.35
 # {'bill_proposed': 535, 'bill_enacted': 62, 'confidence_vote_result': 34, 'recalled': 0, 'agent_turn': 0} lost 0
 ```
+
+## Decision (2026-12-22)
+
+Stage 4c of `polity-state-2026-11.md`. Gate G2 failed on 2026-12-18, so the instrument is the rule engine (scenario profile v7), not the model.
+
+**What the rule engine shows** (Stage 4a, [EXP-033](../exploration/EXP-033-institutional-catalogue-ten-seeds.md)'s 10,000 runs):
+- 93 recalls, never more than one in a run.
+- 0.5% to 1.2% of runs have one, across the whole recall floor range (0.1 to 0.4); about none at a petition threshold of 0.35 or more.
+- Over the 1,000 points' label shares, `recall_floor` and `petition_threshold` give eta² ≤ 0.013, and `leader_rule` and `leader_step` ≤ 0.008. For scale, economy volatility gives 0.12 to 0.49.
+- The vote is still won by the president almost every time.
+
+**What is decided**
+- **B is closed.** Its levers (restating further, drafting more bills) are the model's turns, and the model is no longer the instrument.
+- **C is chosen. ADR-025's rule is restated:** a president is recalled when no more than a set share of the voters keep them, `petition.confidence_retain_ratio`.
+  - At 0.5 this is ADR-025's "recalled when the population is against them".
+  - Above it, a president a majority keeps can lose, which is OBS-047's case, now by choice and measured.
+- **D and E are not taken up.** D only helps with C, and E needs a statement of what a president owes.
+- **Built:**
+  - `resolve_confidence_vote` retains iff the keep ratio is strictly above the setting.
+  - The setting is 0.5 by default, in [0.5, 1).
+  - The explorer fixture's journal is byte-identical; only its config hash moved.
+- **The test.** The paired 8B test above needs the model and a control arm, which the plan excludes. Instead, the setting is read as a catalogue dimension:
+  - Stage 4a's 1,000 points, with a retain ratio drawn in [0.5, 0.7] for each, ten seeds a point, the rule-only scenario twin.
+  - Outcomes: recalls per run and the approval of each recalled president.
+  - Gate: the registered one above, "fails if more than a quarter of the recalls are of presidents above 0.6".
+  - It is preregistered before the run, in `polity-runs/bench/retain`.
