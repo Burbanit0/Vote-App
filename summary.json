@@ -192,23 +192,23 @@
     "fix/i18next-27-react-i18next-18"
    ],
    "category": "test-flaky",
-   "count": 23,
+   "count": 24,
    "example": {
     "job": "CI health check",
     "lines": [
      "  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.11/x64/lib",
-     "ci-health snapshot generated_at=2026-12-11T01:25:47Z (256.4h ago)",
+     "ci-health snapshot generated_at=2026-12-11T01:25:47Z (278.3h ago)",
      "\ud83d\udd34 CI health check failed:",
-     "  - the ci-health snapshot itself is 256.4h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
+     "  - the ci-health snapshot itself is 278.3h old (a healthy one is refreshed every 7-8 days; the limit is 228.0h) -- the watchdog's scheduled audit has gone quiet, or its refresh PR is unmerged, which is exactly the failure mode it exists to catch. A snooze cannot silence this: merge the open chore/ci-health-snapshot PR, or run ci-health.yml by workflow_dispatch (which replaces that PR with a fresh one)",
      "If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` date -- never an open-ended one.",
      "##[error]Process completed with exit code 1."
     ],
     "pr": [],
     "sha": "0210250e726f5f43da879e5d9d16f22dd2e3abe9",
     "step": "Verify",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50862154875"
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51100130595"
    },
-   "last_seen": "2026-12-21T17:49:38Z",
+   "last_seen": "2026-12-22T15:46:28Z",
    "signature": "test-flaky: If this is real: fix it, or if a fix genuinely needs time, add a dated entry to .github/ci-health-snoozes.json with a reason and an `until` ",
    "workflows": [
     "CI Health Watchdog"
@@ -1037,9 +1037,9 @@
  "failures_by_category": {
   "advisory": 21,
   "code": 102,
-  "test-flaky": 41
+  "test-flaky": 42
  },
- "generated_at": "2026-12-22T11:32:38Z",
+ "generated_at": "2026-12-22T15:47:36Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1266,7 +1266,7 @@
     "success": 10
    },
    "2026-12-22": {
-    "success": 3
+    "success": 4
    }
   },
   "CI Health Watchdog": {
@@ -1351,6 +1351,9 @@
     "failure": 1
    },
    "2026-12-21": {
+    "failure": 1
+   },
+   "2026-12-22": {
     "failure": 1
    }
   },
@@ -1747,6 +1750,9 @@
    },
    "2026-12-16": {
     "success": 1
+   },
+   "2026-12-22": {
+    "success": 1
    }
   },
   "Schemathesis Contract Fuzzing": {
@@ -1995,7 +2001,7 @@
     "success": 6
    },
    "2026-12-22": {
-    "success": 2
+    "success": 3
    }
   },
   "zizmor online": {
@@ -2019,6 +2025,9 @@
    },
    "2026-12-19": {
     "success": 1
+   },
+   "2026-12-22": {
+    "success": 1
    }
   }
  },
@@ -2040,16 +2049,16 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-22T10:18:19Z",
-   "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51032181478"
+   "created_at": "2026-12-22T11:32:12Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51046643994"
   },
   "CI Health Watchdog": {
    "branch": "develop",
    "conclusion": "failure",
-   "created_at": "2026-12-21T17:49:38Z",
+   "created_at": "2026-12-22T15:46:28Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50862154875"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51100130595"
   },
   "Citation Check": {
    "branch": "polity",
@@ -2117,9 +2126,9 @@
   "OpenSSF Scorecard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-16T03:00:57Z",
+   "created_at": "2026-12-22T15:08:10Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/49706369799"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51091348467"
   },
   "Schemathesis Contract Fuzzing": {
    "branch": "develop",
@@ -2145,19 +2154,19 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-22T10:18:19Z",
+   "created_at": "2026-12-22T12:57:46Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51032181554"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51063280956"
   },
   "zizmor online": {
-   "branch": "polity",
+   "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-19T00:40:02Z",
-   "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50419712722"
+   "created_at": "2026-12-22T12:56:58Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51063128243"
   }
  },
- "runs": 5934,
+ "runs": 5939,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2296,12 +2305,12 @@
     "2026-12-19": 179,
     "2026-12-20": 164.0,
     "2026-12-21": 153.0,
-    "2026-12-22": 160
+    "2026-12-22": 160.5
    },
    "p50_s": 184,
    "p95_s": 287,
    "queue_p50_s": 0,
-   "runs": 483
+   "runs": 484
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2623,12 +2632,13 @@
     "2026-12-02": 42,
     "2026-12-08": 46,
     "2026-12-11": 41.5,
-    "2026-12-16": 50
+    "2026-12-16": 50,
+    "2026-12-22": 44
    },
-   "p50_s": 42,
+   "p50_s": 44,
    "p95_s": 53,
    "queue_p50_s": 0,
-   "runs": 6
+   "runs": 7
   },
   "Red on base": {
    "daily_p50_s": {
@@ -2779,12 +2789,12 @@
     "2026-12-19": 28.5,
     "2026-12-20": 29,
     "2026-12-21": 28.5,
-    "2026-12-22": 28.0
+    "2026-12-22": 30
    },
    "p50_s": 27,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 633
+   "runs": 634
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -2794,12 +2804,13 @@
     "2026-12-11": 19.0,
     "2026-12-16": 22,
     "2026-12-18": 24.0,
-    "2026-12-19": 28
+    "2026-12-19": 28,
+    "2026-12-22": 46
    },
    "p50_s": 23,
    "p95_s": 34,
    "queue_p50_s": 0,
-   "runs": 11
+   "runs": 12
   }
  },
  "tips": {
