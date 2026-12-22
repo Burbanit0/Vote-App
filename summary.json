@@ -1039,7 +1039,7 @@
   "code": 102,
   "test-flaky": 41
  },
- "generated_at": "2026-12-22T09:34:08Z",
+ "generated_at": "2026-12-22T10:18:29Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1170,11 +1170,14 @@
    },
    "2026-12-21": {
     "success": 1
+   },
+   "2026-12-22": {
+    "success": 1
    }
   },
   "CI Dashboard": {
    "2026-11-22": {
-    "success": 5
+    "success": 4
    },
    "2026-11-23": {
     "success": 10
@@ -1266,7 +1269,7 @@
     "success": 10
    },
    "2026-12-22": {
-    "success": 1
+    "success": 2
    }
   },
   "CI Health Watchdog": {
@@ -1390,9 +1393,6 @@
    }
   },
   "DAST \u2014 ZAP Baseline": {
-   "2026-11-22": {
-    "success": 1
-   },
    "2026-11-23": {
     "success": 1
    },
@@ -1875,7 +1875,7 @@
   "polity red alert": {
    "2026-11-22": {
     "skipped": 6,
-    "success": 3
+    "success": 2
    },
    "2026-11-23": {
     "skipped": 6,
@@ -1998,7 +1998,7 @@
     "success": 6
    },
    "2026-12-22": {
-    "success": 1
+    "success": 2
    }
   },
   "zizmor online": {
@@ -2036,16 +2036,16 @@
   "Backend Flaky Test Hunt": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-21T10:24:13Z",
+   "created_at": "2026-12-22T10:01:27Z",
    "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50779783861"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51028821835"
   },
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-22T03:54:30Z",
-   "event": "schedule",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50967235977"
+   "created_at": "2026-12-22T09:33:50Z",
+   "event": "workflow_run",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51023438866"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2148,9 +2148,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-22T09:33:50Z",
+   "created_at": "2026-12-22T10:18:19Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51023439119"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51032181554"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2227,12 +2227,13 @@
     "2026-12-18": 995.0,
     "2026-12-19": 1120,
     "2026-12-20": 737,
-    "2026-12-21": 1145
+    "2026-12-21": 1145,
+    "2026-12-22": 1009
    },
-   "p50_s": 1068,
+   "p50_s": 1045,
    "p95_s": 1161,
    "queue_p50_s": 0,
-   "runs": 56
+   "runs": 57
   },
   "Branch Policy": {
    "daily_p50_s": {
@@ -2269,7 +2270,7 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-22": 209,
+    "2026-11-22": 211.5,
     "2026-11-23": 232.5,
     "2026-11-24": 236,
     "2026-11-25": 205.0,
@@ -2299,7 +2300,7 @@
     "2026-12-19": 179,
     "2026-12-20": 164.0,
     "2026-12-21": 153.0,
-    "2026-12-22": 157
+    "2026-12-22": 158.5
    },
    "p50_s": 184,
    "p95_s": 287,
@@ -2367,7 +2368,6 @@
   },
   "DAST \u2014 ZAP Baseline": {
    "daily_p50_s": {
-    "2026-11-22": 171,
     "2026-11-23": 202,
     "2026-11-24": 213,
     "2026-11-25": 213,
@@ -2401,7 +2401,7 @@
    "p50_s": 178,
    "p95_s": 220,
    "queue_p50_s": 0,
-   "runs": 75
+   "runs": 74
   },
   "Dependency Review": {
    "daily_p50_s": {
@@ -2753,7 +2753,7 @@
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-22": 24,
+    "2026-11-22": 23.0,
     "2026-11-23": 29.0,
     "2026-11-24": 29.5,
     "2026-11-25": 30,
@@ -2783,7 +2783,7 @@
     "2026-12-19": 28.5,
     "2026-12-20": 29,
     "2026-12-21": 28.5,
-    "2026-12-22": 30
+    "2026-12-22": 28.0
    },
    "p50_s": 27,
    "p95_s": 52,
