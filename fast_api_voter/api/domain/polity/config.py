@@ -454,6 +454,10 @@ class PetitionConfig:
     confidence_vote_format: str
     concurrent_allowed: bool
     weight_in_ecart: float
+    confidence_retain_ratio: float = 0.5
+    """ADR-031 option C: a confidence vote retains the president only if more than this share of the ballots
+    keeps them. 0.5 is ADR-025's rule (recalled when the population is against them); above it, a president a
+    majority keeps can lose. In [0.5, 1)."""
 
 
 @dataclass(frozen=True)
@@ -1160,6 +1164,7 @@ def _parse_petition(raw: dict[str, Any]) -> PetitionConfig:
         confidence_vote_format=_get_enum(s, "petition", "confidence_vote_format", _CONFIDENCE_VOTE_FORMATS),
         concurrent_allowed=False,
         weight_in_ecart=_get_ratio(s, "petition", "weight_in_ecart"),
+        confidence_retain_ratio=_get_ratio(s, "petition", "confidence_retain_ratio"),
     )
 
 
@@ -1418,6 +1423,10 @@ def _parse_parallel(raw: dict[str, Any]) -> ParallelConfig:
 # must hold for a config built in code with dataclasses.replace, which never passes
 # through load_config's parsing. A rule returns its error message, or None.
 _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
+    lambda c: (
+        f"'petition.confidence_retain_ratio' must be in [0.5, 1), got {c.petition.confidence_retain_ratio} (ADR-031 C): "
+        "below one half a president most voters want gone would be kept, and at 1 no vote could retain anyone"
+    ) if not 0.5 <= c.petition.confidence_retain_ratio < 1 else None,
     lambda c: (
         "'parallel.intra_run_workers' > 1 requires 'llm.reproducibility: relaxed' (D1, S2.1): parallel "
         "decisions change the server's batches, so such a run is replayable from its call log but "

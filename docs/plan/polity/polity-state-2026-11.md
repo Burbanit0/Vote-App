@@ -242,6 +242,10 @@ Small PRs, each with the golden byte-identical.
 - **4c.** ADR-031 (a president who can lose) and ADR-032 options B, C and E are decided on the
   numbers of 2b and 4a, not before. For ADR-031 the owner also decides the test: its pre-registered
   one is a control-against-candidate design, which this plan's rules exclude.
+  **Decided 2026-12-22.**
+  - ADR-031: option C, with ADR-025's rule restated. Built as `petition.confidence_retain_ratio` (0.5 by default) and read as a catalogue dimension; B closed after G2.
+  - ADR-032: closed. B is adopted (the profile's drift 0.18), D is built and off, C and E are not pursued.
+  - Both decisions rest on Stage 4a's numbers on the rule engine: recall and leader settings give eta² ≤ 0.013.
 - **4d.** A written story (`/log-run`) only for the runs kept as an archetype's example.
 
 ### Stage 5. Close-out

@@ -193,7 +193,7 @@
      ],
      "ref": {
       "file": "config.py",
-      "line": 1418,
+      "line": 1423,
       "label": null,
       "expect": "# must hold for a config built in code with dataclasses.replace, which never passes"
      }
@@ -1354,7 +1354,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 2523,
+     "line": 2525,
      "label": "_hold_presidential_election",
      "expect": "def _hold_presidential_election("
     },
@@ -1433,7 +1433,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 2753,
+     "line": 2755,
      "label": "_hold_legislative_election",
      "expect": "def _hold_legislative_election("
     },
@@ -1586,7 +1586,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3178,
+     "line": 3180,
      "label": "_run_sortition_rotation",
      "expect": "def _run_sortition_rotation("
     },
@@ -1728,7 +1728,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3089,
+     "line": 3091,
      "label": "_run_representative_responses",
      "expect": "def _run_representative_responses("
     },
@@ -2088,7 +2088,7 @@
    "when": "Accountability steps 3–6, per holder, after the pressure loop; the snap election in phase 13.",
    "who": "Signers; then every engaged citizen in a confidence vote.",
    "inputs": "Signature count against the population; each voter's tolerance of the president's revealed position.",
-   "decision": "A petition collects for 4 ticks; at 25% of the population a <b>confidence vote</b> is held: each engaged citizen keeps the president iff their revealed position is within tolerance; retained iff keep &gt; 50% (a tie removes), and a kept president's mandate becomes the keep ratio. Below the legitimacy floor, ADR-025 calls a confidence vote instead of recalling outright. A recall vacates the office; with snap elections on, a rerun is scheduled for next tick.",
+   "decision": "A petition collects for 4 ticks; at 25% of the population a <b>confidence vote</b> is held: each engaged citizen keeps the president iff their revealed position is within tolerance; retained iff keep &gt; <code>confidence_retain_ratio</code> (50% by default; a tie removes; above 50%, ADR-031 C), and a kept president's mandate becomes the keep ratio. Below the legitimacy floor, ADR-025 calls a confidence vote instead of recalling outright. A recall vacates the office; with snap elections on, a rerun is scheduled for next tick.",
    "knobs": [
     [
      "petition.signature_threshold",
@@ -2099,6 +2099,12 @@
     [
      "petition.petition_lifespan_ticks",
      "4",
+     "",
+     ""
+    ],
+    [
+     "petition.confidence_retain_ratio",
+     "0.5",
      "",
      ""
     ],
@@ -2156,11 +2162,12 @@
      "file": "ballot_and_aggregation.py",
      "line": 161,
      "label": "resolve_confidence_vote",
-     "expect": "def resolve_confidence_vote(ballots: list[bool], ballot_format: str = \"binary\") -> bool:"
+     "expect": "def resolve_confidence_vote(ballots: list[bool], ballot_format: str = \"binary\", retain_ratio: float = 0.5) -> bool:"
     }
    ],
    "adr": [
-    "ADR-025"
+    "ADR-025",
+    "ADR-031"
    ]
   },
   "legitimacy": {

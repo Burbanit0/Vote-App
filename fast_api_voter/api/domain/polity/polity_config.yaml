@@ -434,6 +434,7 @@ petition:
   cooldown_ticks: 4           # [v4] pas de relance immédiate contre le même élu
   petition_lifespan_ticks: 4  # [v4] expire si le seuil n'est jamais atteint
   confidence_vote_format: binary   # [v4] oui/non, pas de multi-candidats
+  confidence_retain_ratio: 0.5     # ADR-031 C: retained iff keep ratio > this; 0.5 = ADR-025's majority rule
   concurrent_allowed: false   # [v4] plusieurs pétitions simultanées contre un
                               #      même élu ? (point ouvert n°18)
   weight_in_ecart: 0.5        # [v4] w_pet (§7bis.6)
