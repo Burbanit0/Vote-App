@@ -57,6 +57,7 @@ def test_the_registry_reproduces_the_sets_three_modules_kept_by_hand() -> None:
         "ties_rewired",  # ADR-036
         "party_repositioned",  # ADR-040
         "coalition_ruptured",  # ADR-042
+        "press_story",  # ADR-046
     }
     assert INSTITUTIONAL_EVENT_TYPES == {
         "elected", "election_no_winner", "election_invalidated", "snap_election_triggered", "legislative_result",
