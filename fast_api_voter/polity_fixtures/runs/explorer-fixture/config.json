@@ -206,6 +206,7 @@
   },
   "petition": {
     "concurrent_allowed": false,
+    "confidence_retain_ratio": 0.5,
     "confidence_vote_format": "binary",
     "cooldown_ticks": 4,
     "enabled": true,

@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from api.domain.polity.citizen import DISENGAGED, Citizen
-from api.domain.polity.config import load_config
+from api.domain.polity.config import PolityConfigError, load_config, validate_config
 from api.domain.polity.journal import Journal
 from api.domain.polity.legitimacy import update_legitimacy
 from api.domain.polity.indexer import index_events
@@ -38,12 +38,12 @@ def test_pressure_weighs_like_support_and_legitimacy_settles_at_support_minus_pr
 
 def _under_the_floor(tmp_path: Path, voters: list[Citizen], *, calls_vote: bool, petition: bool = False,
                      holder_engagement: str | None = None, holder_out: list[Citizen] | None = None,
-                     irregular: bool = False) -> list[dict[str, Any]]:
+                     irregular: bool = False, retain_ratio: float = 0.5) -> list[dict[str, Any]]:
     """A president whose legitimacy is under the floor (0.1 against 0.2), facing these citizens."""
     config = _config_with_legitimacy_enabled(tmp_path)
     config = dataclasses.replace(
         config, run=dataclasses.replace(config.run, population_size=1 + len(voters)),
-        petition=dataclasses.replace(config.petition, enabled=True),
+        petition=dataclasses.replace(config.petition, enabled=True, confidence_retain_ratio=retain_ratio),
         legitimacy=dataclasses.replace(config.legitimacy, floor_calls_vote=calls_vote),
     )
     holder = _legitimacy_test_citizen(0, legitimacy_capital=0.1, mandate_strength_value=0.1)
@@ -55,7 +55,7 @@ def _under_the_floor(tmp_path: Path, voters: list[Citizen], *, calls_vote: bool,
     if petition:
         holder.petition_open_since_tick = 0
         holder.petition_signers = frozenset(v.citizen_id for v in voters)
-    path = tmp_path / f"events-{calls_vote}-{petition}-{len(voters)}.jsonl"
+    path = tmp_path / f"events-{calls_vote}-{petition}-{len(voters)}-{retain_ratio}.jsonl"
     with Journal(path, "run") as journal:
         _run_accountability_phase([holder, *voters], config, journal, tick=5)
     return [json.loads(line) for line in path.read_text().splitlines()]
@@ -79,6 +79,25 @@ def test_the_floor_calls_a_vote_and_a_majority_keeps_the_president(tmp_path: Pat
     assert events[2]["payload"]["averted_recall"] is False  # that flag stays a petition vote's veto of the floor
     # Without the switch, the same floor recalls outright.
     assert _kinds(_under_the_floor(tmp_path, supporters, calls_vote=False))[-1] == "recalled"
+
+
+def test_a_retain_ratio_above_the_keep_share_recalls_a_president_a_majority_keeps(tmp_path: Path) -> None:
+    # ADR-031 option C: the same 3 of 4 who keep the president retain them under a bar of 0.7, not under 0.8
+    supporters = [_citizen(1, 0.5), _citizen(2, 0.5), _citizen(3, 0.0)]
+    kept = _under_the_floor(tmp_path, supporters, calls_vote=True, retain_ratio=0.7)
+    assert _kinds(kept)[-1] == "confidence_vote_result" and kept[-1]["payload"]["retained"] is True
+    lost = _under_the_floor(tmp_path, supporters, calls_vote=True, retain_ratio=0.8)
+    assert lost[-2]["payload"]["keep_ratio"] == 0.75 and lost[-2]["payload"]["retained"] is False
+    assert _kinds(lost)[-1] == "recalled" and lost[-1]["payload"]["trigger"] == "confidence_vote"
+
+
+def test_the_retain_ratio_ships_at_one_half_and_is_refused_outside_its_range() -> None:
+    config = load_config()
+    assert config.petition.confidence_retain_ratio == 0.5
+    for bad in (0.49, 1.0):
+        wrong = dataclasses.replace(config, petition=dataclasses.replace(config.petition, confidence_retain_ratio=bad))
+        with pytest.raises(PolityConfigError, match="confidence_retain_ratio"):
+            validate_config(wrong)
 
 
 def test_the_floor_calls_a_vote_and_a_majority_against_recalls(tmp_path: Path) -> None:
