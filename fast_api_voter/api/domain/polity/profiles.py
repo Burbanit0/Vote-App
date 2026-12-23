@@ -239,7 +239,7 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     positions grows by 83% instead of 133%, and the ten-seed labels go from 0.47 to 1.36 bits, measured with economic voting
     at 1.0 and the version-2 labels; see the ADR), and ADR-042's binding coalition agreement, 2 issues a partner, with
     rupture (option D: the owner's call for realism, 2026-12-17; on the CPU test it adds laws, not variety), and ADR-031 option C at 0.55: a
-    confidence vote retains the president only above 55% keeping them (the owner's call, 2026-12-23, after EXP-034: retain ratios up to
+    confidence vote retains the president only above 55% keeping them (the owner's call, 2026-12-22, after EXP-034: retain ratios up to
     about 0.567 keep the recalls of presidents above 0.6 approval under ADR-031's 25% gate; above it they do not). On the deterministic
     engine it is the exploration profile plus those."""
     explored = exploration_config(config)

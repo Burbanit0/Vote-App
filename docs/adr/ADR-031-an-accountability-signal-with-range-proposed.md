@@ -1,6 +1,6 @@
 # ADR-031 (proposed): an accountability signal with range
 
-**Status**: **Accepted: option C at 0.55 in the scenario profile** (the owner, 2026-12-23, profile 9), although C fails the registered gate over 0.5-0.7 ([EXP-034](../exploration/EXP-034-confidence-retain-ratio-catalogue.md)); 0.55 is inside the range that passes it. Option B is closed after G2. See "Decision (2026-12-22)" and "Result (2026-12-23)" at the end.
+**Status**: **Accepted: option C at 0.55 in the scenario profile** (the owner, 2026-12-22, profile 9), although C fails the registered gate over 0.5-0.7 ([EXP-034](../exploration/EXP-034-confidence-retain-ratio-catalogue.md)); 0.55 is inside the range that passes it. Option B is closed after G2. See "Decision (2026-12-22)" and "Result (2026-12-22)" at the end.
 **Date**: 2026-10-21
 **Context**: proposition #3 of the 2026-10-21 polity-engine investigation. ADR-025 removed the recalls of presidents
 the population still approved (OBS-047). Since then no president has been recalled, and the question is whether the
@@ -168,7 +168,7 @@ Stage 4c of `polity-state-2026-11.md`. Gate G2 failed on 2026-12-18, so the inst
   - Gate: the registered one above, "fails if more than a quarter of the recalls are of presidents above 0.6".
   - It is preregistered before the run, in `polity-runs/bench/retain`.
 
-## Result (2026-12-23)
+## Result (2026-12-22)
 
 [EXP-034](../exploration/EXP-034-confidence-retain-ratio-catalogue.md), preregistered: 10,000 runs, the retain ratio drawn in [0.5, 0.7] over Stage 4a's points and seeds.
 

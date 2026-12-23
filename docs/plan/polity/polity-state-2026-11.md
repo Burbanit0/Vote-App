@@ -246,7 +246,7 @@ Small PRs, each with the golden byte-identical.
   - ADR-031: option C, with ADR-025's rule restated. Built as `petition.confidence_retain_ratio` (0.5 by default) and read as a catalogue dimension; B closed after G2.
   - ADR-032: closed. B is adopted (the profile's drift 0.18), D is built and off, C and E are not pursued.
   - Both decisions rest on Stage 4a's numbers on the rule engine: recall and leader settings give eta² ≤ 0.013.
-  - **Result (2026-12-23, [EXP-034](../../exploration/EXP-034-confidence-retain-ratio-catalogue.md)):**
+  - **Result (2026-12-22, [EXP-034](../../exploration/EXP-034-confidence-retain-ratio-catalogue.md)):**
     - C fails ADR-031's gate over 0.5-0.7 (36% of recalls above 0.6 approval, bar 25%).
     - The lowest third passes it, but recalls in only 1.8% of runs. The archetype mix does not move.
     - The owner adopted 0.55 in the scenario profile anyway (profile 9).

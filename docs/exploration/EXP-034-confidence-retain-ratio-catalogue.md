@@ -1,6 +1,6 @@
 # EXP-034 — A confidence vote above one half, as a catalogue dimension (ADR-031 C, Stage 4c)
 
-- **Date**: 2026-12-22 · **Status**: measured, preregistered; the setting adopted at 0.55 in the scenario profile by the owner (2026-12-23) · **Real cost**: about 2 h of CPU on 8 workers (10,000 runs), no GPU
+- **Date**: 2026-12-22 · **Status**: measured, preregistered; the setting adopted at 0.55 in the scenario profile by the owner (2026-12-22) · **Real cost**: about 2 h of CPU on 8 workers (10,000 runs), no GPU
 - **Verdict in one sentence**: raising the confidence vote's retain bar above one half multiplies recalls by up to twenty, without moving the archetype mix. Over the whole range 0.5-0.7 it fails ADR-031's registered gate (36% of recalls remove a president above 0.6 approval, the bar is 25%). The lowest third (0.5-0.567) passes the gate but recalls in only 1.8% of runs.
 
 ## Starting hypothesis
@@ -54,7 +54,7 @@ About 2 h of CPU on 8 workers (19:33 to 21:30), no GPU. Run folders on tmpfs, de
   - The ranges that recall often enough to matter mostly remove presidents the population still approves: OBS-047's failure, which the gate exists to catch.
   - The range the gate accepts recalls in under 2% of runs, against the 30% ADR-031 asked for.
 - **Either way, the institutional map does not change:** recall is a rare event on the rule engine at every setting tried.
-- **The owner adopted 0.55 in the scenario profile anyway** (2026-12-23, profile 9). It is inside the third that passes the gate, and clear of the 0.56-0.57 bin that read 28%.
+- **The owner adopted 0.55 in the scenario profile anyway** (2026-12-22, profile 9). It is inside the third that passes the gate, and clear of the 0.56-0.57 bin that read 28%.
   - Expected effect: a recall in about 2% of runs instead of under 1%, with about a fifth of them removing a president above 0.6 approval.
 
 **What this note does not show:**
