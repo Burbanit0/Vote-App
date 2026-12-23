@@ -1,6 +1,6 @@
 # ADR-046 (proposed): a press, and places to talk
 
-**Status**: Proposed, nothing built in the engine. **Test for C run on 2026-12-19: it did not pass** (below); E is not built. Closing the idea, or testing a larger weight, is the owner's call. The owner asked on 2026-12-18 for "a real place to chat" and for roles such as journalists or a
+**Status**: Proposed, nothing built in the engine. **Test for C run on 2026-12-19: it did not pass**; a second test with larger weights (2026-12-22) passes its verdict at weight 10 for one script and breaks a registered guard (both below); E is not built. Closing the idea, or testing a larger weight, is the owner's call. The owner asked on 2026-12-18 for "a real place to chat" and for roles such as journalists or a
 counter-power. This ADR says what to build first and why, and what the two earlier counter-power attempts already rule out.
 **Date**: 2026-12-18
 **Context**: [ADR-016](ADR-016-forum.md) (the forum), [ADR-017](ADR-017-opinion-change.md) (opinion change),
@@ -117,6 +117,33 @@ the commit of the tenseeds scripted runs (94bd5795): the newer `polity` prompts 
 What it changes: at WEIGHT 1 an informed minority or majority does not change who rules, and ADR-046's own rule says E is then not built. Two things are not tested and would be a different, unregistered question: a larger weight
 (a reader's penalty here is about 0.1 at the mean gap), and the salience step. The harness is a bench prototype and nothing of it is in the engine.
 
+## Test 2: a larger weight and a salience step (2026-12-22)
+
+Asked for by the owner after test 1, and registered separately before any run (`polity-runs/bench/press/PREREGISTRATION-2.md`): the same harness, weights 3 and 10 (a reader's penalty at the mean gap of 0.1
+becomes 0.3 and 1.0, against 0.1 for the whole range of the record term), and a salience arm (weight 0, `raise_salience` 0.05 on the issue where the holder stands furthest from the pledge, for readers whose weight on it is
+under 0.30). Reach 0, 0.2, 0.5, 30 seeds, 810 runs, Holm over all six (arm, script) tests.
+
+| arm | script | L at 0 | 0.2 | 0.5 | L(0.5) - L(0) | Holm p (6) | verdict |
+|---|---|---:|---:|---:|---:|---:|---|
+| weight 3 | median | 0.30 | 0.40 | 0.57 | +0.27 | 0.078 | no |
+| weight 3 | conviction | 0.80 | 0.90 | 0.97 | +0.17 | 0.76 | no |
+| weight 10 | median | 0.30 | 0.47 | 0.67 | +0.37 | **0.023** | **pass** |
+| weight 10 | conviction | 0.80 | 0.90 | 1.03 | +0.23 | 0.60 | no |
+| salience | median | 0.30 | 0.27 | 0.40 | +0.10 | 1.00 | no |
+| salience | conviction | 0.80 | 0.83 | 0.87 | +0.07 | 1.00 | no |
+
+- **Weight 10 passes the verdict for the `median` script**, with the dose ordering 0 < 0.2 < 0.5. Weight 3 shows the same direction and does not survive Holm. The salience step alone does nothing readable.
+- **It breaks a registered guard.** The archetype counts must move by at most 2 of 30; at reach 0.5 `median` goes from 27 stasis and 3 alternation to 21 and 9, and `conviction` from 18 and 12 to 14 and 16. Weight 3 moves them by 4 and 3. The move
+  is toward more turnover, not toward the collapse of variety the guard was written against, and test 1's version of the guard had an exception for a passing divergence test that test 2's text dropped. By the letter registered, the pass is not "with its guards intact".
+  Turnout moved by less than 0.01 and the plausibility band by at most 1 of 30.
+- **The controls.** The weight arms' `silent` control held. The salience arm's did not, as registered (53 of 60 differ): a leader who never moves has a gap of 0 and `argmax` still names issue 0, so the salience arm acts on a story with no gap.
+  Its `silent` rows are therefore not a clean null, and its result is read with that in mind.
+- **The dose.** A pass needs a reader's penalty of about 1.0 at the mean gap, ten times the existing record term, so a reader would decide by the pledge gap above everything the vote reads today. That is a statement
+  about the size of the lever, not a calibration to any real electorate.
+
+What it changes: the press is readable in this world only at a weight that makes informed voters judge by the pledge gap more than by anything else, and then only for the leader who drifts toward the median. It does
+not show that voters "respond to information" at a realistic strength.
+
 ## Risks
 
 - **Read as a global lever it adds nothing.** At reach 1, C is close to `passive_erosion_weight` (not equal: that weight also lowers legitimacy and so can call a recall) plus a
@@ -129,6 +156,6 @@ What it changes: at WEIGHT 1 an informed minority or majority does not change wh
 
 ## Decisions asked
 
-1. C failed at WEIGHT 1 and no salience step. Close ADR-046 like ADR-044's parts 2 and 3, or register one more CPU test with a larger weight (and, separately, the salience step)?
-2. If it stays open, keep E (a model journalist) a later step, built only if a test passes?
+1. Test 1 (weight 1) failed; test 2 passes its verdict at weight 10 for `median` and breaks the label guard. Treat that as a pass for E (a model journalist), as a lead that needs a more realistic dose and a calibration target first, or close ADR-046?
+2. If it stays open, keep E a later step, built only if a test passes with its guards intact.
 3. Keep B (places to talk) and D (posts as features) closed until then?
