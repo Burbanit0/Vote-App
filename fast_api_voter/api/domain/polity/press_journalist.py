@@ -1,0 +1,100 @@
+"""ADR-046 step 5c: the model journalist. It chooses which ledger story to run and how to frame it.
+
+The model reads the pledge-gap stories of the president's term so far (the last WINDOW ticks) and
+answers `{story_id, headline, framing}`. It chooses; it does not measure: the kernel takes the
+figure from the chosen ledger story, so a headline can mislead but cannot move a number. A choice
+that names no listed story is `InvalidChoice`, and `invented_numbers` lists the figures in a
+headline that come from no listed story.
+
+`story_id` is the position of the story in the list the model was shown (1..n, newest last), never
+a tick or an event id: a small, disjoint number space, as the ballots' rankings use (llm_schemas.py).
+
+This module writes no event and is read by no engine path: the call, the journal and the
+application of the chosen story to the press come after the replay in `scripts/press_journalist_replay.py`.
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from api.domain.polity.agents import answer_rule
+from api.domain.polity.llm_client import WIRE_ORDER
+from api.domain.polity.press_ledger import Story
+
+WINDOW = 8
+"""Stories offered: the president's term so far, newest WINDOW ticks at most."""
+
+HEADLINE_LIMIT = 140
+FRAMINGS = ("broken_promise", "drift", "kept_promise", "mixed")
+
+
+class InvalidChoice(ValueError):
+    """An answer that names no story the journalist was shown."""
+
+
+class JournalistTurn(BaseModel):
+    """The journalist's answer. Declared order is story_id, headline, framing; the order sent is `WIRE_ORDER`'s (ADR-030)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    story_id: int = Field(..., ge=1, description="The number of the story you run, as listed.")
+    headline: str = Field(..., description="The headline of that story.")
+    framing: Literal["broken_promise", "drift", "kept_promise", "mixed"] = Field(
+        ..., description="How the story reads: the president broke the pledge, is drifting from it, kept it, or the figures are mixed.",
+    )
+
+
+JOURNALIST_TURN_JSON_SCHEMA: dict[str, Any] = JournalistTurn.model_json_schema()
+
+
+def term_candidates(stories: Sequence[Story], *, tick: int, term_start: int) -> list[Story]:
+    """The stories offered at `tick`: those of the term so far, oldest first, the newest WINDOW at most."""
+    return [s for s in sorted(stories, key=lambda s: s.tick) if term_start <= s.tick <= tick][-WINDOW:]
+
+
+def journalist_system_prompt(order: Mapping[str, Sequence[str]] = WIRE_ORDER) -> str:
+    """`order` is the wire order the call will send, so the prompt shows the fields as the model will write them."""
+    return (
+        "You are the editor of the only newspaper of a simulated democracy. The president campaigned on a pledge. "
+        "Each tick you run one story about whether they keep it. A story is one measurement: the pledge gap, how far the "
+        "president's conduct now stands from what they pledged. 0 means exactly where they pledged; the larger, the further.\n\n"
+        "You see the measurements of the president's term so far and run exactly one of them; what you run is what "
+        "readers hear. The figures are the only facts you have: write only what they say, and do not give a number, "
+        "a name or a cause that is not in the list. "
+        f"{answer_rule(JOURNALIST_TURN_JSON_SCHEMA, order)} \"story_id\" is the number of the story you run. \"headline\" is its headline "
+        f"(at most {HEADLINE_LIMIT} characters). \"framing\" is how the story reads: broken_promise, drift, kept_promise or mixed."
+    )
+
+
+def journalist_user_prompt(candidates: Sequence[Story], *, tick: int, term_start: int) -> str:
+    rows = "\n".join(f"{i}. tick {s.tick}: pledge gap {s.figure:.3f}" for i, s in enumerate(candidates, start=1))
+    return f"Tick {tick}. The president took office at tick {term_start}.\n\nThe stories you can run:\n{rows}\n\nYour turn."
+
+
+def chosen_story(turn: JournalistTurn, candidates: Sequence[Story]) -> Story:
+    """The ledger story the turn runs. Its figure is the story's, whatever the headline says."""
+    if not 1 <= turn.story_id <= len(candidates):
+        raise InvalidChoice(f"story {turn.story_id} is not one of the {len(candidates)} listed")
+    return candidates[turn.story_id - 1]
+
+
+_NUMBER = re.compile(r"\d+(?:\.\d+)?")
+_DECIMAL_SLACK = 0.005  # the figures are listed to three decimals and may be written to two
+_PERCENT_SLACK = 0.5  # and may be written as a rounded percent
+
+
+def invented_numbers(headline: str, candidates: Sequence[Story], *, tick: int, term_start: int) -> list[str]:
+    """The numbers in a headline that no listed story, tick or position accounts for: a figure of a listed story
+    (as a decimal to 3 places or a rounded percent), a listed tick, the current tick, the term's start, a position."""
+    figures = [s.figure for s in candidates]
+    whole = {float(s.tick) for s in candidates} | {float(tick), float(term_start)} | {float(i) for i in range(1, len(candidates) + 1)}
+    invented = []
+    for text in _NUMBER.findall(headline):
+        x = float(text)
+        if x in whole or any(abs(x - f) <= _DECIMAL_SLACK or abs(x - 100 * f) <= _PERCENT_SLACK for f in figures):
+            continue
+        invented.append(text)
+    return invented

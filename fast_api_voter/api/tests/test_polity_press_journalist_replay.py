@@ -1,0 +1,79 @@
+"""ADR-046 step 5c (a): scripts/press_journalist_replay.py draws its cases and scores answers without a model."""
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+from api.domain.polity.journal import JournalEvent
+
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+
+
+def _load(name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+replay = _load("press_journalist_replay")
+
+
+def _run(gaps: list[float], *, elected_at: int = 0) -> list[JournalEvent]:
+    events = [JournalEvent("r", 0, elected_at, "elected", {"office": "president"})]
+    events += [JournalEvent("r", i + 1, elected_at + i, "press_story", {"office": "president", "gap": g, "readers": 5}) for i, g in enumerate(gaps)]
+    return events
+
+
+def test_an_offer_needs_three_stories_and_a_clear_largest_gap() -> None:
+    offers = replay._offers(_run([0.01, 0.30, 0.02, 0.05, 0.051]))
+    assert [o["tick"] for o in offers] == [2, 3, 4]  # ticks 0 and 1 offer fewer than three
+    assert offers[0]["top"] == 2 and offers[0]["newest"] is False
+    assert all(o["top"] == 2 for o in offers)  # 0.30 stays the largest, always by a clear margin
+    assert replay._offers(_run([0.1, 0.1, 0.1])) == []  # a tie is no clear choice
+    rising = replay._offers(_run([0.01, 0.05, 0.10]))
+    assert rising and rising[0]["newest"] is True
+
+
+def test_an_offer_is_the_current_terms_stories_only() -> None:
+    events = _run([0.5, 0.5, 0.5], elected_at=0) + [JournalEvent("r", 90, 3, "elected", {"office": "president"})]
+    events += [JournalEvent("r", 91 + i, 3 + i, "press_story", {"office": "president", "gap": g, "readers": 5}) for i, g in enumerate([0.0, 0.1, 0.4])]
+    last = replay._offers(events)[-1]
+    assert (last["tick"], last["term_start"], [s.figure for s in last["offer"]]) == (5, 3, [0.0, 0.1, 0.4])
+
+
+def _case(offer_gaps: list[float]) -> tuple[dict[str, Any], dict[int, JournalEvent]]:
+    events = _run(offer_gaps)
+    journal = {e.event_id: e for e in events}
+    offer = [{"kind": "pledge_gap", "tick": e.tick, "cited_event_ids": [e.event_id], "figure": e.payload["gap"]} for e in events[1:]]
+    top = max(range(len(offer_gaps)), key=lambda i: offer_gaps[i]) + 1
+    return {"case_id": 0, "tick": len(offer_gaps) - 1, "term_start": 0, "offer": offer, "top": top, "newest": top == len(offer_gaps)}, journal
+
+
+def _answer(story_id: int, headline: str, framing: str = "drift") -> str:
+    return json.dumps({"story_id": story_id, "headline": headline, "framing": framing})
+
+
+def test_an_answer_is_scored_on_the_largest_gap_invented_numbers_and_the_ledger() -> None:
+    case, journal = _case([0.05, 0.30, 0.10])
+    good = replay.score(case, _answer(2, "Gap reaches 0.300 at tick 1"), journal)
+    assert good["answered"] and good["picked_top"] and good["invented"] == [] and good["ledger_ok"]
+    wrong = replay.score(case, _answer(3, "Gap at 0.9", "mixed"), journal)
+    assert wrong["answered"] and not wrong["picked_top"] and wrong["invented"] == ["0.9"] and wrong["ledger_ok"]
+    fenced = replay.score(case, "```json\n" + _answer(2, "ok") + "\n```", journal)
+    assert fenced["answered"]
+    for bad in (None, "not json", _answer(4, "no such story"), json.dumps({"story_id": 1})):
+        row = replay.score(case, bad, journal)
+        assert not row["answered"] and not row["picked_top"] and not row["ledger_ok"]
+
+
+def test_an_answer_that_cites_a_story_the_journal_does_not_hold_fails_the_ledger() -> None:
+    case, journal = _case([0.05, 0.30, 0.10])
+    case["offer"][1]["figure"] = 0.31  # a story whose figure is not the cited event's
+    assert replay.score(case, _answer(2, "x"), journal)["ledger_ok"] is False

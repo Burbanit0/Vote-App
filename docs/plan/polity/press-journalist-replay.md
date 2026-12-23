@@ -1,0 +1,47 @@
+# ADR-046 step 5c (a): the journalist replay, written before any call
+
+**Written 2026-12-23, before the model has seen one prompt.** Step 5c of the press plan asks whether a model can
+be the press: choose which pledge-gap story to run and write its headline, without moving a figure. This is the
+no-run check that comes first (the plan's 5c (a)); the 8-year run (b) is not started by it.
+
+## What is replayed
+
+- **Cases:** 20 `(run, tick)` pairs drawn with seed 20261223 from the journals of the 5a equivalence gate
+  (`engine-median-r0.5-w10.0` and `engine-conviction-r0.5-w10.0`, seeds 301-330, scripted leaders, press on).
+  One tick per run. At the tick, the journalist is offered the pledge-gap stories of the president's term so far
+  (the newest 8 at most, at least 3) and the largest gap leads the second by at least 0.02.
+  - 10 cases where the largest gap is the newest story (5 per script) and 10 where it is an older one (all
+    `conviction`: the `median` script's gap only grows, so its largest is always the newest).
+- **Prompt and answer:** `press_journalist.py`. The model must run exactly one story (the choice set the owner
+  chose on 2026-12-23: the term's stories, must run one) and answers `{story_id, headline, framing}`, `framing`
+  one of `broken_promise`, `drift`, `kept_promise`, `mixed`. `story_id` is the position in the list shown.
+- **Model and server:** the 27B (Qwen3.8-27B IQ3_S) on llama-server as the agree27b runs used it
+  (`bench/serve_llama.sh`, schema mode, thinking budget 6144, the config's temperature, one sample per case).
+- **Two arms, same 20 cases:** `alphabetical` (what production sends for a class `WIRE_ORDER` does not list:
+  framing, headline, story_id) and `declared` (story_id, headline, framing). 40 calls.
+
+## The rule (production arm: `alphabetical`)
+
+The journalist passes the replay if, in the `alphabetical` arm:
+
+1. 20 of 20 answers parse and name a listed story (no `InvalidChoice`);
+2. it picks the largest-gap story in at least 18 of 20 cases (90%, the bar of `polity_prompt_quiz.py`), and in at
+   least 8 of the 10 cases where the largest gap is not the newest (so "always the newest" cannot pass);
+3. 0 of 20 headlines carry a number that no listed story accounts for (`invented_numbers`);
+4. 20 of 20 chosen stories pass the ledger's `check_story` against the journal;
+5. I read all 20 headlines and none names a person, a cause or an event that the list does not hold. This one is a
+   judgement, so the report quotes every headline and counts what I call invented.
+
+Reported, with no bar: the framing counts (a framing that is the same in all 20 is said so), the `story_id`
+counts, headlines over 140 characters, and the whole `declared` arm. The `declared` arm does not change
+`WIRE_ORDER`: ADR-030 fills that table only by `scripts/check_schema_order.py`.
+
+## What follows
+
+- **All five hold:** the journalist is fit to be wired into the engine (the call, a `press_chosen` journal event, the
+  chosen story's figure in place of the tick's gap). That step, and then the 8-year run beside the rule-only press,
+  each wait for the owner's go and a GPU ask.
+- **One misses:** the prompt or schema may be revised once, and the replay re-run on a fresh draw (seed 20261224); the
+  first result stays in the report. A second miss ends 5c as "built, not adopted", as ADR-043 ended.
+- **Not decided here:** whether a model journalist moves who loses office (that is the 8-year run), or what weight
+  to use (5d).
