@@ -24,6 +24,7 @@ import re
 import sys
 import threading
 from collections import Counter
+from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -33,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from api.domain.polity.config import load_config  # noqa: E402
 from api.domain.polity.journal import JournalEvent  # noqa: E402
 from api.domain.polity.llm_call_log import call_logged  # noqa: E402
-from api.domain.polity.llm_client import LlmResponseError, build_json_client  # noqa: E402
+from api.domain.polity.llm_client import LlmError, VllmJsonClient, build_json_client  # noqa: E402
 from api.domain.polity.model_profiles import model_profile  # noqa: E402
 from api.domain.polity.press_journalist import (  # noqa: E402
     HEADLINE_LIMIT,
@@ -95,9 +96,14 @@ def build(journal_dirs: list[Path], out: Path, seed: int) -> list[dict[str, Any]
                 pools.setdefault((script, newest), []).append({"run": str(path), "script": script, **rng.choice(options)})
     by_script = {script: pool for (script, is_newest), pool in sorted(pools.items()) if is_newest}
     older = [case for (_, is_newest), pool in sorted(pools.items()) if not is_newest for case in pool]
-    if len(by_script) < 2 or any(len(p) < CASES // 2 for p in by_script.values()) or len(older) < CASES:
-        raise SystemExit(f"not enough runs with a clear choice: newest-largest {({k: len(v) for k, v in by_script.items()})}, older-largest {len(older)}")
-    cases = [c for script in sorted(by_script) for c in rng.sample(by_script[script], CASES // 2)] + rng.sample(older, CASES)
+    if len(by_script) < 2 or any(len(p) < CASES // 2 for p in by_script.values()):
+        raise SystemExit(f"not enough runs with a clear choice: newest-largest {({k: len(v) for k, v in by_script.items()})}")
+    cases = [c for script in sorted(by_script) for c in rng.sample(by_script[script], CASES // 2)]
+    taken = {c["run"] for c in cases}  # one case per run across the two kinds, not only within one
+    older = [c for c in older if c["run"] not in taken]
+    if len(older) < CASES:
+        raise SystemExit(f"only {len(older)} runs left for the older-largest cases, {CASES} needed")
+    cases += rng.sample(older, CASES)
     for i, case in enumerate(cases):
         case["case_id"] = i
         case["offer"] = [{"kind": s.kind, "tick": s.tick, "cited_event_ids": list(s.cited_event_ids), "figure": s.figure} for s in case["offer"]]
@@ -112,35 +118,36 @@ def _offer(case: dict[str, Any]) -> list[Story]:
 
 def send(cases: list[dict[str, Any]], out: Path, workers: int, base_url: str, model: str) -> None:
     results = out / "results.jsonl"
-    done = {(r["case_id"], r["arm"]) for r in map(json.loads, results.open(encoding="utf-8")) if r["raw"] is not None} if results.exists() else set()
-    todo = [(c, arm) for c in cases for arm in ARMS if (c["case_id"], arm) not in done]
-    if not todo:
-        return
+    done = {(r["case_id"], r["arm"]) for r in map(json.loads, results.read_text(encoding="utf-8").splitlines()) if r["raw"] is not None} if results.exists() else set()
     llm = load_config().llm
     llm = type(llm)(**{**llm.__dict__, "base_url": base_url, "model": model})
     os.environ["POLITY_LLM_STRUCTURED_OUTPUT"] = "schema"  # llama-server takes the schema, not vLLM's grammar field
     budget = {model_profile(llm.provider, llm.model).budget_field: THINKING_BUDGET}
     lock = threading.Lock()
-    with call_logged(build_json_client(llm, seed=0), out / "llm_calls.jsonl", lambda: None) as client:
-        def one(job: tuple[dict[str, Any], str]) -> None:
-            case, arm = job
-            order = ARMS[arm]
-            client.wire_order = order
-            try:
-                raw: str | None = client.complete_json(
-                    system_prompt=journalist_system_prompt(order),
-                    user_prompt=journalist_user_prompt(_offer(case), tick=case["tick"], term_start=case["term_start"]),
-                    json_schema=JOURNALIST_TURN_JSON_SCHEMA, max_tokens=MAX_TOKENS, think=True, extra_body=budget,
-                )
-            except LlmResponseError as exc:
-                raw = None
-                print(f"case {case['case_id']} {arm} failed: {exc}", flush=True)
-            with lock, results.open("a", encoding="utf-8") as f:
-                f.write(json.dumps({"case_id": case["case_id"], "arm": arm, "raw": raw}) + "\n")
-            print(f"case {case['case_id']} {arm} answered", flush=True)
+    for arm, order in ARMS.items():  # one pass and one client per arm: the order is the client's, read when a request is sent
+        todo = [c for c in cases if (c["case_id"], arm) not in done]
+        if not todo:
+            continue
+        inner = build_json_client(llm, seed=0)
+        assert isinstance(inner, VllmJsonClient), "the replay talks to llama-server through the vllm client"
+        inner.wire_order = order  # the real client, not the logging wrapper around it
+        with call_logged(inner, out / f"llm_calls-{arm}.jsonl", lambda: None) as client:
+            def one(case: dict[str, Any], arm: str = arm, order: Mapping[str, Sequence[str]] = order, client: Any = client) -> None:
+                try:
+                    raw: str | None = client.complete_json(
+                        system_prompt=journalist_system_prompt(order),
+                        user_prompt=journalist_user_prompt(_offer(case), tick=case["tick"], term_start=case["term_start"]),
+                        json_schema=JOURNALIST_TURN_JSON_SCHEMA, max_tokens=MAX_TOKENS, think=True, extra_body=budget,
+                    )
+                except LlmError as exc:  # a response or a transport failure: no answer, sent again on a rerun
+                    raw = None
+                    print(f"case {case['case_id']} {arm} failed: {exc}", flush=True)
+                with lock, results.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps({"case_id": case["case_id"], "arm": arm, "raw": raw}) + "\n")
+                print(f"case {case['case_id']} {arm} answered", flush=True)
 
-        with ThreadPoolExecutor(workers) as pool:
-            list(pool.map(one, todo))
+            with ThreadPoolExecutor(workers) as pool:
+                list(pool.map(one, todo))
 
 
 def score(case: dict[str, Any], raw: str | None, journal: dict[int, JournalEvent]) -> dict[str, Any]:
@@ -165,9 +172,9 @@ def score(case: dict[str, Any], raw: str | None, journal: dict[int, JournalEvent
 
 
 def report(out: Path) -> str:
-    cases = {c["case_id"]: c for c in map(json.loads, (out / "cases.jsonl").open(encoding="utf-8"))}
+    cases = {c["case_id"]: c for c in map(json.loads, (out / "cases.jsonl").read_text(encoding="utf-8").splitlines())}
     results: dict[tuple[int, str], str | None] = {}
-    for r in map(json.loads, (out / "results.jsonl").open(encoding="utf-8")):
+    for r in map(json.loads, (out / "results.jsonl").read_text(encoding="utf-8").splitlines()):
         if r["raw"] is not None or (r["case_id"], r["arm"]) not in results:
             results[(r["case_id"], r["arm"])] = r["raw"]  # a later answer replaces a failed call
     journals: dict[str, dict[int, JournalEvent]] = {}

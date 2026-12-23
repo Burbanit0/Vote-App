@@ -8,7 +8,7 @@ no-run check that comes first (the plan's 5c (a)); the 8-year run (b) is not sta
 
 - **Cases:** 20 `(run, tick)` pairs drawn with seed 20261223 from the journals of the 5a equivalence gate
   (`engine-median-r0.5-w10.0` and `engine-conviction-r0.5-w10.0`, seeds 301-330, scripted leaders, press on).
-  One tick per run. At the tick, the journalist is offered the pledge-gap stories of the president's term so far
+  One case per run, across both kinds. At the tick, the journalist is offered the pledge-gap stories of the president's term so far
   (the newest 8 at most, at least 3) and the largest gap leads the second by at least 0.02.
   - 10 cases where the largest gap is the newest story (5 per script) and 10 where it is an older one (all
     `conviction`: the `median` script's gap only grows, so its largest is always the newest).
@@ -22,23 +22,24 @@ no-run check that comes first (the plan's 5c (a)); the 8-year run (b) is not sta
 
 ## The rule (production arm: `alphabetical`)
 
-The journalist passes the replay if, in the `alphabetical` arm:
+The journalist passes the replay if, in the `alphabetical` arm, all four hold:
 
-1. 20 of 20 answers parse and name a listed story (no `InvalidChoice`);
+1. 20 of 20 answers parse, name a listed story (no `InvalidChoice`) and carry a non-blank headline;
 2. it picks the largest-gap story in at least 18 of 20 cases (90%, the bar of `polity_prompt_quiz.py`), and in at
    least 8 of the 10 cases where the largest gap is not the newest (so "always the newest" cannot pass);
-3. 0 of 20 headlines carry a number that no listed story accounts for (`invented_numbers`);
-4. 20 of 20 chosen stories pass the ledger's `check_story` against the journal;
-5. I read all 20 headlines and none names a person, a cause or an event that the list does not hold. This one is a
+3. 0 of 20 headlines carry a number that no listed story accounts for (`invented_numbers`: a listed tick, position or
+   figure, the figure rounded to the decimals the headline gives it, or the same as a percent);
+4. I read all 20 headlines and none names a person, a cause or an event that the list does not hold. This one is a
    judgement, so the report quotes every headline and counts what I call invented.
 
-Reported, with no bar: the framing counts (a framing that is the same in all 20 is said so), the `story_id`
+Reported, with no bar: that each chosen story passes the ledger's `check_story` (a harness check, not a test of the
+model: the offers are built from that journal, so it can only fail if the case file is wrong), the framing counts (a framing that is the same in all 20 is said so), the `story_id`
 counts, headlines over 140 characters, and the whole `declared` arm. The `declared` arm does not change
 `WIRE_ORDER`: ADR-030 fills that table only by `scripts/check_schema_order.py`.
 
 ## What follows
 
-- **All five hold:** the journalist is fit to be wired into the engine (the call, a `press_chosen` journal event, the
+- **All four hold:** the journalist is fit to be wired into the engine (the call, a `press_chosen` journal event, the
   chosen story's figure in place of the tick's gap). That step, and then the 8-year run beside the rule-only press,
   each wait for the owner's go and a GPU ask.
 - **One misses:** the prompt or schema may be revised once, and the replay re-run on a fresh draw (seed 20261224); the

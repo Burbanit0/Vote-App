@@ -8,7 +8,12 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import dataclasses
+
+import httpx
+
 from api.domain.polity.journal import JournalEvent
+from api.domain.polity.llm_client import VllmJsonClient
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 
@@ -77,3 +82,52 @@ def test_an_answer_that_cites_a_story_the_journal_does_not_hold_fails_the_ledger
     case, journal = _case([0.05, 0.30, 0.10])
     case["offer"][1]["figure"] = 0.31  # a story whose figure is not the cited event's
     assert replay.score(case, _answer(2, "x"), journal)["ledger_ok"] is False
+
+
+def _write_run(root: Path, script: str, n: int, gaps: list[float]) -> None:
+    path = root / f"{script}-seed{n}" / f"{script}-seed{n}" / "events.jsonl"
+    path.parent.mkdir(parents=True)
+    path.write_text("".join(json.dumps(dataclasses.asdict(e)) + "\n" for e in _run(gaps)), encoding="utf-8")
+
+
+def test_the_draw_takes_one_case_per_run_and_the_planned_mix(tmp_path: Path) -> None:
+    for n in range(6):
+        _write_run(tmp_path, "median", n, [0.01, 0.05, 0.10, 0.15, 0.20])  # only ever rising: its largest is always the newest
+    for n in range(16):
+        _write_run(tmp_path, "conviction", n, [0.0, 0.1, 0.4, 0.2, 0.1, 0.5])  # the largest is newest at some ticks and older at others
+    out = tmp_path / "out"
+    cases = replay.build([tmp_path], out, seed=1)
+    assert len(cases) == 20 and len({c["run"] for c in cases}) == 20
+    assert sum(c["newest"] for c in cases) == 10 and {c["script"] for c in cases if c["newest"]} == {"median", "conviction"}
+    assert {c["script"] for c in cases if not c["newest"]} == {"conviction"}
+    assert [c["case_id"] for c in cases] == list(range(20))
+    assert replay.build([tmp_path], out, seed=2) == cases  # a rerun reads the drawn cases, it does not redraw
+
+
+def test_each_arm_sends_its_own_field_order_to_the_wire(tmp_path: Path, monkeypatch: Any) -> None:
+    bodies: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": _answer(1, "h")}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 1}})
+
+    def client(llm: Any, *, seed: int) -> VllmJsonClient:
+        built = VllmJsonClient("http://x/v1", "m", 0.0, seed, 1.0, transport=httpx.MockTransport(handler))
+        built.structured_output = "schema"
+        return built
+
+    monkeypatch.setattr(replay, "build_json_client", client)
+    case, _ = _case([0.05, 0.30, 0.10])
+    out = tmp_path / "out"
+    out.mkdir()
+    replay.send([case], out, workers=1, base_url="http://x/v1", model="qwen3.8:27b-iq3_s")
+    by_arm = {}
+    for body in bodies:
+        props = body["response_format"]["json_schema"]["schema"]["properties"]
+        system = body["messages"][0]["content"]
+        declared_prompt = system.index('"story_id":') < system.index('"framing":')  # the prompt shows the order the wire sends
+        by_arm[declared_prompt] = list(props)
+    assert by_arm[False] == ["framing", "headline", "story_id"]  # alphabetical: what production sends
+    assert by_arm[True] == ["story_id", "headline", "framing"]  # declared
+    rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
+    assert {r["arm"] for r in rows} == {"alphabetical", "declared"} and all(r["raw"] for r in rows)

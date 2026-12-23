@@ -18,7 +18,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from api.domain.polity.agents import answer_rule
 from api.domain.polity.llm_client import WIRE_ORDER
@@ -41,10 +41,18 @@ class JournalistTurn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     story_id: int = Field(..., ge=1, description="The number of the story you run, as listed.")
-    headline: str = Field(..., description="The headline of that story.")
+    headline: str = Field(..., min_length=1, description="The headline of that story.")
     framing: Literal["broken_promise", "drift", "kept_promise", "mixed"] = Field(
         ..., description="How the story reads: the president broke the pledge, is drifting from it, kept it, or the figures are mixed.",
     )
+
+
+    @field_validator("headline")
+    @classmethod
+    def _says_something(cls, headline: str) -> str:
+        if not headline.strip():
+            raise ValueError("a headline of spaces says nothing")
+        return headline
 
 
 JOURNALIST_TURN_JSON_SCHEMA: dict[str, Any] = JournalistTurn.model_json_schema()
@@ -81,20 +89,20 @@ def chosen_story(turn: JournalistTurn, candidates: Sequence[Story]) -> Story:
     return candidates[turn.story_id - 1]
 
 
-_NUMBER = re.compile(r"\d+(?:\.\d+)?")
-_DECIMAL_SLACK = 0.005  # the figures are listed to three decimals and may be written to two
-_PERCENT_SLACK = 0.5  # and may be written as a rounded percent
+_NUMBER = re.compile(r"\d+(?:\.(\d+))?")
 
 
 def invented_numbers(headline: str, candidates: Sequence[Story], *, tick: int, term_start: int) -> list[str]:
-    """The numbers in a headline that no listed story, tick or position accounts for: a figure of a listed story
-    (as a decimal to 3 places or a rounded percent), a listed tick, the current tick, the term's start, a position."""
-    figures = [s.figure for s in candidates]
+    """The numbers in a headline that no listed story, tick or position accounts for. A number is accounted for if it is a
+    listed tick, the current tick, the term's start or a position, or a figure of a listed story written as the figure
+    rounded to the decimals the headline gives it (0.412 as 0.41 or 0.4) or as a percent rounded the same way (41%, 41.2%)."""
     whole = {float(s.tick) for s in candidates} | {float(tick), float(term_start)} | {float(i) for i in range(1, len(candidates) + 1)}
     invented = []
-    for text in _NUMBER.findall(headline):
-        x = float(text)
-        if x in whole or any(abs(x - f) <= _DECIMAL_SLACK or abs(x - 100 * f) <= _PERCENT_SLACK for f in figures):
+    for match in _NUMBER.finditer(headline):
+        text, x, places = match.group(0), float(match.group(0)), len(match.group(1) or "")
+        figure_decimals = places in (1, 2, 3) and any(abs(round(s.figure, places) - x) < 1e-9 for s in candidates)
+        figure_percent = places in (0, 1) and any(abs(round(100 * s.figure, places) - x) < 1e-9 for s in candidates)
+        if x in whole or figure_decimals or figure_percent:
             continue
         invented.append(text)
     return invented

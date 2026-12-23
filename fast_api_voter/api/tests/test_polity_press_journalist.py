@@ -39,7 +39,7 @@ def test_the_turn_is_exactly_story_headline_framing_with_a_closed_framing() -> N
     assert set(JOURNALIST_TURN_JSON_SCHEMA["properties"]) == {"story_id", "headline", "framing"}
     assert set(JOURNALIST_TURN_JSON_SCHEMA["properties"]["framing"]["enum"]) == set(FRAMINGS)
     JournalistTurn(story_id=1, headline="h", framing="drift")
-    for bad in ({"story_id": 0}, {"framing": "scandal"}, {"extra": 1}):
+    for bad in ({"story_id": 0}, {"framing": "scandal"}, {"extra": 1}, {"headline": ""}, {"headline": "  "}):
         with pytest.raises(ValidationError):
             JournalistTurn(**{"story_id": 1, "headline": "h", "framing": "drift", **bad})
 
@@ -60,6 +60,9 @@ def test_the_figure_is_the_stories_whatever_the_headline_says() -> None:
         ("Pledge gap at 0.412, the widest of the term", []),
         ("The president now stands 41% from the pledge", []),
         ("Gap of 0.41 at tick 7, up from 0.05 at tick 5", []),
+        ("A gap of 0.4, the widest yet", []),  # 0.412 written to one decimal
+        ("The gap jumps 20%", ["20"]),  # no listed figure is 20%
+        ("The gap is 41.2% of the way", []),
         ("The gap has doubled to 0.8", ["0.8"]),
         ("Pledge broken on 3 issues since tick 99", ["3", "99"]),  # only two stories are listed
         ("No number at all", []),
