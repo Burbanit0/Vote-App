@@ -46,7 +46,6 @@ class JournalistTurn(BaseModel):
         ..., description="How the story reads: the president broke the pledge, is drifting from it, kept it, or the figures are mixed.",
     )
 
-
     @field_validator("headline")
     @classmethod
     def _says_something(cls, headline: str) -> str:

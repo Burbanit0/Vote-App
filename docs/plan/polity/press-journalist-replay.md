@@ -1,6 +1,6 @@
 # ADR-046 step 5c (a): the journalist replay, written before any call
 
-**Written 2026-12-23, before the model has seen one prompt.** Step 5c of the press plan asks whether a model can
+**Written 2026-12-22, before the model has seen one prompt.** Step 5c of the press plan asks whether a model can
 be the press: choose which pledge-gap story to run and write its headline, without moving a figure. This is the
 no-run check that comes first (the plan's 5c (a)); the 8-year run (b) is not started by it.
 
@@ -13,7 +13,7 @@ no-run check that comes first (the plan's 5c (a)); the 8-year run (b) is not sta
   - 10 cases where the largest gap is the newest story (5 per script) and 10 where it is an older one (all
     `conviction`: the `median` script's gap only grows, so its largest is always the newest).
 - **Prompt and answer:** `press_journalist.py`. The model must run exactly one story (the choice set the owner
-  chose on 2026-12-23: the term's stories, must run one) and answers `{story_id, headline, framing}`, `framing`
+  chose on 2026-12-22: the term's stories, must run one) and answers `{story_id, headline, framing}`, `framing`
   one of `broken_promise`, `drift`, `kept_promise`, `mixed`. `story_id` is the position in the list shown.
 - **Model and server:** the 27B (Qwen3.8-27B IQ3_S) on llama-server as the agree27b runs used it
   (`bench/serve_llama.sh`, schema mode, thinking budget 6144, the config's temperature, one sample per case).

@@ -4,7 +4,7 @@ The cases are (run, tick) pairs drawn from journals of press-on rule runs: the s
 offered at that tick (press_ledger + press_journalist.term_candidates), where one story has a clear largest gap.
 Each case is sent twice, once per wire order of the answer (ADR-030): `alphabetical`, what production sends for
 a class `WIRE_ORDER` does not list, and `declared` (story_id, headline, framing). Nothing here runs the engine or
-changes a table; the rule that reads the report is written in press_journalist_replay.md, before any call.
+changes a table; the rule that reads the report is written in press-journalist-replay.md (docs/plan/polity), before any call.
 
     python scripts/press_journalist_replay.py JOURNAL_DIR... --out DIR --build-only      # draw the cases, send nothing
     python scripts/press_journalist_replay.py JOURNAL_DIR... --out DIR --base-url URL    # draw (once) and send
