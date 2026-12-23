@@ -46,3 +46,26 @@ counts, headlines over 140 characters, and the whole `declared` arm. The `declar
   first result stays in the report. A second miss ends 5c as "built, not adopted", as ADR-043 ended.
 - **Not decided here:** whether a model journalist moves who loses office (that is the 8-year run), or what weight
   to use (5d).
+
+## Result of the first replay (2026-12-22, seed 20261223, 27B IQ3_S, 40 calls)
+
+The record is in `polity-runs/bench/press/journalist/` (outside the repo): `cases.jsonl`, `results.jsonl`, `REPORT.txt`,
+every call with its reasoning in `llm_calls-*.jsonl`. The rule above fails on its second criterion.
+
+| criterion | `alphabetical` (production) | `declared` |
+|---|---|---|
+| 1. valid answers, a listed story, a headline | 20/20 | 20/20 |
+| 2. picks the largest gap (bar 18/20; 8/10 where it is not the newest) | **10/20; 0/10** | 10/20; 0/10 |
+| 3. headlines with an invented number | 0/20 | 0/20 |
+| 4. headlines I read as inventing a person, cause or event | 0 of 20 | 1 of 20 (a "fifth week": a tick is no week) |
+| framing | drift 15, kept_promise 5 | drift 16, kept_promise 4 |
+
+**What it shows:** the model picked the newest story in 20 of 20 cases in both arms, and the same story in both
+arms in 20 of 20: it read the task as "run this tick's news", not "run the story with the largest gap". It does
+not invent a number, and the answers are valid in either field order. The prompt said "run exactly one of them; what
+you run is what readers hear" and gave no rule for choosing, so the miss is as much the prompt's as the model's.
+A journalist that always runs the current tick's story gives the press exactly the gap the rule-only press gives it:
+the 8-year run (b) would then say little about whether coverage choice varies.
+
+Per the rule: the prompt may be revised once and the replay re-run on a fresh draw (seed 20261224); this result stays
+in the report.
