@@ -69,3 +69,14 @@ the 8-year run (b) would then say little about whether coverage choice varies.
 
 Per the rule: the prompt may be revised once and the replay re-run on a fresh draw (seed 20261224); this result stays
 in the report.
+
+## Revision before the second replay (2026-12-22, written before any new call)
+
+One sentence is added to the system prompt, and nothing else changes (schema, cases' rule, bars, arms, server, thinking budget):
+
+> A story is worth running by how far the president then stood from the pledge: run the one with the largest pledge gap among those listed, whichever tick it is from, even when it is not the latest.
+
+This states the editorial criterion the first prompt left out. The second replay therefore tests whether the model
+follows an explicit rule about which story to run, not whether it would choose by gap unprompted; the first result
+(it ran the newest story 20 of 20) is what it did unprompted. The cases are drawn afresh with seed 20261224 into a
+second folder; the same pass rule applies. A second miss ends 5c as "built, not adopted".
