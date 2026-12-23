@@ -237,7 +237,7 @@ def test_the_ballot_names_a_change_that_would_loosen_a_rule_binding_its_proposer
     article: str, served: int, old: Any, new: Any, shown: bool,
 ) -> None:
     president = dataclasses.replace(_president(), mandates_served=served)
-    line = amendment_consequence(_proposal(article, new), president, old)
+    line = amendment_consequence(_proposal(article, new), president, old, _CONFIG)
     assert bool(line) is shown
     # A consequence, never advice (C4): it says what would follow, not how to vote.
     assert not any(advice in line.lower() for advice in ("should", "vote yes", "vote no", "reject", "oppose", "beware"))
@@ -249,11 +249,11 @@ def test_the_ballot_s_proposer_text_is_the_standing_then_any_self_interest() -> 
     barred = dataclasses.replace(_president(), mandates_served=2)
     standing = proposer_line(barred, approval=0.4, ticks_left=1, lame_duck=True)
     third_term = _proposal(_TERM, 3)
-    assert ballot_proposer_text(barred, third_term, 2, approval=0.4, ticks_left=1, lame_duck=True) == (
-        f"{standing}\n{amendment_consequence(third_term, barred, 2)}"
+    assert ballot_proposer_text(barred, third_term, 2, approval=0.4, ticks_left=1, lame_duck=True, config=_CONFIG) == (
+        f"{standing}\n{amendment_consequence(third_term, barred, 2, _CONFIG)}"
     )
     method = _proposal("institutions.presidential_method", "borda")
-    assert ballot_proposer_text(barred, method, "two_round", approval=0.4, ticks_left=1, lame_duck=True) == standing
+    assert ballot_proposer_text(barred, method, "two_round", approval=0.4, ticks_left=1, lame_duck=True, config=_CONFIG) == standing
 
 
 def test_a_ballot_is_a_decision_and_a_failed_one_is_no_vote() -> None:

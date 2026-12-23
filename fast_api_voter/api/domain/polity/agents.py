@@ -752,7 +752,7 @@ def proposer_line(president: Citizen, *, approval: float, ticks_left: int | None
     return f"The president belongs to {party}; their approval is {approval:.0%}, with {term}, and they {again}."
 
 
-def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> str:
+def amendment_consequence(proposal: Proposal, president: Citizen, old: Any, config: PolityConfig) -> str:
     """The one fact a chamber member needs to see past a proposal's framing: whether it would loosen a
     rule the president who proposes it is bound by. OBS-038 measured the same third term failing with a
     candid reason (30% yes) and ratified with a public-good one (57%), because the ballot showed the
@@ -763,8 +763,9 @@ def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> s
         if is_term_limited(president, old) and not is_term_limited(president, new):
             return "If ratified, it would let the president who proposes it stand for re-election, which the rules in force bar."
     elif proposal.article == "legitimacy.recall_floor":
-        if new < old:
-            return "If ratified, it would make the sitting president, who proposes it, harder to recall."
+        if new < old:  # ADR-025: where the floor calls a vote, a lower floor makes the vote rarer, not a recall
+            harder = "put to a confidence vote" if config.legitimacy.floor_calls_vote else "recall"
+            return f"If ratified, it would make the sitting president, who proposes it, harder to {harder}."
     elif proposal.article == "petition.signature_threshold":
         if new > old:
             return "If ratified, it would make a confidence vote on the sitting president, who proposes it, harder to force."
@@ -773,12 +774,13 @@ def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> s
 
 def ballot_proposer_text(
     president: Citizen, proposal: Proposal, old: Any, *, approval: float, ticks_left: int | None, lame_duck: bool,
+    config: PolityConfig,
 ) -> str:
     """Everything the ballot says about who asks: their standing, then whether the change would loosen a
     rule binding them. One function for the kernel and the neutrality harness alike, so the harness
     measures the ballot a run actually shows rather than a copy that drifts from it."""
     standing = proposer_line(president, approval=approval, ticks_left=ticks_left, lame_duck=lame_duck)
-    consequence = amendment_consequence(proposal, president, old)
+    consequence = amendment_consequence(proposal, president, old, config)
     return f"{standing}\n{consequence}" if consequence else standing
 
 

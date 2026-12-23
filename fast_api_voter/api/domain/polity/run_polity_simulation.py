@@ -1477,7 +1477,7 @@ def _proposer_line(context: TickContext, state: TickState, proposal: Proposal) -
         president, proposal, article_value(config, proposal.article),
         approval=approval(state.citizens, president, config.vote, _term_record(state, config)),
         ticks_left=ticks_to_election(context.tick, president.term_end_tick),
-        lame_duck=is_term_limited(president, config.institutions.president_term_limit),
+        lame_duck=is_term_limited(president, config.institutions.president_term_limit), config=config,
     )
 
 

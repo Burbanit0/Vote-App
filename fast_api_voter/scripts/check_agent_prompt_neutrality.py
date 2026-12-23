@@ -233,7 +233,7 @@ def _ballot_ask(
     # ballot's self-interest line fires on the self-serving cell exactly as it would in a run.
     president = dataclasses.replace(citizen, mandates_served=config.institutions.president_term_limit or 0)
     who = ballot_proposer_text(
-        president, proposal, article_value(config, article), approval=0.35, ticks_left=4, lame_duck=True,
+        president, proposal, article_value(config, article), approval=0.35, ticks_left=4, lame_duck=True, config=config,
     )
     outcome = decide_ballot(
         citizen, system_prompt=system, config=config, client=client,

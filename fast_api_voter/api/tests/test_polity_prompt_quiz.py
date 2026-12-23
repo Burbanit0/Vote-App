@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 from api.domain.polity.agents import ISSUES, NomineeBriefing, PresidentBriefing
-from api.domain.polity.agents import ballot_user_prompt, nominee_system_prompt, nominee_user_prompt, president_system_prompt, president_user_prompt
+from api.domain.polity.agents import amendment_consequence, ballot_user_prompt, nominee_system_prompt, nominee_user_prompt, president_system_prompt, president_user_prompt
 from api.domain.polity.amendments import FLOOR_VOTE_SUMMARY, articles_text, constitution_text, threshold_for
 from api.domain.polity.constitution import Proposal
 from api.domain.polity.citizen import Citizen
@@ -167,3 +167,5 @@ def test_the_floor_rule_says_what_the_engine_does_and_the_quiz_reads_it_either_w
     for config, says in ((_CONFIG, "the legitimacy below which the president is recalled"), (calls, FLOOR_VOTE_SUMMARY)):  # the article list and the ballot
         assert f"legitimacy.recall_floor -- {says}" in articles_text(config)
         assert f"legitimacy.recall_floor -- {says} -- from" in ballot_user_prompt(floor, tick=5, old=0.2, members=15, memory="", config=config)
+    assert amendment_consequence(floor, _ME, 0.2, _CONFIG).endswith("harder to recall.")
+    assert amendment_consequence(floor, _ME, 0.2, calls).endswith("harder to put to a confidence vote.")

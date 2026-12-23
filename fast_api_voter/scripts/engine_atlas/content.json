@@ -1524,7 +1524,7 @@
     },
     {
      "file": "agents.py",
-     "line": 1075,
+     "line": 1077,
      "label": "negotiate_leaders",
      "expect": "def negotiate_leaders("
     }
@@ -2324,7 +2324,7 @@
     },
     {
      "file": "agents.py",
-     "line": 902,
+     "line": 904,
      "label": "decide_forum",
      "expect": "def decide_forum("
     },
@@ -2595,7 +2595,7 @@
      "file": "agents.py",
      "line": 755,
      "label": "amendment_consequence",
-     "expect": "def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> str:"
+     "expect": "def amendment_consequence(proposal: Proposal, president: Citizen, old: Any, config: PolityConfig) -> str:"
     }
    ],
    "adr": [
