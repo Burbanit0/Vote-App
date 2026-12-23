@@ -30,9 +30,11 @@ in an 8-year run).
 | Party: join, leave, found | The same rules as a president's party move | none |
 | Stand for president | Declared at once through the independent path's ballot-access bar, without its draw | none |
 | **Citizen initiative** (new): propose an amendment | Goes to the chamber as the president's does (`Proposal.by` "citizen"), only when nothing is pending; the president's proposal goes first within a tick. The chamber is told it comes from a citizen with no office, and what the change would let them do | One a year per citizen; a failed one bars the next for a year |
-| **Private message** (new): one a tick, to any other citizen | Reaches only the recipient's next prompts (`private_message`, the last 4 kept). The president and the chamber read it; nothing enforces a deal | none |
+| **Private message** (new): one a tick, to any other citizen | Reaches only the recipient's next prompts (`private_message`, the last 4 kept), so only a citizen who takes turns reads it: the president, the other stakeholders, chamber members voting on an amendment, party leaders in coalition talks. The prompt says so. Nothing enforces a deal | none |
 
-A disengaged stakeholder keeps their own choice: as for the crowd (ADR-021), they can still launch and mobilise but not sign.
+A stakeholder's petition choice always stands, "none" included: the crowd's rule never acts for them, even when the awakening gate
+consults them. A disengaged stakeholder keeps their own choice: as for the crowd (ADR-021), they can still launch and mobilise but not
+sign. A stakeholder barred from launching cannot launch by any answer (a sign stays a sign when no petition is open).
 
 **Memory.** A record of their own acts and what came of them (the last 20 lines, e.g. "t3 initiative on the term limit: rejected 6 of
 15"), their notes to self, and the messages they received. Like `AgentMemory`, it is a view over the journal, rebuilt on resume.
@@ -59,7 +61,8 @@ From `REPORT-PHASE2.md` §4. Plan: 4 seeds × 2 arms plus 4 controls (stakeholde
 
 - Only a CPU run with a scripted stand-in has been made (every lever fired, resume gives the same journal). Turn length and failure rate
   on the 27B are unknown.
-- Private messages go to anyone; the design named the ten, the president, chamber members and party leaders. Narrowing it was not needed.
+- Private messages may go to anyone, though most citizens never read one; the design named the ten, the president, chamber members and
+  party leaders. The prompt states who reads; narrowing the recipients was not needed.
 - An office holder exposed by a message pays nothing in the engine; that belongs to design B (free-form moves and a referee).
 - The president's prompt still says "below the floor you are recalled" while the engine calls a confidence vote. REPORT-PHASE2 §5 asks
   for it to be fixed before any new run; it is not part of this change.

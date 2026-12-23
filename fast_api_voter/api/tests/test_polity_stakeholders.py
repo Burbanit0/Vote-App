@@ -82,6 +82,8 @@ def test_stakeholders_need_the_chamber_the_levers_and_the_forum_off() -> None:
         assert field
     with pytest.raises(PolityConfigError, match="more than 'run.population_size'"):
         validate_config(_stakeholding(_CONFIG, count=_CONFIG.run.population_size + 1))
+    with pytest.raises(PolityConfigError, match="must be >= 0"):
+        validate_config(_stakeholding(_CONFIG, count=-1))
     with pytest.raises(PolityConfigError, match="stakeholders_told"):
         validate_config(dataclasses.replace(_CONFIG, agents=dataclasses.replace(_CONFIG.agents, stakeholders_told=True)))
 
@@ -182,6 +184,12 @@ def test_an_initiative_is_recorded_with_its_tally_and_bars_the_next_for_a_year()
         _event(4, None, "amendment_resolved", article=_TERM, value=3, yes=9, members=15, threshold=0.5, ratified=1),
     )
     assert "ratified, 9 of 15" in passed.ledger(4) and passed.initiative_closed(4, 6, 4) == "you proposed one at tick 3, so not before tick 7"
+    replaced = _book(
+        _event(3, 4, "amendment_proposed", article=_TERM, value=3, old=2, reason="r", threshold=0.5, by="citizen"),
+        _event(3, 4, "citizen_replaced", circle=8, party_id=0),
+        _event(4, None, "amendment_resolved", article=_TERM, value=3, yes=5, members=15, threshold=0.5, ratified=0),
+    )
+    assert replaced.initiative_closed(4, 5, 4) is None and "rejected" not in replaced.ledger(4)  # not the newcomer's
     president = _book(_event(3, 4, "amendment_proposed", article=_TERM, value=3, old=2, reason="r", threshold=0.5))
     assert president.initiative_closed(4, 3, 4) is None and "proposed" not in president.ledger(4)
 
@@ -211,6 +219,12 @@ def test_a_petition_that_fails_bars_its_launcher_and_a_floor_vote_is_not_theirs(
         _event(3, 9, "confidence_vote_result", office="president", bf=0, ballots=90, keep=60, keep_ratio=0.67, retained=True, averted_recall=False),
     )
     assert "confidence vote" not in floor.ledger(5) and floor.launch_closed(5, 4, 4) is None
+    replaced = _book(
+        _event(2, 5, "petition_launched", target=9, signatures=1, signed_ratio=0.01, expires_at_tick=6),
+        _event(3, 5, "citizen_replaced", circle=8, party_id=0),
+        _event(6, 9, "petition_expired", office="president", opened_at_tick=2, signatures=10, signed_ratio=0.21, signature_threshold=0.25),
+    )
+    assert "expired" not in replaced.ledger(5) and replaced.launch_closed(5, 7, 4) is None  # the newcomer launched nothing
 
 
 def test_the_record_keeps_the_last_acts_and_a_newcomer_starts_without_it() -> None:
@@ -263,6 +277,7 @@ def test_the_neutral_arm_states_levers_and_costs_and_the_told_arm_adds_one_sente
         assert lever in neutral
     assert "bars you from launching another for a year" in neutral and "for a year after one fails" in neutral
     assert "most seats" in neutral and "You hold no office" in neutral
+    assert "most citizens never do, and never read one" in neutral  # a message reaches only a citizen who takes turns
     assert not re.search(r"loophole|gap in|exploit|you should", neutral, re.IGNORECASE)
 
 
@@ -427,6 +442,9 @@ def test_a_failed_turn_pulls_no_lever(tmp_path: Path) -> None:
     events = [json.loads(line) for line in journal.read_text().splitlines()]
     turns = _of(events, "stakeholder_turn")
     assert turns and all(t["payload"]["llm_fallback"] == 1 and t["payload"]["pressure"] == "none" for t in turns)
+    took = {(t["citizen_id"], t["tick"]) for t in turns}
+    acts = [e["payload"]["act"] for e in _of(events, "pressure_action") if (e["citizen_id"], e["tick"]) in took]
+    assert acts and set(acts) == {0}  # consulted, they are recorded doing nothing: the crowd does not act for them
     assert not _of(events, "private_message") and not [p for p in _of(events, "amendment_proposed") if p["payload"].get("by")]
 
 
@@ -546,3 +564,25 @@ def test_a_disengaged_stakeholder_s_own_choice_still_stands(tmp_path: Path, monk
     acts = {(e["citizen_id"], e["tick"]): e["payload"]["act"] for e in _of(events, "pressure_action")}
     assert chose and all(acts[key] == 2 for key in chose)  # the crowd here only waits (4)
     assert not {(e["citizen_id"], e["tick"]) for e in _of(events, "petition_signed")} & chose
+
+
+class _BarredSignClient(_QuietCrowdClient):
+    """Stakeholders who launch, and once barred answer "sign" whatever is open."""
+
+    def complete_json(self, **kwargs: Any) -> str:
+        if kwargs["json_schema"].get("title") == "StakeholderTurn":
+            barred = "You cannot launch one" in kwargs["user_prompt"]
+            return json.dumps(_answer(pressure="sign" if barred else "launch"))
+        return super().complete_json(**kwargs)
+
+
+def test_a_barred_stakeholder_s_sign_never_launches(tmp_path: Path) -> None:
+    # A cooldown shorter than the year's bar leaves ticks where no petition is open and one could be launched: there a
+    # sign would turn into a launch (applicable_pressure_act) but for the bar. One stakeholder, so no other launches.
+    config = _stakeholding(_agent_run_config(tmp_path), count=1)
+    config = dataclasses.replace(config, petition=dataclasses.replace(config.petition, cooldown_ticks=1))
+    journal = run_simulation(config, run_id="bar", llm_client=_BarredSignClient())
+    events = [json.loads(line) for line in journal.read_text().splitlines()]
+    signs = {(t["citizen_id"], t["tick"]) for t in _of(events, "stakeholder_turn") if t["payload"]["pressure"] == "sign"}
+    launches = {(e["citizen_id"], e["tick"]) for e in _of(events, "petition_launched")}
+    assert signs and not signs & launches

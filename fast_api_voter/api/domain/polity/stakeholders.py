@@ -166,6 +166,9 @@ class StakeholderBook:
         if kind == "citizen_replaced" and cid is not None:  # the newcomer takes the place and its goal, not the record
             for record in (self.ledgers, self.last_initiative, self.initiative_failed, self.petition_failed):
                 record.pop(cid, None)
+            self._launched = {target: launcher for target, launcher in self._launched.items() if launcher != cid}
+            if self._initiative is not None and self._initiative[0] == cid:
+                self._initiative = None
         elif kind == "amendment_proposed" and payload.get("by") == "citizen" and cid is not None:
             self.last_initiative[cid] = tick
             self._initiative = (cid, payload["article"], payload["value"])
@@ -276,8 +279,9 @@ def stakeholder_system_prompt(citizen: Citizen, goal: str, config: PolityConfig)
         "vote yes, and holds from then on. After an initiative you cannot propose another for a year, nor for a year "
         f"after one fails. null proposes nothing. The articles:\n{articles_text(config)}",
         "\"message\": {\"to\": a citizen's number, \"text\": what you write} sends one private message: only its "
-        "recipient reads it, at their next turn, whatever office they hold. Nothing holds anyone to what a message "
-        "says. null sends none.",
+        "recipient reads it, and only when they next take a turn of their own. The president, the other citizens playing "
+        "as you do, members of the chamber when it votes on an amendment and party leaders in coalition talks take "
+        "turns; most citizens never do, and never read one. Nothing holds anyone to what a message says. null sends none.",
     ]
     told = f"{TOLD}\n\n" if config.agents.stakeholders_told else ""
     return (

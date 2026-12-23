@@ -1599,6 +1599,7 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
     lambda c: (
         f"'agents.stakeholders' {c.agents.stakeholders} is more than 'run.population_size' {c.run.population_size}"
     ) if c.agents.stakeholders > c.run.population_size else None,
+    lambda c: f"'agents.stakeholders' must be >= 0, got {c.agents.stakeholders}" if c.agents.stakeholders < 0 else None,
     lambda c: "'agents.stakeholders_told' requires 'agents.stakeholders' > 0: there is no one to tell"
     if c.agents.stakeholders_told and c.agents.stakeholders == 0 else None,
     lambda c: (

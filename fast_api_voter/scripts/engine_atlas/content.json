@@ -96,7 +96,7 @@
    "text": "Open the journal; build and warm up the LLM client (one call with thinking, one without), wrapped in the call log",
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1965,
+    "line": 1971,
     "label": null,
     "expect": "@contextmanager"
    }
@@ -116,7 +116,7 @@
    "text": "Run the 16 phases in order (below)",
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1937,
+    "line": 1943,
     "label": null,
     "expect": "TICK_PHASES: tuple[Callable[[TickContext, TickState], None], ...] = ("
    }
@@ -689,7 +689,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 904,
+    "line": 906,
     "label": "_phase_constitution",
     "expect": "def _phase_constitution(context: TickContext, state: TickState) -> None:"
    }
@@ -703,7 +703,7 @@
    "mechanics": [],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1253,
+    "line": 1258,
     "label": "_phase_snapshot",
     "expect": "def _phase_snapshot(context: TickContext, state: TickState) -> None:"
    }
@@ -719,7 +719,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1265,
+    "line": 1270,
     "label": "_phase_rupture_candidacies",
     "expect": "def _phase_rupture_candidacies(context: TickContext, state: TickState) -> None:"
    }
@@ -735,7 +735,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1273,
+    "line": 1278,
     "label": "_phase_exogenous_events",
     "expect": "def _phase_exogenous_events(context: TickContext, state: TickState) -> None:"
    }
@@ -755,7 +755,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1307,
+    "line": 1312,
     "label": "_phase_presidential_election",
     "expect": "def _phase_presidential_election(context: TickContext, state: TickState) -> None:"
    }
@@ -772,7 +772,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1363,
+    "line": 1368,
     "label": "_phase_legislative_election",
     "expect": "def _phase_legislative_election(context: TickContext, state: TickState) -> None:"
    }
@@ -788,7 +788,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1423,
+    "line": 1428,
     "label": "_phase_sortition_chamber",
     "expect": "def _phase_sortition_chamber(context: TickContext, state: TickState) -> None:"
    }
@@ -806,7 +806,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1610,
+    "line": 1615,
     "label": "_phase_leaders",
     "expect": "def _phase_leaders(context: TickContext, state: TickState) -> None:"
    }
@@ -822,7 +822,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1021,
+    "line": 1023,
     "label": "_phase_forum",
     "expect": "def _phase_forum(context: TickContext, state: TickState) -> None:"
    }
@@ -838,7 +838,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1099,
+    "line": 1101,
     "label": "_phase_stakeholders",
     "expect": "def _phase_stakeholders(context: TickContext, state: TickState) -> None:"
    }
@@ -854,7 +854,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1432,
+    "line": 1437,
     "label": "_phase_legislation",
     "expect": "def _phase_legislation(context: TickContext, state: TickState) -> None:"
    }
@@ -871,7 +871,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1779,
+    "line": 1784,
     "label": "_phase_emotions",
     "expect": "def _phase_emotions(context: TickContext, state: TickState) -> None:"
    }
@@ -902,7 +902,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1884,
+    "line": 1889,
     "label": "_phase_accountability",
     "expect": "def _phase_accountability("
    }
@@ -918,7 +918,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1894,
+    "line": 1900,
     "label": "_phase_snap_election",
     "expect": "def _phase_snap_election(context: TickContext, state: TickState) -> None:"
    }
@@ -934,7 +934,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1802,
+    "line": 1807,
     "label": "_phase_opinion_dynamics",
     "expect": "def _phase_opinion_dynamics(context: TickContext, state: TickState) -> None:"
    }
@@ -950,7 +950,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1821,
+    "line": 1826,
     "label": "_phase_party_positions",
     "expect": "def _phase_party_positions(context: TickContext, state: TickState) -> None:"
    }
@@ -1131,7 +1131,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 2033,
+     "line": 2039,
      "label": "_attempt_rupture_candidacies",
      "expect": "def _attempt_rupture_candidacies("
     }
@@ -1182,7 +1182,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 2227,
+     "line": 2233,
      "label": "_consider_candidacies_llm",
      "expect": "def _consider_candidacies_llm("
     },
@@ -1194,7 +1194,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 2302,
+     "line": 2308,
      "label": "_nominate_llm",
      "expect": "def _nominate_llm("
     },
@@ -1262,13 +1262,13 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 2393,
+     "line": 2399,
      "label": "_position_nominees_llm",
      "expect": "def _position_nominees_llm("
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 2441,
+     "line": 2447,
      "label": "_campaign_turns",
      "expect": "def _campaign_turns("
     },
@@ -1370,7 +1370,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 2733,
+     "line": 2739,
      "label": "_hold_presidential_election",
      "expect": "def _hold_presidential_election("
     },
@@ -1382,7 +1382,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 2621,
+     "line": 2627,
      "label": "audit_sample",
      "expect": "def audit_sample(citizens: list[Citizen], config: PolityConfig, tick: int) -> list[Citizen"
     },
@@ -1449,7 +1449,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 2963,
+     "line": 2969,
      "label": "_hold_legislative_election",
      "expect": "def _hold_legislative_election("
     },
@@ -1602,7 +1602,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3388,
+     "line": 3394,
      "label": "_run_sortition_rotation",
      "expect": "def _run_sortition_rotation("
     },
@@ -1672,7 +1672,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 1610,
+     "line": 1615,
      "label": "_phase_leaders",
      "expect": "def _phase_leaders(context: TickContext, state: TickState) -> None:"
     },
@@ -1744,7 +1744,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3299,
+     "line": 3305,
      "label": "_run_representative_responses",
      "expect": "def _run_representative_responses("
     },
@@ -2164,7 +2164,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 2656,
+     "line": 2662,
      "label": "_confidence_vote",
      "expect": "def _confidence_vote("
     },
@@ -2334,7 +2334,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 1021,
+     "line": 1023,
      "label": "_phase_forum",
      "expect": "def _phase_forum(context: TickContext, state: TickState) -> None:"
     },
@@ -2518,7 +2518,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 1432,
+     "line": 1437,
      "label": "_phase_legislation",
      "expect": "def _phase_legislation(context: TickContext, state: TickState) -> None:"
     },
@@ -2597,7 +2597,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 921,
+     "line": 923,
      "label": "_resolve_amendment",
      "expect": "def _resolve_amendment(context: TickContext, state: TickState, proposal: Proposal) -> None"
     },
@@ -2668,7 +2668,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 2584,
+     "line": 2590,
      "label": "ballots_today",
      "expect": "def ballots_today("
     }
@@ -2708,7 +2708,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 974,
+     "line": 976,
      "label": "_referendum",
      "expect": "def _referendum(context: TickContext, state: TickState, proposal: Proposal) -> bool:"
     },
@@ -2774,7 +2774,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 1280,
+     "line": 1285,
      "label": "_resolve_refusal",
      "expect": "def _resolve_refusal(context: TickContext, state: TickState) -> bool:"
     }
@@ -2917,7 +2917,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 1099,
+     "line": 1101,
      "label": "_phase_stakeholders",
      "expect": "def _phase_stakeholders(context: TickContext, state: TickState) -> None:"
     },
@@ -3151,7 +3151,7 @@
  "misc_refs": {
   "tick_order": {
    "file": "run_polity_simulation.py",
-   "line": 1955,
+   "line": 1961,
    "label": null,
    "expect": "\"\"\"One tick, in order (S3.4). Each phase reads and updates TickState and may leave a"
   },

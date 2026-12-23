@@ -898,6 +898,8 @@ class TickContext:
     stakeholders: StakeholderBook | None = None
     """ADR-047: who the citizens with a stake are and what they did, a view over the journal kept across ticks."""
     stakeholder_pressure: dict[int, PressureAct] = field(default_factory=dict)
+    stakeholder_barred: set[int] = field(default_factory=set)
+    """The stakeholders barred from launching a petition this tick: a sign of theirs never turns into a launch."""
     """ADR-047: the petition or street act each stakeholder chose this tick, for the accountability phase to apply."""
 
 
@@ -1131,11 +1133,14 @@ def _phase_stakeholders(context: TickContext, state: TickState) -> None:
             context.journal.write_event(tick=context.tick, citizen_id=cid, event=PrivateMessageSent(
                 to=turn.message.to, text=turn.message.text[:SPEECH_LIMIT],
             ))
+        # A stakeholder's choice always stands, "none" included, so the crowd never acts for them (ADR-047).
         pressure = turn.pressure if turn is not None else "none"
-        if pressure == "launch" and book.launch_closed(cid, context.tick, config.run.ticks_per_year) is not None:
+        barred = book.launch_closed(cid, context.tick, config.run.ticks_per_year) is not None
+        if pressure == "launch" and barred:
             pressure = "launch: barred"  # the cost of a failed petition (ADR-047), held by the kernel, not the prompt
-        elif pressure != "none":
-            context.stakeholder_pressure[cid] = _STAKEHOLDER_PRESSURE[pressure]
+        context.stakeholder_pressure[cid] = _STAKEHOLDER_PRESSURE.get(pressure, PressureAct.NOTHING)
+        if barred:
+            context.stakeholder_barred.add(cid)
         context.journal.write_event(tick=context.tick, citizen_id=cid, codebook_version=config.llm.codebook_version, event=StakeholderTurnTaken(
             goal=book.goals[cid], goal_met=int(statuses[cid][0]), pressure=pressure, party_move=party_move, stand=stand,
             initiative=initiative, message_to=turn.message.to if turn is not None and turn.message is not None else -1,
@@ -1888,6 +1893,7 @@ def _phase_accountability(context: TickContext, state: TickState) -> None:
         state.citizens, context.config, context.journal, context.tick, context.crowd,
         exogenous=context.exogenous, graph=context.graph, mobilized_last_tick=state.mobilized_last_tick,
         policy=_term_record(state, context.config), chosen=context.stakeholder_pressure,
+        launch_barred=frozenset(context.stakeholder_barred),
     )
 
 
@@ -3521,6 +3527,7 @@ def _run_accountability_phase(
     mobilized_last_tick: Mapping[int, int] | None = None,
     policy: PolicyRecord | None = None,
     chosen: Mapping[int, PressureAct] | None = None,
+    launch_barred: frozenset[int] = frozenset(),
 ) -> Mapping[int, int]:
     """v4 Lots 2-6, v5 Lots 3-4 -- §7bis.7's full per-tick sequence: step 0
     (v5 Lot 3/4, §8: population-wide reaction_to_event, LLM-driven under
@@ -3618,10 +3625,11 @@ def _run_accountability_phase(
     every accountability mechanic is off, nothing this tick could have
     mobilized either.
 
-    `chosen` (ADR-047): the act each stakeholder chose in their turn. It replaces the rule's or the crowd's
-    decision for a stakeholder the gate consulted, and is applied after the consulted citizens for one it did
-    not, through the same live reconciliation (applicable_pressure_act) and journaling; an act from a citizen
-    who has disengaged or left is dropped, as they neither sign nor launch."""
+    `chosen` (ADR-047): the act each stakeholder chose in their turn, NOTHING included. It replaces the rule's or
+    the crowd's decision for a stakeholder the gate consulted, and is applied after the consulted citizens for one
+    it did not (unless it is NOTHING), through the same live reconciliation (applicable_pressure_act) and
+    journaling. An act from a citizen who has left is dropped; a disengaged one's stands, and _can_sign refuses their
+    signature as it does the crowd's. A stakeholder in `launch_barred` cannot launch: their sign stays a sign."""
     if not (config.mandate.enabled or config.legitimacy.enabled or config.awakening.enabled):
         return {}
     term_ticks = config.institutions.president_term_years * config.run.ticks_per_year
@@ -3725,13 +3733,15 @@ def _run_accountability_phase(
                 pressure_retry_varied = outcome.retry_sampling_varied
                 pressure_call_ids = outcome.llm_call_ids
             participants = 0
-            # Not `engaged`: a disengaged stakeholder still chose, and _can_sign refuses their signature as it does the crowd's.
             chosen_acts = {
                 cid: act for cid, act in (chosen or {}).items()
                 if citizens[cid].engagement != EXITED and cid != holder.citizen_id
             }
             consulted_ids = {citizen.citizen_id for citizen, _ in consulted}
-            unconsulted = [(citizens[cid], 0.0) for cid in sorted(chosen_acts) if cid not in consulted_ids]
+            unconsulted = [
+                (citizens[cid], 0.0) for cid, act in sorted(chosen_acts.items())
+                if cid not in consulted_ids and act is not PressureAct.NOTHING
+            ]
             for citizen, gap in [*consulted, *unconsulted]:
                 can_sign = _can_sign(holder, citizen, tick, config)  # LIVE, re-read per citizen
                 can_launch = petition_is_launchable(holder, tick)  # LIVE, re-read per citizen
@@ -3740,7 +3750,9 @@ def _run_accountability_phase(
                     decided = chosen_acts[citizen.citizen_id]
                     menu = config.pressure_menu
                     offered = menu.mobilization_enabled if decided is PressureAct.MOBILIZE else menu.petition_enabled
-                    act = applicable_pressure_act(decided, can_sign=can_sign, can_launch=can_launch) if offered else PressureAct.NOTHING
+                    act = applicable_pressure_act(
+                        decided, can_sign=can_sign, can_launch=can_launch and citizen.citizen_id not in launch_barred,
+                    ) if offered else PressureAct.NOTHING
                     pressure_ctx, pressure_provenance = OMIT, OMIT
                 elif decisions is None:
                     decided = deterministic_pressure_action(
