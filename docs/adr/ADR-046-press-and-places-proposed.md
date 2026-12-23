@@ -1,6 +1,6 @@
 # ADR-046 (proposed): a press, and places to talk
 
-**Status**: Proposed, nothing built in the engine. **Test for C run on 2026-12-19: it did not pass**; a second test with larger weights (2026-12-22) passes its verdict at weight 10 for one script and breaks a registered guard (both below); E is not built. Closing the idea, or testing a larger weight, is the owner's call. The owner asked on 2026-12-18 for "a real place to chat" and for roles such as journalists or a
+**Status**: Proposed, nothing built in the engine. **Test for C run on 2026-12-19: it did not pass**; a second test with larger weights (2026-12-22) passes its verdict at weight 10 for one script and breaks a registered guard (both below); **The owner counted test 2 as a pass on 2026-12-22** (weight 10 for the `median` script, the label shift of 6 of 30 accepted), so option E (a model journalist) is the next step; it is planned in `docs/plan/polity/plan-press-and-places.md` and not built. The owner asked on 2026-12-18 for "a real place to chat" and for roles such as journalists or a
 counter-power. This ADR says what to build first and why, and what the two earlier counter-power attempts already rule out.
 **Date**: 2026-12-18
 **Context**: [ADR-016](ADR-016-forum.md) (the forum), [ADR-017](ADR-017-opinion-change.md) (opinion change),
@@ -154,8 +154,9 @@ not show that voters "respond to information" at a realistic strength.
 - **Checked while writing this ADR:** the vote's record term is the same for every voter (`incumbent_record`), the policy term is voter-specific, the economy term is not.
   Not checked: the scenario profile's exact values for `vote.approval` and the legitimacy loop; the preregistration fixes them from the config.
 
-## Decisions asked
+## Decisions (2026-12-22)
 
-1. Test 1 (weight 1) failed; test 2 passes its verdict at weight 10 for `median` and breaks the label guard. Treat that as a pass for E (a model journalist), as a lead that needs a more realistic dose and a calibration target first, or close ADR-046?
-2. If it stays open, keep E a later step, built only if a test passes with its guards intact.
-3. Keep B (places to talk) and D (posts as features) closed until then?
+1. **Test 2 counts as a pass for E** (the owner's call). Recorded as accepted: weight 10 is a penalty ten times the existing record term, the pass is for the `median` script only, and the archetype counts moved by 6 of 30 (registered limit 2) toward more turnover.
+   The dose is the experiment's, not a calibration to any real electorate; the engine's press takes it as a setting, default 0.
+2. E stays unbuilt until its plan's first step (the rule-only press in the engine, behind a flag) has passed review; the model journalist comes after, and needs the GPU only for its own preregistered test, asked first.
+3. B (places to talk) and D (posts as features) stay closed.

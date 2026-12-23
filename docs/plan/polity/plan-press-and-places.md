@@ -1,6 +1,6 @@
 # Press and places to talk: build order
 
-> **status:** step 4 run twice: not passed at weight 1 (2026-12-19); at weight 10 it passes the verdict for one script and breaks a guard (2026-12-22). Steps 5 and 6 are not built. Nothing is built in the engine. The decision record is [ADR-046](../../adr/ADR-046-press-and-places-proposed.md); this note says in which order to
+> **status:** the owner counted test 2 as a pass (2026-12-22): step 5 is next, planned below, nothing built. Step 4 run twice: not passed at weight 1 (2026-12-19); at weight 10 it passes the verdict for one script and breaks a guard (2026-12-22). Steps 5 and 6 are not built. Nothing is built in the engine. The decision record is [ADR-046](../../adr/ADR-046-press-and-places-proposed.md); this note says in which order to
 > build it and under which gate. Written 2026-12-18 at the owner's request ("a real place to chat", "journalists or any counter power").
 
 **Why.** The forum is the largest cost of a model run and moves nobody (OBS-068); the engine reads no words. Two direct ways to give talk or opposition a weight (ADR-043,
@@ -31,3 +31,18 @@ If step 4 fails, steps 5 and 6 are not built and ADR-046 is closed with the resu
 ## Open for the owner
 
 The three decisions listed at the end of ADR-046.
+
+## Step 5 in detail (planned 2026-12-22, nothing built)
+
+The owner counted test 2 as a pass at weight 10 (the `median` script; the archetype shift of 6 of 30 accepted). The dose is the prototype's, not a calibration, so the engine's press takes it as a setting.
+
+| # | Step | Gate | Cost |
+|---|---|---|---|
+| 5a | **The rule-only press in the engine**, as the prototype does it: `press.reach` (0 by default, so every profile and fixture is byte-identical), `press.weight`, readers fixed per citizen id from the run seed, the pledge gap from `unified_mandate_deviation`, the per-reader term added where `_retrospective_term` is read (the vote and the approval). Journal one `press_story` event per tick with the gap and the reader count. | Existing tests unchanged with `reach` 0; new tests for the term, the reader draw and the null control (a leader with gap 0); re-run test 2's `median` weight-10 reach-0.5 arm in-engine and match the prototype's L within the sampling error of 30 seeds. Needs `/code-review high`: it touches the vote rule (parity files not touched, to be confirmed by the parity test). | a PR, then the owner's human review gate |
+| 5b | **A story ledger.** Stories become data before any model writes them: each story is `{kind, tick, cited_event_ids, figure}` and the kernel checks that every figure is read from the cited events. Only the pledge gap kind at first. | A story with no cited event, or a figure not in it, is invalid and rejected in a unit test. | a PR |
+| 5c | **The model journalist**, one or two calls a tick (about 32 to 64 over 8 years). The model picks which story to run and how to frame it from the ledger; the kernel applies the same reach and weight to the chosen story. Structured output: `{story_id, headline, framing}`, grammar-constrained like every agent. Prompt and field order measured on their own before a run (ADR-030). | Preregistered before any call: (a) a 20-prompt replay on the 27B, no run, checking the journalist picks the largest gap story and invents nothing; (b) then one 8-year seed on the 27B beside the rule-only press on the same seeds, reading who loses office and whether the coverage choice varies. GPU: ask first, and never occupy it while another session's plan may use it. | GPU, about 2 h for (b) |
+| 5d | Decide, with the owner, whether to run the CPU test again in-engine at a lower weight if a calibration target exists (for example the real size of the record term). | owner | |
+
+Guards carried from test 2: turnout within 0.03, plausibility band not down by more than 3 of 30, and the label shift reported against test 2's 6 of 30.
+What stays closed: B, D, other counter-powers (ADR-046 options B, D and F).
+
