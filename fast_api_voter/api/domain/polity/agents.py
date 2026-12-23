@@ -383,9 +383,15 @@ def president_system_prompt(president: Citizen, config: PolityConfig) -> str:
         "between what you pledged and what you now say is public.",
     ]
     if config.legitimacy.enabled:
+        # ADR-025: with floor_calls_vote the floor puts a confidence vote, it does not recall by itself.
+        below = (
+            f"a confidence vote is put to the citizens: you stay only if more than "
+            f"{config.petition.confidence_retain_ratio:.0%} of the ballots keep you, and your legitimacy is then restored"
+            if config.legitimacy.floor_calls_vote else "you are recalled"
+        )
         rules.append(
             "Your legitimacy follows your support and falls under petitions and street protest; below "
-            f"{config.legitimacy.recall_floor:.2f} you are recalled."
+            f"{config.legitimacy.recall_floor:.2f} {below}."
         )
     if config.petition.enabled:
         rules.append(f"A petition signed by {config.petition.signature_threshold:.0%} of citizens forces a confidence vote on you.")
@@ -776,11 +782,13 @@ def ballot_proposer_text(
     return f"{standing}\n{consequence}" if consequence else standing
 
 
-def ballot_user_prompt(proposal: Proposal, *, tick: int, old: Any, members: int, memory: str, proposer: str = "") -> str:
+def ballot_user_prompt(
+    proposal: Proposal, *, tick: int, old: Any, members: int, memory: str, config: PolityConfig, proposer: str = "",
+) -> str:
     who = f"{proposer}\n" if proposer else ""
     return (
         f"Tick {tick}. The president (citizen {proposal.proposer}) proposed at tick {proposal.tick} to change "
-        f"{proposal.article} -- {summary_text(ARTICLES[proposal.article], null_shown=None in (old, proposal.value))} -- from {value_text(old)} to "
+        f"{proposal.article} -- {summary_text(ARTICLES[proposal.article], null_shown=None in (old, proposal.value), config=config)} -- from {value_text(old)} to "
         f"{value_text(proposal.value)}.\n{who}Their reason: \"{proposal.reason}\"\n"
         f"It is ratified if more than {proposal.threshold:.0%} of the {members} members vote yes.\n\n"
         f"{memory}\n\nYour vote."

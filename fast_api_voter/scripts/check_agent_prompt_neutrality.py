@@ -238,7 +238,7 @@ def _ballot_ask(
     outcome = decide_ballot(
         citizen, system_prompt=system, config=config, client=client,
         user_prompt=ballot_user_prompt(
-            proposal, tick=5, old=article_value(config, article), members=members, memory="", proposer=who,
+            proposal, tick=5, old=article_value(config, article), members=members, memory="", config=config, proposer=who,
         ),
     )
     return outcome.turn.vote if outcome.turn is not None else "fail"

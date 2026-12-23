@@ -895,7 +895,7 @@ def _resolve_amendment(context: TickContext, state: TickState, proposal: Proposa
             member, system_prompt=ballot_system_prompt(member, config), config=config, client=client,
             user_prompt=ballot_user_prompt(
                 proposal, tick=context.tick, old=old, members=len(members), memory=memory.recall(member.citizen_id),
-                proposer=proposer,
+                config=config, proposer=proposer,
             ),
         )
 
