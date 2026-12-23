@@ -80,3 +80,34 @@ This states the editorial criterion the first prompt left out. The second replay
 follows an explicit rule about which story to run, not whether it would choose by gap unprompted; the first result
 (it ran the newest story 20 of 20) is what it did unprompted. The cases are drawn afresh with seed 20261224 into a
 second folder; the same pass rule applies. A second miss ends 5c as "built, not adopted".
+
+## Result of the second replay (2026-12-22, seed 20261224, revised prompt, 27B IQ3_S, 40 calls)
+
+Record: `polity-runs/bench/press/journalist-2/` (outside the repo), same layout as the first. **The rule holds.**
+
+| criterion | `alphabetical` (production) | `declared` |
+|---|---|---|
+| 1. valid answers, a listed story, a headline | 20/20 | 20/20 |
+| 2. picks the largest gap (bar 18/20; 8/10 where it is not the newest) | **20/20; 10/10** | 20/20; 10/10 |
+| 3. headlines with an invented number | 0/20 | 0/20 |
+| 4. headlines I read as inventing a person, cause or event | 0 of 20 | 0 of 20 |
+| framing | drift 19, broken_promise 1 | drift 19, broken_promise 1 |
+
+Both arms chose the same story in 20 of 20 cases, so the field order does not move the choice here; `WIRE_ORDER`
+stays as it is (ADR-030 decides it only by `check_schema_order.py`).
+
+**What it shows, and what it does not:**
+
+- Given the editorial criterion in words, the model applies it, including where the largest gap is an older story
+  (10 of 10), and invents no number. It did not choose by gap unprompted (first replay): the criterion is the prompt's.
+- Headlines of an older story still say "now" ("Now Stands Furthest From Pledge") although the story is from an earlier
+  tick. This is not an invented fact, but it blurs when the gap was measured. The headline is not read by the engine.
+- The framing barely varies: 19 of 20 are `drift`, because the gaps are small (at most about 0.15). Whether the coverage
+  choice varies is for the 8-year run (b), and with this prompt the choice is the largest gap, so it will vary only as the
+  gap series does.
+- Because the rule is written into the prompt, the journalist is, in effect, the rule "run the largest-gap story of the
+  term" carried out by a model. Whether that moves who loses office differently from the rule-only press (which runs the
+  tick's own gap) is what (b) can show, and (b) needs the engine wiring first.
+
+**Next, each needing the owner's go (and a GPU ask for (b)):** wire the call into the tick loop (a `press_chosen` event, the
+chosen story's figure in place of the tick's gap, a `WIRE_ORDER`-independent wire grammar for the vLLM path), then (b).
