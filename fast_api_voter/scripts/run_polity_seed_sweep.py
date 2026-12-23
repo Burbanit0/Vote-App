@@ -105,6 +105,8 @@ def _run_flags(args: argparse.Namespace) -> list[str]:
         *(["--thinking-token-budget", str(args.thinking_token_budget)] if args.thinking_token_budget is not None else []),
         *(["--freeze-amendments"] if args.freeze_amendments else []),
         *(flag for w in sorted(set(args.without)) for flag in ("--without", w)),
+        *(["--stakeholders", str(args.stakeholders)] if getattr(args, "stakeholders", 0) else []),
+        *(["--told"] if getattr(args, "told", False) else []),
     ]
 
 
@@ -465,6 +467,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--freeze-amendments", action="store_true", help="passed to run_polity_flagship.py")
     parser.add_argument("--without", action="append", choices=sorted(WITHOUT), default=[],
                         help="passed to run_polity_flagship.py (OBS-048's arms); repeatable")
+    parser.add_argument("--stakeholders", type=int, default=0, help="passed to run_polity_flagship.py (ADR-047)")
+    parser.add_argument("--told", action="store_true", help="passed to run_polity_flagship.py (ADR-047's told arm)")
     parser.add_argument("--output-dir", type=Path, default=Path("scripts/seed_sweep_runs"))
     parser.add_argument(
         "--resume-sweep", action="store_true",

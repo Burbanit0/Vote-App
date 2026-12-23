@@ -49,6 +49,8 @@ def flagship_config(
     threshold: float | None = None,
     freeze_amendments: bool = False,
     without: Sequence[str] = (),
+    stakeholders: int = 0,
+    told: bool = False,
 ) -> PolityConfig:
     config = load_config()
     config = dataclasses.replace(
@@ -164,7 +166,9 @@ def flagship_config(
         # contradiction (the scenario profile and --vote-mode llm) reaches validate_config and is refused
         # there instead of being silently rewritten.
         config = dataclasses.replace(config, vote=dataclasses.replace(config.vote, mode=vote_mode))
-    return experiment_overrides(config, threshold=threshold, freeze_amendments=freeze_amendments, without=without)
+    return experiment_overrides(
+        config, threshold=threshold, freeze_amendments=freeze_amendments, without=without, stakeholders=stakeholders, told=told,
+    )
 
 
 WITHOUT = {"forward-stakes": "forward_stakes", "ambition-goal": "ambition_goal", "forum": "forum"}
@@ -174,6 +178,7 @@ its posts reach only other forum speakers; off, it takes its stance shifts and p
 
 def experiment_overrides(
     config: PolityConfig, *, threshold: float | None, freeze_amendments: bool, without: Sequence[str] = (),
+    stakeholders: int = 0, told: bool = False,
 ) -> PolityConfig:
     """PLAN_BEYOND_CI W2.1's two knobs, applied after the profile, which sets amendments and
     regime from llm.enabled and would otherwise overwrite them. `threshold` is the seat bar
@@ -214,6 +219,16 @@ def experiment_overrides(
             if config.dynamics.persuasion_step == 0:
                 config = dataclasses.replace(config, dynamics=dataclasses.replace(config.dynamics, anchor_follow=0.0))
         config = dataclasses.replace(config, agents=dataclasses.replace(config.agents, **off))
+    if told and not stakeholders:
+        raise ValueError("--told needs --stakeholders: it is what the stakeholders are told (ADR-047)")
+    if stakeholders:  # ADR-047: they take the forum's turns, so it goes, with what it carries (as `--without forum`)
+        if not config.agents.amendments:
+            raise ValueError("--stakeholders needs the exploration or scenario profile, unfrozen: their initiative goes to the chamber")
+        if config.agents.forum and "forum" not in without:
+            config = experiment_overrides(config, threshold=None, freeze_amendments=False, without=["forum"])
+        config = dataclasses.replace(
+            config, agents=dataclasses.replace(config.agents, stakeholders=stakeholders, stakeholders_told=told),
+        )
     return config
 
 
@@ -318,7 +333,7 @@ PROFILES: dict[str, Callable[[PolityConfig], PolityConfig]] = {
 }
 """--profile: what each profile does to the flagship config. run_polity_seed_sweep.py reads the keys."""
 
-PROFILE_VERSIONS: dict[str, int] = {"flagship": 5, "exploration": 5, "scenario": 8}
+PROFILE_VERSIONS: dict[str, int] = {"flagship": 6, "exploration": 6, "scenario": 9}
 """Bump a profile's number whenever its resolved config changes, the flagship base in `flagship_config` included
 (the flagship profile IS that base). A profile changed after it shipped (the scenario profile took ADR-038's
 economic-voting weight and ADR-039's turnout cost days after its first sweep), and the earlier sweeps can be

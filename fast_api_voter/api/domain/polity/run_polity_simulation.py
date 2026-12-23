@@ -40,6 +40,7 @@ import dataclasses
 import hashlib
 import json
 import logging
+import math
 import subprocess
 import time
 from functools import partial
@@ -48,7 +49,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Iterator, Literal
 
 import numpy as np
 
@@ -62,7 +63,9 @@ from api.domain.polity.agents import (
     agreement_text,
     NomineeBriefing,
     PresidentBriefing,
+    SPEECH_LIMIT,
     TurnOutcome,
+    citizen_proposer_text,
     party_roll,
     stand_line,
     ballot_proposer_text,
@@ -122,7 +125,7 @@ from api.domain.polity.regime import refusal_succeeds
 from api.domain.polity.salience import raise_salience, reached, sample_heard
 from api.domain.polity.progress import HeartbeatClient, ProgressTracker
 from api.domain.polity.snapshots import expected_snapshot_rows, is_snapshot_tick, write_snapshot
-from api.domain.polity.citizen import Citizen, LatentStructure, Office, Role, generate_population, latent_structure
+from api.domain.polity.citizen import EXITED, Citizen, LatentStructure, Office, Role, generate_population, latent_structure
 from api.domain.polity.codebook import BallotFormat, EventType, PressureAct, ReactionMotif
 from api.domain.polity.compaction import compact_run
 from api.domain.polity.config import EventsConfig, PolityConfig, PolityConfigError, amended, broken_rule, validate_config
@@ -187,12 +190,15 @@ from api.domain.polity.events import (
     PetitionSigned,
     PolicyStatus,
     PressureAction,
+    PrivateMessageSent,
     ReactionToEvent,
     Recalled,
     RepresentativeResponse,
     ScandalOccurred,
     SnapElectionTriggered,
     SortitionRotation,
+    StakeholdersDrawn,
+    StakeholderTurnTaken,
     TiesRewired,
     VoteCast,
 )
@@ -200,7 +206,7 @@ from api.domain.polity.demography import replace_generation
 from api.domain.polity.leaders import reposition
 from api.domain.polity.emotions import appraise, feel, mean_emotions, tolerance_scale, update_engagement
 from api.domain.polity.institutional_clock import ElectionType, InstitutionalClock
-from api.domain.polity.journal import Journal, truncate_journal
+from api.domain.polity.journal import Journal, JournalEvent, truncate_journal
 from api.domain.polity.legislation import (
     GOVERNMENT,
     PRESIDENT,
@@ -256,7 +262,7 @@ from api.domain.polity.llm_client import (
     LlmClientProtocol,
     build_json_client,
 )
-from api.domain.polity.llm_schemas import ActingLeaderTurn, AmendingLeaderTurn, CampaigningNomineeTurn, AmendmentBallot, ForumTurn, LeaderTurn, PositionShift, PressureDecision, ReactionDecision
+from api.domain.polity.llm_schemas import ActingLeaderTurn, AmendingLeaderTurn, AmendmentProposal, CampaigningNomineeTurn, AmendmentBallot, ForumTurn, LeaderTurn, PositionShift, PressureDecision, ReactionDecision
 from api.domain.polity.metrics import is_cohabitation, mobilization_rate
 from api.domain.polity.opinion_dynamics import NeighbourEdges, apply_dynamics, current_factors, persuade, shift_stance
 from api.domain.polity.parties import Party, initialize_parties
@@ -272,6 +278,7 @@ from api.domain.polity.simple_rules import (
     dissolve_small_parties,
     first_choices,
     attempt_rupture_candidacy,
+    ballot_access_signature_ratio,
     blank_share,
     build_confidence_ballot,
     choose_party,
@@ -291,6 +298,16 @@ from api.domain.polity.simple_rules import (
     utility_ballot,
     vacate_office,
     without_blank,
+)
+from api.domain.polity.stakeholders import (
+    StakeholderBook,
+    StakeholderBriefing,
+    decide_stakeholder,
+    draw_stakeholders,
+    goal_status,
+    stakeholder_system_prompt,
+    stakeholder_user_prompt,
+    stakeholder_words,
 )
 from api.domain.polity.social_graph import SocialGraph, generate_social_graph, graph_edges, mean_gap, rewire
 from api.domain.polity.tick_state import PendingRerun, TickState
@@ -669,6 +686,7 @@ def run_simulation(
         edges = NeighbourEdges.from_graph(graph)
 
     memory = AgentMemory() if config.agents.president or config.agents.forum or config.agents.coalition else None
+    book = StakeholderBook() if config.agents.stakeholders else None  # ADR-047
     if resume:
         checkpoint = load_checkpoint(checkpoint_path)
         if checkpoint.run_id != run_id:
@@ -694,6 +712,8 @@ def run_simulation(
         start_event_id = checkpoint.next_event_id
         if memory is not None:
             memory.replay(journal_path)
+        if book is not None:
+            book.replay(journal_path)
     else:
         state = _fresh_tick_state(config)
         first_tick = 0
@@ -715,7 +735,7 @@ def run_simulation(
             call_log_path=run_dir / CALL_LOG_FILENAME if config.llm.enabled else None,
         ) as client,
     ):
-        journal.tap = memory.observe if memory is not None else None
+        journal.tap = _tap(memory, book)
         if config.social_graph.evolving and state.graph is None:  # ADR-036: a new run starts from the generated ties
             state.graph = graph
         for tick in range(first_tick, clock.total_ticks + 1):
@@ -732,7 +752,7 @@ def run_simulation(
             context = TickContext(
                 tick=tick, config=in_force(config, state.constitution), journal=journal, client=client, clock=clock, graph=graph,
                 snapshots_path=snapshots_path, election=clock.election_at(tick), latent=latent, edges=edges,
-                memory=memory, crowd=client if config.llm.crowd else None,
+                memory=memory, crowd=client if config.llm.crowd else None, stakeholders=book,
             )
             for phase in TICK_PHASES:
                 phase(context, state)
@@ -761,6 +781,21 @@ def run_simulation(
     if config.journal.enabled and config.journal.index_after_run:
         compact_run(journal_path, config)
     return journal_path
+
+
+def _tap(*views: AgentMemory | StakeholderBook | None) -> Callable[[JournalEvent], None] | None:
+    """What the journal feeds as it writes: the agents' memory and the stakeholders' book (ADR-047), each a view over it."""
+    observers = [view.observe for view in views if view is not None]
+    if not observers:
+        return None
+    if len(observers) == 1:
+        return observers[0]
+
+    def observe(event: JournalEvent) -> None:
+        for observer in observers:
+            observer(event)
+
+    return observe
 
 
 def _fresh_tick_state(config: PolityConfig) -> TickState:
@@ -860,6 +895,10 @@ class TickContext:
     crowd: LlmClientProtocol | None = None
     """The model, for the crowd's batch decisions: `client` while llm.crowd, else None, and the
     rules decide for the crowd (plan-scenarios-v1 step 2)."""
+    stakeholders: StakeholderBook | None = None
+    """ADR-047: who the citizens with a stake are and what they did, a view over the journal kept across ticks."""
+    stakeholder_pressure: dict[int, PressureAct] = field(default_factory=dict)
+    """ADR-047: the petition or street act each stakeholder chose this tick, for the accountability phase to apply."""
 
 
 def _phase_constitution(context: TickContext, state: TickState) -> None:
@@ -1020,13 +1059,20 @@ def _phase_forum(context: TickContext, state: TickState) -> None:
 def _apply_party_move(context: TickContext, state: TickState, citizen: Citizen, turn: ForumTurn | None) -> str:
     """ADR-018: the citizen's membership move, journaled with the party it founds and the parties
     it leaves too small to keep."""
-    config = context.config
-    if turn is None or not config.agents.party_moves:
+    if turn is None or not context.config.agents.party_moves:
         return ""
+    return _move_party(context, state, citizen, turn.party_move, turn.party_id)
+
+
+def _move_party(
+    context: TickContext, state: TickState, citizen: Citizen, party_move: Literal["none", "join", "leave", "found"], party_id: int,
+) -> str:
+    """One membership move (ADR-018), from a forum turn or a stakeholder's (ADR-047), journaled."""
+    config = context.config
     # recomputed before every move, so a party founded earlier this tick is locked too
     locked = locked_parties(state.parties, context.tick, founding_lock_ticks(config.parties, config.run.ticks_per_year))
     move = apply_party_move(
-        citizen, turn.party_move, turn.party_id, state.citizens, state.parties, config.parties, context.tick, locked,
+        citizen, party_move, party_id, state.citizens, state.parties, config.parties, context.tick, locked,
     )
     if move:
         _journal_party_changes(context, state, citizen, move)
@@ -1043,6 +1089,165 @@ def _journal_party_changes(context: TickContext, state: TickState, citizen: Citi
     seats = state.legislature.seats if state.legislature is not None and state.legislature.seats else {}
     for party_id, members in dissolve_small_parties(state.citizens, state.parties, config.parties, {p for p, n in seats.items() if n > 0}):
         write(citizen_id=None, event=PartyDissolved(party_id=party_id, members=members))
+
+
+_STAKEHOLDER_PRESSURE = {
+    "launch": PressureAct.LAUNCH_PETITION, "sign": PressureAct.SIGN_PETITION, "mobilize": PressureAct.MOBILIZE,
+}
+
+
+def _phase_stakeholders(context: TickContext, state: TickState) -> None:
+    """ADR-047: the citizens with a stake each take a turn, in parallel and none seeing another's of this tick, after
+    the president's (whose proposal goes first). Drawn at the first tick. Their party move, candidacy, initiative and
+    message act at once, in the draw's order; their petition or street act waits for the accountability phase, which
+    applies it whether or not the awakening gate would have consulted them. A stakeholder who is president plays the
+    president's turn instead."""
+    config, client, memory, book = context.config, context.client, context.memory, context.stakeholders
+    if not config.agents.stakeholders or client is None or memory is None or book is None:
+        return
+    if not book.drawn:
+        order, goals = draw_stakeholders(state.citizens, config.agents.stakeholders, config.run.seed)
+        context.journal.write_event(tick=context.tick, citizen_id=None, event=StakeholdersDrawn(
+            count=config.agents.stakeholders, order=order, goals=goals,
+        ))
+    speakers = [cid for cid in book.active(state.citizens) if state.citizens[cid].office != Office.PRESIDENT]
+    statuses = {cid: goal_status(book.goals[cid], state.citizens[cid], state.citizens, state.legislature) for cid in speakers}
+    briefing = partial(_stakeholder_briefing, context, state, book, memory, statuses)
+
+    def take_turn(chunk: list[Citizen]) -> TurnOutcome[Any]:
+        [citizen] = chunk
+        return decide_stakeholder(
+            citizen, system_prompt=stakeholder_system_prompt(citizen, book.goals[citizen.citizen_id], config),
+            user_prompt=stakeholder_user_prompt(briefing(citizen)), config=config, client=client,
+        )
+
+    outcomes = run_chunks([[state.citizens[cid]] for cid in speakers], take_turn, config.parallel.intra_run_workers)
+    for cid, outcome in zip(speakers, outcomes):
+        citizen, turn = state.citizens[cid], outcome.turn
+        party_move = _move_party(context, state, citizen, turn.party_move, turn.party_id) if turn is not None else ""
+        stand = _stakeholder_stands(context, state, citizen) if turn is not None and turn.stand == "yes" else ""
+        initiative = _open_initiative(context, state, book, citizen, turn.initiative) if turn is not None and turn.initiative else ""
+        if turn is not None and turn.message is not None:
+            context.journal.write_event(tick=context.tick, citizen_id=cid, event=PrivateMessageSent(
+                to=turn.message.to, text=turn.message.text[:SPEECH_LIMIT],
+            ))
+        pressure = turn.pressure if turn is not None else "none"
+        if pressure == "launch" and book.launch_closed(cid, context.tick, config.run.ticks_per_year) is not None:
+            pressure = "launch: barred"  # the cost of a failed petition (ADR-047), held by the kernel, not the prompt
+        elif pressure != "none":
+            context.stakeholder_pressure[cid] = _STAKEHOLDER_PRESSURE[pressure]
+        context.journal.write_event(tick=context.tick, citizen_id=cid, codebook_version=config.llm.codebook_version, event=StakeholderTurnTaken(
+            goal=book.goals[cid], goal_met=int(statuses[cid][0]), pressure=pressure, party_move=party_move, stand=stand,
+            initiative=initiative, message_to=turn.message.to if turn is not None and turn.message is not None else -1,
+            **stakeholder_words(turn),
+            provenance=LlmProvenance(
+                llm_fallback=int(turn is None), retry_sampling_varied=int(outcome.sampling_varied), llm_call_id=outcome.call_id,
+            ),
+        ))
+
+
+def _stakeholder_briefing(
+    context: TickContext, state: TickState, book: StakeholderBook, memory: AgentMemory,
+    statuses: Mapping[int, tuple[bool, str]], citizen: Citizen,
+) -> StakeholderBriefing:
+    """A stakeholder's briefing, read before any of this tick's stakeholders acts."""
+    config, tick, cid = context.config, context.tick, citizen.citizen_id
+    tpy, n = config.run.ticks_per_year, len(state.citizens)
+    holder = next(iter(current_office_holders(state.citizens, Office.PRESIDENT)), None)
+    if holder is None:
+        president = "No president sits."
+        petition = "With no president, there is no petition to launch or sign."
+    else:
+        party = f"party {holder.party_affiliation}" if holder.party_affiliation is not None else "no party"
+        left = ticks_to_election(tick, holder.term_end_tick)
+        limited = is_term_limited(holder, config.institutions.president_term_limit)
+        president = (
+            f"The president is citizen {holder.citizen_id} ({party}): approval "
+            f"{approval(state.citizens, holder, config.vote, _term_record(state, config)):.2f}, legitimacy "
+            f"{holder.legitimacy_capital:.2f}; their term ends in {left} ticks, and they "
+            f"{'cannot run again' if limited else 'may run again'}."
+        )
+        petition = _petition_line(holder, citizen, tick, config)
+    barred = book.launch_closed(cid, tick, tpy)
+    if barred is not None:
+        petition += f" You cannot launch one: {barred}."
+    if citizen.role == Role.CANDIDATE:
+        candidacy = f"You are a declared candidate for president at the next election (tick {context.clock.next_presidential_election(tick)})."
+    elif is_term_limited(citizen, config.institutions.president_term_limit):
+        candidacy = "The term limit bars you from standing for president."
+    else:
+        backing = round(ballot_access_signature_ratio(citizen, state.citizens) * n)
+        candidacy = (
+            f"{backing} of the {n} citizens stand close enough to you to back your ballot access; standing needs "
+            f"{math.ceil(config.candidacy.rupture_signature_ratio * n)}. The next presidential election is at tick "
+            f"{context.clock.next_presidential_election(tick)}."
+        )
+    return StakeholderBriefing(
+        tick=tick, ticks_per_year=tpy, goal=statuses[cid], president=president, petition=petition, candidacy=candidacy,
+        parties=party_roll(state.parties, state.citizens),
+        stand=stand_line(citizen, state.citizens, state.parties, config, tick),
+        constitution=constitution_text(config, state.constitution, len(current_sortition_members(state.citizens))),
+        initiative=book.initiative_closed(cid, tick, tpy), ledger=book.ledger(cid), memory=memory.recall(cid),
+    )
+
+
+def _petition_line(holder: Citizen, citizen: Citizen, tick: int, config: PolityConfig) -> str:
+    petition = config.petition
+    if holder.petition_open_since_tick is not None:
+        signed = (
+            "You have signed it." if citizen.citizen_id in holder.petition_signers
+            else "You have not signed it." if citizen.engaged
+            else "You have stepped back from public life, so you cannot sign it."
+        )
+        return (
+            f"A petition against the president is open since tick {holder.petition_open_since_tick}: "
+            f"{petition_pressure(holder, config.run.population_size):.0%} of the citizens have signed, "
+            f"{petition.signature_threshold:.0%} force a confidence vote, and it lapses after tick "
+            f"{holder.petition_open_since_tick + petition.petition_lifespan_ticks}. {signed}"
+        )
+    if petition_is_launchable(holder, tick):
+        return "No petition is open against the president: one can be launched."
+    return f"No petition can be launched against the president before tick {holder.petition_cooldown_until_tick}: one was just resolved."
+
+
+def _stakeholder_stands(context: TickContext, state: TickState, citizen: Citizen) -> str:
+    """A stakeholder's own candidacy for president (ADR-047): declared at once, through the ballot-access bar of the
+    rupture path (§2.4) without its draw, and held until the next presidential election picks it up."""
+    config = context.config
+    barred = state.pending_rerun.barred_candidate_ids if state.pending_rerun is not None else frozenset()
+    if citizen.role != Role.ELECTOR:
+        return "refused: you are already a candidate" if citizen.role == Role.CANDIDATE else "refused: you hold an office"
+    if is_term_limited(citizen, config.institutions.president_term_limit) or citizen.citizen_id in barred:
+        return "refused: the rules bar you from standing"
+    if ballot_access_signature_ratio(citizen, state.citizens) < config.candidacy.rupture_signature_ratio:
+        return "refused: too few citizens back your ballot access"
+    declare_candidacy(citizen, keep_record=config.candidacy.incumbent_keeps_record)
+    context.journal.write_event(tick=context.tick, citizen_id=citizen.citizen_id, event=CandidacyDeclared(path="independent"))
+    return "declared"
+
+
+def _open_initiative(
+    context: TickContext, state: TickState, book: StakeholderBook, citizen: Citizen, amendment: AmendmentProposal,
+) -> str:
+    """A stakeholder's amendment goes to the chamber, which votes it next tick, as the president's does (ADR-047). One
+    pending at a time, the president's first; the citizen's own bar is a year after their last initiative or failure."""
+    config = context.config
+    closed = (
+        proposal_closed(state.constitution, len(current_sortition_members(state.citizens)))
+        or book.initiative_closed(citizen.citizen_id, context.tick, config.run.ticks_per_year)
+    )
+    if closed is not None:
+        return f"closed: {closed}"
+    threshold = threshold_for(config, amendment.article)
+    state.constitution = propose(state.constitution, Proposal(
+        article=amendment.article, value=amendment.value, proposer=citizen.citizen_id, tick=context.tick,
+        threshold=threshold, reason=amendment.reason, by="citizen",
+    ))
+    context.journal.write_event(tick=context.tick, citizen_id=citizen.citizen_id, event=AmendmentProposed(
+        article=amendment.article, value=amendment.value, old=article_value(config, amendment.article),
+        reason=amendment.reason, threshold=threshold, by="citizen",
+    ))
+    return "proposed"
 
 
 def _phase_snapshot(context: TickContext, state: TickState) -> None:
@@ -1471,8 +1676,10 @@ def _declares_refusal(context: TickContext, president: Citizen, turn: LeaderTurn
 
 def _proposer_line(context: TickContext, state: TickState, proposal: Proposal) -> str:
     """What the chamber is told about whoever asks: their party, approval and term, and whether the
-    change would loosen a rule they are bound by (OBS-038)."""
+    change would loosen a rule they are bound by (OBS-038). A citizen's initiative (ADR-047): their party, and the same."""
     president, config = state.citizens[proposal.proposer], context.config
+    if proposal.by == "citizen":
+        return citizen_proposer_text(president, proposal, article_value(config, proposal.article))
     return ballot_proposer_text(
         president, proposal, article_value(config, proposal.article),
         approval=approval(state.citizens, president, config.vote, _term_record(state, config)),
@@ -1680,7 +1887,7 @@ def _phase_accountability(context: TickContext, state: TickState) -> None:
     state.mobilized_last_tick = _run_accountability_phase(
         state.citizens, context.config, context.journal, context.tick, context.crowd,
         exogenous=context.exogenous, graph=context.graph, mobilized_last_tick=state.mobilized_last_tick,
-        policy=_term_record(state, context.config),
+        policy=_term_record(state, context.config), chosen=context.stakeholder_pressure,
     )
 
 
@@ -1737,6 +1944,7 @@ TICK_PHASES: tuple[Callable[[TickContext, TickState], None], ...] = (
     _phase_sortition_chamber,
     _phase_leaders,
     _phase_forum,
+    _phase_stakeholders,
     _phase_legislation,
     _phase_emotions,
     _phase_accountability,
@@ -3312,6 +3520,7 @@ def _run_accountability_phase(
     graph: SocialGraph | None = None,
     mobilized_last_tick: Mapping[int, int] | None = None,
     policy: PolicyRecord | None = None,
+    chosen: Mapping[int, PressureAct] | None = None,
 ) -> Mapping[int, int]:
     """v4 Lots 2-6, v5 Lots 3-4 -- §7bis.7's full per-tick sequence: step 0
     (v5 Lot 3/4, §8: population-wide reaction_to_event, LLM-driven under
@@ -3407,7 +3616,12 @@ def _run_accountability_phase(
     call (the same one-tick-lag contract accountability.neighbors_acting's
     own docstring describes). The early-return path returns `{}`: when
     every accountability mechanic is off, nothing this tick could have
-    mobilized either."""
+    mobilized either.
+
+    `chosen` (ADR-047): the act each stakeholder chose in their turn. It replaces the rule's or the crowd's
+    decision for a stakeholder the gate consulted, and is applied after the consulted citizens for one it did
+    not, through the same live reconciliation (applicable_pressure_act) and journaling; an act from a citizen
+    who has disengaged or left is dropped, as they neither sign nor launch."""
     if not (config.mandate.enabled or config.legitimacy.enabled or config.awakening.enabled):
         return {}
     term_ticks = config.institutions.president_term_years * config.run.ticks_per_year
@@ -3511,11 +3725,24 @@ def _run_accountability_phase(
                 pressure_retry_varied = outcome.retry_sampling_varied
                 pressure_call_ids = outcome.llm_call_ids
             participants = 0
-            for citizen, gap in consulted:
+            # Not `engaged`: a disengaged stakeholder still chose, and _can_sign refuses their signature as it does the crowd's.
+            chosen_acts = {
+                cid: act for cid, act in (chosen or {}).items()
+                if citizens[cid].engagement != EXITED and cid != holder.citizen_id
+            }
+            consulted_ids = {citizen.citizen_id for citizen, _ in consulted}
+            unconsulted = [(citizens[cid], 0.0) for cid in sorted(chosen_acts) if cid not in consulted_ids]
+            for citizen, gap in [*consulted, *unconsulted]:
                 can_sign = _can_sign(holder, citizen, tick, config)  # LIVE, re-read per citizen
                 can_launch = petition_is_launchable(holder, tick)  # LIVE, re-read per citizen
                 motif: str | None = None
-                if decisions is None:
+                if citizen.citizen_id in chosen_acts:  # ADR-047: the stakeholder's own choice
+                    decided = chosen_acts[citizen.citizen_id]
+                    menu = config.pressure_menu
+                    offered = menu.mobilization_enabled if decided is PressureAct.MOBILIZE else menu.petition_enabled
+                    act = applicable_pressure_act(decided, can_sign=can_sign, can_launch=can_launch) if offered else PressureAct.NOTHING
+                    pressure_ctx, pressure_provenance = OMIT, OMIT
+                elif decisions is None:
                     decided = deterministic_pressure_action(
                         citizen, gap, config.pressure_menu, can_sign=can_sign, can_launch=can_launch,
                         tolerance_scale=tolerance_scale(citizen, config.emotions),
