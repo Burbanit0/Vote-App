@@ -6,7 +6,8 @@ at the story's tick, and its figure must be the value those events carry, not a 
 writer brought. A story that fails is `InvalidStory`, so a later journalist (5c) can choose and
 frame a story but cannot invent one or change its figure.
 
-Only the pledge-gap kind exists: its figure is the `gap` of the tick's one `press_story` event.
+Only the pledge-gap kind exists: its figure is the `gap` of the `press_story` event it cites (the engine
+journals one per seated president per tick, and there is one president; the story names no office).
 No engine path reads this module yet, so a run's journal is unchanged.
 """
 from __future__ import annotations
@@ -46,14 +47,17 @@ def check_story(story: Story, events: Mapping[int, JournalEvent]) -> None:
         raise InvalidStory(f"{story.kind} story must cite exactly one event, not {len(story.cited_event_ids)}")
     event_type, key = source
     cited = events.get(story.cited_event_ids[0])
-    if cited is None:
+    if cited is None or cited.event_id != story.cited_event_ids[0]:
         raise InvalidStory(f"{story.kind} story cites event {story.cited_event_ids[0]}, which is not in the journal")
     if cited.event_type != event_type:
         raise InvalidStory(f"{story.kind} story cites a {cited.event_type} event, not a {event_type}")
     if cited.tick != story.tick:
         raise InvalidStory(f"{story.kind} story is at tick {story.tick} but event {cited.event_id} is at tick {cited.tick}")
-    if not math.isfinite(story.figure) or story.figure != cited.payload[key]:
-        raise InvalidStory(f"{story.kind} story figure {story.figure!r} is not the {key} of event {cited.event_id} ({cited.payload[key]!r})")
+    carried = cited.payload.get(key)
+    if isinstance(carried, bool) or not isinstance(carried, int | float):
+        raise InvalidStory(f"event {cited.event_id} carries no numeric {key} ({carried!r})")
+    if isinstance(story.figure, bool) or not isinstance(story.figure, int | float) or not math.isfinite(story.figure) or story.figure != carried:
+        raise InvalidStory(f"{story.kind} story figure {story.figure!r} is not the {key} of event {cited.event_id} ({carried!r})")
 
 
 def pledge_gap_stories(events: Iterable[JournalEvent]) -> list[Story]:

@@ -27,21 +27,27 @@ def test_a_story_that_reads_its_cited_event_is_valid() -> None:
 
 
 @pytest.mark.parametrize(
-    ("story", "why"),
+    ("story", "match"),
     [
         (Story(KIND_PLEDGE_GAP, 4, (), 0.25), "cites no event"),
-        (Story(KIND_PLEDGE_GAP, 4, (7, 8), 0.25), "exactly one"),
-        (Story(KIND_PLEDGE_GAP, 4, (99,), 0.25), "not in the journal"),
-        (Story(KIND_PLEDGE_GAP, 4, (7,), 0.5), "figure"),  # the writer brought a number the event does not carry
-        (Story(KIND_PLEDGE_GAP, 4, (7,), float("nan")), "figure"),
-        (Story(KIND_PLEDGE_GAP, 5, (7,), 0.25), "tick"),
-        (Story(KIND_PLEDGE_GAP, 4, (9,), 0.25), "not a press_story"),  # an event of another type, even with a gap-like value
+        (Story(KIND_PLEDGE_GAP, 4, (7, 8), 0.25), "exactly one event"),
+        (Story(KIND_PLEDGE_GAP, 4, (99,), 0.25), "which is not in the journal"),
+        (Story(KIND_PLEDGE_GAP, 4, (7,), 0.5), "is not the gap of event 7"),  # the writer brought a number the event does not carry
+        (Story(KIND_PLEDGE_GAP, 4, (7,), float("nan")), "is not the gap of event 7"),
+        (Story(KIND_PLEDGE_GAP, 4, (7,), "0.25"), "is not the gap of event 7"),  # type: ignore[arg-type]
+        (Story(KIND_PLEDGE_GAP, 5, (7,), 0.25), "is at tick 5 but event 7 is at tick 4"),
+        (Story(KIND_PLEDGE_GAP, 4, (9,), 0.25), "cites a elected event, not a press_story"),
+        (Story(KIND_PLEDGE_GAP, 4, (10,), 0.25), "event 10 carries no numeric gap"),
+        (Story(KIND_PLEDGE_GAP, 4, (11,), True), "is not the gap of event 11"),  # True == 1.0, but a flag is not a figure
+        (Story(KIND_PLEDGE_GAP, 4, (12,), 0.25), "which is not in the journal"),  # the map's key does not match the event's own id
         (Story("scandal", 4, (7,), 0.25), "unknown story kind"),
     ],
 )
-def test_a_story_with_no_cited_event_or_a_figure_not_in_it_is_rejected(story: Story, why: str) -> None:
-    journal = _journal(_event(7, 4), _event(8, 4), _event(9, 4, "elected"))
-    with pytest.raises(InvalidStory, match=why.replace("not a press_story", "elected")):
+def test_a_story_with_no_cited_event_or_a_figure_not_in_it_is_rejected(story: Story, match: str) -> None:
+    journal = _journal(_event(7, 4), _event(8, 4), _event(9, 4, "elected"), _event(11, 4, gap=1.0))
+    journal[10] = JournalEvent(run_id="r", event_id=10, tick=4, event_type="press_story", payload={"office": "president"})
+    journal[12] = _event(13, 4)
+    with pytest.raises(InvalidStory, match=match):
         check_story(story, journal)
 
 
