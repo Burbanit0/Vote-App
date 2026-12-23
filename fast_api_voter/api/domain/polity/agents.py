@@ -386,7 +386,7 @@ def president_system_prompt(president: Citizen, config: PolityConfig) -> str:
         # ADR-025: with floor_calls_vote the floor puts a confidence vote, it does not recall by itself.
         below = (
             f"a confidence vote is put to the citizens: you stay only if more than "
-            f"{config.petition.confidence_retain_ratio:.0%} of the ballots keep you, and your legitimacy is then restored"
+            f"{config.petition.confidence_retain_ratio:.0%} of the ballots keep you, and your legitimacy then becomes the share that kept you"
             if config.legitimacy.floor_calls_vote else "you are recalled"
         )
         rules.append(
