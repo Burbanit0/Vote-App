@@ -1066,7 +1066,7 @@
   "code": 106,
   "test-flaky": 45
  },
- "generated_at": "2026-12-23T14:52:24Z",
+ "generated_at": "2026-12-23T15:42:16Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1204,7 +1204,7 @@
   },
   "CI Dashboard": {
    "2026-11-23": {
-    "success": 6
+    "success": 5
    },
    "2026-11-24": {
     "success": 5
@@ -1296,7 +1296,7 @@
     "success": 6
    },
    "2026-12-23": {
-    "success": 13
+    "success": 14
    }
   },
   "CI Health Watchdog": {
@@ -1385,7 +1385,7 @@
    },
    "2026-12-23": {
     "failure": 2,
-    "success": 1
+    "success": 2
    }
   },
   "Citation Check": {
@@ -1932,7 +1932,7 @@
   "polity red alert": {
    "2026-11-23": {
     "skipped": 6,
-    "success": 4
+    "success": 3
    },
    "2026-11-24": {
     "skipped": 6,
@@ -2104,16 +2104,16 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-23T10:02:05Z",
-   "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51304444306"
+   "created_at": "2026-12-23T14:52:13Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51361200057"
   },
   "CI Health Watchdog": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-23T00:22:35Z",
-   "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51207445564"
+   "created_at": "2026-12-23T15:41:36Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51371858567"
   },
   "Citation Check": {
    "branch": "polity",
@@ -2330,7 +2330,7 @@
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-11-23": 247.0,
+    "2026-11-23": 244,
     "2026-11-24": 236,
     "2026-11-25": 205.0,
     "2026-11-26": 201,
@@ -2360,7 +2360,7 @@
     "2026-12-20": 164.0,
     "2026-12-21": 153.0,
     "2026-12-22": 160.5,
-    "2026-12-23": 156
+    "2026-12-23": 158.5
    },
    "p50_s": 182,
    "p95_s": 287,
@@ -2393,12 +2393,12 @@
     "2026-12-17": 11,
     "2026-12-18": 15,
     "2026-12-19": 13.5,
-    "2026-12-23": 14.5
+    "2026-12-23": 15
    },
    "p50_s": 13,
-   "p95_s": 47,
+   "p95_s": 44,
    "queue_p50_s": 0,
-   "runs": 190
+   "runs": 191
   },
   "Citation Check": {
    "daily_p50_s": {
@@ -2817,7 +2817,7 @@
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-23": 29.0,
+    "2026-11-23": 29,
     "2026-11-24": 29.5,
     "2026-11-25": 30,
     "2026-11-26": 33.0,
@@ -2852,7 +2852,7 @@
    "p50_s": 27,
    "p95_s": 53,
    "queue_p50_s": 0,
-   "runs": 646
+   "runs": 645
   },
   "zizmor online": {
    "daily_p50_s": {
