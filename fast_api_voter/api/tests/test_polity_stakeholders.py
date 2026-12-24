@@ -205,6 +205,18 @@ def test_the_citizens_share_one_initiative_a_year() -> None:
         _event(3, 4, "citizen_replaced", circle=8, party_id=0),
     )
     assert replaced.initiative_closed(4, 5, 4) == "a citizen proposed one at tick 3, so not before tick 7"  # society's, kept
+    assert book.initiative_closed(6, 3, 4) == "a citizen proposed one at tick 3, so not before tick 7"  # the first asked wins
+
+
+def test_the_shared_initiative_bar_survives_a_resume(tmp_path: Path) -> None:
+    journal = tmp_path / "events.jsonl"
+    journal.write_text("".join(json.dumps(dataclasses.asdict(event)) + "\n" for event in (
+        _event(0, None, "stakeholders_drawn", count=2, order=[4, 5, 6], goals=["office", "seats", "policy:1"]),
+        _event(3, 4, "amendment_proposed", article=_TERM, value=3, old=2, reason="r", threshold=0.5, by="citizen"),
+    )))
+    book = StakeholderBook()
+    book.replay(journal)
+    assert book.initiative_closed(5, 5, 4) == "a citizen proposed one at tick 3, so not before tick 7"
 
 
 def test_a_petition_that_fails_bars_its_launcher_and_a_floor_vote_is_not_theirs() -> None:
