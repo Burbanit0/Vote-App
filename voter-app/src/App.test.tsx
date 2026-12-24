@@ -15,6 +15,12 @@ vi.mock('./pages/PlaygroundPage', () => ({
 vi.mock('./pages/LaboratoirePage', () => ({
   default: () => <div data-testid="laboratoire-page">LaboratoirePage</div>,
 }));
+vi.mock('./pages/PolityLivePage', () => ({
+  default: () => <div data-testid="polity-live">PolityLivePage</div>,
+}));
+vi.mock('./pages/PolityPage', () => ({
+  default: () => <div data-testid="polity-page">PolityPage</div>,
+}));
 vi.mock('./pages/NotFoundPage', () => ({
   default: () => <div data-testid="not-found-page">NotFoundPage</div>,
 }));
@@ -46,6 +52,16 @@ describe('App routing (anonymous, two destinations)', () => {
     window.history.pushState({}, '', '/laboratoire');
     render(<App />);
     expect(await screen.findByTestId('laboratoire-page')).toBeInTheDocument();
+  });
+
+  it('renders Polity’s public page on /polity, and its explorer one level down', async () => {
+    window.history.pushState({}, '', '/polity');
+    const { unmount } = render(<App />);
+    expect(await screen.findByTestId('polity-live')).toBeInTheDocument();
+    unmount();
+    window.history.pushState({}, '', '/polity/explorer');
+    render(<App />);
+    expect(await screen.findByTestId('polity-page')).toBeInTheDocument();
   });
 
   it('redirects retired content routes to the laboratoire (e.g. /theory, /galerie)', async () => {

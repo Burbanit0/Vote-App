@@ -13,7 +13,7 @@ import {
 // route added or retired there changes this suite in the same commit; that is
 // the mechanism that keeps these tests honest.
 
-test.describe('Navigation — the five real surfaces', () => {
+test.describe('Navigation — the real surfaces', () => {
   test('every surface in src/routes.ts is covered here', () => {
     expect(assertEverySurfaceAnchored).not.toThrow();
   });

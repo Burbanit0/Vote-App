@@ -59,7 +59,7 @@ test.describe('WCAG 2.1 AA — axe-core audit', () => {
   }
 
   test('the record of a polity run passes the audit', async ({ page }) => {
-    await page.goto('/polity?view=record');
+    await page.goto('/polity/explorer?view=record');
     await expect(page.getByTestId('record-reader')).toBeVisible();
     await audit(page, 'PolityPage (record)');
   });

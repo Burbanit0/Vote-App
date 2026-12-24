@@ -264,6 +264,76 @@
   }
 }
 
+/* Polity's public page (components/polity/live): citizens glide to where they stand, an
+   election colours them in a wave, digits and bars roll to their value. A phone draws the
+   same map far smaller, so its marks are larger there. */
+.live-dot {
+  r: 4.5px;
+  fill: currentColor;
+  opacity: 0.55;
+  transition: transform 0.48s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.live-dot[data-streets] {
+  r: 4px;
+  fill: var(--card);
+  stroke: var(--foreground);
+  stroke-width: 3.5px;
+  opacity: 1;
+}
+.live-mark {
+  transition: transform 0.48s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.live-name {
+  font-size: 25px;
+  font-weight: 700;
+  text-anchor: middle;
+  stroke-width: 7px;
+  paint-order: stroke;
+}
+@media (width < 48rem) {
+  .live-dot {
+    r: 8.5px;
+  }
+  .live-dot[data-streets] {
+    r: 7.5px;
+    stroke-width: 6px;
+  }
+  .live-slip {
+    transform: scale(1.8);
+  }
+}
+.live-roll {
+  transition: transform 0.48s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.live-fill {
+  transition: width 0.48s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes live-wave-0 {
+  from {
+    fill: var(--border);
+  }
+}
+@keyframes live-wave-1 {
+  from {
+    fill: var(--border);
+  }
+}
+.live-wave-0 {
+  animation: live-wave-0 0.3s linear backwards;
+}
+.live-wave-1 {
+  animation: live-wave-1 0.3s linear backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .live-mark,
+  .live-roll,
+  .live-fill {
+    animation: none;
+    transition: none;
+  }
+}
+
 /* Homepage hero — the Aceternity decorations (components/ui/spotlight-new,
    hero-highlight). Upstream drives both from JS (motion); as CSS they run on
    the compositor and cost no main-thread work per frame. */

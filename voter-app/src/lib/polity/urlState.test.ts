@@ -1,6 +1,7 @@
 import {
   DEFAULT_LENS,
   POLITY_LENSES,
+  isExplorerLink,
   parseCitizen,
   parseLens,
   parseView,
@@ -37,6 +38,12 @@ describe('polity URL state', () => {
     expect(pickRun(null, ['a'])).toBe('a');
     expect(pickRun('a', [])).toBeNull();
   });
+});
+
+it('knows a link made for the explorer from a visit to the public page', () => {
+  expect(isExplorerLink(new URLSearchParams('tick=3'))).toBe(true);
+  expect(isExplorerLink(new URLSearchParams('view=record&entry=2'))).toBe(true);
+  expect(isExplorerLink(new URLSearchParams('utm_source=x'))).toBe(false);
 });
 
 it('parseView reads the record and falls back to the replay', () => {

@@ -1,0 +1,192 @@
+import React from 'react';
+import type { Mock } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { QueryClientProvider } from '@tanstack/react-query';
+import PolityLivePage from '../PolityLivePage';
+import { makeTestQueryClient } from '../../test/queryWrapper';
+import { servePolity, type PolityResponses } from '../../test/polityApi';
+import { liveOverview } from '../../test/polityLive';
+
+vi.mock('../../api/client', () => ({
+  apiClient: { GET: vi.fn(), POST: vi.fn(), PUT: vi.fn(), DELETE: vi.fn(), PATCH: vi.fn() },
+}));
+const { apiClient } = (await import('../../api/client')) as unknown as {
+  apiClient: { GET: Mock };
+};
+
+/** Citizen 3 is in the streets at tick 2, and nobody else ever is. */
+const frame = (tick: number) => ({ tick, act: tick === 2 ? [0, 0, 0, 3, 0, 0] : [] });
+
+const Explorer: React.FC = () => <div data-testid="explorer">{useLocation().search}</div>;
+
+function renderAt(url = '/polity', responses: PolityResponses = { overview: liveOverview() }) {
+  servePolity(apiClient.GET, { frame, ...responses });
+  return render(
+    <QueryClientProvider client={makeTestQueryClient()}>
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>
+          <Route path="/polity" element={<PolityLivePage />} />
+          <Route path="/polity/explorer" element={<Explorer />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
+const scrub = (tick: number) =>
+  fireEvent.change(screen.getByTestId('live-slider'), { target: { value: String(tick) } });
+const slider = () => screen.getByTestId('live-slider');
+
+describe('PolityLivePage', () => {
+  beforeEach(() => {
+    apiClient.GET.mockReset();
+  });
+
+  it('opens, still, on the first election', async () => {
+    renderAt();
+    expect(screen.getByTestId('live-loading')).toHaveTextContent('Waking the society up');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'Camille is elected.'
+    );
+    expect(screen.getByTestId('live-date')).toHaveTextContent('Year 1 of 2, quarter 1');
+    expect(screen.getByTestId('live-story')).toHaveTextContent(
+      '83 out of 100 citizens voted. Camille takes office. Party: Blue.'
+    );
+    expect(screen.getByTestId('live-stamp')).toHaveTextContent('Elected');
+    expect(screen.getByTestId('live-president')).toHaveTextContent('Camille');
+    expect(within(screen.getByTestId('live-legitimacy')).getByText('80')).toBeInTheDocument();
+    expect(screen.getByTestId('live-play')).toHaveAttribute('aria-pressed', 'false');
+    expect(document.title).toBe('Vote Lab — Polity, a simulated democracy');
+  });
+
+  it('shows who is in the streets, and a president losing hold', async () => {
+    renderAt();
+    await screen.findByTestId('live-map');
+    scrub(2);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Camille is holding on.');
+    expect(screen.getByTestId('live-story')).toHaveTextContent(
+      'Legitimacy is at 50 out of 100, down from 80 on election day. 2 citizens are in the streets this quarter. A scandal breaks. A bill is blocked.'
+    );
+    const dots = screen.getByTestId('live-map').querySelectorAll('circle');
+    await waitFor(() => expect(dots[3]).toHaveAttribute('data-streets'));
+    expect(dots[0]).not.toHaveAttribute('data-streets');
+    expect(screen.queryByTestId('live-stamp')).not.toBeInTheDocument();
+  });
+
+  it('empties the office on a removal, then until the next election', async () => {
+    renderAt();
+    await screen.findByTestId('live-map');
+    scrub(3);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Camille is removed.');
+    expect(screen.queryByTestId('live-president')).not.toBeInTheDocument();
+    scrub(4);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Nobody governs.');
+    expect(screen.getByTestId('live-story')).toHaveTextContent('The presidency is empty');
+  });
+
+  it('lists the presidencies, and jumps to the one picked', async () => {
+    renderAt();
+    const terms = await screen.findAllByTestId('live-term');
+    expect(screen.getByRole('heading', { name: '3 presidencies' })).toBeInTheDocument();
+    expect(terms[0]).toHaveTextContent('Year 1');
+    expect(terms[1]).toHaveTextContent('Sacha');
+    expect(terms[0]).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(terms[2]);
+    expect(terms[2]).toHaveAttribute('aria-pressed', 'true');
+    expect(slider()).toHaveValue('7');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sacha is re-elected.');
+    expect(screen.getByTestId('live-to-explorer')).toHaveAttribute(
+      'href',
+      '/polity/explorer?run=aaaa&tick=7'
+    );
+  });
+
+  it('says a term’s years when it spans several, and a citizen’s number once names run out', async () => {
+    const terms = Array.from({ length: 13 }, (_, i) => ({
+      holder: i,
+      start_tick: i,
+      end_tick: i + 1,
+    }));
+    const standings = Array.from({ length: 20 }, (_, tick) => ({
+      ...liveOverview().standings[0],
+      tick,
+      president: Math.min(tick, 12),
+    }));
+    renderAt('/polity', { overview: liveOverview({ last_tick: 20, terms, standings }) });
+    const slips = await screen.findAllByTestId('live-term');
+    expect(slips[12]).toHaveTextContent('Citizen 12');
+    expect(slips[12]).toHaveTextContent('Years 4 to 5');
+    expect(slips[12]).toHaveTextContent('none');
+    // The map holds six citizens: a holder it does not place is not drawn.
+    fireEvent.click(slips[12]);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Citizen 12 is elected.');
+    expect(screen.queryByTestId('live-president')).not.toBeInTheDocument();
+  });
+
+  it('names a party by its number once colours serve twice', async () => {
+    renderAt('/polity', {
+      overview: liveOverview({ citizen_parties: [{ year: 0, parties: [7, 1, 2, 3, 4, 5, 6] }] }),
+    });
+    expect(await screen.findByTestId('live-story')).toHaveTextContent('Party: Party 7.');
+  });
+
+  describe('the player', () => {
+    beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+    afterEach(() => vi.useRealTimers());
+    const wait = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
+
+    it('holds an election, moves on, and stops at the end; then plays from the start', async () => {
+      renderAt();
+      await screen.findByTestId('live-map');
+      scrub(7);
+      const play = screen.getByTestId('live-play');
+      fireEvent.click(play);
+      expect(play).toHaveTextContent('Pause');
+      await wait(1000);
+      expect(slider()).toHaveValue('7');
+      await wait(1100);
+      expect(slider()).toHaveValue('8');
+      expect(play).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(play);
+      expect(slider()).toHaveValue('0');
+      await wait(2100);
+      expect(slider()).toHaveValue('1');
+      expect(play).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('stops when paused, and when the visitor picks a quarter', async () => {
+      renderAt();
+      await screen.findByTestId('live-map');
+      const play = screen.getByTestId('live-play');
+      fireEvent.click(play);
+      fireEvent.click(play);
+      await wait(3000);
+      expect(slider()).toHaveValue('0');
+      fireEvent.click(play);
+      scrub(4);
+      await wait(3000);
+      expect(slider()).toHaveValue('4');
+      expect(play).toHaveAttribute('aria-pressed', 'false');
+    });
+  });
+
+  it('sends a link made for the explorer to the explorer', () => {
+    renderAt('/polity?run=bbbb&tick=3');
+    expect(screen.getByTestId('explorer')).toHaveTextContent('?run=bbbb&tick=3');
+  });
+
+  it('says why there is nothing to show', async () => {
+    const { unmount } = renderAt('/polity', { failRuns: true });
+    expect(await screen.findByTestId('live-error')).toHaveTextContent('roots unreadable');
+    unmount();
+    const second = renderAt('/polity', { failRun: true });
+    expect(await screen.findByTestId('live-error')).toHaveTextContent('run not found');
+    second.unmount();
+    const third = renderAt('/polity', { runs: [] });
+    expect(await screen.findByTestId('live-empty')).toBeInTheDocument();
+    third.unmount();
+    renderAt('/polity', { overview: liveOverview({ terms: [] }) });
+    expect(await screen.findByTestId('live-empty')).toHaveTextContent('elected nobody');
+  });
+});

@@ -56,7 +56,7 @@ describe('Navbar', () => {
     );
     expect(hrefs.indexOf('/playground')).toBeLessThan(hrefs.indexOf('/laboratoire'));
     expect(hrefs.indexOf('/laboratoire')).toBeLessThan(hrefs.indexOf('/a-vous-de-jouer'));
-    // Polity is a research run explorer, not the teaching path: linked from the home footer.
+    // Polity is not part of the teaching path: linked from the home footer.
     expect(hrefs).not.toContain('/polity');
     expect(screen.queryByTestId('nav-polity')).toBeNull();
   });

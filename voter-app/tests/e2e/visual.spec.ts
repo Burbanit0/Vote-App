@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { SURFACES, ANCHORS } from './routes';
 
 /**
- * Visual regression — screenshot baselines for the 5 real surfaces (src/routes.ts)
+ * Visual regression — screenshot baselines for the real surfaces (src/routes.ts)
  * plus the two map types the Dirigeant/Assemblée toggle switches between
  * (LeaderCanvas vs ParliamentCanvas). Nothing else in the suite looks at pixels:
  * unit tests assert values, the a11y spec asserts the DOM tree, functional e2e
@@ -46,9 +46,12 @@ test.describe('Visual regression — screenshot baselines', () => {
       await expect(page.locator(ANCHORS[path])).toBeVisible();
       if (path === '/playground') await settleFlipCaption(page);
       await page.evaluate(() => document.fonts.ready);
-      await expect(page).toHaveScreenshot(`surface-${path === '/' ? 'home' : path.slice(1)}.png`, {
-        fullPage: true,
-      });
+      await expect(page).toHaveScreenshot(
+        `surface-${path === '/' ? 'home' : path.slice(1).replaceAll('/', '-')}.png`,
+        {
+          fullPage: true,
+        }
+      );
     });
   }
 
@@ -80,7 +83,7 @@ test.describe('Visual regression — screenshot baselines', () => {
 
   test('polity — the population map at an election tick (canvas and overlay)', async ({ page }) => {
     // Tick 10 of the committed fixture run: the snap election after the first recall.
-    await page.goto('/polity?tick=10&lens=vote');
+    await page.goto('/polity/explorer?tick=10&lens=vote');
     await expect(page.getByTestId('polity-map-canvas')).toBeVisible();
     await expect(page.getByTestId('polity-legend-forWinner')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);

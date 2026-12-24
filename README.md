@@ -150,7 +150,8 @@ The app is anonymous (no accounts), with six real destinations:
 | `/playground` | **The instrument** — 5-moment rail, ideological map + lenses, Dirigeant/Assemblée |
 | `/laboratoire` | Everything deeper — theory, paradoxes, mechanisms, systems, behavioural realism (reads the same electorate state as the Playground) |
 | `/a-vous-de-jouer` | Vote yourself in a real election under 5 ballot languages |
-| `/polity` | Polity: a simulated democracy replayed run by run (population map, elections, events) |
+| `/polity` | Polity: a simulated democracy told a presidency at a time |
+| `/polity/explorer` | Polity's run explorer: every run in detail (population map, elections, events, the record) |
 
 All retired routes (`/theory`, `/what-if`, `/quiz`, `/quadratic-funding`,
 `/tech-democracy`, `/regimes-internationaux`, `/election-lab`, `/campagne`,

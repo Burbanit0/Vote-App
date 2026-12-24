@@ -1,8 +1,8 @@
 # The run explorer (the Vote App's Polity page)
 
-> **status:** reference — feature documentation for /polity. (Set 2026-10-08; `docs/README.md` lists every plan.)
+> **status:** reference — feature documentation for /polity/explorer. (Set 2026-10-08; `docs/README.md` lists every plan.)
 
-`/polity` replays a finished polity simulation run tick by tick. It shows:
+`/polity/explorer` replays a finished polity simulation run tick by tick. It shows:
 
 - **Who governs, who runs, who votes and who protests**, on a map of the population.
 - **The institutional timeline:** terms and events.
@@ -10,6 +10,12 @@
 - **One citizen's story.**
 
 It reads a run's files and never writes to them. Nothing in it calls a model.
+
+`/polity` itself is the public page (`voter-app/src/components/polity/live/`, `lib/polity/live.ts`).
+It tells one run, a presidency at a time, from the same API: seed 2's reference run when the server
+lists it, else the first run listed. The first names it gives presidents and the colours it names
+parties by are invented there; the data holds numbers only. Its "public pressure" is the standing's
+`ecart`. An explorer link from before the move (`/polity?run=…`) redirects to `/polity/explorer`.
 
 ## Opening a run
 
@@ -20,7 +26,7 @@ Unset, the API serves only the committed fixture run
 cd fast_api_voter
 POLITY_RUN_ROOTS=p500=/path/to/Vote-App-p500/fast_api_voter/scripts/seed_sweep_runs \
   uvicorn api.main:app --port 4434
-cd ../voter-app && npm start        # then open http://localhost:3000/polity
+cd ../voter-app && npm start        # then open http://localhost:3000/polity/explorer
 ```
 
 - **Roots:** `POLITY_RUN_ROOTS` takes `label=path` pairs, separated by commas.

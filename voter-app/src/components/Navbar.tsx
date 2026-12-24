@@ -24,8 +24,8 @@ import { NEW_ISSUE_URL } from '../lib/repo';
 // ── Navigation ────────────────────────────────────────────────────────────────
 // Three destinations: Playground (the instrument, hero) → Laboratoire (go deeper)
 // → À vous de jouer (cast one ballot yourself). Everything theory/mechanism/system
-// lives inside the Laboratoire's fiches. Polity (a research run explorer, not part
-// of the teaching path) is linked from the home page footer; its route is unchanged.
+// lives inside the Laboratoire's fiches. Polity (a simulated society, not part of
+// the teaching path) is linked from the home page footer.
 
 // Line icons, one size and one stroke for the whole bar (they replaced emojis).
 const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;

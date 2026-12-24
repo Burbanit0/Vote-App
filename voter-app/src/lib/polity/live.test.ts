@@ -1,0 +1,146 @@
+import { liveOverview } from '../../test/polityLive';
+import {
+  LIVE_HEIGHT,
+  LIVE_WIDTH,
+  beat,
+  citizensAt,
+  liveDate,
+  liveProjection,
+  liveYears,
+  momentAt,
+  presidencies,
+  waveDelay,
+} from './live';
+
+const overview = liveOverview();
+
+describe('presidencies', () => {
+  it('reads each term: who, their party that year, how long, and whether they follow themself', () => {
+    const [first, second, third] = presidencies(overview);
+    expect(first).toMatchObject({ holder: 0, name: 'Camille', party: 0, again: false, length: 3 });
+    expect(first.from).toEqual({ year: 1, quarter: 1 });
+    expect(first.to).toEqual({ year: 1, quarter: 3 });
+    expect(second).toMatchObject({ holder: 1, name: 'Sacha', party: 1, again: false, length: 2 });
+    expect(third).toMatchObject({ holder: 1, name: 'Sacha', again: true, length: 2 });
+  });
+
+  it('draws the legitimacy of the term, level when it lasts one quarter', () => {
+    expect(presidencies(overview)[0].path).toBe('M0.0,10.0 L50.0,10.8 L100.0,22.0');
+    const single = liveOverview({ last_tick: 7, standings: overview.standings.slice(0, 8) });
+    expect(presidencies(single)[2].path).toBe('M0,6.0 H100');
+  });
+
+  it('runs out of names, not of presidents, and does without a census', () => {
+    const many = liveOverview({
+      terms: Array.from({ length: 13 }, (_, i) => ({ holder: i, start_tick: 0, end_tick: 0 })),
+      citizen_parties: [],
+    });
+    expect(presidencies(many)[12]).toMatchObject({ holder: 12, name: null, party: null });
+  });
+});
+
+describe('momentAt', () => {
+  const headline = (tick: number, run = overview) => momentAt(run, tick).headline;
+
+  it('gives each quarter its headline', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((tick) => headline(tick))).toEqual([
+      'elected',
+      'strong',
+      'holding',
+      'removed',
+      'vacant',
+      'elected',
+      'losing',
+      'reelected',
+    ]);
+  });
+
+  it('stops calling a president new after a year', () => {
+    const quiet = liveOverview({
+      terms: [{ holder: 0, start_tick: 0, end_tick: 8 }],
+      standings: overview.standings.map((s) => ({ ...s, president: 0, legitimacy: 0.8 })),
+    });
+    expect(headline(4, quiet)).toBe('strong');
+    expect(headline(5, quiet)).toBe('firm');
+  });
+
+  it('reports the figures and the events of the quarter, in a fixed order', () => {
+    expect(momentAt(overview, 2)).toMatchObject({
+      term: 0,
+      legitimacy: 50,
+      atElection: 80,
+      pressure: 20,
+      crowd: 2,
+      turnout: null,
+      events: ['scandal_occurred', 'bill_blocked'],
+    });
+    expect(momentAt(overview, 0).turnout).toBe(83);
+    expect(momentAt(overview, 5).turnout).toBeNull();
+  });
+
+  it('says nobody governs before the first election, or where the run recorded nothing', () => {
+    const late = liveOverview({ terms: overview.terms.slice(1), standings: [] });
+    expect(momentAt(late, 0)).toMatchObject({
+      term: -1,
+      headline: 'vacant',
+      legitimacy: 0,
+      crowd: 0,
+    });
+  });
+
+  it('holds an election longer than an ordinary quarter', () => {
+    expect(beat(momentAt(overview, 0))).toBe(2000);
+    expect(beat(momentAt(overview, 7))).toBe(2000);
+    expect(beat(momentAt(overview, 1))).toBe(700);
+  });
+});
+
+describe('the dates', () => {
+  it('ends the last year with the run’s closing tick', () => {
+    expect(liveYears(overview)).toBe(2);
+    expect(liveDate(overview, 7)).toEqual({ year: 2, quarter: 4 });
+    expect(liveDate(overview, 8)).toEqual({ year: 2, quarter: 4 });
+  });
+
+  it('counts a run stopped in its first year as one', () => {
+    const short = liveOverview({ last_tick: 2 });
+    expect(liveYears(short)).toBe(1);
+    expect(liveDate(short, 2)).toEqual({ year: 1, quarter: 3 });
+  });
+});
+
+describe('the map', () => {
+  const project = liveProjection(overview);
+
+  it('centres the run, keeps one scale for both axes, and stays inside its box', () => {
+    expect(project([0, 0])).toEqual([LIVE_WIDTH / 2, LIVE_HEIGHT / 2]);
+    const [x] = project([0.5, 0]);
+    const [, y] = project([0, 0.5]);
+    expect(x - LIVE_WIDTH / 2).toBeCloseTo(LIVE_HEIGHT / 2 - y);
+    expect(project([99, -99])).toEqual([LIVE_WIDTH - 16, LIVE_HEIGHT - 16]);
+  });
+
+  it('survives a run whose citizens all stand in one place', () => {
+    const still = liveOverview({
+      projection: { ...overview.projection, citizens: [{ year: 0, xy: [[0, 0]] }] },
+    });
+    expect(liveProjection(still)([0, 0])).toEqual([LIVE_WIDTH / 2, LIVE_HEIGHT / 2]);
+  });
+
+  it('places every citizen with the party of the year', () => {
+    expect(citizensAt(overview, project, 0)[2].party).toBe(0);
+    expect(citizensAt(overview, project, 1)[2].party).toBe(1);
+    expect(citizensAt(overview, project, 1)[0].at[0]).toBeGreaterThan(LIVE_WIDTH / 2);
+    expect(citizensAt(overview, project, 0)[4].party).toBeNull();
+    const bare = liveOverview({ citizen_parties: [] });
+    expect(citizensAt(bare, project, 0)[0].party).toBeNull();
+    const empty = liveOverview({ projection: { ...overview.projection, citizens: [] } });
+    expect(citizensAt(empty, project, 0)).toEqual([]);
+  });
+
+  it('spreads an election’s colours from the winner, in under half a second', () => {
+    expect(waveDelay([10, 10], [10, 10])).toBe(0);
+    expect(waveDelay([310, 10], [10, 10])).toBeLessThan(waveDelay([410, 10], [10, 10]));
+    expect(waveDelay([1000, 690], [0, 0])).toBe(420);
+  });
+});

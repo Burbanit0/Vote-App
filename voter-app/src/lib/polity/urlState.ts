@@ -41,6 +41,10 @@ export function parseCitizen(raw: string | null, population: number): number | n
   return id !== null && id < population ? id : null;
 }
 
+/** What a link to the explorer carries: its page was at /polity before the public one. */
+export const isExplorerLink = (params: URLSearchParams): boolean =>
+  ['run', 'view', 'tick', 'lens', 'citizen', 'entry'].some((name) => params.has(name));
+
 /** The run to show: the one the URL names when the server lists it, else the first listed. */
 export function pickRun(requested: string | null, keys: readonly string[]): string | null {
   if (requested !== null && keys.includes(requested)) return requested;
