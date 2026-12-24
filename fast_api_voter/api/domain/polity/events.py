@@ -320,8 +320,9 @@ class MandateDeviationRecorded(Event):
 
 @dataclass(frozen=True, kw_only=True)
 class PressStory(Event):
-    """ADR-046: what the press tells its readers this tick, one per seated president while `vote.press_reach` is above 0:
-    the distance between the president's pledge and where they now stand, and how many citizens read it."""
+    """ADR-046: the tick's own story, one per seated president while `vote.press_reach` is above 0: the distance between the
+    president's pledge and where they now stand, and how many citizens read the press. Its readers are told this gap, unless
+    a `press_chosen` follows: then they are told that one's."""
 
     EVENT_TYPE = "press_story"
     office: str  # Office value, e.g. "president"

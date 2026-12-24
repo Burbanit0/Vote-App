@@ -1198,7 +1198,7 @@ def _stakeholder_briefing(
         limited = is_term_limited(holder, config.institutions.president_term_limit)
         president = (
             f"The president is citizen {holder.citizen_id} ({party}): approval "
-            f"{approval(state.citizens, holder, config.vote, _term_record(state, config)):.2f}, legitimacy "
+            f"{_approval(state.citizens, holder, config, _term_record(state, config)):.2f}, legitimacy "
             f"{holder.legitimacy_capital:.2f}; their term ends in {left} ticks, and they "
             f"{'cannot run again' if limited else 'may run again'}."
         )
