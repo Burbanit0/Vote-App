@@ -113,8 +113,7 @@ stays as it is (ADR-030 decides it only by `check_schema_order.py`).
 
 ## The engine wiring (step 5c, second part)
 
-`vote.press_journalist` (off by default; needs `vote.press_reach` > 0, `llm.enabled` and `legitimacy.approval_weight` > 0, because the
-approval is the only thing it reaches). In `_run_accountability_phase`, right after the tick's `press_story`:
+`vote.press_journalist` (off by default; needs `vote.press_reach` > 0 and `llm.enabled`). In `_run_accountability_phase`, right after the tick's `press_story`:
 
 - The tick's story is filed in the president's `press_ledger` (tick, event id, gap), cleared when a president is seated, so a term offers its
   own stories and no earlier holding's. It is a `Citizen` field left out of the checkpoint while unset: a run that does not use it
@@ -124,14 +123,16 @@ approval is the only thing it reaches). In `_run_accountability_phase`, right af
   listed story, or a headline with a number no listed story accounts for, is refused in the decode and asked again.
 - The choice is journaled as `press_chosen` (the cited `press_story` event, its tick and figure, the framing, the headline, provenance).
   A call every attempt of which failed runs **the tick's own story** (`llm_fallback` 1), which is the rule-only press.
-- **Where the chosen figure is used, and where it is not.** The approval that feeds legitimacy is charged with the chosen story's gap. The
-  ballot, the refusal level and the briefing keep the live gap. This is deliberate: the ballot's press term is already zero for a
-  re-running incumbent (`keep_record=True`, see 5a), and leaving it alone means the arms differ only through the choice, not through
-  two changes at once. If (b) shows the press matters more at the ballot, that is a second decision.
+- **Where the chosen figure is used: everywhere the press is read** (owner's decision, 2026-12-24). The gap of the story that ran stays on the
+  president (`press_figure`) until the next one, or until a president is seated. The ballot, the approval that feeds legitimacy, the refusal
+  level and the approval the leaders are told all read it. The agents are told the approval it moves, not the headline.
+- **What that changes for (b).** A president who stands again repledges the position they hold (`keep_record=True`), so under the rule-only
+  press their live gap is 0 at the ballot. The published story does not reset, so with the journalist they face it at the ballot. The two
+  arms then differ by the choice of story **and** by the press reaching a re-running president: (b)'s preregistration must say so, or add
+  an arm that always runs the tick's own story.
 
 Tests: a fake model that runs the newest story gives a journal whose `legitimacy_updated`, `elected` and `press_story` events equal the
-rule-only press's; one that runs the oldest gives a different legitimacy series at the experiment's dose (weight 10). The first version of
-the "equals the rule-only press" test passed for the wrong reason: the golden config has `legitimacy.approval_weight` 0, so the approval was
-never read. The config rule now refuses that combination, and the tests set the profiles' 0.5.
+rule-only press's; one that runs the oldest gives a different legitimacy series at the experiment's dose (weight 10). Unit tests
+cover the ballot, the approval, a president who stands again, and the story standing until the next one.
 
 **(b) is still to do** and needs the owner's go and a GPU ask: one 8-year seed on the 27B beside the rule-only press on the same seed.

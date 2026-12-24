@@ -333,7 +333,7 @@ class PressStory(Event):
 class PressChosen(Event):
     """ADR-046 step 5c: the story the model journalist ran this tick, picked from the term's `press_story` events
     (`vote.press_journalist`). `story_event_id` is the cited `press_story`; `figure` is its gap, the one the
-    approval that feeds legitimacy is charged with this tick. When the call failed, `provenance.llm_fallback` is 1 and
+    ballot, the approval and the briefings read until the next story. When the call failed, `provenance.llm_fallback` is 1 and
     the story is this tick's own (the rule-only press)."""
 
     EVENT_TYPE = "press_chosen"

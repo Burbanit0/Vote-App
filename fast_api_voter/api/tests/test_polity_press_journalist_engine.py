@@ -1,4 +1,4 @@
-"""ADR-046 step 5c: the model journalist in the engine. It picks the story the legitimacy approval is charged with."""
+"""ADR-046 step 5c: the model journalist in the engine. It picks the story the vote, the approval and the briefings read."""
 from __future__ import annotations
 
 import dataclasses
@@ -15,6 +15,7 @@ from api.domain.polity.citizen import Citizen
 from api.domain.polity.config import PolityConfig, PolityConfigError, load_config, validate_config
 from api.domain.polity.journal import JournalEvent
 from api.domain.polity.press_ledger import KIND_PLEDGE_GAP, Story, check_story
+from api.domain.polity.simple_rules import declare_candidacy
 from api.tests.test_polity_agents import _AgentFakeClient, _agent_run_config, _turn
 
 _STORY = re.compile(r"^(\d+)\. tick (\d+): pledge gap ([\d.]+)$", re.MULTILINE)
@@ -74,8 +75,7 @@ def test_the_journalist_ships_off_and_needs_readers_and_a_model(tmp_path: Path) 
         validate_config(dataclasses.replace(on, vote=dataclasses.replace(on.vote, press_reach=0.0)))
     with pytest.raises(PolityConfigError, match="press_journalist.*llm.enabled"):
         validate_config(dataclasses.replace(on, llm=dataclasses.replace(on.llm, enabled=False)))
-    with pytest.raises(PolityConfigError, match="press_journalist.*approval_weight"):
-        validate_config(dataclasses.replace(on, legitimacy=dataclasses.replace(on.legitimacy, approval_weight=0.0)))
+    validate_config(dataclasses.replace(on, legitimacy=dataclasses.replace(on.legitimacy, approval_weight=0.0)))  # the ballot still reads it
 
 
 def test_a_run_journals_the_stories_the_journalist_ran_and_each_one_is_in_the_journal(tmp_path: Path) -> None:
@@ -180,18 +180,60 @@ def test_a_story_that_is_not_on_the_list_is_asked_again(tmp_path: Path) -> None:
 def test_the_ledger_survives_a_checkpoint_and_is_absent_from_one_while_unused() -> None:
     citizen = Citizen(citizen_id=1, issue_positions=(0.5,), issue_priorities=(1.0,), blank_threshold=0.5, ambition_score=0.5)
     assert "press_ledger" not in _citizen_to_dict(citizen)  # a run that never uses it checkpoints as before
-    citizen.press_ledger = ((3, 11, 0.125), (4, 15, 0.25))
-    data = json.loads(json.dumps(_citizen_to_dict(citizen)))
-    assert _citizen_from_dict(data).press_ledger == ((3, 11, 0.125), (4, 15, 0.25))
+    assert "press_figure" not in _citizen_to_dict(citizen)
+    citizen.press_ledger, citizen.press_figure = ((3, 11, 0.125), (4, 15, 0.25)), 0.125
+    restored = _citizen_from_dict(json.loads(json.dumps(_citizen_to_dict(citizen))))
+    assert restored.press_ledger == ((3, 11, 0.125), (4, 15, 0.25)) and restored.press_figure == 0.125
 
 
-def test_the_approval_the_legitimacy_reads_takes_the_figure_the_journalist_ran() -> None:
-    config = dataclasses.replace(load_config(), vote=dataclasses.replace(load_config().vote, press_reach=1.0, press_weight=10.0))
+def _president_and_voters() -> tuple[PolityConfig, Citizen, list[Citizen]]:
+    base = load_config()
+    config = dataclasses.replace(
+        base, vote=dataclasses.replace(base.vote, press_reach=1.0, press_weight=10.0), legitimacy=dataclasses.replace(base.legitimacy, enabled=True),
+    )
     president = Citizen(citizen_id=1, issue_positions=(0.5,), issue_priorities=(1.0,), blank_threshold=0.5, ambition_score=0.5,
                         pledged_platform=(0.2,), revealed_position=(0.5,))
-    voters = [president, *(Citizen(citizen_id=10 + i, issue_positions=(0.5,), issue_priorities=(1.0,), blank_threshold=0.5, ambition_score=0.5)
-                           for i in range(4))]
-    live = engine._approval(voters, president, config, None)
-    assert engine._approval(voters, president, config, None, press_gap=0.0) > live  # the story it ran was a small one
-    assert engine._approval(voters, president, config, None, press_gap=None) == live
+    voters = [Citizen(citizen_id=10 + i, issue_positions=(0.5,), issue_priorities=(1.0,), blank_threshold=0.5, ambition_score=0.5) for i in range(4)]
+    return config, president, [president, *voters]
 
+
+def test_the_approval_and_the_ballot_read_the_story_that_ran_and_the_live_gap_without_one() -> None:
+    config, president, citizens = _president_and_voters()
+    live = engine._approval(citizens, president, config, None)
+    judged = engine._judged_incumbent(citizens, 1, config)
+    assert judged is not None and judged.press_gap == engine._live_gap(president, config) > 0
+    president.press_figure = 0.0  # the story it ran was a small one
+    assert engine._approval(citizens, president, config, None) > live
+    president.press_figure = 0.4
+    judged = engine._judged_incumbent(citizens, 1, config)
+    assert judged is not None and judged.press_gap == 0.4
+
+
+def test_a_president_who_stands_again_still_faces_the_story_that_ran() -> None:
+    """declare_candidacy(keep_record=True) repledges the position held, so the live gap drops to 0; the published story does not."""
+    config, president, citizens = _president_and_voters()
+    president.mandates_served, president.press_figure = 1, 0.3
+    declare_candidacy(president, keep_record=True)
+    judged = engine._judged_incumbent(citizens, 1, config)
+    assert engine._live_gap(president, config) == 0.0
+    assert judged is not None and judged.press_gap == 0.3
+
+
+def test_the_story_that_ran_stands_until_the_next_one_and_a_new_holding_starts_without_one(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every reader of a run (ballot, approval, refusal, briefings) gets the last figure journaled for that holding."""
+    read: list[tuple[int, float]] = []
+    real = engine._press_gap
+
+    def spy(holder: Citizen, config: PolityConfig) -> float:
+        gap = real(holder, config)
+        if holder.press_figure is not None:
+            read.append((holder.citizen_id, gap))
+        else:
+            assert holder.press_ledger is None  # no story yet in this holding
+        return gap
+
+    monkeypatch.setattr(engine, "_press_gap", spy)
+    events = _run(_journalist_config(tmp_path), _Journalist("oldest"), "stands")
+    ran = {(e["citizen_id"], e["payload"]["figure"]) for e in _of(events, "press_chosen")}
+    first = {(e["citizen_id"], e["payload"]["gap"]) for e in _of(events, "press_story")}
+    assert read and set(read) <= ran | first and set(read) & ran

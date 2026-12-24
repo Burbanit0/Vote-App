@@ -2594,21 +2594,27 @@ def _declare_nominees_llm(
     )
 
 
-def _press_gap(holder: Citizen, config: PolityConfig) -> float:
-    """ADR-046: the pledge gap the press reports for this holder. 0.0 while the press is off, and for a holder with no
+def _live_gap(holder: Citizen, config: PolityConfig) -> float:
+    """ADR-046: how far this holder now stands from their pledge, the tick's own story. 0.0 while the press is off, and for a holder with no
     pledge or no position yet (a citizen who never ran through `declare_candidacy`)."""
     if config.vote.press_reach <= 0 or holder.pledged_platform is None or holder.revealed_position is None:
         return 0.0
     return unified_mandate_deviation(holder)
 
 
+def _press_gap(holder: Citizen, config: PolityConfig) -> float:
+    """The gap the press's readers have in mind, for every caller: the last story the journalist ran (step 5c), or the live gap."""
+    return _live_gap(holder, config) if holder.press_figure is None else holder.press_figure
+
+
 def _journal_press_choice(
     holder: Citizen, config: PolityConfig, journal: Journal, tick: int, client: LlmClientProtocol, *, gap: float, event_id: int,
-) -> float:
-    """ADR-046 step 5c: ask the journalist, journal what it ran, and return the gap the tick's approval is charged with."""
+) -> None:
+    """ADR-046 step 5c: ask the journalist, journal what it ran, and leave its gap on the holder for the press's readers."""
     choice = run_journalist(holder, config, tick, client, gap=gap, event_id=event_id)
     if choice is None:
-        return gap
+        holder.press_figure = gap  # a term's first story: the only one there is to run
+        return
     story, turn, provenance = choice
     journal.write_event(
         tick=tick, citizen_id=holder.citizen_id, codebook_version=config.llm.codebook_version,
@@ -2618,16 +2624,12 @@ def _journal_press_choice(
             provenance=provenance,
         ),
     )
-    return story.figure
+    holder.press_figure = story.figure
 
 
-def _approval(
-    citizens: list[Citizen], holder: Citizen, config: PolityConfig, policy: PolicyRecord | None, *, press_gap: float | None = None,
-) -> float:
-    """The president's approval, the one number every caller reads: through the press when it is on (ADR-046).
-    `press_gap` is the figure the journalist ran (step 5c) in place of the tick's own."""
-    gap = _press_gap(holder, config) if press_gap is None else press_gap
-    return approval(citizens, holder, config.vote, policy, press_gap=gap, press_seed=config.run.seed)
+def _approval(citizens: list[Citizen], holder: Citizen, config: PolityConfig, policy: PolicyRecord | None) -> float:
+    """The president's approval, the one number every caller reads: through the press when it is on (ADR-046)."""
+    return approval(citizens, holder, config.vote, policy, press_gap=_press_gap(holder, config), press_seed=config.run.seed)
 
 
 def _judged_incumbent(
@@ -2641,7 +2643,7 @@ def _judged_incumbent(
     holder = next(c for c in citizens if c.citizen_id == incumbent_id)
     record = incumbent_record(holder)
     judged = dataclasses.replace(record, record=record.record if config.legitimacy.enabled else 0.0, policy=policy)
-    if config.vote.press_reach > 0:  # ADR-046: the press tells its readers how far the president now stands from their pledge
+    if config.vote.press_reach > 0:  # ADR-046: the press tells its readers how far the president stands from their pledge
         judged = dataclasses.replace(judged, press_gap=_press_gap(holder, config), press_seed=config.run.seed)
     return judged
 
@@ -2906,7 +2908,7 @@ def _hold_presidential_election(
                 winner = next(c for c in nominees if c.citizen_id == winner_id)
                 winner.role = Role.ELECTED
                 winner.office = Office.PRESIDENT
-                winner.press_ledger = None  # a new holding: the press's term starts here (step 5c)
+                winner.press_ledger = winner.press_figure = None  # a new holding: the press's term starts here (step 5c)
                 # Not tick + term: the calendar resumes after a rerun, so a winner off it serves only
                 # until the calendar's next election (OBS-041).
                 clock = InstitutionalClock.from_config(config.institutions, config.run, config.sortition_chamber)
@@ -3757,18 +3759,17 @@ def _run_accountability_phase(
                 citizen_id=holder.citizen_id,
             )
 
-        chosen_gap: float | None = None  # the figure the journalist ran, when there is one: the approval below is charged with it
         if config.vote.press_reach > 0:  # ADR-046: the press's story of the tick, journaled so the gap series is whole
-            press_gap = _press_gap(holder, config)
+            live_gap = _live_gap(holder, config)
             story_id = journal.write_event(
                 tick=tick, citizen_id=holder.citizen_id,
                 event=PressStory(
-                    office=Office.PRESIDENT.value, gap=press_gap,
+                    office=Office.PRESIDENT.value, gap=live_gap,
                     readers=sum(reads_press(config.run.seed, c.citizen_id, config.vote.press_reach) for c in citizens),
                 ),
             )
             if config.vote.press_journalist and agent_client is not None:  # step 5c: an agent's call, so the agents' model, whether or not llm.crowd
-                chosen_gap = _journal_press_choice(holder, config, journal, tick, agent_client, gap=press_gap, event_id=story_id)
+                _journal_press_choice(holder, config, journal, tick, agent_client, gap=live_gap, event_id=story_id)
 
         if config.awakening.enabled:
             # v6 Lot 3 (§5): computed once per holder, over the WHOLE
@@ -3916,7 +3917,7 @@ def _run_accountability_phase(
             street_weight=config.street_pressure.weight_in_ecart,
             passive_erosion_weight=config.legitimacy.passive_erosion_weight,
         )
-        approval_share = _approval(citizens, holder, config, policy, press_gap=chosen_gap) if config.legitimacy.approval_weight > 0 else None
+        approval_share = _approval(citizens, holder, config, policy) if config.legitimacy.approval_weight > 0 else None
         holder.legitimacy_capital = update_legitimacy(
             holder.legitimacy_capital,
             support_strength(holder.mandate_strength, approval_share, config.legitimacy),

@@ -285,9 +285,9 @@ class VoteConfig:
     lose `approval_party_carryover` of it. 0 makes a press with reach inert."""
     press_journalist: bool = False
     """ADR-046 step 5c: the model journalist. Each tick of a term it is shown the term's `press_story` figures and picks the
-    one to run; the approval that feeds legitimacy is charged with that story's gap, not this tick's. The ballot, which reads
-    the live gap, is unchanged, so the arm differs from the rule-only press through the choice alone. Needs `vote.press_reach`
-    > 0, `llm.enabled` and `legitimacy.approval_weight` > 0. A call that fails runs this tick's own story (the rule-only press)."""
+    one to run. That story's gap stands until the next one, and replaces the live gap wherever the press is read: the ballot,
+    the approval that feeds legitimacy, the refusal level and the approval the leaders are told. Needs `vote.press_reach` > 0
+    and `llm.enabled`. A call that fails runs this tick's own story."""
 
 
 @dataclass(frozen=True)
@@ -1489,10 +1489,6 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
     lambda c: (
         "'vote.press_journalist' requires 'llm.enabled' (ADR-046): the journalist is a model call"
     ) if c.vote.press_journalist and not c.llm.enabled else None,
-    lambda c: (
-        "'vote.press_journalist' requires 'legitimacy.approval_weight' > 0 (ADR-046): the story it runs is read only by the approval "
-        "that feeds legitimacy, so with no weight its calls would change nothing"
-    ) if c.vote.press_journalist and c.legitimacy.approval_weight <= 0 else None,
     lambda c: (
         "'vote.economic_voting' must be a finite number (ADR-034)"
     ) if not math.isfinite(c.vote.economic_voting) else None,
