@@ -273,6 +273,16 @@ class VoteConfig:
     recall vote, drawn afresh each tick from a hash of (seed, tick, citizen) so no other draw moves. Without it only
     anger (ADR-021) and indifference (`turnout_cost`) keep anyone home, and a president nobody resents brings turnout
     toward 1. 0 keeps everyone who is engaged voting."""
+    press_reach: float = 0.0
+    """ADR-046: the share of citizens who read the press, each fixed for the run by a draw from (seed, citizen). A reader
+    is told the distance between the president's pledge and where they now stand, and judges the incumbent by it (`press_weight`),
+    in the vote and in the approval that feeds legitimacy. 0 is no press: the vote is exactly as before. Needs
+    `vote.mode: utility` and `mandate.enabled`."""
+    press_weight: float = 0.0
+    """ADR-046: what a reader loses of the incumbent's record per unit of pledge gap (the gap is about 0.1 for a leader
+    who drifts to the public median). The CPU test of 2026-12-22 read an effect at 10 (0.3 and 1 did not pass), a penalty ten
+    times the record term's own range; it is the experiment's dose, not a calibration. The incumbent's party's candidates
+    lose `approval_party_carryover` of it. 0 makes a press with reach inert."""
 
 
 @dataclass(frozen=True)
@@ -1038,6 +1048,8 @@ def _parse_vote(raw: dict[str, Any]) -> VoteConfig:
         economic_voting=_get_nonneg_float(s, "vote", "economic_voting"),
         strategic_margin=_get_nonneg_float(s, "vote", "strategic_margin"),
         habitual_abstention=_get_ratio(s, "vote", "habitual_abstention"),
+        press_reach=_get_ratio(s, "vote", "press_reach"),
+        press_weight=_get_nonneg_float(s, "vote", "press_weight"),
     )
 
 
@@ -1451,6 +1463,20 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "which Ollama has no equivalent of -- set it to null for any other provider"
     ) if c.llm.enabled and c.llm.thinking_token_budget is not None and c.llm.provider != "vllm" else None,
     _scripted_events_problem,
+    lambda c: (
+        "'vote.press_weight' must be a finite number (ADR-046)"
+    ) if not math.isfinite(c.vote.press_weight) else None,
+    lambda c: (
+        "'vote.press_reach' > 0 requires 'vote.mode: utility' (ADR-046): the model's own ballots (mode llm) "
+        "do not read the incumbent's record, so the press would change nothing"
+    ) if c.vote.press_reach > 0 and c.vote.mode != "utility" else None,
+    lambda c: (
+        "'vote.press_reach' > 0 requires 'mandate.enabled' (ADR-046): without a pledge there is no gap to report"
+    ) if c.vote.press_reach > 0 and not c.mandate.enabled else None,
+    lambda c: (
+        "'vote.press_reach' > 0 requires 'legitimacy.enabled' (ADR-046): the vote judges the incumbent's record only while legitimacy "
+        "is tracked, so the press would change nothing"
+    ) if c.vote.press_reach > 0 and not c.legitimacy.enabled else None,
     lambda c: (
         "'vote.economic_voting' must be a finite number (ADR-034)"
     ) if not math.isfinite(c.vote.economic_voting) else None,
