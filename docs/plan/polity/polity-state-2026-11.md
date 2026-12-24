@@ -1,6 +1,6 @@
 # Polity: where it stands, and the plan to February 2027
 
-> **status:** live — the page to read first for Polity: the assessment of 2026-11-15 and the staged plan that follows from it; Stages 0, 1, 2 and 4 are done (gate G2 failed on 2026-12-18, so 4b was not run and Stage 3 is only 3d), and Stage 5's reference runs are merged; 3d, the publication checklist and the choice of what comes next are left. (Set 2026-11-15, updated 2026-12-24; `docs/README.md` lists every plan.)
+> **status:** live — the page to read first for Polity: the assessment of 2026-11-15 and the staged plan that follows from it; as of 2026-12-24, Stages 0 to 2 and 4a to 4c are done, gate G2 failed, and 3d, the optional 4d and Stage 5's publication half are left. (Set 2026-11-15; `docs/README.md` lists every plan.)
 
 **What this is.** A full review of Polity made on 2026-11-15 at the owner's request: what is solid,
 what is weak, and what to do over the next two to three months. It is written for the owner, as the
@@ -128,7 +128,9 @@ EXP-026 for vLLM 0.33.0; a journal entry.
 
 ### Stage 1. Medium clean-up, no behaviour change
 
-Small PRs, each with the golden byte-identical.
+Small PRs, each with the golden byte-identical. **Done 2026-11-17:** the config keys (#1086), the presets in
+`api/domain/polity/profiles.py` (#1089), the finished scripts (#1091) and the four prompt builders (#1099) archived,
+and the two reference documents refreshed (#1101).
 
 - **Done (PR "drop nine config keys nothing reads", no behaviour change: 150 of 150 rule-only catalogue
   points identical to the base, and the fixture's journal byte-identical).** Remove the config keys
