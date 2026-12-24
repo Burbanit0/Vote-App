@@ -205,13 +205,6 @@ test.describe('Polity — the public page', () => {
     await expect(view).toHaveAttribute('transform', 'translate(0,0) scale(1)');
     await page.getByTestId('live-zoom-in').click();
     await expect(view).toHaveAttribute('transform', /scale\(1\.6\)/);
-    const zoomed = await view.getAttribute('transform');
-    const map = (await page.getByTestId('live-map').boundingBox())!;
-    await page.mouse.move(map.x + map.width / 2, map.y + map.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(map.x + map.width / 2 + 60, map.y + map.height / 2, { steps: 4 });
-    await page.mouse.up();
-    await expect(view).not.toHaveAttribute('transform', zoomed!);
     // The middle of the map stays in view at any zoom: its nearest citizen is one arrow away.
     await page.getByTestId('live-surface').press('ArrowRight');
     const ring = page.getByTestId('live-picked');
@@ -224,6 +217,14 @@ test.describe('Polity — the public page', () => {
     // Clicked where it was ringed, the same citizen is picked: pointer and map agree zoomed in.
     await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
     await expect(story).toHaveAttribute('href', picked!);
+    // Last: d3 drops a click made within milliseconds of a drag, as only a test clicks.
+    const zoomed = await view.getAttribute('transform');
+    const map = (await page.getByTestId('live-map').boundingBox())!;
+    await page.mouse.move(map.x + map.width / 2, map.y + map.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(map.x + map.width / 2 + 60, map.y + map.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await expect(view).not.toHaveAttribute('transform', zoomed!);
   });
 
   test('leads to the explorer at the same quarter, and back', async ({ page }) => {

@@ -37,8 +37,8 @@ const polityPseudo: PolityKeys = {
     legitimacyDown:
       '⟦Lá~ légítímíté~~~~ ést~~ à~ {{now}} súr~~ 100,~~ çóñtré~~~ {{before}} lé~ jóúr~~ dé~ l’éléçtíóñ.~~~~⟧',
     vacancy: '⟦Lá~ présídéñçé~~~~ ést~~ vídé~~ júsqú’à~~~ lá~ próçháíñé~~~~ éléçtíóñ.~~~~⟧',
-    crowd_one: '⟦{{count}} pérsóññé~~~ ést~~ dáñs~~ lá~ rúé~~ çé~ tríméstré.~~~~⟧',
-    crowd_other: '⟦{{count}} pérsóññés~~~~ sóñt~~ dáñs~~ lá~ rúé~~ çé~ tríméstré.~~~~⟧',
+    crowd_one: '⟦{{count}} pérsóññé~~~ máñífésté~~~~ dáñs~~ lá~ rúé~~ çé~ tríméstré.~~~~⟧',
+    crowd_other: '⟦{{count}} pérsóññés~~~~ máñíféstéñt~~~~ dáñs~~ lá~ rúé~~ çé~ tríméstré.~~~~⟧',
     events: {
       scandal_occurred: '⟦Úñ~ sçáñdálé~~~ éçláté.~~~⟧',
       legislative_result: '⟦Úñé~~ ñóúvéllé~~~ ássémbléé~~~~ ést~~ élúé.~~⟧',

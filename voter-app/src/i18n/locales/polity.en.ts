@@ -35,8 +35,8 @@ const polityEn: PolityKeys = {
     legitimacyNow: 'Legitimacy is at {{now}} out of 100.',
     legitimacyDown: 'Legitimacy is at {{now}} out of 100, down from {{before}} on election day.',
     vacancy: 'The presidency is empty until the next election.',
-    crowd_one: '{{count}} citizen is in the streets this quarter.',
-    crowd_other: '{{count}} citizens are in the streets this quarter.',
+    crowd_one: '{{count}} citizen is protesting in the streets this quarter.',
+    crowd_other: '{{count}} citizens are protesting in the streets this quarter.',
     events: {
       scandal_occurred: 'A scandal breaks.',
       legislative_result: 'A new assembly is elected.',

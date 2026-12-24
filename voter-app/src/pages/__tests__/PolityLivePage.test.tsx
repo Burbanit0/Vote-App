@@ -70,7 +70,7 @@ describe('PolityLivePage', () => {
     scrub(2);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Camille is holding on.');
     expect(screen.getByTestId('live-story')).toHaveTextContent(
-      'Legitimacy is at 50 out of 100, down from 80 on election day. 2 citizens are in the streets this quarter. A scandal breaks. A bill is blocked.'
+      'Legitimacy is at 50 out of 100, down from 80 on election day. 2 citizens are protesting in the streets this quarter. A scandal breaks. A bill is blocked.'
     );
     const dots = screen.getByTestId('live-map').querySelectorAll('circle');
     await waitFor(() => expect(dots[3]).toHaveAttribute('data-streets'));

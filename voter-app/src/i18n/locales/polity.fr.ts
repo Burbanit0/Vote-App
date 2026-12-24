@@ -39,8 +39,8 @@ const polityFr = {
     legitimacyNow: 'La légitimité est à {{now}} sur 100.',
     legitimacyDown: 'La légitimité est à {{now}} sur 100, contre {{before}} le jour de l’élection.',
     vacancy: 'La présidence est vide jusqu’à la prochaine élection.',
-    crowd_one: '{{count}} personne est dans la rue ce trimestre.',
-    crowd_other: '{{count}} personnes sont dans la rue ce trimestre.',
+    crowd_one: '{{count}} personne manifeste dans la rue ce trimestre.',
+    crowd_other: '{{count}} personnes manifestent dans la rue ce trimestre.',
     events: {
       scandal_occurred: 'Un scandale éclate.',
       legislative_result: 'Une nouvelle assemblée est élue.',
