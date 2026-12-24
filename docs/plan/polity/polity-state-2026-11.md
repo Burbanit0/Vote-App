@@ -263,7 +263,8 @@ Small PRs, each with the golden byte-identical.
   scenario profile 10, rule engine only (the owner's call after G2; no narrated model run). Seed 42
   reads alternation, seeds 1 and 2 stasis; no recall in any; seeds 1 and 2 just miss the turnout band
   (mean 0.866 and 0.854 against a 0.85 ceiling). They replace the three 2026-09 runs in the static
-  explorer's export.
+  explorer's export; the rule engine journals no ballots, so its vote lens is unavailable on them
+  (accepted by the owner).
 - This page updated with the results, and the decision for the period after.
 
 ## 5. Open contradictions this page settles or leaves

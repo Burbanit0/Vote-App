@@ -26,7 +26,9 @@ Stage 2). Same seeds as the full runs. Code `850c3e6f`, clean tree; command, fro
 | `reference-scenario10-30y-p500-seed2` | 2 | stasis (stasis, stasis, alternation) | 8 terms | 6 | 1 | 0 | fails turnout (mean 0.854, band 0.50-0.85) | 118 s | `2a2e774fa8b82e8a` |
 | `reference-scenario10-30y-p500-seed42` | 42 | alternation (alternation, stasis, alternation) | 8 terms | 7 | 0 | 0 | passes (turnout 0.833) | 62 s | `757330a4f9c2c87d` |
 
-They illustrate the profile; they do not measure it. Seed noise carries most of a run's label
+The rule engine journals no individual ballots, so the explorer's vote lens is unavailable on these
+runs (`vote_coverage` "none") and biographies carry no votes; the full runs had the 10% audit
+sample (ADR-011). They illustrate the profile; they do not measure it. Seed noise carries most of a run's label
 (EXP-033: ICC 0.02-0.17), so a label here says what one seed did, not what the profile does.
 No story is written for them (Stage 4d writes one only for a run kept as an archetype's example).
 
