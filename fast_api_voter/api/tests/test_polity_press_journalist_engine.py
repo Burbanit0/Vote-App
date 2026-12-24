@@ -20,10 +20,10 @@ from api.tests.test_polity_agents import _AgentFakeClient, _agent_run_config, _t
 _STORY = re.compile(r"^(\d+)\. tick (\d+): pledge gap ([\d.]+)$", re.MULTILINE)
 
 
-def _journalist_config(tmp_path: Path, *, journalist: bool = True, press_weight: float = 10.0) -> PolityConfig:
+def _journalist_config(tmp_path: Path, *, journalist: bool = True, press_weight: float = 10.0, crowd: bool = True) -> PolityConfig:
     config = _agent_run_config(tmp_path)
     return dataclasses.replace(
-        config, vote=dataclasses.replace(config.vote, press_reach=0.5, press_weight=press_weight, press_journalist=journalist),
+        config, llm=dataclasses.replace(config.llm, crowd=crowd), vote=dataclasses.replace(config.vote, press_reach=0.5, press_weight=press_weight, press_journalist=journalist),
         legitimacy=dataclasses.replace(config.legitimacy, approval_weight=0.5),  # the profiles' value: the approval feeds legitimacy
     )
 
@@ -32,6 +32,7 @@ class _Journalist(_AgentFakeClient):
     """A journalist that runs the story `pick` names from the numbered list; `says` writes its headline."""
 
     def __init__(self, pick: str = "largest") -> None:
+        super().__init__()
         self.pick, self.offers = pick, []
         self.calls = 0
 
@@ -91,6 +92,13 @@ def test_a_run_journals_the_stories_the_journalist_ran_and_each_one_is_in_the_jo
     assert [e["payload"]["figure"] for e in chosen] == pytest.approx([max(g for _, _, g in offer) for offer in client.offers], abs=1e-3)  # the prompt shows three decimals
 
 
+def test_the_journalist_runs_under_the_scenario_profiles_rule_crowd_too(tmp_path: Path) -> None:
+    """llm.crowd false hands the accountability phase no crowd model; the journalist is an agent and takes the agents'."""
+    client = _Journalist()
+    events = _run(_journalist_config(tmp_path, crowd=False), client, "rule-crowd")
+    assert _of(events, "press_chosen") and client.calls == len(_of(events, "press_chosen"))
+
+
 def test_a_term_offers_its_own_stories_only(tmp_path: Path) -> None:
     client = _Journalist()
     events = _run(_journalist_config(tmp_path), client, "terms")
@@ -98,6 +106,18 @@ def test_a_term_offers_its_own_stories_only(tmp_path: Path) -> None:
     for e in _of(events, "press_chosen"):
         seated = max(t for t in elected if t <= e["tick"])
         assert e["payload"]["story_tick"] >= seated  # never a story of the previous holding
+    stories = sorted(e["tick"] for e in _of(events, "press_story"))
+    assert [min(t for t in stories if t >= seated) for seated in elected] == elected  # a term's first story is the election tick's: the prompt's start tick is true
+
+
+def test_the_ledger_keeps_the_terms_first_entry_and_the_last_window_only() -> None:
+    from api.domain.polity.press_journalist import WINDOW, run_journalist
+
+    config, president = load_config(), Citizen(citizen_id=1, issue_positions=(0.5,), issue_priorities=(1.0,), blank_threshold=0.5, ambition_score=0.5)
+    for tick in range(40):
+        run_journalist(president, config, tick, _Journalist(), gap=0.1 * (tick % 3), event_id=100 + tick)
+    assert president.press_ledger is not None and len(president.press_ledger) == WINDOW + 1
+    assert president.press_ledger[0][0] == 0 and [e[0] for e in president.press_ledger[1:]] == list(range(32, 40))
 
 
 def test_off_changes_nothing_and_a_journalist_who_runs_the_newest_story_is_the_rule_only_press(tmp_path: Path) -> None:

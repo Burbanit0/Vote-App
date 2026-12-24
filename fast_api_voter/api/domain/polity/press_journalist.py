@@ -125,6 +125,8 @@ def run_journalist(
     holder's (the journal attributes it to their citizen id: the journalist is not a citizen). The first story of a term
     has nothing to choose from: no call. A call every attempt of which failed runs the tick's own story, the rule-only press."""
     ledger = (*(holder.press_ledger or ()), (tick, event_id, gap))
+    if len(ledger) > WINDOW + 1:  # the first entry dates the term, the last WINDOW are what is offered: the rest is never read again
+        ledger = (ledger[0], *ledger[-WINDOW:])
     holder.press_ledger = ledger
     term_start = ledger[0][0]
     candidates = term_candidates([Story(KIND_PLEDGE_GAP, t, (e,), g) for t, e, g in ledger], tick=tick, term_start=term_start)

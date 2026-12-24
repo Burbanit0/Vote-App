@@ -1923,7 +1923,7 @@ def _phase_accountability(context: TickContext, state: TickState) -> None:
         state.citizens, context.config, context.journal, context.tick, context.crowd,
         exogenous=context.exogenous, graph=context.graph, mobilized_last_tick=state.mobilized_last_tick,
         policy=_term_record(state, context.config), chosen=context.stakeholder_pressure,
-        launch_barred=frozenset(context.stakeholder_barred),
+        launch_barred=frozenset(context.stakeholder_barred), agent_client=context.client,
     )
 
 
@@ -3599,6 +3599,7 @@ def _run_accountability_phase(
     policy: PolicyRecord | None = None,
     chosen: Mapping[int, PressureAct] | None = None,
     launch_barred: frozenset[int] = frozenset(),
+    agent_client: LlmClientProtocol | None = None,
 ) -> Mapping[int, int]:
     """v4 Lots 2-6, v5 Lots 3-4 -- §7bis.7's full per-tick sequence: step 0
     (v5 Lot 3/4, §8: population-wide reaction_to_event, LLM-driven under
@@ -3766,8 +3767,8 @@ def _run_accountability_phase(
                     readers=sum(reads_press(config.run.seed, c.citizen_id, config.vote.press_reach) for c in citizens),
                 ),
             )
-            if config.vote.press_journalist and llm_client is not None:  # step 5c: the model picks the story the approval reads
-                chosen_gap = _journal_press_choice(holder, config, journal, tick, llm_client, gap=press_gap, event_id=story_id)
+            if config.vote.press_journalist and agent_client is not None:  # step 5c: an agent's call, so the agents' model, whether or not llm.crowd
+                chosen_gap = _journal_press_choice(holder, config, journal, tick, agent_client, gap=press_gap, event_id=story_id)
 
         if config.awakening.enabled:
             # v6 Lot 3 (§5): computed once per holder, over the WHOLE
