@@ -8,13 +8,54 @@ const FOLD = 'polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%)';
 /** The shortest term still gets the room its name needs. */
 const MIN_LENGTH = 11;
 
+/** A term's legitimacy: where it started and ended, and the way between, in the gauge's colour. */
+const Legitimacy: React.FC<{
+  term: Presidency;
+  range: readonly [number, number];
+  tick: number | null;
+}> = ({ term, range: [first, last], tick }) => {
+  const { t } = useTranslation('polity');
+  return (
+    <span data-testid="live-term-legitimacy" className="mt-1.5 flex flex-col">
+      <span className="text-[13px] text-muted-foreground">{t('live.legitimacy')}</span>
+      <span className="font-mono text-lg leading-tight font-semibold whitespace-nowrap">
+        <span aria-hidden>
+          {first} <span className="text-muted-foreground">→</span> {last}
+        </span>
+        <span className="sr-only">{t('live.termLegitimacy', { first, last })}</span>
+      </span>
+      <span aria-hidden className="relative mt-1.5 block border-b-2 border-foreground/40">
+        <svg viewBox="0 0 100 42" preserveAspectRatio="none" className="block h-12 w-full">
+          <path d={`${term.path} L100,42 L0,42 Z`} className="fill-primary/25" />
+          <path
+            d={term.path}
+            vectorEffect="non-scaling-stroke"
+            className="fill-none stroke-primary"
+            strokeWidth={3}
+          />
+        </svg>
+        {/* Not while the office is empty, after the term. */}
+        {tick !== null && tick < term.start + term.length && (
+          <span
+            data-testid="live-term-now"
+            className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-foreground"
+            style={{ left: `${(100 * (tick - term.start)) / Math.max(term.length - 1, 1)}%` }}
+          />
+        )}
+      </span>
+    </span>
+  );
+};
+
 /** Every presidency as a ballot slip, as wide as it lasted, with its legitimacy drawn on it. */
 const Presidencies: React.FC<{
   terms: readonly Presidency[];
   current: number;
+  /** The quarter shown, marked on the current presidency. */
+  tick: number;
   names: LiveNames;
   onPick: (tick: number) => void;
-}> = ({ terms, current, names, onPick }) => {
+}> = ({ terms, current, tick, names, onPick }) => {
   const { t } = useTranslation('polity');
   return (
     <section aria-labelledby="live-terms" className="flex flex-col gap-3.5">
@@ -52,19 +93,6 @@ const Presidencies: React.FC<{
                     to: term.to.year,
                   })}
                 </span>
-                <svg
-                  viewBox="0 0 100 44"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                  className="block h-[52px] w-full"
-                >
-                  <path
-                    d={term.path}
-                    vectorEffect="non-scaling-stroke"
-                    className="fill-none stroke-foreground"
-                    strokeWidth={2.5}
-                  />
-                </svg>
                 <span className="inline-flex items-center gap-1.5 text-sm">
                   <span
                     aria-hidden
@@ -73,6 +101,13 @@ const Presidencies: React.FC<{
                   />
                   {names.party(term.party)}
                 </span>
+                {term.legitimacy && (
+                  <Legitimacy
+                    term={term}
+                    range={term.legitimacy}
+                    tick={i === current ? tick : null}
+                  />
+                )}
               </span>
             </button>
           ))}

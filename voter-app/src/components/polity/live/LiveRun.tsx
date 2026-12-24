@@ -228,7 +228,7 @@ const LiveRun: React.FC<{ runKey: string; overview: PolityRunOverview }> = ({
         </div>
       </section>
 
-      <Presidencies terms={terms} current={moment.term} names={names} onPick={go} />
+      <Presidencies terms={terms} current={moment.term} tick={tick} names={names} onPick={go} />
 
       <section
         aria-labelledby="live-fiction"

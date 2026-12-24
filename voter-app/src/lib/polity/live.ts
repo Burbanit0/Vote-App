@@ -44,7 +44,9 @@ export interface Presidency {
   to: SimulatedDate;
   /** Quarters in office. */
   length: number;
-  /** The holder's legitimacy over the term, as an SVG path in a 100 × 44 box. */
+  /** The holder's legitimacy, out of 100, in their first and last quarters; null without any. */
+  legitimacy: readonly [first: number, last: number] | null;
+  /** The same quarter by quarter, as an SVG path in a 100 × 42 box whose bottom is zero. */
   path: string;
 }
 
@@ -82,6 +84,7 @@ export function presidencies(overview: PolityRunOverview): Presidency[] {
     const held = standings.filter(
       (s) => s.president === term.holder && s.tick >= term.start_tick && s.tick < until
     );
+    const values = held.map((s) => percent(s.legitimacy));
     const census = censusAt(censuses, Math.floor(term.start_tick / perYear));
     return {
       holder: term.holder,
@@ -92,7 +95,8 @@ export function presidencies(overview: PolityRunOverview): Presidency[] {
       from: liveDate(overview, term.start_tick),
       to: liveDate(overview, term.start_tick + Math.max(held.length - 1, 0)),
       length: held.length,
-      path: legitimacyPath(held.map((s) => percent(s.legitimacy))),
+      legitimacy: values.length > 0 ? [values[0], values[values.length - 1]] : null,
+      path: legitimacyPath(values),
     };
   });
 }

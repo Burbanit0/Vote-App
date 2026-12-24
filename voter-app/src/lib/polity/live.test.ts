@@ -25,6 +25,7 @@ describe('presidencies', () => {
   });
 
   it('draws the legitimacy of the term, level when it lasts one quarter', () => {
+    expect(presidencies(overview)[0].legitimacy).toEqual([80, 50]);
     expect(presidencies(overview)[0].path).toBe('M0.0,10.0 L50.0,10.8 L100.0,22.0');
     const single = liveOverview({ last_tick: 7, standings: overview.standings.slice(0, 8) });
     expect(presidencies(single)[2].path).toBe('M0,6.0 H100');
@@ -34,7 +35,7 @@ describe('presidencies', () => {
     const [brief] = presidencies(
       liveOverview({ terms: [{ ...overview.terms[0], holder: 3, start_tick: 4, end_tick: 4 }] })
     );
-    expect(brief).toMatchObject({ length: 0, path: '' });
+    expect(brief).toMatchObject({ length: 0, legitimacy: null, path: '' });
     expect(brief.to).toEqual(brief.from);
   });
 

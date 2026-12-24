@@ -70,8 +70,8 @@ const polityPseudo: PolityKeys = {
     },
     terms_one: '⟦{{count}} présídéñçé~~~~⟧',
     terms_other: '⟦{{count}} présídéñçés~~~~⟧',
-    termsHint:
-      '⟦Lá~ lígñé~~ ést~~ lá~ légítímíté.~~~~ Chóísísséz~~~~ úñé~~ présídéñçé~~~~ póúr~~ állér~~ à~ sóñ~~ éléçtíóñ.~~~~⟧',
+    termsHint: '⟦Chóísísséz~~~~ úñé~~ présídéñçé~~~~ póúr~~ révóír~~~ sóñ~~ éléçtíóñ.~~~~⟧',
+    termLegitimacy: '⟦dé~ {{first}} à~ {{last}} súr~~ 100~~⟧',
     termYears: '⟦Áññéés~~~ {{from}} à~ {{to}}⟧',
     termYear: '⟦Áññéé~~ {{from}}⟧',
     fictionTitle: '⟦Íçí,~~ pérsóññé~~~ ñ’ést~~ réél~~⟧',

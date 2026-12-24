@@ -91,6 +91,8 @@ describe('PolityLivePage', () => {
     expect(screen.getByRole('heading', { name: '3 presidencies' })).toBeInTheDocument();
     expect(terms[0]).toHaveTextContent('Year 1');
     expect(terms[1]).toHaveTextContent('Sacha');
+    expect(terms[0]).toHaveTextContent('Legitimacy');
+    expect(terms[0]).toHaveTextContent('from 80 to 50 out of 100');
     expect(terms[0]).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(terms[2]);
     expect(terms[2]).toHaveAttribute('aria-pressed', 'true');
@@ -100,6 +102,25 @@ describe('PolityLivePage', () => {
       'href',
       '/polity/explorer?run=aaaa&tick=7'
     );
+  });
+
+  it('marks the quarter shown on the current presidency, and nowhere while the office is empty', async () => {
+    renderAt();
+    const terms = await screen.findAllByTestId('live-term');
+    scrub(1);
+    expect(within(terms[0]).getByTestId('live-term-now')).toHaveStyle({ left: '50%' });
+    expect(screen.getAllByTestId('live-term-now')).toHaveLength(1);
+    scrub(4);
+    expect(screen.queryByTestId('live-term-now')).not.toBeInTheDocument();
+  });
+
+  it('draws no legitimacy for a president removed in the quarter they won', async () => {
+    const [first] = liveOverview().terms;
+    renderAt('/polity', {
+      overview: liveOverview({ terms: [{ ...first, holder: 3, end_tick: 0 }] }),
+    });
+    expect(await screen.findByTestId('live-term')).toHaveTextContent('Camille');
+    expect(screen.queryByTestId('live-term-legitimacy')).not.toBeInTheDocument();
   });
 
   it('says a term’s years when it spans several, and a citizen’s number once names run out', async () => {
