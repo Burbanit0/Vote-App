@@ -43,7 +43,7 @@ const LinkList: React.FC<{
             <span className="block leading-snug font-bold">{title(entry)}</span>
             <span className="block text-sm text-muted-foreground">
               {reason
-                ? `${when(entry.tick)}, ${t(`record.reasons.${reason}`)}`
+                ? [when(entry.tick), t(`record.reasons.${reason}`)].join(', ')
                 : entry.citizen_id != null && citizen(entry.citizen_id)}
             </span>
           </span>

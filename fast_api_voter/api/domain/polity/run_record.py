@@ -294,17 +294,20 @@ class _Builder:
         entry = self._add(event, "coalition", outcome="ruptured", coalition=tuple(int(p) for p in payload["leavers"]))
         self._link(self._bills.get(int(payload["bill_id"])), entry, "broke_coalition")
 
+    def _bill_moves(self, payload: Mapping[str, Any]) -> tuple[IssueMove, ...]:
+        pledged = self._pledge.positions if self._pledge is not None else ()
+        return tuple(
+            IssueMove(int(d), float(to) - float(was), float(was), float(to), pledged[d] if d < len(pledged) else None)
+            for d, was, to in zip(payload["dimensions"], payload["status_quo"], payload["proposal"])
+        )
+
     def bill_proposed(self, event: Event, payload: Mapping[str, Any]) -> None:
         presidential = payload["agenda_setter"] == "president"
-        pledged = self._pledge.positions if self._pledge is not None else ()
         entry = self._add(
             event, "law", outcome="pending",
             citizen_id=int(payload["proposer"]) if presidential else None,
             party_id=None if presidential else int(payload["proposer"]),
-            moves=tuple(
-                IssueMove(int(d), float(to) - float(was), float(was), float(to), pledged[d] if d < len(pledged) else None)
-                for d, was, to in zip(payload["dimensions"], payload["status_quo"], payload["proposal"])
-            ),
+            moves=self._bill_moves(payload),
         )
         self._bills[int(payload["bill_id"])] = entry
         if payload.get("drafted_by") == "agent" and self._speech is not None and self._speech.tick == entry.tick:
@@ -312,7 +315,8 @@ class _Builder:
         if presidential:
             self._link(self._pledge, entry, "pledged_issue")
         self._link(self._coalition, entry, "coalition_vote")
-        for law in {id(e): e for e in (self._last_law_on.get(m.issue) for m in entry.moves) if e is not None}.values():
+        earlier = {law.id: law for move in entry.moves if (law := self._last_law_on.get(move.issue)) is not None}
+        for law in earlier.values():
             self._link(law, entry, "same_issue")
 
     def bill_voted(self, event: Event, payload: Mapping[str, Any]) -> None:

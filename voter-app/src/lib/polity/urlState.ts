@@ -17,8 +17,7 @@ export function parseLens(raw: string | null): PolityLens {
 }
 
 /** The page's two readings of a run: played on the map, or read as what was said and done. */
-export const POLITY_VIEWS = ['replay', 'record'] as const;
-export type PolityView = (typeof POLITY_VIEWS)[number];
+export type PolityView = 'replay' | 'record';
 
 export function parseView(raw: string | null): PolityView {
   return raw === 'record' ? 'record' : 'replay';

@@ -201,7 +201,7 @@ describe('the record view', () => {
   it('lets each member of the chamber be read', async () => {
     await open('/polity?view=record&entry=3');
     expect(screen.getByTestId('record-change')).toHaveTextContent(
-      /terms a president may serve.*2.*no limit/i
+      'terms a president may serve2no limit'
     );
     expect(reader()).toHaveTextContent('more than 60%');
     const words = screen.getByTestId('record-member-words');

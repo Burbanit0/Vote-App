@@ -11,7 +11,7 @@ export type RecordKind = PolityRecordEntry['kind'];
 export type RecordLink = PolityRecord['links'][number];
 
 export const RECORD_LANES = ['president', 'institutions', 'citizens'] as const;
-export type RecordLane = (typeof RECORD_LANES)[number];
+type RecordLane = (typeof RECORD_LANES)[number];
 
 const LANE_OF: Record<RecordKind, RecordLane> = {
   pledge: 'president',
@@ -52,7 +52,7 @@ const SHOWN_BY: Record<Exclude<RecordFilter, 'all'>, readonly RecordKind[]> = {
   citizens: ['petition', 'confidence_vote', 'recall', 'post', 'turn', 'message'],
 };
 
-export const laneOf = (kind: RecordKind): RecordLane => LANE_OF[kind];
+const laneOf = (kind: RecordKind): RecordLane => LANE_OF[kind];
 
 export const passes = (filter: RecordFilter, kind: RecordKind): boolean =>
   filter === 'all' || SHOWN_BY[filter].includes(kind);

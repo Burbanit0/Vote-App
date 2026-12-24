@@ -59,12 +59,8 @@ const RecordReader: React.FC<{ entry: PolityRecordEntry }> = ({ entry }) => {
   const text = useRecordText();
   const { t, title, when, citizen, party, list, share } = text;
   const { showCitizen } = usePolityCtx();
-  const who =
-    entry.citizen_id != null
-      ? citizen(entry.citizen_id)
-      : entry.party_id != null
-        ? party(entry.party_id)
-        : null;
+  const proposer = entry.party_id != null ? party(entry.party_id) : null;
+  const who = entry.citizen_id != null ? citizen(entry.citizen_id) : proposer;
   const secrets = [
     ['rationale', entry.rationale],
     ['note', entry.note_to_self],
