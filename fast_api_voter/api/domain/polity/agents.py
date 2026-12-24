@@ -383,9 +383,15 @@ def president_system_prompt(president: Citizen, config: PolityConfig) -> str:
         "between what you pledged and what you now say is public.",
     ]
     if config.legitimacy.enabled:
+        # ADR-025: with floor_calls_vote the floor puts a confidence vote, it does not recall by itself.
+        below = (
+            f"a confidence vote is put to the citizens: you stay only if more than "
+            f"{config.petition.confidence_retain_ratio:.0%} of the ballots keep you, and your legitimacy then becomes the share that kept you"
+            if config.legitimacy.floor_calls_vote else "you are recalled"
+        )
         rules.append(
             "Your legitimacy follows your support and falls under petitions and street protest; below "
-            f"{config.legitimacy.recall_floor:.2f} you are recalled."
+            f"{config.legitimacy.recall_floor:.2f} {below}."
         )
     if config.petition.enabled:
         rules.append(f"A petition signed by {config.petition.signature_threshold:.0%} of citizens forces a confidence vote on you.")
@@ -746,7 +752,7 @@ def proposer_line(president: Citizen, *, approval: float, ticks_left: int | None
     return f"The president belongs to {party}; their approval is {approval:.0%}, with {term}, and they {again}."
 
 
-def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> str:
+def amendment_consequence(proposal: Proposal, president: Citizen, old: Any, config: PolityConfig) -> str:
     """The one fact a chamber member needs to see past a proposal's framing: whether it would loosen a
     rule the president who proposes it is bound by. OBS-038 measured the same third term failing with a
     candid reason (30% yes) and ratified with a public-good one (57%), because the ballot showed the
@@ -757,8 +763,9 @@ def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> s
         if is_term_limited(president, old) and not is_term_limited(president, new):
             return "If ratified, it would let the president who proposes it stand for re-election, which the rules in force bar."
     elif proposal.article == "legitimacy.recall_floor":
-        if new < old:
-            return "If ratified, it would make the sitting president, who proposes it, harder to recall."
+        if new < old:  # ADR-025: where the floor calls a vote, a lower floor makes the vote rarer, not a recall
+            harder = "put to a confidence vote" if config.legitimacy.floor_calls_vote else "recall"
+            return f"If ratified, it would make the sitting president, who proposes it, harder to {harder}."
     elif proposal.article == "petition.signature_threshold":
         if new > old:
             return "If ratified, it would make a confidence vote on the sitting president, who proposes it, harder to force."
@@ -767,20 +774,23 @@ def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> s
 
 def ballot_proposer_text(
     president: Citizen, proposal: Proposal, old: Any, *, approval: float, ticks_left: int | None, lame_duck: bool,
+    config: PolityConfig,
 ) -> str:
     """Everything the ballot says about who asks: their standing, then whether the change would loosen a
     rule binding them. One function for the kernel and the neutrality harness alike, so the harness
     measures the ballot a run actually shows rather than a copy that drifts from it."""
     standing = proposer_line(president, approval=approval, ticks_left=ticks_left, lame_duck=lame_duck)
-    consequence = amendment_consequence(proposal, president, old)
+    consequence = amendment_consequence(proposal, president, old, config)
     return f"{standing}\n{consequence}" if consequence else standing
 
 
-def ballot_user_prompt(proposal: Proposal, *, tick: int, old: Any, members: int, memory: str, proposer: str = "") -> str:
+def ballot_user_prompt(
+    proposal: Proposal, *, tick: int, old: Any, members: int, memory: str, config: PolityConfig, proposer: str = "",
+) -> str:
     who = f"{proposer}\n" if proposer else ""
     return (
         f"Tick {tick}. The president (citizen {proposal.proposer}) proposed at tick {proposal.tick} to change "
-        f"{proposal.article} -- {summary_text(ARTICLES[proposal.article], null_shown=None in (old, proposal.value))} -- from {value_text(old)} to "
+        f"{proposal.article} -- {summary_text(ARTICLES[proposal.article], null_shown=None in (old, proposal.value), config=config)} -- from {value_text(old)} to "
         f"{value_text(proposal.value)}.\n{who}Their reason: \"{proposal.reason}\"\n"
         f"It is ratified if more than {proposal.threshold:.0%} of the {members} members vote yes.\n\n"
         f"{memory}\n\nYour vote."
