@@ -1,6 +1,6 @@
 # ADR-031 (proposed): an accountability signal with range
 
-**Status**: Option C chosen by the owner (2026-12-22, Stage 4c), with ADR-025's rule restated; built as `petition.confidence_retain_ratio` (0.5 by default, so no run changes), to be read as a catalogue dimension before any value is adopted. Option B is closed: its levers are the model's, and gate G2 failed. See "Decision (2026-12-22)" at the end.
+**Status**: **Accepted: option C at 0.55 in the scenario profile** (the owner, 2026-12-22, profile 9), although C fails the registered gate over 0.5-0.7 ([EXP-034](../exploration/EXP-034-confidence-retain-ratio-catalogue.md)); 0.55 is inside the range that passes it. Option B is closed after G2. See "Decision (2026-12-22)" and "Result (2026-12-22)" at the end.
 **Date**: 2026-10-21
 **Context**: proposition #3 of the 2026-10-21 polity-engine investigation. ADR-025 removed the recalls of presidents
 the population still approved (OBS-047). Since then no president has been recalled, and the question is whether the
@@ -167,3 +167,20 @@ Stage 4c of `polity-state-2026-11.md`. Gate G2 failed on 2026-12-18, so the inst
   - Outcomes: recalls per run and the approval of each recalled president.
   - Gate: the registered one above, "fails if more than a quarter of the recalls are of presidents above 0.6".
   - It is preregistered before the run, in `polity-runs/bench/retain`.
+
+## Result (2026-12-22)
+
+[EXP-034](../exploration/EXP-034-confidence-retain-ratio-catalogue.md), preregistered: 10,000 runs, the retain ratio drawn in [0.5, 0.7] over Stage 4a's points and seeds.
+
+| retain ratio | recalls | above 0.6 approval (gate: at most 25%) | runs with a recall (success: 30%) | below 0.5 approval (success: half) |
+|---|---:|---:|---:|---:|
+| pooled | 1,077 | 35.6%, fails | 8.3% | 30.2% |
+| [0.500, 0.567) | 63 | 17.5%, passes | 1.8% | 50.8% |
+| [0.567, 0.633) | 263 | 29.7%, fails | 6.8% | 29.7% |
+| [0.633, 0.700] | 751 | 39.1%, fails | 16.3% | 28.6% |
+
+- **No range passes both the gate and the success parts.**
+- Recalls a run go from 0.009 to 0.108; the archetype shares move by at most 0.009.
+- **The owner adopted 0.55 in the scenario profile anyway** (profile 9; flagship and exploration keep 0.5).
+  - It is inside the third that passes the gate, and the 0.01 bins around it read 20-22% above 0.6.
+  - It is measured on the rule twin only; the profile applies it on both engines.
