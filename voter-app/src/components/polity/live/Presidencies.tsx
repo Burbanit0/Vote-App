@@ -65,7 +65,8 @@ const Presidencies: React.FC<{
         </h2>
         <p className="text-muted-foreground">{t('live.termsHint')}</p>
       </div>
-      <div className="overflow-x-auto p-1">
+      {/* Positioned, so that it also clips the slips' screen-reader text, which is absolute. */}
+      <div className="relative overflow-x-auto p-1">
         <div className="flex gap-2.5">
           {terms.map((term, i) => (
             <button
