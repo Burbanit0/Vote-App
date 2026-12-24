@@ -39,6 +39,7 @@ test.describe('Navigation — the real surfaces', () => {
       [/playground/i, '/playground'],
       [/laboratoire/i, '/laboratoire'],
       [/à vous de jouer|your turn/i, '/a-vous-de-jouer'],
+      [/polity/i, '/polity'],
     ];
     await page.goto('/');
     await settled(page, '/');
@@ -50,7 +51,6 @@ test.describe('Navigation — the real surfaces', () => {
   });
 
   test('the home footer reaches Polity', async ({ page }) => {
-    // Polity left the main nav (PLAN_BEYOND_CI W3.1).
     await page.goto('/');
     await settled(page, '/');
     await page.getByTestId('home-foot-polity').click();

@@ -116,7 +116,7 @@ const LiveRun: React.FC<{ runKey: string; overview: PolityRunOverview }> = ({
             longest quarter, so what is under it stays put while playing. */}
         <div
           aria-live={playing ? 'off' : 'polite'}
-          className="flex min-h-[19rem] min-w-0 flex-col gap-4 [grid-area:say] md:min-h-[14rem] lg:min-h-[28rem]"
+          className="flex min-h-[19rem] min-w-0 flex-col gap-4 [grid-area:say] md:min-h-[14rem] lg:min-h-[22rem] xl:min-h-[28rem]"
         >
           <p data-testid="live-date" className="text-[17px] font-bold text-primary">
             {t('live.date', { ...date, years })}
