@@ -904,6 +904,34 @@
   },
   {
    "branches": [
+    "claude/project-thread-3lr4rw",
+    "feat/polity-press-journalist-engine"
+   ],
+   "category": "code",
+   "count": 2,
+   "example": {
+    "job": "Backend: Tests + Coverage + Security",
+    "lines": [
+     "-------------",
+     "Total:   409 lines",
+     "Missing: 16 lines",
+     "Coverage: 96%",
+     "-------------",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [],
+    "sha": "979d10567ad357b6737ff2c513a8cd73543927af",
+    "step": "diff-cover \u2014 100% coverage on changed lines and branches",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51606277317"
+   },
+   "last_seen": "2026-12-24T14:37:23Z",
+   "signature": "code: Missing: # lines",
+   "workflows": [
+    "Backend CI"
+   ]
+  },
+  {
+   "branches": [
     "develop"
    ],
    "category": "test-flaky",
@@ -1063,35 +1091,6 @@
    "signature": "code: Exemple : feat/polity-lot-name",
    "workflows": [
     "Branch Policy"
-   ]
-  },
-  {
-   "branches": [
-    "feat/polity-press-journalist-engine"
-   ],
-   "category": "code",
-   "count": 1,
-   "example": {
-    "job": "Backend: Tests + Coverage + Security",
-    "lines": [
-     "-------------",
-     "Total:   86 lines",
-     "Missing: 2 lines",
-     "Coverage: 97%",
-     "-------------",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1244
-    ],
-    "sha": "cf80d0f75d8289cc441f35e7015754df84cc5abd",
-    "step": "diff-cover \u2014 100% coverage on changed lines and branches",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51593345702"
-   },
-   "last_seen": "2026-12-24T13:19:30Z",
-   "signature": "code: Missing: # lines",
-   "workflows": [
-    "Backend CI"
    ]
   },
   {
@@ -1262,10 +1261,10 @@
  ],
  "failures_by_category": {
   "advisory": 26,
-  "code": 123,
+  "code": 124,
   "test-flaky": 46
  },
- "generated_at": "2026-12-24T14:44:46Z",
+ "generated_at": "2026-12-24T14:47:47Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1500,7 +1499,7 @@
     "success": 16
    },
    "2026-12-24": {
-    "success": 45
+    "success": 46
    }
   },
   "CI Health Watchdog": {
@@ -2278,7 +2277,7 @@
    },
    "2026-12-24": {
     "cancelled": 22,
-    "skipped": 144,
+    "skipped": 148,
     "success": 70
    }
   },
@@ -2327,9 +2326,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-24T14:40:16Z",
+   "created_at": "2026-12-24T14:44:22Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51606748848"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51607433376"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2432,9 +2431,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-24T14:45:48Z",
+   "created_at": "2026-12-24T14:48:51Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51607678451"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51608187555"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2444,7 +2443,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51063128243"
   }
  },
- "runs": 6883,
+ "runs": 6892,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2583,12 +2582,12 @@
     "2026-12-21": 153.0,
     "2026-12-22": 160.5,
     "2026-12-23": 157.0,
-    "2026-12-24": 193
+    "2026-12-24": 193.0
    },
    "p50_s": 182,
    "p95_s": 290,
    "queue_p50_s": 0,
-   "runs": 532
+   "runs": 533
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2790,12 +2789,12 @@
     "2026-12-18": 449,
     "2026-12-19": 397,
     "2026-12-23": 412,
-    "2026-12-24": 486
+    "2026-12-24": 487.5
    },
    "p50_s": 431,
    "p95_s": 596,
    "queue_p50_s": 0,
-   "runs": 276
+   "runs": 277
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2860,12 +2859,12 @@
     "2026-12-18": 90,
     "2026-12-19": 82,
     "2026-12-23": 57.5,
-    "2026-12-24": 106.0
+    "2026-12-24": 107
    },
    "p50_s": 91,
    "p95_s": 157,
    "queue_p50_s": 0,
-   "runs": 287
+   "runs": 288
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -2999,12 +2998,12 @@
     "2026-12-19": 148,
     "2026-12-21": 182,
     "2026-12-23": 144,
-    "2026-12-24": 145
+    "2026-12-24": 146.5
    },
    "p50_s": 153,
    "p95_s": 240,
    "queue_p50_s": 0,
-   "runs": 259
+   "runs": 260
   },
   "Workflow Lint": {
    "daily_p50_s": {
