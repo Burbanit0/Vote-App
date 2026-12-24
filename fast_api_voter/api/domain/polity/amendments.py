@@ -24,9 +24,15 @@ def value_text(value: object) -> str:
     return json.dumps(value)
 
 
-def summary_text(article: Article, *, null_shown: bool) -> str:
-    """What the article rules, explaining null only to a reader who is shown one."""
-    return article.summary if null_shown else article.summary.replace(" (null: no limit)", "")
+FLOOR_VOTE_SUMMARY = "the legitimacy below which a confidence vote is put on the president"
+"""legitimacy.recall_floor's summary when the floor calls a vote and does not recall by itself (ADR-025)."""
+
+
+def summary_text(article: Article, *, null_shown: bool, config: PolityConfig) -> str:
+    """What the article rules under this config, explaining null only to a reader who is shown one."""
+    floor_vote = article.path == "legitimacy.recall_floor" and config.legitimacy.floor_calls_vote
+    summary = FLOOR_VOTE_SUMMARY if floor_vote else article.summary
+    return summary if null_shown else summary.replace(" (null: no limit)", "")
 
 
 def _allowed(article: Article, config: PolityConfig) -> str:
@@ -45,7 +51,7 @@ def articles_text(config: PolityConfig) -> str:
     rows = []
     for path, article in ARTICLES.items():
         allowed = _allowed(article, config)
-        rows.append(f"- {path} -- {summary_text(article, null_shown='null' in allowed)}; it may be: {allowed}")
+        rows.append(f"- {path} -- {summary_text(article, null_shown='null' in allowed, config=config)}; it may be: {allowed}")
     return "\n".join(rows)
 
 
