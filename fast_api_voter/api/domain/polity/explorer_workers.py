@@ -235,3 +235,20 @@ def polity_citizen(context: ExplorerContext, run_key: str, citizen_id: int) -> B
         "received": [_plain(r) for r in biography.received],
         "census": [_plain(c) for c in biography.census],
     }, 200
+
+
+def polity_run_record(context: ExplorerContext, run_key: str) -> Body:
+    """What was said and done in the run. A journal whose events refer to ones it lost costs the run its record, as a
+    400 about that run, and leaves the rest of the page standing."""
+    try:
+        entry, run = _load(context, run_key)
+    except _Refused as refused:
+        return refused.body
+    try:
+        record = run.record()
+    except (AttributeError, LookupError, TypeError, ValueError):
+        _log.warning("polity run %s has events the record cannot read", entry.relative_path, exc_info=True)
+        return {"error": "the run's record cannot be read: its events are not the shape the record expects"}, 400
+    return {"key": entry.key, "issues_named": run.issues_named,
+            "entries": [_plain(e) for e in record.entries], "links": [_plain(link) for link in record.links],
+            "press": [_plain(p) for p in record.press]}, 200

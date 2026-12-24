@@ -4,7 +4,7 @@
  * With no server to read run files, /api/v2/polity is answered from runs exported ahead
  * of time by the explorer's own workers (fast_api_voter/scripts/export_polity_runs.py,
  * committed in polity-export/ and copied to the site's polity-data/): runs.json, then per run
- * its overview and frames, and its citizens in files of `citizens_per_file`.
+ * its overview and frames, its citizens in files of `citizens_per_file`, and its record.
  */
 import type { components } from './types.gen';
 
@@ -21,10 +21,12 @@ interface ExportedRun {
   /** By `${from_tick}-${to_tick}`, in the page's chunks (lib/polity/ticks.ts). */
   frames: Record<string, Schemas['PolityFrames']>;
   citizens_per_file: number;
+  /** How many files the record is cut in; absent from an export made before it existed. */
+  record_files?: number;
 }
 
 const NOT_FOUND: Answer = { status: 404, body: { detail: 'Not Found' } };
-const RUN = /^\/api\/v2\/polity\/runs\/([0-9a-f]{16})(\/frames|\/citizens\/(\d+))?$/;
+const RUN = /^\/api\/v2\/polity\/runs\/([0-9a-f]{16})(\/frames|\/record|\/citizens\/(\d+))?$/;
 const ok = (body: unknown): Answer => ({ status: 200, body });
 
 /**
@@ -69,6 +71,16 @@ export function createStaticPolity(): (url: URL) => Promise<Answer> {
     if (!runs.runs.some((run) => run.key === key)) return NOT_FOUND;
     const run = await load<ExportedRun>(`${key}/run.json.gz`);
     if (!part) return ok(run.overview);
+    if (part === '/record') {
+      if (!run.record_files) return NOT_FOUND;
+      // Each file holds a run of entries, and the first everything else too.
+      const [first, ...rest] = await Promise.all(
+        Array.from({ length: run.record_files }, (_, n) =>
+          load<Schemas['PolityRunRecord']>(`${key}/record-${n}.json.gz`)
+        )
+      );
+      return ok({ ...first, entries: [first, ...rest].flatMap((file) => file.entries) });
+    }
     if (citizen === undefined) {
       const span = `${url.searchParams.get('from_tick')}-${url.searchParams.get('to_tick')}`;
       return Object.hasOwn(run.frames, span) ? ok(run.frames[span]) : NOT_FOUND;

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Segmented } from '@/components/ui/segmented';
 import { TallyLoader } from '@/components/ui/tally';
 import { RiseWords } from '@/components/ui/slip';
 import { PolityProvider, usePolityCtx } from '../components/polity/PolityController';
@@ -11,6 +12,8 @@ import InstitutionalTimeline from '../components/polity/InstitutionalTimeline';
 import PopulationMap from '../components/polity/PopulationMap';
 import MacroCurves from '../components/polity/MacroCurves';
 import CitizenBiographyPanel from '../components/polity/CitizenBiographyPanel';
+
+const RecordView = lazy(() => import('../components/polity/record/RecordView'));
 
 // The run explorer: a finished polity simulation replayed tick by tick. The page
 // is a layout shell over PolityController; each view (player, map, curves,
@@ -44,6 +47,42 @@ const Rise: React.FC<{ at: number; className?: string; children: React.ReactNode
   </div>
 );
 
+/** The run played on the map: its player, timeline, population, curves and one citizen's story. */
+const Replay: React.FC<{ runKey: string; citizen: number | null }> = ({ runKey, citizen }) => {
+  const { t } = useTranslation('polity');
+  return (
+    <>
+      <Rise at={2}>
+        <TickPlayer />
+      </Rise>
+      <Rise at={3}>
+        <InstitutionalTimeline />
+      </Rise>
+      {/* On a wide screen the selected citizen's story sits beside the map, in a column of its
+          own that stays in view and scrolls by itself; it is always there, so selecting
+          someone never resizes the map. */}
+      <Rise at={4} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <PopulationMap />
+        <div className="lg:sticky lg:top-14 lg:max-h-[calc(100vh-4.5rem)] lg:overflow-y-auto">
+          {citizen !== null ? (
+            <CitizenBiographyPanel runKey={runKey} citizen={citizen} />
+          ) : (
+            <p
+              data-testid="polity-biography-hint"
+              className="rounded-2xl border border-dashed border-border px-4 py-4 text-sm text-muted-foreground"
+            >
+              {t('biography.hint')}
+            </p>
+          )}
+        </div>
+      </Rise>
+      <Rise at={5}>
+        <MacroCurves />
+      </Rise>
+    </>
+  );
+};
+
 const PolityBody: React.FC = () => {
   const { t } = useTranslation('polity');
   const {
@@ -55,6 +94,8 @@ const PolityBody: React.FC = () => {
     overviewLoading,
     overviewError,
     citizen,
+    view,
+    setView,
   } = usePolityCtx();
 
   if (runsLoading)
@@ -91,34 +132,31 @@ const PolityBody: React.FC = () => {
       <Rise at={0}>
         <RunFacts />
       </Rise>
-      <Rise at={1}>
-        <TickPlayer />
+      <Rise at={1} className="w-full max-w-md">
+        <Segmented
+          label={t('views.label')}
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'replay', label: t('views.replay'), testid: 'polity-view-replay' },
+            { value: 'record', label: t('views.record'), testid: 'polity-view-record' },
+          ]}
+        />
       </Rise>
-      <Rise at={2}>
-        <InstitutionalTimeline />
-      </Rise>
-      {/* On a wide screen the selected citizen's story sits beside the map, in a column of its
-          own that stays in view and scrolls by itself; it is always there, so selecting
-          someone never resizes the map. */}
-      <Rise at={3} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <PopulationMap />
-        <div className="lg:sticky lg:top-14 lg:max-h-[calc(100vh-4.5rem)] lg:overflow-y-auto">
-          {/* A citizen is only read from the URL once a run is shown, so the run key is set here. */}
-          {citizen !== null ? (
-            <CitizenBiographyPanel runKey={runKey as string} citizen={citizen} />
-          ) : (
-            <p
-              data-testid="polity-biography-hint"
-              className="rounded-2xl border border-dashed border-border px-4 py-4 text-sm text-muted-foreground"
-            >
-              {t('biography.hint')}
-            </p>
-          )}
-        </div>
-      </Rise>
-      <Rise at={4}>
-        <MacroCurves />
-      </Rise>
+      {view === 'record' ? (
+        <Suspense
+          fallback={
+            <Status testId="polity-record-loading" busy>
+              {t('record.loading')}
+            </Status>
+          }
+        >
+          {/* The run key is set: the overview above is that run's. Keyed, so a new run starts afresh. */}
+          <RecordView key={runKey} runKey={runKey as string} />
+        </Suspense>
+      ) : (
+        <Replay runKey={runKey as string} citizen={citizen} />
+      )}
     </div>
   );
 };
