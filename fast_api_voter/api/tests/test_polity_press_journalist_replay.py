@@ -117,7 +117,7 @@ def test_each_arm_sends_its_own_field_order_to_the_wire(tmp_path: Path, monkeypa
         return built
 
     monkeypatch.setattr(replay, "build_json_client", client)
-    monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "")  # send() sets it for good: have it put back, or the next test in the worker sees "schema"
+    monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "grammar")  # send() sets "schema" for good: have it put back, or the next test in the worker sees it
     case, _ = _case([0.05, 0.30, 0.10])
     out = tmp_path / "out"
     out.mkdir()
