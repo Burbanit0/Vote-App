@@ -31,6 +31,8 @@ def _journalist_config(tmp_path: Path, *, journalist: bool = True, press_weight:
 class _Journalist(_AgentFakeClient):
     """A journalist that runs the story `pick` names from the numbered list; `says` writes its headline."""
 
+    ghost = False  # name a story that is not on the list at the first attempt
+
     def __init__(self, pick: str = "largest") -> None:
         super().__init__()
         self.pick, self.offers = pick, []
@@ -47,6 +49,8 @@ class _Journalist(_AgentFakeClient):
         stories = [(int(n), int(tick), float(gap)) for n, tick, gap in _STORY.findall(kwargs["user_prompt"])]
         self.offers.append(stories)
         n, _, gap = {"largest": lambda: max(stories, key=lambda s: s[2]), "newest": lambda: stories[-1], "oldest": lambda: stories[0]}[self.pick]()
+        if self.ghost and "temperature" not in kwargs:
+            n = 10**6
         return json.dumps({"story_id": n, "headline": self.says(gap, kwargs), "framing": "drift"})
 
     def says(self, gap: float, kwargs: dict[str, Any]) -> str:
@@ -163,6 +167,14 @@ def test_a_headline_with_an_invented_number_is_asked_again_and_a_call_that_never
         p = e["payload"]
         assert p["llm_fallback"] == 1 and p["headline"] == "" and p["framing"] == ""
         assert p["story_tick"] == e["tick"] and p["figure"] == told[e["tick"]]  # this tick's own story
+
+
+def test_a_story_that_is_not_on_the_list_is_asked_again(tmp_path: Path) -> None:
+    class Ghost(_Journalist):
+        ghost = True
+
+    chosen = _of(_run(_journalist_config(tmp_path / "ghost"), Ghost(), "ghost"), "press_chosen")
+    assert chosen and all(e["payload"]["llm_fallback"] == 0 and e["payload"]["retry_sampling_varied"] == 1 for e in chosen)
 
 
 def test_the_ledger_survives_a_checkpoint_and_is_absent_from_one_while_unused() -> None:
