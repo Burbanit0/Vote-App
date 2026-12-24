@@ -295,6 +295,42 @@
   },
   {
    "branches": [
+    "chore/polity-stage1-cleanup",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81",
+    "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
+    "docs/polity-obs-055-057-27b-llamacpp",
+    "feat/polity-stakeholders",
+    "fix/polity-prompts-promise-what-engine-does",
+    "fix/sentry-logging-integration"
+   ],
+   "category": "code",
+   "count": 9,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "scripts/loadtest_v2_engine.py:114: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
+     "scripts/loadtest_v2_engine.py:126: error: Untyped decorator makes function \"profile_simulate_default\" untyped  [untyped-decorator]",
+     "scripts/loadtest_v2_engine.py:135: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
+     "##[error]  17:24  error  Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking  sonarjs/super-linear-regex",
+     "##[error]  38:14  error  Replace this fixed wait with a synchronization on an observable condition  sonarjs/no-fixed-wait-in-tests",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1234
+    ],
+    "sha": "f73506441f3725f9aa70ef80a8e3ec1f0d63b0ef",
+    "step": "Quality ratchet (debt may shrink, never grow)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51477166010"
+   },
+   "last_seen": "2026-12-24T00:53:05Z",
+   "signature": "code: scripts/loadtest_v#_engine.py:#: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
     "develop"
    ],
    "category": "test-flaky",
@@ -316,42 +352,6 @@
    "signature": "test-flaky: ##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
    "workflows": [
     "CI Health Watchdog"
-   ]
-  },
-  {
-   "branches": [
-    "chore/polity-stage1-cleanup",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81",
-    "dependabot/npm_and_yarn/voter-app/polity/react-i18next-18.0.1",
-    "docs/polity-obs-055-057-27b-llamacpp",
-    "feat/polity-stakeholders",
-    "fix/polity-prompts-promise-what-engine-does",
-    "fix/sentry-logging-integration"
-   ],
-   "category": "code",
-   "count": 8,
-   "example": {
-    "job": "Code Quality (dead code, duplication & complexity)",
-    "lines": [
-     "scripts/loadtest_v2_engine.py:114: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
-     "scripts/loadtest_v2_engine.py:126: error: Untyped decorator makes function \"profile_simulate_default\" untyped  [untyped-decorator]",
-     "scripts/loadtest_v2_engine.py:135: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
-     "##[error]  17:24  error  Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking  sonarjs/super-linear-regex",
-     "##[error]  38:14  error  Replace this fixed wait with a synchronization on an observable condition  sonarjs/no-fixed-wait-in-tests",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1234
-    ],
-    "sha": "a03a6e5397577976b7c6fb6695493f7c06fc0401",
-    "step": "Quality ratchet (debt may shrink, never grow)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51219718703"
-   },
-   "last_seen": "2026-12-23T01:34:52Z",
-   "signature": "code: scripts/loadtest_v#_engine.py:#: error: Class cannot subclass \"HttpUser\" (has type \"Any\")  [misc]",
-   "workflows": [
-    "Security Audit"
    ]
   },
   {
@@ -849,6 +849,32 @@
   },
   {
    "branches": [
+    "feat/polity-stakeholders"
+   ],
+   "category": "code",
+   "count": 2,
+   "example": {
+    "job": "Generated artifacts in sync",
+    "lines": [
+     "Traceback (most recent call last):",
+     "AssertionError: describe the new tick phase(s) here: ['_phase_stakeholders']",
+     "##[error]Process completed with exit code 4."
+    ],
+    "pr": [
+     1234
+    ],
+    "sha": "f73506441f3725f9aa70ef80a8e3ec1f0d63b0ef",
+    "step": "Generated doc blocks in sync",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51477165994"
+   },
+   "last_seen": "2026-12-24T00:53:05Z",
+   "signature": "code: Traceback (most recent call last):",
+   "workflows": [
+    "Generated Artifacts Contract"
+   ]
+  },
+  {
+   "branches": [
     "develop"
    ],
    "category": "test-flaky",
@@ -952,32 +978,6 @@
    "signature": "code: Error: expect(received).toContain(expected) // indexOf",
    "workflows": [
     "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
-    "feat/polity-stakeholders"
-   ],
-   "category": "code",
-   "count": 1,
-   "example": {
-    "job": "Generated artifacts in sync",
-    "lines": [
-     "Traceback (most recent call last):",
-     "AssertionError: describe the new tick phase(s) here: ['_phase_stakeholders']",
-     "##[error]Process completed with exit code 4."
-    ],
-    "pr": [
-     1234
-    ],
-    "sha": "a03a6e5397577976b7c6fb6695493f7c06fc0401",
-    "step": "Generated doc blocks in sync",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51219718605"
-   },
-   "last_seen": "2026-12-23T01:34:52Z",
-   "signature": "code: Traceback (most recent call last):",
-   "workflows": [
-    "Generated Artifacts Contract"
    ]
   },
   {
@@ -1094,10 +1094,10 @@
  ],
  "failures_by_category": {
   "advisory": 26,
-  "code": 106,
+  "code": 108,
   "test-flaky": 45
  },
- "generated_at": "2026-12-24T00:52:56Z",
+ "generated_at": "2026-12-24T00:55:52Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1140,7 +1140,7 @@
     "success": 2
    },
    "2026-12-24": {
-    "success": 1
+    "success": 2
    }
   },
   "Backend Flaky Test Hunt": {
@@ -1333,7 +1333,7 @@
     "success": 16
    },
    "2026-12-24": {
-    "success": 7
+    "success": 8
    }
   },
   "CI Health Watchdog": {
@@ -1633,7 +1633,7 @@
     "success": 2
    },
    "2026-12-24": {
-    "success": 1
+    "success": 2
    }
   },
   "Frontend CI": {
@@ -2111,8 +2111,8 @@
    },
    "2026-12-24": {
     "cancelled": 6,
-    "skipped": 33,
-    "success": 11
+    "skipped": 37,
+    "success": 13
    }
   },
   "zizmor online": {
@@ -2146,9 +2146,9 @@
   "Backend CI": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-24T00:25:31Z",
+   "created_at": "2026-12-24T00:46:44Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51472816861"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51476170023"
   },
   "Backend Flaky Test Hunt": {
    "branch": "polity",
@@ -2160,9 +2160,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-24T00:49:51Z",
+   "created_at": "2026-12-24T00:52:01Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51476652972"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51476998834"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2202,9 +2202,9 @@
   "E2E Tests": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-24T00:25:31Z",
+   "created_at": "2026-12-24T00:46:44Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51472817095"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51476169985"
   },
   "Frontend CI": {
    "branch": "polity",
@@ -2265,9 +2265,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-24T00:53:23Z",
+   "created_at": "2026-12-24T00:57:17Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51477213791"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51477817673"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2277,7 +2277,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51063128243"
   }
  },
- "runs": 6291,
+ "runs": 6304,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2307,12 +2307,12 @@
     "2026-12-18": 388.0,
     "2026-12-19": 18,
     "2026-12-23": 360,
-    "2026-12-24": 30.0
+    "2026-12-24": 185.0
    },
    "p50_s": 363,
    "p95_s": 552,
    "queue_p50_s": 0,
-   "runs": 250
+   "runs": 252
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2417,12 +2417,12 @@
     "2026-12-21": 153.0,
     "2026-12-22": 160.5,
     "2026-12-23": 157.0,
-    "2026-12-24": 200
+    "2026-12-24": 196.5
    },
    "p50_s": 182,
    "p95_s": 287,
    "queue_p50_s": 0,
-   "runs": 497
+   "runs": 498
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2627,9 +2627,9 @@
     "2026-12-24": 507.0
    },
    "p50_s": 427,
-   "p95_s": 603,
+   "p95_s": 599,
    "queue_p50_s": 0,
-   "runs": 251
+   "runs": 253
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2912,7 +2912,7 @@
    "p50_s": 27,
    "p95_s": 53,
    "queue_p50_s": 0,
-   "runs": 654
+   "runs": 656
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -3026,9 +3026,9 @@
    "workflows": {
     "Backend CI": {
      "conclusion": "success",
-     "created_at": "2026-12-24T00:25:31Z",
-     "sha": "29c3e40369ca43b3bd46a1ee1c2f8c16c4f1a309",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51472816861"
+     "created_at": "2026-12-24T00:46:44Z",
+     "sha": "e1fc345da7abc47986c0ebfc18ec79ea8d6bb44d",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51476170023"
     },
     "Backend Flaky Test Hunt": {
      "conclusion": "success",
@@ -3056,9 +3056,9 @@
     },
     "E2E Tests": {
      "conclusion": "success",
-     "created_at": "2026-12-24T00:25:31Z",
-     "sha": "29c3e40369ca43b3bd46a1ee1c2f8c16c4f1a309",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51472817095"
+     "created_at": "2026-12-24T00:46:44Z",
+     "sha": "e1fc345da7abc47986c0ebfc18ec79ea8d6bb44d",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51476169985"
     },
     "Frontend CI": {
      "conclusion": "success",
