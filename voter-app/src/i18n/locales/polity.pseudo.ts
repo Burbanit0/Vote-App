@@ -314,8 +314,7 @@ const polityPseudo: PolityKeys = {
     pressSummary:
       '⟦Éçárt~~ à~ lá~ próméssé~~~ ráçóñté~~~ pár~~ lá~ préssé,~~~ áú~ plús~~ {{value}}⟧',
     mark: '⟦Áññéé~~ {{year}} ·~ T~{{quarter}} :~ {{title}}⟧',
-    markMore_one: '⟦{{label}},~ ét~ {{count}} áútré~~⟧',
-    markMore_other: '⟦{{label}},~ ét~ {{count}} áútrés~~~⟧',
+    markTotal: '⟦{{label}},~ {{total}} éñtréés~~~ éñ~ tóút~~⟧',
     sameQuarter: '⟦Lé~ mêmé~~ tríméstré~~~~⟧',
     showMore_one: '⟦Móñtrér~~~ {{count}} áútré~~⟧',
     showMore_other: '⟦Móñtrér~~~ lés~~ {{count}} áútrés~~~⟧',

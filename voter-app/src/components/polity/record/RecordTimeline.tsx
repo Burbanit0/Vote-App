@@ -95,8 +95,9 @@ const RecordTimeline: React.FC<{
   const label = (mark: RecordMark) => {
     const shown = title(entries[openedBy(mark, entries)]);
     const text = t('record.mark', { ...date(mark.tick), title: shown });
-    const more = mark.ids.length - 1;
-    return more > 0 ? t('record.markMore', { label: text, count: more }) : text;
+    // The badge's own number, so that the name holds every text the mark shows.
+    const total = mark.ids.length;
+    return total > 1 ? t('record.markTotal', { label: text, total }) : text;
   };
   const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, mark: RecordMark) => {
     if (!event.key.startsWith('Arrow')) return;
