@@ -52,9 +52,8 @@ Phase 4, which W6 was the last build item of; what remains of it waits on you (b
 
 - **Polity, what comes after this plan**: Stage 5 of [`polity-state-2026-11.md`](plan/polity/polity-state-2026-11.md)
   ends with that decision. The upstream vLLM request drafted in EXP-026 is yours to file.
-- **The go for ADR-047's remaining GPU runs** (ten citizens with a stake): seed 42 ran on 2026-12-24;
-  seeds 1 to 3, about 20 hours of the 27B, have not.
-- **Draft PRs**: #1202 (the December tech radar) and #1244 (the model journalist, ADR-046 step 5c).
+- **Draft PR**: #1202 (the December tech radar).
+- **The go for the model journalist's 8-year run** (ADR-046 step 5c, about 2 hours of the 27B), once it is preregistered; the journalist is built in #1244.
 - **`CI_HEALTH_PAT`** was renewed on 2026-12-23 and probably lasts 90 days: renew it before about
   2027-03-23, or the CI health snapshot goes stale.
 - **#917's e2e path filter**, also in its body: three backend files the static check reads
