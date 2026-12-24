@@ -319,6 +319,17 @@ class MandateDeviationRecorded(Event):
 
 
 @dataclass(frozen=True, kw_only=True)
+class PressStory(Event):
+    """ADR-046: what the press tells its readers this tick, one per seated president while `vote.press_reach` is above 0:
+    the distance between the president's pledge and where they now stand, and how many citizens read it."""
+
+    EVENT_TYPE = "press_story"
+    office: str  # Office value, e.g. "president"
+    gap: float  # unified_mandate_deviation, 0.0 for a holder with no pledge or no position yet
+    readers: int  # citizens who read the press (reach x population, fixed per citizen for the run)
+
+
+@dataclass(frozen=True, kw_only=True)
 class PressureAction(Event):
     EVENT_TYPE = "pressure_action"
     LLM_DECISION = True
@@ -741,6 +752,7 @@ EVENT_CLASSES: tuple[type[Event], ...] = (
     OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus,
     AgentTurn, VoteIntentionPoll, ConstitutionAmended, AmendmentProposed, AmendmentVote, AmendmentResolved, ForumPost,
     ReferendumHeld, EngagementUpdated, ExtraLegalAct, CampaignRun, PartyFounded, PartyDissolved, PartyRepositioned,
+    PressStory,
 )
 
 EVENT_TYPES: dict[str, type[Event]] = {cls.EVENT_TYPE: cls for cls in EVENT_CLASSES}

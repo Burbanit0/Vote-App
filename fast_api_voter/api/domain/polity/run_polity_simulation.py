@@ -177,6 +177,7 @@ from api.domain.polity.events import (
     LegitimacyUpdated,
     LlmProvenance,
     MandateDeviationRecorded,
+    PressStory,
     MandatePledgeDeclared,
     NominationLost,
     OMIT,
@@ -264,6 +265,7 @@ from api.domain.polity.shock import economic_shock_step, scandal_arrival
 from api.domain.polity.sortition_chamber import select_sortition_chamber
 from api.domain.polity.simple_rules import (
     BLANK_LABEL,
+    reads_press,
     candidate_label,
     apply_party_move,
     founding_lock_ticks,
@@ -1085,7 +1087,7 @@ def _resolve_refusal(context: TickContext, state: TickState) -> bool:
         or context.election not in (ElectionType.PRESIDENTIAL, ElectionType.BOTH)
     ):
         return False
-    level = approval(state.citizens, holder, config.vote, _term_record(state, config))
+    level = _approval(state.citizens, holder, config, _term_record(state, config))
     probability, success = refusal_succeeds(level, config.regime, state.regime_rng)
     context.journal.write_event(
         tick=context.tick, citizen_id=holder.citizen_id,
@@ -1475,7 +1477,7 @@ def _proposer_line(context: TickContext, state: TickState, proposal: Proposal) -
     president, config = state.citizens[proposal.proposer], context.config
     return ballot_proposer_text(
         president, proposal, article_value(config, proposal.article),
-        approval=approval(state.citizens, president, config.vote, _term_record(state, config)),
+        approval=_approval(state.citizens, president, config, _term_record(state, config)),
         ticks_left=ticks_to_election(context.tick, president.term_end_tick),
         lame_duck=is_term_limited(president, config.institutions.president_term_limit), config=config,
     )
@@ -1517,7 +1519,7 @@ def _president_briefing(
     stakes_open = config.agents.amendment_stakes and proposal_closed(state.constitution, members) is None
     return PresidentBriefing(
         tick=context.tick, ticks_per_year=config.run.ticks_per_year, context=_response_context(president, config, context.tick),
-        approval=approval(state.citizens, president, config.vote, _term_record(state, config)),
+        approval=_approval(state.citizens, president, config, _term_record(state, config)),
         agenda_closed=agenda_closed,
         policy=legislature.policy if legislature is not None else None,
         public_median=population_median(state.citizens),
@@ -2350,6 +2352,19 @@ def _declare_nominees_llm(
     )
 
 
+def _press_gap(holder: Citizen, config: PolityConfig) -> float:
+    """ADR-046: the pledge gap the press reports for this holder. 0.0 while the press is off, and for a holder with no
+    pledge or no position yet (a citizen who never ran through `declare_candidacy`)."""
+    if config.vote.press_reach <= 0 or holder.pledged_platform is None or holder.revealed_position is None:
+        return 0.0
+    return unified_mandate_deviation(holder)
+
+
+def _approval(citizens: list[Citizen], holder: Citizen, config: PolityConfig, policy: PolicyRecord | None) -> float:
+    """The president's approval, the one number every caller reads: through the press when it is on (ADR-046)."""
+    return approval(citizens, holder, config.vote, policy, press_gap=_press_gap(holder, config), press_seed=config.run.seed)
+
+
 def _judged_incumbent(
     citizens: list[Citizen], incumbent_id: int | None, config: PolityConfig, policy: PolicyRecord | None = None,
 ) -> IncumbentRecord | None:
@@ -2358,8 +2373,12 @@ def _judged_incumbent(
     record of 0 while legitimacy is not tracked."""
     if incumbent_id is None or not (config.legitimacy.enabled or policy is not None):
         return None
-    record = incumbent_record(next(c for c in citizens if c.citizen_id == incumbent_id))
-    return dataclasses.replace(record, record=record.record if config.legitimacy.enabled else 0.0, policy=policy)
+    holder = next(c for c in citizens if c.citizen_id == incumbent_id)
+    record = incumbent_record(holder)
+    judged = dataclasses.replace(record, record=record.record if config.legitimacy.enabled else 0.0, policy=policy)
+    if config.vote.press_reach > 0:  # ADR-046: the press tells its readers how far the president now stands from their pledge
+        judged = dataclasses.replace(judged, press_gap=_press_gap(holder, config), press_seed=config.run.seed)
+    return judged
 
 
 def _counted(ballots: list[list[str]], config: PolityConfig) -> list[list[str]]:
@@ -3463,6 +3482,15 @@ def _run_accountability_phase(
                 citizen_id=holder.citizen_id,
             )
 
+        if config.vote.press_reach > 0:  # ADR-046: the press's story of the tick, journaled so the gap series is whole
+            journal.write_event(
+                tick=tick, citizen_id=holder.citizen_id,
+                event=PressStory(
+                    office=Office.PRESIDENT.value, gap=_press_gap(holder, config),
+                    readers=sum(reads_press(config.run.seed, c.citizen_id, config.vote.press_reach) for c in citizens),
+                ),
+            )
+
         if config.awakening.enabled:
             # v6 Lot 3 (§5): computed once per holder, over the WHOLE
             # population -- select_consulted needs every candidate
@@ -3592,7 +3620,7 @@ def _run_accountability_phase(
             street_weight=config.street_pressure.weight_in_ecart,
             passive_erosion_weight=config.legitimacy.passive_erosion_weight,
         )
-        approval_share = approval(citizens, holder, config.vote, policy) if config.legitimacy.approval_weight > 0 else None
+        approval_share = _approval(citizens, holder, config, policy) if config.legitimacy.approval_weight > 0 else None
         holder.legitimacy_capital = update_legitimacy(
             holder.legitimacy_capital,
             support_strength(holder.mandate_strength, approval_share, config.legitimacy),
