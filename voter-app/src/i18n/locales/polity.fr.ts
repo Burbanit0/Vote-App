@@ -231,7 +231,7 @@ const polityFr = {
     loading: 'Chargement des courbes…',
     standingTitle: 'Le président en place',
     legitimacy: 'Légitimité',
-    ecart: 'Écart à la promesse',
+    ecart: 'Pression publique',
     mandateStrength: 'Force du mandat',
     approval: 'Approbation',
     noStanding: 'Aucune lecture : personne n’a gouverné pendant ce run.',

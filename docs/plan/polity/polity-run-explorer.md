@@ -49,7 +49,7 @@ A frame is the state after its tick, plus what happened in it. The API serves fr
 - **Ballot:** blank, for the winner, for another candidate, or none journaled.
 - **Candidacy:** the furthest stage reached in the tick.
 
-**The president:** position, pledge position, legitimacy, écart, mandate strength and lame duck.
+**The president:** position, pledge position, legitimacy, écart, mandate strength and lame duck. The écart is the weight of petitions and the street against them, plus the gap from the pledge when the run weighs it (`passive_erosion_weight`, 0 by default): the page calls it "public pressure".
 
 **Replay.** `api/domain/polity/run_frames.py` replays the journal between the yearly censuses. Each event is applied the way `run_polity_simulation` applied the decision it records, and each year restarts from its census.
 
