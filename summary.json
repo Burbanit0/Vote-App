@@ -535,6 +535,36 @@
   },
   {
    "branches": [
+    "chore/ci-health-snapshot",
+    "docs/press-and-places-proposal"
+   ],
+   "category": "advisory",
+   "count": 2,
+   "example": {
+    "job": "Dependencies, Containers & Misconfig",
+    "lines": [
+     "\u2502            \u2502                 \u2502          \u2502        \u2502                   \u2502               \u2502 https://avd.aquasec.com/nvd/cve-2026-144776               \u2502",
+     "\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518",
+     "\ud83d\udce3 Notices:",
+     "  - Version 0.77.0 of Trivy is now available, current version is 0.70.0",
+     "To suppress version checks, run Trivy scans with the --skip-version-check flag",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1228
+    ],
+    "sha": "230ed742adee6cdd50ba180f117a645af8f77460",
+    "step": "Trivy (gating)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51473503803"
+   },
+   "last_seen": "2026-12-24T00:29:59Z",
+   "signature": "advisory: To suppress version checks, run Trivy scans with the --skip-version-check flag",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
     "feat/polity-retain-055",
     "polity"
    ],
@@ -843,35 +873,6 @@
   },
   {
    "branches": [
-    "chore/ci-health-snapshot"
-   ],
-   "category": "advisory",
-   "count": 1,
-   "example": {
-    "job": "Dependencies, Containers & Misconfig",
-    "lines": [
-     "\u2502         \u2502                 \u2502          \u2502        \u2502                   \u2502                              \u2502 https://avd.aquasec.com/nvd/cve-2026-140009          \u2502",
-     "\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518",
-     "\ud83d\udce3 Notices:",
-     "  - Version 0.77.0 of Trivy is now available, current version is 0.70.0",
-     "To suppress version checks, run Trivy scans with the --skip-version-check flag",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1146
-    ],
-    "sha": "0d6b7f6fd96273e14224af157f4de848036edc96",
-    "step": "Trivy (gating)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/47545639789"
-   },
-   "last_seen": "2026-12-05T17:04:07Z",
-   "signature": "advisory: To suppress version checks, run Trivy scans with the --skip-version-check flag",
-   "workflows": [
-    "Security Audit"
-   ]
-  },
-  {
-   "branches": [
     "ci/citation-check"
    ],
    "category": "code",
@@ -1092,11 +1093,11 @@
   }
  ],
  "failures_by_category": {
-  "advisory": 25,
+  "advisory": 26,
   "code": 106,
   "test-flaky": 45
  },
- "generated_at": "2026-12-24T00:30:15Z",
+ "generated_at": "2026-12-24T00:32:50Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1329,7 +1330,7 @@
     "success": 16
    },
    "2026-12-24": {
-    "success": 1
+    "success": 2
    }
   },
   "CI Health Watchdog": {
@@ -1627,6 +1628,9 @@
    },
    "2026-12-23": {
     "success": 2
+   },
+   "2026-12-24": {
+    "success": 1
    }
   },
   "Frontend CI": {
@@ -1799,7 +1803,7 @@
     "success": 1
    },
    "2026-12-24": {
-    "skipped": 7,
+    "skipped": 8,
     "success": 1
    }
   },
@@ -2102,8 +2106,8 @@
    },
    "2026-12-24": {
     "cancelled": 5,
-    "skipped": 11,
-    "success": 3
+    "skipped": 13,
+    "success": 4
    }
   },
   "zizmor online": {
@@ -2151,9 +2155,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-24T00:26:07Z",
+   "created_at": "2026-12-24T00:29:05Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51472911092"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51473365705"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2193,9 +2197,9 @@
   "E2E Tests": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-23T00:31:39Z",
+   "created_at": "2026-12-24T00:25:31Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51209043246"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51472817095"
   },
   "Frontend CI": {
    "branch": "polity",
@@ -2214,9 +2218,9 @@
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-24T00:29:01Z",
+   "created_at": "2026-12-24T00:34:07Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51473355089"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51474182457"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2256,9 +2260,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-24T00:30:54Z",
+   "created_at": "2026-12-24T00:33:38Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51473668791"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51474105416"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2268,7 +2272,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51063128243"
   }
  },
- "runs": 6193,
+ "runs": 6201,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2407,12 +2411,12 @@
     "2026-12-21": 153.0,
     "2026-12-22": 160.5,
     "2026-12-23": 157.0,
-    "2026-12-24": 225
+    "2026-12-24": 219.5
    },
    "p50_s": 182,
-   "p95_s": 290,
+   "p95_s": 287,
    "queue_p50_s": 0,
-   "runs": 491
+   "runs": 492
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2614,12 +2618,12 @@
     "2026-12-18": 449,
     "2026-12-19": 397,
     "2026-12-23": 412,
-    "2026-12-24": 23
+    "2026-12-24": 270.0
    },
    "p50_s": 425,
    "p95_s": 599,
    "queue_p50_s": 0,
-   "runs": 246
+   "runs": 247
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2649,12 +2653,12 @@
     "2026-12-18": 24,
     "2026-12-19": 266,
     "2026-12-23": 13.0,
-    "2026-12-24": 37.0
+    "2026-12-24": 47
    },
    "p50_s": 17,
-   "p95_s": 327,
+   "p95_s": 328,
    "queue_p50_s": 0,
-   "runs": 262
+   "runs": 263
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2897,12 +2901,12 @@
     "2026-12-21": 28.5,
     "2026-12-22": 29.0,
     "2026-12-23": 29,
-    "2026-12-24": 72
+    "2026-12-24": 57.5
    },
    "p50_s": 27,
    "p95_s": 53,
    "queue_p50_s": 0,
-   "runs": 646
+   "runs": 647
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -3046,9 +3050,9 @@
     },
     "E2E Tests": {
      "conclusion": "success",
-     "created_at": "2026-12-23T00:31:39Z",
-     "sha": "a9251723418aee21776f1e211240a60edde33f25",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51209043246"
+     "created_at": "2026-12-24T00:25:31Z",
+     "sha": "29c3e40369ca43b3bd46a1ee1c2f8c16c4f1a309",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51472817095"
     },
     "Frontend CI": {
      "conclusion": "failure",
