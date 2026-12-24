@@ -60,6 +60,7 @@ export const recordEntry = (
   coalition: [],
   voices: [],
   acts: [],
+  poll: [],
   ...fields,
 });
 

@@ -158,7 +158,7 @@ describe('the record view', () => {
     expect(asked()).toBe(false);
 
     fireEvent.click(screen.getByTestId('polity-view-record'));
-    expect(await screen.findByTestId('record-reader')).toHaveAttribute('data-entry', '2');
+    expect(await screen.findByTestId('record-reader')).toHaveAttribute('data-entry', '1');
     expect(asked()).toBe(true);
     expect(param('view')).toBe('record');
     expect(screen.queryByTestId('polity-player')).not.toBeInTheDocument();
@@ -302,6 +302,40 @@ describe('the record view', () => {
     expect(within(reader()).getByRole('heading', { level: 3 })).toHaveTextContent(
       'Bill: issue no. 1'
     );
+  });
+
+  it('shows an election with its poll, a new assembly, a scandal and a shock', async () => {
+    const entries = [
+      recordEntry(0, {
+        tick: 0,
+        kind: 'election',
+        citizen_id: 7,
+        outcome: 'elected',
+        poll: [
+          { citizen_id: 7, share: 0.4 },
+          { citizen_id: 9, share: 0.2 },
+        ],
+      }),
+      recordEntry(1, { tick: 0, kind: 'assembly', seats: [{ party_id: 2, seats: 100 }] }),
+      recordEntry(2, { tick: 1, kind: 'scandal', citizen_id: 7 }),
+      recordEntry(3, { tick: 2, kind: 'shock', magnitude: -1.5 }),
+      recordEntry(4, { tick: 2, kind: 'speech', citizen_id: 7, words: 'Hold on.' }),
+    ];
+    await open('/polity?view=record', { record: { ...RECORD, entries, links: [] } });
+    expect(screen.getByTestId('record-outcome')).toHaveTextContent('Elected');
+    expect(screen.getByTestId('record-poll')).toHaveTextContent(
+      /Citizen 7\s*40%\s*Citizen 9\s*20%/
+    );
+    fireEvent.click(screen.getByTestId('record-next'));
+    expect(screen.getByTestId('record-assembly')).toHaveTextContent(/100 seats\s*Party 2/);
+
+    fireEvent.click(screen.getByTestId('record-filter-mandates'));
+    const kinds = screen.getAllByTestId('record-mark').map((m) => m.dataset.kind);
+    expect(kinds).toEqual(['election', 'assembly', 'scandal']);
+    fireEvent.click(screen.getByTestId('record-filter-all'));
+    fireEvent.click(screen.getByTestId('record-next'));
+    fireEvent.click(screen.getByTestId('record-next'));
+    expect(reader()).toHaveTextContent('Size of the shock: -1.50');
   });
 
   it('does not say that nobody speaks when only party leaders do', async () => {

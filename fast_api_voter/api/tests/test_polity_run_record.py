@@ -63,7 +63,7 @@ def test_a_bill_is_one_entry_from_its_proposal_to_its_fate() -> None:
         _voted(4, 1, passed=1, reading=2, conceded=[0]),
         _enacted(4, 1),
     ])
-    law = record.entries[-1]
+    [law] = [e for e in record.entries if e.kind == "law"]
     assert (law.kind, law.tick, law.resolved_tick, law.outcome, law.citizen_id, law.party_id) == ("law", 2, 4, "enacted", 7, None)
     [move] = law.moves
     assert (move.issue, move.before, move.after, move.pledge) == (1, 0.5, 0.6, 0.8) and move.delta == pytest.approx(0.1)
@@ -154,17 +154,22 @@ def test_a_petition_leads_to_its_vote_the_recall_and_the_next_pledge() -> None:
         _event(7, "confidence_vote_triggered", 7, office="president", opened_at_tick=6, signatures=30, signed_ratio=0.3),
         _event(7, "confidence_vote_result", 7, keep=36, retained=False, **keep),
         _event(7, "recalled", 7, office="president", legitimacy=0.1, recall_floor=0.2, trigger="confidence_vote"),
+        _event(8, "election_invalidated", None, office="president", attempt=0, blank_share=0.6),
+        _event(8, "vote_intention_poll", shares=[{"citizen_id": 4, "share": 0.2}, {"citizen_id": 9, "share": 0.5}], blank=0.3, abstain=0),
+        _event(8, "elected", 9, office="president", attempt=1, forced=0),
         {**PLEDGE, "tick": 8, "citizen_id": 9},
         _event(9, "confidence_vote_triggered", 9, office="president", cause="legitimacy_floor"),
         _event(9, "confidence_vote_result", 9, keep=60, retained=True, **keep),
     ])
-    first, second, vote, recall, pledge, floor_vote = record.entries
+    first, second, vote, recall, failed, election, pledge, floor_vote = record.entries
     assert (first.outcome, first.signatures, first.threshold, first.resolved_tick) == ("expired", 8, 0.25, 5)
     assert (second.outcome, second.signatures, second.citizen_id, second.to) == ("confidence_vote", 30, 5, 7)
     assert vote.tally is not None and (vote.tally.yes, vote.tally.no, vote.outcome) == (36, 54, "lost")
+    assert (failed.outcome, failed.poll, election.outcome, [p.citizen_id for p in election.poll]) == ("invalidated", (), "elected", [9, 4])
     assert (recall.outcome, pledge.citizen_id, floor_vote.outcome) == ("removed", 9, "kept")
     assert _links(record) == {
-        ("petition@6", "confidence_vote@7", "petition_vote"), ("confidence_vote@7", "recall@7", "removed"), ("recall@7", "pledge@8", "vacancy"),
+        ("petition@6", "confidence_vote@7", "petition_vote"), ("confidence_vote@7", "recall@7", "removed"),
+        ("recall@7", "election@8", "vacancy"), ("election@8", "pledge@8", "elected"),
     }
 
 
@@ -207,6 +212,18 @@ def test_coalition_talks_keep_each_leader_s_answer_and_the_press_its_gap() -> No
     assert [(p.tick, p.gap, p.readers) for p in record.press] == [(9, 0.12, 50)]
 
 
+def test_scandals_and_shocks_are_entries_and_an_assembly_leads_to_its_coalition() -> None:
+    record = build_record([
+        _event(1, "scandal_occurred", 7, target=7),
+        _event(2, "economic_shock_tick", None, x=-1.5, threshold=1.0),
+        _event(3, "legislative_result", seats={"0": 60, "1": 40}, votes={}, blank_count=0),
+        _event(3, "coalition_formed", coalition=[0], seats={"0": 60, "1": 40}),
+    ])
+    scandal, shock, assembly, _coalition = record.entries
+    assert (scandal.citizen_id, shock.magnitude, [s.seats for s in assembly.seats]) == (7, -1.5, [60, 40])
+    assert _links(record) == {("assembly@3", "coalition@3", "seated")}
+
+
 # ── real journals ─────────────────────────────────────────────────────────
 
 def _served(root: Path, name: str) -> tuple[dict[str, Any], int]:
@@ -239,7 +256,7 @@ def test_a_run_played_by_agents_is_served_whole(tmp_path: Path) -> None:
 
 def test_the_fixture_run_has_a_record_and_a_damaged_journal_only_loses_its_own(tmp_path: Path) -> None:
     body, status = _served(DEFAULT_RUN_ROOT, "explorer-fixture")
-    assert status == 200 and {e["kind"] for e in body["entries"]} == {"pledge", "coalition", "petition", "recall"}
+    assert status == 200 and {e["kind"] for e in body["entries"]} == {"election", "scandal", "assembly", "pledge", "coalition", "petition", "recall"}
     assert not PolityRunRecord.model_validate(body).issues_named  # a model played the crowd, on numbered issues
     copy = tmp_path / "damaged"
     copy.mkdir()

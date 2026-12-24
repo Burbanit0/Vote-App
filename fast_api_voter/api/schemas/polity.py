@@ -257,12 +257,17 @@ class PolityVoice(_Model):
     note_to_self: Optional[str] = None
 
 
+class PolityPollShare(_Model):
+    citizen_id: int
+    share: float
+
+
 class PolityRecordEntry(_Model):
     id: int = Field(..., description="The entry's position in the record.")
     tick: int
     kind: Literal[
         "pledge", "campaign", "speech", "law", "coalition", "amendment", "petition", "confidence_vote", "recall",
-        "extra_legal", "post", "turn", "message",
+        "extra_legal", "post", "turn", "message", "election", "assembly", "scandal", "shock",
     ]
     citizen_id: Optional[int] = Field(None, description="Who acted: the speaker, the proposer, the petition's launcher, the message's sender.")
     party_id: Optional[int] = Field(None, description="The party that proposed a government bill.")
@@ -274,14 +279,14 @@ class PolityRecordEntry(_Model):
     failed: bool = Field(..., description="The model gave no usable answer, so the turn is silent.")
     outcome: Optional[Literal[
         "enacted", "rejected", "blocked", "suspended", "pending", "formed", "failed", "ruptured", "ratified", "expired",
-        "lapsed", "confidence_vote", "kept", "lost", "stayed", "removed",
+        "lapsed", "confidence_vote", "kept", "lost", "stayed", "removed", "elected", "no_winner", "invalidated",
     ]] = None
     resolved_tick: Optional[int] = None
     positions: List[float] = Field(..., description="A pledge's position on every issue; empty otherwise.")
     moves: List[PolityIssueMove]
     readings: List[PolityBillReading]
     review: Optional[PolityTally] = Field(None, description="The sortition chamber's review of a bill.")
-    seats: List[PolitySeats] = Field(..., description="The assembly's seats when a coalition was discussed.")
+    seats: List[PolitySeats] = Field(..., description="The assembly's seats when it was elected or a coalition was discussed.")
     coalition: List[int] = Field(..., description="The partners, or the parties that left a ruptured coalition.")
     article: Optional[str] = Field(None, description="The constitution's article an amendment changes, as a config path.")
     old: Scalar = None
@@ -294,6 +299,8 @@ class PolityRecordEntry(_Model):
     signed_ratio: Optional[float] = None
     goal: Optional[str] = Field(None, description="A stakeholder's goal: office, seats, or policy:<issue> (ADR-047).")
     acts: List[str] = Field(..., description="The levers pulled in a citizen's turn or post, each as 'lever: what the kernel applied'.")
+    poll: List[PolityPollShare] = Field(..., description="The vote intentions before a presidential election, highest first.")
+    magnitude: Optional[float] = Field(None, description="An economic shock's size.")
 
 
 class PolityRecordLink(_Model):
@@ -301,7 +308,7 @@ class PolityRecordLink(_Model):
     target: int
     reason: Literal[
         "same_turn", "pledged_issue", "same_issue", "coalition_vote", "broke_coalition", "petition_vote", "removed",
-        "vacancy", "conversation",
+        "vacancy", "conversation", "elected", "seated",
     ] = Field(..., description="What ties the two entries in the journal. Never a claim that one caused the other.")
 
 

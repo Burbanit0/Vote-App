@@ -22,6 +22,17 @@ const SHAPES: Record<RecordKind, { d: string; className: string }> = {
     d: 'M-8,-7 H8 V7 H-8 Z M-4,0 L-1,3 L4,-3',
     className: 'fill-card stroke-ballot-stamp',
   },
+  // Who holds office: a ring for the election, a half circle of benches for the assembly.
+  election: {
+    d: 'M-8,0 A8,8 0 1,0 8,0 A8,8 0 1,0 -8,0 M-4,0 L-1,3 L4,-3',
+    className: 'fill-card stroke-ballot-stamp',
+  },
+  assembly: {
+    d: 'M-9,6 A9,9 0 0,1 9,6 H4 A4,4 0 0,0 -4,6 Z',
+    className: 'fill-ballot-stamp stroke-ballot-stamp',
+  },
+  scandal: { d: 'M0,-8 V2 M0,7 V7.1', className: 'fill-none stroke-destructive' },
+  shock: { d: 'M2,-9 L-5,1 H4 L-2,9', className: 'fill-none stroke-destructive' },
   recall: { d: 'M-7,-7 L7,7 M7,-7 L-7,7', className: 'fill-none stroke-ballot-stamp' },
   post: { d: 'M-7,-6 H7 V3 H0 L-4,7 V3 H-7 Z', className: 'fill-card stroke-foreground' },
   turn: { d: 'M-5,0 A5,5 0 1,0 5,0 A5,5 0 1,0 -5,0', className: 'fill-card stroke-foreground' },

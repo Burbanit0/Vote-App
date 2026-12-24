@@ -1,8 +1,8 @@
 /**
  * lib/polity/record.ts — the run's record laid out in time, pure.
  *
- * Everything said and done sits on three lanes: the president's words, the laws and rules
- * being made, and what the citizens did. Entries of one lane and one tick share a mark, since
+ * Everything said and done sits on three lanes: the presidency, won and lost and spoken from, the
+ * assembly and the rules being made, and what the citizens did and went through. Entries of one lane and one tick share a mark, since
  * ten citizens can act in the same quarter. The press has a lane of its own, a curve.
  */
 import type { PolityRecord, PolityRecordEntry } from '../../hooks/usePolityData';
@@ -18,29 +18,44 @@ const LANE_OF: Record<RecordKind, RecordLane> = {
   campaign: 'president',
   speech: 'president',
   extra_legal: 'president',
+  election: 'president',
+  scandal: 'president',
   law: 'institutions',
   coalition: 'institutions',
   amendment: 'institutions',
+  assembly: 'institutions',
   petition: 'citizens',
   confidence_vote: 'citizens',
   recall: 'citizens',
   post: 'citizens',
   turn: 'citizens',
   message: 'citizens',
+  shock: 'citizens',
 };
 
-export const RECORD_FILTERS = ['all', 'words', 'laws', 'constitution', 'citizens'] as const;
+export const RECORD_FILTERS = [
+  'all',
+  'words',
+  'mandates',
+  'laws',
+  'constitution',
+  'citizens',
+] as const;
 export type RecordFilter = (typeof RECORD_FILTERS)[number];
+
+/** The kinds a filter shows. A kind can answer to two of them, or to 'all' only. */
+const SHOWN_BY: Record<Exclude<RecordFilter, 'all'>, readonly RecordKind[]> = {
+  words: ['pledge', 'campaign', 'speech'],
+  mandates: ['election', 'assembly', 'scandal', 'confidence_vote', 'recall', 'extra_legal'],
+  laws: ['law', 'coalition'],
+  constitution: ['amendment'],
+  citizens: ['petition', 'confidence_vote', 'recall', 'post', 'turn', 'message'],
+};
 
 export const laneOf = (kind: RecordKind): RecordLane => LANE_OF[kind];
 
-/** Whether an entry is shown under a filter. A lane is a filter, laws and constitution apart. */
-export function passes(filter: RecordFilter, kind: RecordKind): boolean {
-  if (filter === 'all') return true;
-  if (filter === 'constitution') return kind === 'amendment';
-  if (filter === 'laws') return kind === 'law' || kind === 'coalition';
-  return laneOf(kind) === (filter === 'words' ? 'president' : 'citizens');
-}
+export const passes = (filter: RecordFilter, kind: RecordKind): boolean =>
+  filter === 'all' || SHOWN_BY[filter].includes(kind);
 
 export const LANE_HEIGHT = 54;
 export const PRESS_HEIGHT = 54;
@@ -62,11 +77,15 @@ export interface RecordMark {
 /** What a shared mark shows, first match wins: a decision before the words around it. */
 const WEIGHT: readonly RecordKind[] = [
   'recall',
+  'election',
+  'assembly',
   'extra_legal',
   'confidence_vote',
   'amendment',
   'law',
   'coalition',
+  'scandal',
+  'shock',
   'speech',
   'pledge',
   'petition',
@@ -139,10 +158,10 @@ export function relatedTo(id: number, record: PolityRecord): Related {
   };
 }
 
-/** The entry to open when the URL names none: the last one at or before the tick, else the first. */
+/** The entry to open when the URL names none: the first of the last quarter that has any, up to the tick. */
 export function entryAt(entries: readonly PolityRecordEntry[], tick: number): number | null {
-  const past = entries.filter((e) => e.tick <= tick);
-  return (past.at(-1) ?? entries[0])?.id ?? null;
+  const last = entries.filter((e) => e.tick <= tick).at(-1)?.tick;
+  return (entries.find((e) => e.tick === last) ?? entries[0])?.id ?? null;
 }
 
 /** The next or previous entry under a filter; null past either end. */

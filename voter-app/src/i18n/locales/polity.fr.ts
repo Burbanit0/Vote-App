@@ -362,17 +362,27 @@ const polityFr = {
     linkNote:
       'Un lien dit que deux actes vont ensemble dans le journal, pas que l’un a causé l’autre.',
     settled: 'Réglé en année {{year}} · T{{quarter}}',
+    seats: '{{count}} sièges',
+    pollTitle: 'Les intentions de vote',
+    pollNote:
+      'Le sondage que les candidats ont lu avant de faire campagne, pas le résultat du scrutin.',
+    magnitude: 'Ampleur du choc : {{value}}',
     noLimit: 'aucune limite',
     goals: { office: 'la présidence', seats: 'des sièges', policy: 'l’enjeu {{issue}}' },
     lanes: { president: 'Président', institutions: 'Assemblée et chambre', citizens: 'Citoyens' },
     filters: {
       all: 'Tout',
       words: 'Discours',
+      mandates: 'Élections et mandats',
       laws: 'Lois et coalitions',
       constitution: 'Constitution',
       citizens: 'Citoyens',
     },
     kinds: {
+      election: 'Élection présidentielle',
+      assembly: 'Nouvelle assemblée',
+      scandal: 'Scandale',
+      shock: 'Choc économique',
       pledge: 'Promesse de mandat',
       campaign: 'Discours de campagne',
       speech: 'Discours du président',
@@ -388,6 +398,9 @@ const polityFr = {
       message: 'Message privé au citoyen {{to}}',
     },
     outcomes: {
+      elected: 'Élu',
+      no_winner: 'Sans vainqueur',
+      invalidated: 'Invalidée',
       enacted: 'Adoptée',
       rejected: 'Rejeté',
       blocked: 'Bloquée',
@@ -406,6 +419,8 @@ const polityFr = {
       removed: 'Démis',
     },
     reasons: {
+      elected: 'l’élection a ouvert ce mandat',
+      seated: 'l’assemblée issue de ce vote',
       same_turn: 'le même tour',
       pledged_issue: 'l’enjeu était dans la promesse',
       same_issue: 'le même enjeu',

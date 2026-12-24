@@ -8918,6 +8918,25 @@
         "title": "PolityParty",
         "type": "object"
       },
+      "PolityPollShare": {
+        "additionalProperties": false,
+        "properties": {
+          "citizen_id": {
+            "title": "Citizen Id",
+            "type": "integer"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "citizen_id",
+          "share"
+        ],
+        "title": "PolityPollShare",
+        "type": "object"
+      },
       "PolityPresident": {
         "additionalProperties": false,
         "properties": {
@@ -9183,10 +9202,26 @@
               "extra_legal",
               "post",
               "turn",
-              "message"
+              "message",
+              "election",
+              "assembly",
+              "scandal",
+              "shock"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "magnitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An economic shock's size.",
+            "title": "Magnitude"
           },
           "moves": {
             "items": {
@@ -9277,7 +9312,10 @@
                   "kept",
                   "lost",
                   "stayed",
-                  "removed"
+                  "removed",
+                  "elected",
+                  "no_winner",
+                  "invalidated"
                 ],
                 "type": "string"
               },
@@ -9298,6 +9336,14 @@
             ],
             "description": "The party that proposed a government bill.",
             "title": "Party Id"
+          },
+          "poll": {
+            "description": "The vote intentions before a presidential election, highest first.",
+            "items": {
+              "$ref": "#/components/schemas/PolityPollShare"
+            },
+            "title": "Poll",
+            "type": "array"
           },
           "positions": {
             "description": "A pledge's position on every issue; empty otherwise.",
@@ -9358,7 +9404,7 @@
             "description": "The sortition chamber's review of a bill."
           },
           "seats": {
-            "description": "The assembly's seats when a coalition was discussed.",
+            "description": "The assembly's seats when it was elected or a coalition was discussed.",
             "items": {
               "$ref": "#/components/schemas/PolitySeats"
             },
@@ -9457,7 +9503,8 @@
           "seats",
           "coalition",
           "voices",
-          "acts"
+          "acts",
+          "poll"
         ],
         "title": "PolityRecordEntry",
         "type": "object"
@@ -9476,7 +9523,9 @@
               "petition_vote",
               "removed",
               "vacancy",
-              "conversation"
+              "conversation",
+              "elected",
+              "seated"
             ],
             "title": "Reason",
             "type": "string"

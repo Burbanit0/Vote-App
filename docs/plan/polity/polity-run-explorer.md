@@ -84,7 +84,8 @@ A frame is the state after its tick, plus what happened in it. The API serves fr
 builds it from the journal and `GET /runs/{run_key}/record` serves it whole.
 
 - **An entry gathers its events.** A bill's proposal, readings, chamber review and fate are one entry; an amendment's proposal,
-  every member's ballot and its result are another. The others are pledges, speeches, coalition talks, petitions, confidence
+  every member's ballot and its result are another. The others are elections (with the
+  poll the nominees read), new assemblies, scandals, economic shocks, pledges, speeches, coalition talks, petitions, confidence
   votes, recalls, forum posts, citizens' turns and private messages.
 - **A link is something the journal records:** the same turn, an issue in the pledge, the last law on the same issue, the
   coalition in force, the petition a vote answers. It never says that one entry caused the other, and the page says so.

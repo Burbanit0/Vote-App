@@ -372,6 +372,11 @@ const polityPseudo: PolityKeys = {
     linkNote:
       '⟦Úñ~ líéñ~~ dít~~ qúé~~ déúx~~ áçtés~~ vóñt~~ éñsémblé~~~ dáñs~~ lé~ jóúrñál,~~~ pás~~ qúé~~ l’úñ~~ á~ çáúsé~~ l’áútré.~~~⟧',
     settled: '⟦Réglé~~ éñ~ áññéé~~ {{year}} ·~ T~{{quarter}}⟧',
+    seats: '⟦{{count}} síègés~~~⟧',
+    pollTitle: '⟦Lés~~ íñtéñtíóñs~~~~ dé~ vóté~~⟧',
+    pollNote:
+      '⟦Lé~ sóñdágé~~~ qúé~~ lés~~ çáñdídáts~~~~ óñt~~ lú~ áváñt~~ dé~ fáíré~~ çámpágñé,~~~~ pás~~ lé~ résúltát~~~ dú~ sçrútíñ.~~~⟧',
+    magnitude: '⟦Ámpléúr~~~ dú~ çhóç~~ :~ {{value}}⟧',
     noLimit: '⟦áúçúñé~~~ límíté~~~⟧',
     goals: {
       office: '⟦lá~ présídéñçé~~~~⟧',
@@ -386,11 +391,16 @@ const polityPseudo: PolityKeys = {
     filters: {
       all: '⟦Tóút~~⟧',
       words: '⟦Dísçóúrs~~~⟧',
+      mandates: '⟦Éléçtíóñs~~~~ ét~ máñdáts~~~⟧',
       laws: '⟦Lóís~~ ét~ çóálítíóñs~~~~⟧',
       constitution: '⟦Cóñstítútíóñ~~~~~⟧',
       citizens: '⟦Cítóyéñs~~~⟧',
     },
     kinds: {
+      election: '⟦Éléçtíóñ~~~ présídéñtíéllé~~~~~⟧',
+      assembly: '⟦Nóúvéllé~~~ ássémbléé~~~~⟧',
+      scandal: '⟦Sçáñdálé~~~⟧',
+      shock: '⟦Chóç~~ éçóñómíqúé~~~~⟧',
       pledge: '⟦Próméssé~~~ dé~ máñdát~~~⟧',
       campaign: '⟦Dísçóúrs~~~ dé~ çámpágñé~~~⟧',
       speech: '⟦Dísçóúrs~~~ dú~ présídéñt~~~~⟧',
@@ -406,6 +416,9 @@ const polityPseudo: PolityKeys = {
       message: '⟦Mésságé~~~ prívé~~ áú~ çítóyéñ~~~ {{to}}⟧',
     },
     outcomes: {
+      elected: '⟦Élú~~⟧',
+      no_winner: '⟦Sáñs~~ váíñqúéúr~~~~⟧',
+      invalidated: '⟦Íñválídéé~~~~⟧',
       enacted: '⟦Ádóptéé~~~⟧',
       rejected: '⟦Réjété~~~⟧',
       blocked: '⟦Blóqúéé~~~⟧',
@@ -424,6 +437,8 @@ const polityPseudo: PolityKeys = {
       removed: '⟦Démís~~⟧',
     },
     reasons: {
+      elected: '⟦l’éléçtíóñ~~~~ á~ óúvért~~~ çé~ máñdát~~~⟧',
+      seated: '⟦l’ássémbléé~~~~ íssúé~~ dé~ çé~ vóté~~⟧',
       same_turn: '⟦lé~ mêmé~~ tóúr~~⟧',
       pledged_issue: '⟦l’éñjéú~~~ étáít~~ dáñs~~ lá~ próméssé~~~⟧',
       same_issue: '⟦lé~ mêmé~~ éñjéú~~⟧',

@@ -4,7 +4,17 @@ import type { RecordKind } from '../../../lib/polity/record';
 import { Button } from '@/components/ui/button';
 import { usePolityCtx } from '../PolityController';
 import { KindMark } from './KindMark';
-import { Chamber, Heading, Moves, Pledge, Talks, TallyBar, Votes } from './RecordEvidence';
+import {
+  Assembly,
+  Poll,
+  Chamber,
+  Heading,
+  Moves,
+  Pledge,
+  Talks,
+  TallyBar,
+  Votes,
+} from './RecordEvidence';
 import { useRecordText } from './useRecordText';
 
 /** Kinds made of words: when the journal holds none, the reader says so. */
@@ -111,6 +121,11 @@ const RecordReader: React.FC<{ entry: PolityRecordEntry }> = ({ entry }) => {
         <p className="text-muted-foreground">{t('record.noText')}</p>
       )}
 
+      {entry.magnitude != null && (
+        <p className="text-lg">{t('record.magnitude', { value: text.number(entry.magnitude) })}</p>
+      )}
+      {entry.kind === 'assembly' && <Assembly seats={entry.seats} />}
+      <Poll entry={entry} />
       <Change entry={entry} />
       <Pledge entry={entry} />
       <Moves entry={entry} />

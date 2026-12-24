@@ -47,8 +47,8 @@ describe('layoutRecord', () => {
 });
 
 describe('moving through the record', () => {
-  it('opens on the last entry at or before the tick, or on the first one', () => {
-    expect(entryAt(ENTRIES, 4)).toBe(3);
+  it('opens on the first entry of the last quarter up to the tick, or on the first of all', () => {
+    expect(entryAt(ENTRIES, 4)).toBe(1);
     expect(entryAt(ENTRIES.slice(4), 1)).toBe(4);
     expect(entryAt([], 1)).toBeNull();
   });

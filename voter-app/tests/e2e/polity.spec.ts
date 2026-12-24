@@ -155,12 +155,12 @@ test.describe('Polity — run explorer', () => {
 
     await page.getByTestId('record-filter-citizens').click();
     const reader = page.getByTestId('record-reader');
-    // Tick 9 of the fixture run: the president is recalled, which leaves the office vacant.
+    // Tick 9 of the fixture run: the president is recalled, and the vacancy leads to the next election.
     await page.locator('[data-testid="record-mark"][data-kind="recall"]').click();
     await expect(reader).toHaveAttribute('data-kind', 'recall');
     await expect(page.getByTestId('record-outcome')).toBeVisible();
     await page.getByTestId('record-after').getByTestId('record-open').first().click();
-    await expect(reader).toHaveAttribute('data-kind', 'pledge');
+    await expect(reader).toHaveAttribute('data-kind', 'election');
 
     await page.getByTestId('record-show-citizen').click();
     await expect(page.getByTestId('polity-map-canvas')).toBeVisible();

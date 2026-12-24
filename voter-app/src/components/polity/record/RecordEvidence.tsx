@@ -186,6 +186,51 @@ const Side: React.FC<{ label: string; count: number; seats: PolityRecordEntry['s
   );
 };
 
+/** The assembly just elected, party by party. */
+export const Assembly: React.FC<{ seats: PolityRecordEntry['seats'] }> = ({ seats }) => {
+  const { t } = useRecordText();
+  const held = seats.filter((party) => party.seats > 0).sort((a, b) => b.seats - a.seats);
+  const total = held.reduce((sum, party) => sum + party.seats, 0);
+  return (
+    <section data-testid="record-assembly" className="flex">
+      <Side label={t('record.seats', { count: total })} count={total} seats={held} />
+    </section>
+  );
+};
+
+/** What the nominees campaigned on: the vote intentions, the winner's in full colour. */
+export const Poll: React.FC<{ entry: PolityRecordEntry }> = ({ entry }) => {
+  const { t, citizen, share } = useRecordText();
+  if (entry.poll.length === 0) return null;
+  const top = Math.max(...entry.poll.map((nominee) => nominee.share), 0.01);
+  return (
+    <section data-testid="record-poll" className="flex flex-col gap-2">
+      <Heading>{t('record.pollTitle')}</Heading>
+      <ul className="flex flex-col gap-1.5">
+        {entry.poll.map((nominee) => {
+          const won = nominee.citizen_id === entry.citizen_id;
+          return (
+            <li
+              key={nominee.citizen_id}
+              className="grid grid-cols-[6.5rem_minmax(0,1fr)_3.5rem] items-center gap-3"
+            >
+              <span className={won ? 'font-bold' : undefined}>{citizen(nominee.citizen_id)}</span>
+              <span aria-hidden="true" className="h-5 overflow-hidden rounded bg-muted">
+                <span
+                  className={cn('block h-full', won ? 'bg-primary' : 'bg-muted-foreground/50')}
+                  style={{ width: `${(nominee.share / top) * 100}%` }}
+                />
+              </span>
+              <span className="text-right tabular-nums">{share(nominee.share)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-sm text-muted-foreground">{t('record.pollNote')}</p>
+    </section>
+  );
+};
+
 /** Yes against no, as two lengths of one bar. */
 export const TallyBar: React.FC<{ title: string; tally: Tally }> = ({ title, tally }) => {
   const { t } = useRecordText();

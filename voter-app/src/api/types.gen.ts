@@ -5686,6 +5686,13 @@ export interface components {
             /** Xy */
             xy: number[];
         };
+        /** PolityPollShare */
+        PolityPollShare: {
+            /** Citizen Id */
+            citizen_id: number;
+            /** Share */
+            share: number;
+        };
         /** PolityPresident */
         PolityPresident: {
             /** Citizen Id */
@@ -5798,7 +5805,12 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "pledge" | "campaign" | "speech" | "law" | "coalition" | "amendment" | "petition" | "confidence_vote" | "recall" | "extra_legal" | "post" | "turn" | "message";
+            kind: "pledge" | "campaign" | "speech" | "law" | "coalition" | "amendment" | "petition" | "confidence_vote" | "recall" | "extra_legal" | "post" | "turn" | "message" | "election" | "assembly" | "scandal" | "shock";
+            /**
+             * Magnitude
+             * @description An economic shock's size.
+             */
+            magnitude?: number | null;
             /** Moves */
             moves: components["schemas"]["PolityIssueMove"][];
             /** New */
@@ -5813,12 +5825,17 @@ export interface components {
              */
             other_initiative?: string | null;
             /** Outcome */
-            outcome?: ("enacted" | "rejected" | "blocked" | "suspended" | "pending" | "formed" | "failed" | "ruptured" | "ratified" | "expired" | "lapsed" | "confidence_vote" | "kept" | "lost" | "stayed" | "removed") | null;
+            outcome?: ("enacted" | "rejected" | "blocked" | "suspended" | "pending" | "formed" | "failed" | "ruptured" | "ratified" | "expired" | "lapsed" | "confidence_vote" | "kept" | "lost" | "stayed" | "removed" | "elected" | "no_winner" | "invalidated") | null;
             /**
              * Party Id
              * @description The party that proposed a government bill.
              */
             party_id?: number | null;
+            /**
+             * Poll
+             * @description The vote intentions before a presidential election, highest first.
+             */
+            poll: components["schemas"]["PolityPollShare"][];
             /**
              * Positions
              * @description A pledge's position on every issue; empty otherwise.
@@ -5835,7 +5852,7 @@ export interface components {
             review?: components["schemas"]["PolityTally"] | null;
             /**
              * Seats
-             * @description The assembly's seats when a coalition was discussed.
+             * @description The assembly's seats when it was elected or a coalition was discussed.
              */
             seats: components["schemas"]["PolitySeats"][];
             /** Signatures */
@@ -5871,7 +5888,7 @@ export interface components {
              * @description What ties the two entries in the journal. Never a claim that one caused the other.
              * @enum {string}
              */
-            reason: "same_turn" | "pledged_issue" | "same_issue" | "coalition_vote" | "broke_coalition" | "petition_vote" | "removed" | "vacancy" | "conversation";
+            reason: "same_turn" | "pledged_issue" | "same_issue" | "coalition_vote" | "broke_coalition" | "petition_vote" | "removed" | "vacancy" | "conversation" | "elected" | "seated";
             /** Source */
             source: number;
             /** Target */

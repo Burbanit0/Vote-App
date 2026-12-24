@@ -17,15 +17,16 @@ from typing import Any, Literal
 
 Kind = Literal[
     "pledge", "campaign", "speech", "law", "coalition", "amendment", "petition", "confidence_vote", "recall",
-    "extra_legal", "post", "turn", "message",
+    "extra_legal", "post", "turn", "message", "election", "assembly", "scandal", "shock",
 ]
 Outcome = Literal[
     "enacted", "rejected", "blocked", "suspended", "pending", "formed", "failed", "ruptured", "ratified", "expired",
     "lapsed", "confidence_vote", "kept", "lost", "stayed", "removed",
+    "elected", "no_winner", "invalidated",
 ]
 Reason = Literal[
     "same_turn", "pledged_issue", "same_issue", "coalition_vote", "broke_coalition", "petition_vote", "removed",
-    "vacancy", "conversation",
+    "vacancy", "conversation", "elected", "seated",
 ]
 Value = int | float | str | bool | None
 Event = Mapping[str, Any]
@@ -81,6 +82,12 @@ class Voice:
     note_to_self: str | None
 
 
+@dataclass(frozen=True)
+class PollShare:
+    citizen_id: int
+    share: float
+
+
 @dataclass
 class Entry:
     id: int
@@ -114,6 +121,9 @@ class Entry:
     signed_ratio: float | None = None
     goal: str | None = None
     acts: tuple[str, ...] = ()
+    poll: tuple[PollShare, ...] = ()
+    """The vote intentions the nominees campaigned on, highest first."""
+    magnitude: float | None = None
 
 
 @dataclass(frozen=True)
@@ -171,6 +181,9 @@ class _Builder:
         self._petition: Entry | None = None
         self._vote: Entry | None = None
         self._recall: Entry | None = None
+        self._election: Entry | None = None
+        self._assembly: Entry | None = None
+        self._poll: tuple[int, tuple[PollShare, ...]] | None = None
         self._messages: dict[frozenset[int], Entry] = {}
         self._same_turn: list[tuple[Entry, int]] = []
 
@@ -184,13 +197,43 @@ class _Builder:
         if source is not None and source is not target:
             self.links.append(Link(source.id, target.id, reason))
 
+    # ── elections ─────────────────────────────────────────────────────────
+
+    def vote_intention_poll(self, event: Event, payload: Mapping[str, Any]) -> None:
+        shares = [PollShare(int(s["citizen_id"]), float(s["share"])) for s in payload["shares"]]
+        self._poll = int(event["tick"]), tuple(sorted(shares, key=lambda s: -s.share))
+
+    def _held(self, event: Event, outcome: Outcome) -> Entry:
+        polled = self._poll is not None and self._poll[0] == event["tick"]
+        entry = self._add(event, "election", outcome=outcome, poll=self._poll[1] if self._poll is not None and polled else ())
+        # A failed election leaves the office as vacant as the recall did, so the next one follows it too.
+        self._link(self._recall, entry, "vacancy")
+        return entry
+
+    def elected(self, event: Event, payload: Mapping[str, Any]) -> None:
+        self._election, self._recall = self._held(event, "elected"), None
+
+    def election_no_winner(self, event: Event, payload: Mapping[str, Any]) -> None:
+        self._held(event, "no_winner")
+
+    def election_invalidated(self, event: Event, payload: Mapping[str, Any]) -> None:
+        self._held(event, "invalidated")
+
+    # ── what nobody decided ───────────────────────────────────────────────
+
+    def scandal_occurred(self, event: Event, payload: Mapping[str, Any]) -> None:
+        self._add(event, "scandal")
+
+    def economic_shock_tick(self, event: Event, payload: Mapping[str, Any]) -> None:
+        self._add(event, "shock", magnitude=float(payload["x"]))
+
     # ── the president ─────────────────────────────────────────────────────
 
     def mandate_pledge_declared(self, event: Event, payload: Mapping[str, Any]) -> None:
         self._lapse_petition(event)
         self._pledge = self._add(event, "pledge", positions=tuple(float(x) for x in payload["pledged_platform"]))
-        self._link(self._recall, self._pledge, "vacancy")
-        self._recall = None
+        self._link(self._election, self._pledge, "elected")
+        self._election = None
 
     def agent_turn(self, event: Event, payload: Mapping[str, Any]) -> None:
         entry = self._add(
@@ -220,6 +263,7 @@ class _Builder:
 
     def legislative_result(self, event: Event, payload: Mapping[str, Any]) -> None:
         self._seats, self._coalition = _seats(payload["seats"]), None
+        self._assembly = self._add(event, "assembly", seats=self._seats)
 
     def coalition_decision(self, event: Event, payload: Mapping[str, Any]) -> None:
         self._voices.append(Voice(
@@ -236,6 +280,7 @@ class _Builder:
             coalition=tuple(int(p) for p in payload.get("coalition") or ()), voices=self._voices,
         )
         self._voices = []
+        self._link(self._assembly, entry, "seated")
         return entry
 
     def coalition_formed(self, event: Event, payload: Mapping[str, Any]) -> None:
@@ -409,6 +454,7 @@ def _acts(payload: Mapping[str, Any], levers: Sequence[str]) -> tuple[str, ...]:
 
 
 _READ = frozenset({
+    "vote_intention_poll", "elected", "election_no_winner", "election_invalidated", "scandal_occurred", "economic_shock_tick",
     "mandate_pledge_declared", "agent_turn", "extra_legal_act", "press_story", "legislative_result", "coalition_decision",
     "coalition_formed", "coalition_failed", "coalition_ruptured", "bill_proposed", "bill_voted", "bill_reviewed",
     "bill_blocked", "bill_enacted", "amendment_proposed", "amendment_vote", "referendum_held", "amendment_resolved",
