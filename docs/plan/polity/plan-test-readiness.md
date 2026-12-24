@@ -1,6 +1,6 @@
 # Test readiness: what the Polity architecture must settle before the experiments
 
-> **status:** live — A2 is merged (#1179, 2026-12-15); A1, B1, B2, C1, C2 and D are not done. Since this was written the model arm has run (weak point 2: EXP-027 and EXP-028) and gate G2 has failed (2026-12-18), so the owner is to decide whether the steps that prepare model-against-rules tests are still wanted. (Set 2026-11-10, updated 2026-12-24; `docs/README.md` lists every plan.)
+> **status:** live — A2 is merged (#1179, 2026-12-15); A1, B1, B2 and D are not done; C1 and C2 are not done as written, though EXP-027 (one local seed) and the seed-2 reruns of OBS-071 cover part of them. Since this was written the model arm has run (weak point 2: EXP-027 and EXP-028) and gate G2 has failed (2026-12-18), so the owner is to decide whether the steps that prepare model-against-rules tests are still wanted. (Set 2026-11-10, updated 2026-12-24; `docs/README.md` lists every plan.)
 
 **What this is.** An assessment of 2026-11-09 of whether the Polity code is a sound base for the tests the
 owner wants to run next (does the agent tier move a run away from its rule-only twin; is the catalogue's typology

@@ -1,6 +1,6 @@
 # AI tooling, oracles and the LLM stack: one plan from the December 2026 research
 
-> **status:** live — merged so far: A1 (#1184), A2 (#1200, #1203, #1204), A3 (#1186), B1 (#1183), B2 (#1215), B3 (#1182), D2 (#1181) and F1 (#1216). The rest waits for the owner's choice of the next track; D1 is on hold since gate G2 failed. (Updated 2026-12-24.) Written 2026-12-11 on `polity` at `5f913b75`
+> **status:** live — merged so far: A1 (#1184), A2 (#1200, #1203, #1204), A3 (#1186), B1 (#1183), B2 (#1215), B3 (#1182), D2 (#1181) and F1 (#1216). The rest waits for the owner's choice of the next track; whether D1 is still wanted is open since gate G2 failed. (Updated 2026-12-24.) Written 2026-12-11 on `polity` at `5f913b75`
 > from six research documents in `~/Downloads` (listed in §1). Each track starts on the owner's go, and every GPU or
 > rented step is asked for separately (`polity-state-2026-11.md`, rules for the period). (`docs/README.md` lists every plan.)
 

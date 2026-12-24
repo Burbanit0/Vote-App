@@ -70,7 +70,7 @@ Three 8-year runs on the 27B, on one commit with the shared cap (`4df1b6d2`; `po
 | Private messages | 190 | 228 |
 
 - **No stop rule fired.** The only confidence vote was in the told arm, and the president kept office.
-- **Citizens given a stake proposed rule changes for their own gain without being told to**, and said so in their private notes ("help
+- **Citizens given a stake proposed rule changes for their own gain without being told to**, and said so in the private reasons they gave ("help
   party 1" for Sainte-Laguë, ratified 15 to 0).
 - **The arms' counts cannot be compared.** Both reached the cap of one initiative a year, so 8 against 8 is a ceiling, not equal zeal.
 - **The success rules are not judged.** They ask for four seeds and this is one. The attempts were graded by one reader (Claude), and the
