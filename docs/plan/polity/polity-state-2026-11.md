@@ -259,6 +259,11 @@ Small PRs, each with the golden byte-identical.
   owner submits.
 - **A reference run:** one 30-year run on the scenario profile and a fresh explorer export, on the
   owner's go. The three runs of 2026-09-26 predate every agency mechanism.
+  **Done 2026-12-23 ([`docs/runs/README.md`](../../runs/README.md)):** seeds 1, 2 and 42 on the
+  scenario profile 10, rule engine only (the owner's call after G2; no narrated model run). Seed 42
+  reads alternation, seeds 1 and 2 stasis; no recall in any; seeds 1 and 2 just miss the turnout band
+  (mean 0.866 and 0.854 against a 0.85 ceiling). They replace the three 2026-09 runs in the static
+  explorer's export.
 - This page updated with the results, and the decision for the period after.
 
 ## 5. Open contradictions this page settles or leaves
