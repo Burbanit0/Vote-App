@@ -1265,7 +1265,7 @@ def _open_initiative(
     context: TickContext, state: TickState, book: StakeholderBook, citizen: Citizen, amendment: AmendmentProposal,
 ) -> str:
     """A stakeholder's amendment goes to the chamber, which votes it next tick, as the president's does (ADR-047). One
-    pending at a time, the president's first; the citizen's own bar is a year after their last initiative or failure."""
+    pending at a time, the president's first; one a year between all citizens, and a year after the proposer's own failed."""
     config = context.config
     closed = (
         proposal_closed(state.constitution, len(current_sortition_members(state.citizens)))

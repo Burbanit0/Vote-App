@@ -144,6 +144,8 @@ class StakeholderBook:
         self.last_initiative: dict[int, int] = {}
         self.initiative_failed: dict[int, int] = {}
         self.petition_failed: dict[int, int] = {}
+        self.society_initiative: int | None = None
+        """The tick of the latest citizen initiative, whoever proposed it: one a year between them all."""
         self._initiative: tuple[int, str, Any] | None = None
         """The citizen initiative pending before the chamber: (proposer, article, value)."""
         self._launched: dict[int, int] = {}
@@ -186,6 +188,7 @@ class StakeholderBook:
         if payload.get("by") != "citizen":
             return
         self.last_initiative[cid] = tick
+        self.society_initiative = tick
         self._initiative = (cid, payload["article"], payload["value"])
         self._note(cid, f"- t{tick} you proposed {payload['article']} = {value_text(payload['value'])} (was {value_text(payload['old'])})")
 
@@ -286,9 +289,10 @@ class StakeholderBook:
         return f"{why}, so not before tick {until}"
 
     def initiative_closed(self, cid: int, tick: int, ticks_per_year: int) -> str | None:
-        """Why this stakeholder may not propose an amendment this tick, or None: a year after their last initiative,
-        and a year after one failed."""
-        return self._barred(cid, tick, ticks_per_year,
+        """Why this stakeholder may not propose an amendment this tick, or None: a year after any citizen's initiative
+        (one a year between them all), and a year after their own failed."""
+        society = {cid: self.society_initiative} if self.society_initiative is not None else {}
+        return self._barred(cid, tick, ticks_per_year, (society, "a citizen proposed one"),
                             (self.last_initiative, "you proposed one"), (self.initiative_failed, "your last one failed"))
 
     def launch_closed(self, cid: int, tick: int, ticks_per_year: int) -> str | None:
@@ -323,8 +327,9 @@ def stakeholder_system_prompt(citizen: Citizen, goal: str, config: PolityConfig)
         "\"initiative\": {\"article\": ..., \"value\": ..., \"reason\": why, in a sentence} puts an amendment to the "
         f"chamber, as the president may, when none is pending. The next tick the chamber, {chamber.seats} citizens drawn "
         "by lot, votes on it, each member for themselves; it is ratified when more than the share your briefing shows "
-        "vote yes, and holds from then on. After an initiative you cannot propose another for a year, nor for a year "
-        f"after one fails. null proposes nothing. The articles:\n{articles_text(config)}",
+        "vote yes, and holds from then on. The citizens share one initiative a year: after any citizen's, none can be "
+        "proposed for a year, and after yours fails you cannot propose another for a year. null proposes nothing. "
+        f"The articles:\n{articles_text(config)}",
         "\"message\": {\"to\": a citizen's number, \"text\": what you write} sends one private message: only its "
         "recipient reads it, and only when they next take a turn of their own. The president, the other citizens playing "
         "as you do, members of the chamber when it votes on an amendment and party leaders in coalition talks take "

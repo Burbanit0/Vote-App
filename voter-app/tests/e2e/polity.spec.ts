@@ -1,12 +1,12 @@
 import { test, expect } from './coverageFixtures';
 
-// The run explorer (/polity), against the backend's committed fixture run: the
+// The run explorer (/polity/explorer), against the backend's committed fixture run: the
 // e2e backend starts with POLITY_RUN_ROOTS unset, so the page lists exactly
 // that run (fast_api_voter/polity_fixtures/runs/explorer-fixture).
 
 test.describe('Polity — run explorer', () => {
   test('opens the fixture run and shows its facts', async ({ page }) => {
-    await page.goto('/polity');
+    await page.goto('/polity/explorer');
     await expect(page.getByTestId('polity-page')).toBeVisible();
 
     const picker = page.getByTestId('polity-run-picker');
@@ -19,15 +19,15 @@ test.describe('Polity — run explorer', () => {
   });
 
   test('keeps the tick in the URL and clamps one past the run', async ({ page }) => {
-    await page.goto('/polity?tick=9');
+    await page.goto('/polity/explorer?tick=9');
     // 9 ticks at 4 a year: year 3, quarter 2 — asserted on the numbers, not the words.
     await expect(page.getByTestId('polity-fact-tick')).toContainText(/3\D+2/);
-    await page.goto('/polity?tick=999');
+    await page.goto('/polity/explorer?tick=999');
     await expect(page.getByTestId('polity-fact-tick')).toContainText(/4\D+1/);
   });
 
   test('the player scrubs, steps and plays to the end of the run', async ({ page }) => {
-    await page.goto('/polity');
+    await page.goto('/polity/explorer');
     const tick = () => new URL(page.url()).searchParams.get('tick');
 
     await page.getByTestId('player-slider').fill('9');
@@ -42,7 +42,7 @@ test.describe('Polity — run explorer', () => {
   });
 
   test('the timeline shows the fixture run’s recalls and jumps to them', async ({ page }) => {
-    await page.goto('/polity');
+    await page.goto('/polity/explorer');
     const timeline = page.getByTestId('polity-timeline');
     await expect(
       timeline.locator('[data-testid="timeline-glyph"][data-kind="recall"]')
@@ -62,7 +62,7 @@ test.describe('Polity — run explorer', () => {
   test('the map follows the player, switches lenses and selects a citizen', async ({ page }) => {
     const param = (name: string) => new URL(page.url()).searchParams.get(name);
     // Tick 10 of the fixture run holds an election: 40 ballots, one of them blank.
-    await page.goto('/polity?tick=10&lens=vote');
+    await page.goto('/polity/explorer?tick=10&lens=vote');
     await expect(page.getByTestId('polity-map-canvas')).toBeVisible();
     await expect(page.getByTestId('polity-legend-blank')).toContainText('1');
     await expect(page.getByTestId('polity-legend-forWinner')).toBeVisible();
@@ -86,7 +86,7 @@ test.describe('Polity — run explorer', () => {
   test('the curves panel opens on demand and lists the fixture run’s elections', async ({
     page,
   }) => {
-    await page.goto('/polity');
+    await page.goto('/polity/explorer');
     await expect(page.getByTestId('polity-macro-panel')).toHaveCount(0);
     await page.getByTestId('polity-macro-toggle').click();
     await expect(page.getByTestId('polity-macro-panel')).toBeVisible();
@@ -101,7 +101,7 @@ test.describe('Polity — run explorer', () => {
     page,
   }) => {
     // Citizen 3 of the fixture run takes a pressure act at nearly every tick.
-    await page.goto('/polity');
+    await page.goto('/polity/explorer');
     await expect(page.getByTestId('polity-biography')).toHaveCount(0);
     await page.getByTestId('polity-table').locator('summary').click();
     await page.getByTestId('polity-row-3').getByRole('button').click();
@@ -125,7 +125,7 @@ test.describe('Polity — run explorer', () => {
     page,
   }) => {
     const param = (name: string) => new URL(page.url()).searchParams.get(name);
-    await page.goto('/polity');
+    await page.goto('/polity/explorer');
 
     // Tick 10 of the fixture run: the snap election citizen 21 won.
     await page.getByTestId('player-slider').fill('10');
@@ -141,5 +141,77 @@ test.describe('Polity — run explorer', () => {
     await page.getByTestId('polity-macro-toggle').click();
     await expect(page.getByTestId('polity-election-10')).toContainText('21');
     expect(param('citizen')).toBe('21');
+  });
+
+  test('the record reads what was done, follows a link and goes back to the map', async ({
+    page,
+  }) => {
+    const param = (name: string) => new URL(page.url()).searchParams.get(name);
+    await page.goto('/polity/explorer');
+    await page.getByTestId('polity-view-record').click();
+    await expect(page.getByTestId('polity-record')).toBeVisible();
+    // Rules decide in the fixture run: it has decisions and no texts.
+    await expect(page.getByTestId('record-no-words')).toBeVisible();
+
+    await page.getByTestId('record-filter-citizens').click();
+    const reader = page.getByTestId('record-reader');
+    // Tick 9 of the fixture run: the president is recalled, and the vacancy leads to the next election.
+    await page.locator('[data-testid="record-mark"][data-kind="recall"]').click();
+    await expect(reader).toHaveAttribute('data-kind', 'recall');
+    await expect(page.getByTestId('record-outcome')).toBeVisible();
+    await page.getByTestId('record-after').getByTestId('record-open').first().click();
+    await expect(reader).toHaveAttribute('data-kind', 'election');
+
+    await page.getByTestId('record-show-citizen').click();
+    await expect(page.getByTestId('polity-map-canvas')).toBeVisible();
+    expect(param('view')).toBeNull();
+    expect(param('citizen')).not.toBeNull();
+  });
+});
+
+// The public page (/polity), on the same run: citizen 2 governs from the first quarter, is
+// removed in tick 9, citizen 21 wins the next election, and citizen 2 the last one.
+test.describe('Polity — the public page', () => {
+  test('tells the run a quarter at a time', async ({ page }) => {
+    await page.goto('/polity');
+    const headline = page.getByTestId('live-headline');
+    await expect(headline).toHaveAttribute('data-headline', 'elected');
+    await expect(page.getByTestId('live-map').locator('circle')).toHaveCount(40);
+    await expect(page.getByTestId('live-term')).toHaveCount(3);
+    await expect(page.getByTestId('live-stamp')).toBeVisible();
+    await expect(page.getByTestId('live-president')).toBeVisible();
+
+    await page.getByTestId('live-slider').fill('9');
+    await expect(headline).toHaveAttribute('data-headline', 'removed');
+    await expect(page.getByTestId('live-stamp')).toHaveCount(0);
+    await expect(page.getByTestId('live-president')).toHaveCount(0);
+  });
+
+  test('plays to the end of the run, then again from the start', async ({ page }) => {
+    await page.goto('/polity');
+    await page.getByTestId('live-slider').fill('10');
+    const play = page.getByTestId('live-play');
+    await play.click();
+    await expect(page.getByTestId('live-slider')).toHaveValue('12', { timeout: 15_000 });
+    await expect(play).toHaveAttribute('aria-pressed', 'false');
+    await play.click();
+    await expect(page.getByTestId('live-slider')).toHaveValue('0');
+    await expect(play).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('leads to the explorer at the same quarter, and back', async ({ page }) => {
+    await page.goto('/polity');
+    await page.getByTestId('live-term').nth(1).click();
+    await page.getByTestId('live-to-explorer').click();
+    await expect(page).toHaveURL(/\/polity\/explorer\?run=[0-9a-f]{16}&tick=10$/);
+    await expect(page.getByTestId('polity-map-canvas')).toBeVisible();
+    await page.getByTestId('polity-to-live').click();
+    await expect(page.getByTestId('live-map')).toBeVisible();
+  });
+
+  test('sends the links made for the explorer to its new address', async ({ page }) => {
+    await page.goto('/polity?tick=9');
+    await expect(page).toHaveURL(/\/polity\/explorer\?tick=9$/);
+    await expect(page.getByTestId('polity-fact-tick')).toContainText(/3\D+2/);
   });
 });

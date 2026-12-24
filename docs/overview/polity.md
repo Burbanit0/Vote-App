@@ -143,7 +143,7 @@ flowchart TB
   digest --> registry["run_registry / run_catalog"]
   registry --> api["/api/v2/polity"]
   registry --> exp["export_polity_runs.py: polity-export/"]
-  api --> ui["/polity explorer"]
+  api --> ui["/polity and<br/>/polity/explorer"]
   exp --> ui
 ```
 
@@ -348,7 +348,8 @@ The event vocabulary is generated in
 
 ## 7. The Polity explorer
 
-`/polity` (`components/polity/`, `lib/polity/`) replays a run: pick a run, play its ticks, see the
+`/polity` tells one run to the public (`components/polity/live/`). `/polity/explorer`
+(`components/polity/`, `lib/polity/`) replays any run: pick a run, play its ticks, see the
 population on a map (Canvas 2D) through a lens (`activity`, `act`, `vote`, `candidacy`, `party`),
 read the institutional timeline (with a constitution lane) and macro curves (legitimacy,
 approval), and open a citizen's biography (their decisions, agent diary, forum posts). The URL
