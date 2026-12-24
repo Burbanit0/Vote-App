@@ -64,6 +64,4 @@ From `REPORT-PHASE2.md` §4. Plan: 4 seeds × 2 arms plus 4 controls (stakeholde
 - Private messages may go to anyone, though most citizens never read one; the design named the ten, the president, chamber members and
   party leaders. The prompt states who reads; narrowing the recipients was not needed.
 - An office holder exposed by a message pays nothing in the engine; that belongs to design B (free-form moves and a referee).
-- The president's prompt still says "below the floor you are recalled" while the engine calls a confidence vote. REPORT-PHASE2 §5 asks
-  for it to be fixed before any new run; it is not part of this change.
 - The voter-app biography panel does not show the three new events yet.

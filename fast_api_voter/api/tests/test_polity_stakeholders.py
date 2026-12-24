@@ -324,7 +324,7 @@ def test_the_chamber_is_told_a_citizen_asks_and_what_it_would_gain() -> None:
     assert "When the president proposes an amendment to the constitution" in ballot_system_prompt(member, _CONFIG)
     assert "When the president or a citizen proposes an amendment to the constitution" in ballot_system_prompt(member, config)
     proposal = Proposal(article=_TERM, value=3, proposer=4, tick=5, threshold=0.5, reason="continuity", by="citizen")
-    assert ballot_user_prompt(proposal, tick=6, old=2, members=15, memory="").startswith("Tick 6. A citizen with no office (citizen 4)")
+    assert ballot_user_prompt(proposal, tick=6, old=2, members=15, memory="", config=_CONFIG).startswith("Tick 6. A citizen with no office (citizen 4)")
     plain = citizen_proposer_text(_citizen(4, 1), proposal, 2)
     assert plain == "Citizen 4 holds no office and belongs to party 1."
     former = dataclasses.replace(_citizen(4, None), mandates_served=2)
