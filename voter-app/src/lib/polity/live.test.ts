@@ -39,6 +39,17 @@ describe('presidencies', () => {
     expect(brief.to).toEqual(brief.from);
   });
 
+  it('takes the party of the year of the election, not a later one', () => {
+    const moved = liveOverview({
+      citizen_parties: [
+        { year: 0, parties: [0, 0, 0, 0, 0, 0] },
+        { year: 1, parties: [4, 4, 4, 4, 4, 4] },
+        { year: 2, parties: [5, 5, 5, 5, 5, 5] },
+      ],
+    });
+    expect(presidencies(moved).map((term) => term.party)).toEqual([0, 4, 4]);
+  });
+
   it('runs out of names, not of presidents, and does without a census', () => {
     const many = liveOverview({
       terms: Array.from({ length: 13 }, (_, i) => ({ holder: i, start_tick: 0, end_tick: 0 })),
@@ -64,6 +75,26 @@ describe('momentAt', () => {
     ]);
   });
 
+  it('draws the line between holding on, losing ground and starting strong', () => {
+    const at = (now: number, elected: number) =>
+      headline(
+        1,
+        liveOverview({
+          standings: [
+            { ...overview.standings[0], legitimacy: elected },
+            { ...overview.standings[1], legitimacy: now },
+          ],
+        })
+      );
+    expect(at(0.54, 0.8)).toBe('holding');
+    expect(at(0.55, 0.8)).toBe('losing');
+    expect(at(0.74, 0.8)).toBe('losing');
+    expect(at(0.75, 0.8)).toBe('strong');
+    // As trusted as on election day, or more: no ground is lost, however low.
+    expect(at(0.6, 0.6)).toBe('strong');
+    expect(at(0.6, 0.58)).toBe('strong');
+  });
+
   it('stops calling a president new after a year', () => {
     const quiet = liveOverview({
       terms: [{ holder: 0, start_tick: 0, end_tick: 8 }],
@@ -84,6 +115,8 @@ describe('momentAt', () => {
       events: ['scandal_occurred', 'bill_blocked'],
     });
     expect(momentAt(overview, 0).turnout).toBe(83);
+    // The events and the turnout of another quarter are not this one's.
+    expect(momentAt(overview, 1)).toMatchObject({ events: [], turnout: null });
     expect(momentAt(overview, 5).turnout).toBeNull();
   });
 
@@ -144,6 +177,18 @@ describe('the map', () => {
     const [, y] = project([0, 0.5]);
     expect(x - LIVE_WIDTH / 2).toBeCloseTo(LIVE_HEIGHT / 2 - y);
     expect(project([99, -99])).toEqual([LIVE_WIDTH - 16, LIVE_HEIGHT - 16]);
+  });
+
+  it('fits the spread of the citizens, whatever their order, not the one far off', () => {
+    const line = Array.from({ length: 400 }, (_, i) => [0, ((i * 7) % 400) / 400]);
+    const spread = liveProjection(
+      liveOverview({
+        projection: { ...overview.projection, citizens: [{ year: 0, xy: [...line, [0, 50]] }] },
+      })
+    );
+    expect(spread([0, 0.5])[1]).toBeLessThan(200);
+    expect(spread([0, 0.5])[1]).toBeGreaterThan(150);
+    expect(spread([0, 50])[1]).toBe(16);
   });
 
   it('survives a run whose citizens all stand in one place', () => {
