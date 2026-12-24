@@ -13,8 +13,9 @@ from typing import Any
 import pytest
 
 from api.domain.polity.agents import ISSUES, NomineeBriefing, PresidentBriefing
-from api.domain.polity.agents import nominee_system_prompt, nominee_user_prompt, president_system_prompt, president_user_prompt
-from api.domain.polity.amendments import constitution_text, threshold_for
+from api.domain.polity.agents import amendment_consequence, ballot_user_prompt, nominee_system_prompt, nominee_user_prompt, president_system_prompt, president_user_prompt
+from api.domain.polity.amendments import FLOOR_VOTE_SUMMARY, articles_text, constitution_text, threshold_for
+from api.domain.polity.constitution import Proposal
 from api.domain.polity.citizen import Citizen
 from api.domain.polity.checkpoint import config_hash
 from api.domain.polity.config import load_config
@@ -147,3 +148,24 @@ def test_a_run_whose_config_no_longer_rebuilds_is_refused(tmp_path: Path) -> Non
     (tmp_path / "run_metadata.json").write_text(json.dumps({"config_overrides": overrides, "config_hash": "other"}))
     with pytest.raises(SystemExit, match="does not hash as recorded"):
         quiz.run_config(tmp_path)
+
+
+def test_the_floor_rule_says_what_the_engine_does_and_the_quiz_reads_it_either_way() -> None:
+    """ADR-025: with legitimacy.floor_calls_vote the floor puts a confidence vote (kept above the retain ratio), it does
+    not recall; the president's rules must say so, and the quiz's floor still reads from them."""
+    calls = dataclasses.replace(
+        _CONFIG, legitimacy=dataclasses.replace(_CONFIG.legitimacy, floor_calls_vote=True),
+        petition=dataclasses.replace(_CONFIG.petition, confidence_retain_ratio=0.6),
+    )
+    for config, says in ((_CONFIG, " you are recalled."), (calls, " a confidence vote is put to the citizens: you stay only "
+                                                                    "if more than 60% of the ballots keep you")):
+        system = president_system_prompt(_ME, config)
+        assert f"below {config.legitimacy.recall_floor:.2f}{says}" in system
+        assert quiz.president_truth(system, _president(False, 3)[1], config)["recall_floor"] == pytest.approx(config.legitimacy.recall_floor)
+    assert "you are recalled" not in president_system_prompt(_ME, calls)
+    floor = Proposal(article="legitimacy.recall_floor", value=0.1, reason="r", proposer=30, tick=5, threshold=0.6)
+    for config, says in ((_CONFIG, "the legitimacy below which the president is recalled"), (calls, FLOOR_VOTE_SUMMARY)):  # the article list and the ballot
+        assert f"legitimacy.recall_floor -- {says}" in articles_text(config)
+        assert f"legitimacy.recall_floor -- {says} -- from" in ballot_user_prompt(floor, tick=5, old=0.2, members=15, memory="", config=config)
+    assert amendment_consequence(floor, _ME, 0.2, _CONFIG).endswith("harder to recall.")
+    assert amendment_consequence(floor, _ME, 0.2, calls).endswith("harder to put to a confidence vote.")

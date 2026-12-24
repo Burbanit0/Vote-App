@@ -897,7 +897,7 @@ def _resolve_amendment(context: TickContext, state: TickState, proposal: Proposa
             member, system_prompt=ballot_system_prompt(member, config), config=config, client=client,
             user_prompt=ballot_user_prompt(
                 proposal, tick=context.tick, old=old, members=len(members), memory=memory.recall(member.citizen_id),
-                proposer=proposer,
+                config=config, proposer=proposer,
             ),
         )
 
@@ -1479,7 +1479,7 @@ def _proposer_line(context: TickContext, state: TickState, proposal: Proposal) -
         president, proposal, article_value(config, proposal.article),
         approval=_approval(state.citizens, president, config, _term_record(state, config)),
         ticks_left=ticks_to_election(context.tick, president.term_end_tick),
-        lame_duck=is_term_limited(president, config.institutions.president_term_limit),
+        lame_duck=is_term_limited(president, config.institutions.president_term_limit), config=config,
     )
 
 
