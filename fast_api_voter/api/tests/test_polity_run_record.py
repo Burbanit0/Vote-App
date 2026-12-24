@@ -212,6 +212,15 @@ def test_coalition_talks_keep_each_leader_s_answer_and_the_press_its_gap() -> No
     assert [(p.tick, p.gap, p.readers) for p in record.press] == [(9, 0.12, 50)]
 
 
+def test_the_press_line_shows_the_story_the_journalist_ran_in_place_of_the_tick_s_own() -> None:
+    record = build_record([
+        _event(5, "press_story", 7, office="president", gap=0.15, readers=50),
+        _event(6, "press_story", 7, office="president", gap=0.02, readers=50),
+        _event(6, "press_chosen", 7, office="president", story_event_id=0, story_tick=5, figure=0.15, framing="drift", headline="h"),
+    ])
+    assert [(p.tick, p.gap, p.readers) for p in record.press] == [(5, 0.15, 50), (6, 0.15, 50)]
+
+
 def test_scandals_and_shocks_are_entries_and_an_assembly_leads_to_its_coalition() -> None:
     record = build_record([
         _event(1, "scandal_occurred", 7, target=7),

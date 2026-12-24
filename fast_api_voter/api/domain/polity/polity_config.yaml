@@ -306,6 +306,8 @@ vote:
                                 #   citoyen) : le lecteur juge le sortant sur l'écart entre sa promesse et
                                 #   sa position ; 0 : pas de presse. Requiert vote.mode utility, mandate.enabled
   press_weight: 0.0             # [ADR-046] ce qu'un lecteur retire au sortant par unité d'écart ; 0 : sans effet
+  press_journalist: false       # [ADR-046, 5c] un journaliste (modèle) choisit chaque tick, parmi les récits du mandat, celui
+                                #   dont l'écart est lu partout où la presse compte (vote, approbation, briefings) jusqu'au suivant ; requiert press_reach > 0 et llm.enabled
   economic_voting: 0.0          # [ADR-034] poids de x(t), l'économie au moment du scrutin, sur
                                 #   le sortant (et les partis au pouvoir) : bonne conjoncture (x > 0)
                                 #   récompense, mauvaise punit, pareil pour tous ; requiert
