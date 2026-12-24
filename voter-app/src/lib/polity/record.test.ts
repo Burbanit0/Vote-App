@@ -36,6 +36,15 @@ describe('layoutRecord', () => {
     expect(marks[0].y).toBe(LANE_HEIGHT / 2);
   });
 
+  it('keeps the weightiest kind whichever comes first', () => {
+    const entries = [
+      recordEntry(0, { tick: 2, kind: 'recall' }),
+      recordEntry(1, { tick: 2, kind: 'message' }),
+    ];
+    const [mark] = layoutRecord(entries, 'all', 9, 1000);
+    expect([mark.kind, mark.ids, openedBy(mark, entries)]).toEqual(['recall', [0, 1], 0]);
+  });
+
   it('keeps only what the filter lets through', () => {
     const ids = (filter: Parameters<typeof passes>[0]) =>
       layoutRecord(ENTRIES, filter, 9, 1000).flatMap((m) => m.ids);
@@ -103,4 +112,6 @@ it('ranks a pledge’s positions by how far they are from the middle', () => {
     { issue: 2, position: 0.05 },
     { issue: 1, position: 0.9 },
   ]);
+  // Equally far: the lower issue number comes first.
+  expect(firmest([0.25, 0.75], 2).map(({ issue }) => issue)).toEqual([0, 1]);
 });

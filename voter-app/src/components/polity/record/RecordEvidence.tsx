@@ -151,7 +151,7 @@ export const Pledge: React.FC<{ entry: PolityRecordEntry }> = ({ entry }) => {
 function usePartyStyle() {
   const { overview } = usePolityCtx();
   const colors = mapColors(useChartTheme().isDark);
-  const style = useMemo(() => partyStyles(overview?.citizen_parties ?? []), [overview]);
+  const style = useMemo(() => partyStyles(overview!.citizen_parties), [overview]);
   return { style, colorOf: (party: number) => colors[style(party).color] };
 }
 
@@ -363,7 +363,7 @@ export const Talks: React.FC<{ voices: Voice[] }> = ({ voices }) => {
   const { t, party } = useRecordText();
   const { style } = usePartyStyle();
   if (voices.length === 0) return null;
-  const rounds = [...new Set(voices.map((voice) => voice.round ?? 1))];
+  const rounds = [...new Set(voices.map((voice) => voice.round))];
   return (
     <section data-testid="record-talks" className="flex flex-col gap-3">
       <Heading>{t('record.talksTitle')}</Heading>
@@ -373,7 +373,7 @@ export const Talks: React.FC<{ voices: Voice[] }> = ({ voices }) => {
             <p className="text-sm text-muted-foreground">{t('record.round', { n: round })}</p>
           )}
           {voices
-            .filter((voice) => (voice.round ?? 1) === round)
+            .filter((voice) => voice.round === round)
             .map((voice, i) => (
               <div key={i} className="flex flex-col gap-1">
                 <p className="flex items-center gap-2 font-bold">

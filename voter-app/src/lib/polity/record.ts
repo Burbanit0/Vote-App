@@ -131,7 +131,8 @@ export function layoutRecord(
 
 /** The first entry of a mark that its drawn kind stands for: what a click opens. */
 export function openedBy(mark: RecordMark, entries: readonly PolityRecordEntry[]): number {
-  return mark.ids.find((id) => entries[id].kind === mark.kind) ?? mark.ids[0];
+  // Always found: a mark takes its kind from one of its own entries.
+  return mark.ids.find((id) => entries[id].kind === mark.kind) as number;
 }
 
 /** The curve from one entry to another; within a lane it arches over what lies between. */

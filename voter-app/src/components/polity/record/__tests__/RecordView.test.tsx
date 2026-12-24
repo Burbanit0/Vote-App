@@ -162,6 +162,10 @@ describe('the record view', () => {
     expect(asked()).toBe(true);
     expect(param('view')).toBe('record');
     expect(screen.queryByTestId('polity-player')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('polity-view-replay'));
+    expect(await screen.findByTestId('polity-player')).toBeInTheDocument();
+    expect(param('view')).toBeNull();
   });
 
   it('shows a bill: what it moves, who voted for it, how it ended and what it follows', async () => {
@@ -253,6 +257,11 @@ describe('the record view', () => {
     fireEvent.keyDown(stop()[0], { key: 'ArrowRight' });
     expect(reader()).toHaveAttribute('data-entry', '3');
     expect(stop()[0]).toHaveFocus();
+    fireEvent.keyDown(stop()[0], { key: 'ArrowLeft' });
+    expect(reader()).toHaveAttribute('data-entry', '2');
+    fireEvent.keyDown(stop()[0], { key: 'a' });
+    expect(reader()).toHaveAttribute('data-entry', '2');
+    fireEvent.keyDown(stop()[0], { key: 'ArrowRight' });
     fireEvent.keyDown(stop()[0], { key: 'ArrowDown' });
     expect(reader()).toHaveAttribute('data-kind', 'petition');
     fireEvent.keyDown(stop()[0], { key: 'ArrowDown' });
@@ -316,7 +325,14 @@ describe('the record view', () => {
           { citizen_id: 9, share: 0.2 },
         ],
       }),
-      recordEntry(1, { tick: 0, kind: 'assembly', seats: [{ party_id: 2, seats: 100 }] }),
+      recordEntry(1, {
+        tick: 0,
+        kind: 'assembly',
+        seats: [
+          { party_id: 1, seats: 30 },
+          { party_id: 2, seats: 70 },
+        ],
+      }),
       recordEntry(2, { tick: 1, kind: 'scandal', citizen_id: 7 }),
       recordEntry(3, { tick: 2, kind: 'shock', magnitude: -1.5 }),
       recordEntry(4, { tick: 2, kind: 'speech', citizen_id: 7, words: 'Hold on.' }),
@@ -327,7 +343,7 @@ describe('the record view', () => {
       /Citizen 7\s*40%\s*Citizen 9\s*20%/
     );
     fireEvent.click(screen.getByTestId('record-next'));
-    expect(screen.getByTestId('record-assembly')).toHaveTextContent(/100 seats\s*Party 2/);
+    expect(screen.getByTestId('record-assembly')).toHaveTextContent(/100 seats\s*Party 2.*Party 1/);
 
     fireEvent.click(screen.getByTestId('record-filter-mandates'));
     const kinds = screen.getAllByTestId('record-mark').map((m) => m.dataset.kind);
@@ -336,6 +352,90 @@ describe('the record view', () => {
     fireEvent.click(screen.getByTestId('record-next'));
     fireEvent.click(screen.getByTestId('record-next'));
     expect(reader()).toHaveTextContent('Size of the shock: -1.50');
+  });
+
+  it('counts the entries a mark gathers, and lists every link on request', async () => {
+    const posts = Array.from({ length: 8 }, (_, i) =>
+      recordEntry(i + 1, { tick: 1, kind: 'post', citizen_id: i, words: 'Listen.' })
+    );
+    await open('/polity?view=record&entry=0', {
+      record: {
+        ...RECORD,
+        entries: [RECORD.entries[0], ...posts],
+        links: posts.map(({ id }) => ({ source: 0, target: id, reason: 'same_turn' })),
+        press: [],
+      },
+    });
+    expect(screen.queryByTestId('record-press')).not.toBeInTheDocument();
+    const marks = screen.getAllByTestId('record-mark');
+    expect(marks).toHaveLength(2);
+    expect(marks[1]).toHaveAccessibleName(/8/);
+    fireEvent.click(marks[1]);
+    expect(reader()).toHaveAttribute('data-entry', '1');
+    fireEvent.click(marks[0]);
+
+    const after = within(screen.getByTestId('record-after'));
+    expect(after.getAllByTestId('record-open')).toHaveLength(6);
+    fireEvent.click(after.getByRole('button', { name: /2 more/i }));
+    expect(after.getAllByTestId('record-open')).toHaveLength(8);
+  });
+
+  it('reads a party’s bill with no pledge behind it, and what rules decide without a word', async () => {
+    const entries = [
+      recordEntry(0, {
+        tick: 0,
+        kind: 'law',
+        party_id: 1,
+        moves: [{ issue: 0, delta: 0.1, before: 0.5, after: 0.6 }],
+      }),
+      recordEntry(1, {
+        tick: 1,
+        kind: 'post',
+        citizen_id: 3,
+        moves: [{ issue: 0, delta: -0.4 }],
+      }),
+      recordEntry(2, { tick: 2, kind: 'coalition', outcome: 'formed', coalition: [0, 1] }),
+      recordEntry(3, {
+        tick: 3,
+        kind: 'amendment',
+        article: 'institutions.electoral_threshold',
+        old: 0.05,
+        new: 0.1,
+      }),
+      recordEntry(4, {
+        tick: 4,
+        kind: 'amendment',
+        article: 'institutions.electoral_system',
+        old: 'two_round',
+        new: 'ranked_choice',
+      }),
+    ];
+    await open('/polity?view=record&entry=0', { record: { ...RECORD, entries, links: [] } });
+    expect(reader()).toHaveTextContent('Party 1');
+    expect(screen.getByRole('img', { name: 'taxation: from 0.50 to 0.60' })).toBeInTheDocument();
+    const next = () => fireEvent.click(screen.getByTestId('record-next'));
+    next();
+    expect(screen.getByTestId('record-moves')).toHaveTextContent('toward “low taxes”');
+    next();
+    expect(reader()).toHaveTextContent('Partners: Party 0 and Party 1');
+    expect(screen.queryByTestId('record-talks')).not.toBeInTheDocument();
+    next();
+    expect(screen.getByTestId('record-change')).toHaveTextContent(/5%.*10%/);
+    expect(screen.queryByTestId('record-member-words')).not.toBeInTheDocument();
+    next();
+    expect(screen.getByTestId('record-change')).toHaveTextContent(/two round.*ranked choice/);
+  });
+
+  it('leaves the timeline where it is while the entry read is in view', async () => {
+    const wide = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(5000);
+    const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollLeft', 'set');
+    try {
+      await open('/polity?view=record&entry=3');
+      expect(scrolled).not.toHaveBeenCalled();
+    } finally {
+      wide.mockRestore();
+      scrolled.mockRestore();
+    }
   });
 
   it('does not say that nobody speaks when only party leaders do', async () => {

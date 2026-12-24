@@ -57,11 +57,12 @@ const Loaded: React.FC<{ record: PolityRecord }> = ({ record }) => {
     setPlaying(false);
     setFilter(value);
     if (passes(value, entry.kind)) return;
+    // Never null: a filter that would show nothing is not offered.
     const nearest = entryAt(
       entries.filter((e) => passes(value, e.kind)),
       entry.tick
     );
-    if (nearest !== null) open(nearest);
+    open(nearest as number);
   };
   const toggle = () => {
     // From the end, the story starts over.

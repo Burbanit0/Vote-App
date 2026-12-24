@@ -21,7 +21,8 @@ export function useRecordText() {
   const { t, i18n } = useTranslation('polity');
   const { overview } = usePolityCtx();
   const named = useContext(IssuesNamed);
-  const ticksPerYear = overview?.ticks_per_year ?? 1;
+  // The page draws the record only once the run's overview is loaded.
+  const ticksPerYear = overview!.ticks_per_year;
   const { language } = i18n;
 
   return useMemo(() => {
