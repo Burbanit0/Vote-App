@@ -113,7 +113,7 @@ def _citizen_to_dict(citizen: Citizen) -> dict[str, Any]:
     return data
 
 
-_UNTRACKED_UNLESS_SET = ("latent_factors", "anchor_factors", "anger", "anxiety", "enthusiasm", "engagement")
+_UNTRACKED_UNLESS_SET = ("latent_factors", "anchor_factors", "anger", "anxiety", "enthusiasm", "engagement", "press_ledger", "press_figure")
 
 
 def _citizen_from_dict(data: dict[str, Any]) -> Citizen:
@@ -132,6 +132,8 @@ def _citizen_from_dict(data: dict[str, Any]) -> Citizen:
     for key in ("latent_factors", "anchor_factors"):
         if data.get(key) is not None:
             data[key] = tuple(data[key])
+    if data.get("press_ledger") is not None:
+        data["press_ledger"] = tuple((tick, event_id, gap) for tick, event_id, gap in data["press_ledger"])
     return Citizen(**data)
 
 

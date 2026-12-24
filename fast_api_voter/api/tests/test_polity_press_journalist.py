@@ -7,12 +7,10 @@ import pytest
 from pydantic import ValidationError
 
 from api.domain.polity.llm_client import WIRE_ORDER, wire_schema
+from api.domain.polity.llm_schemas import FRAMINGS, JOURNALIST_TURN_JSON_SCHEMA, JournalistTurn
 from api.domain.polity.press_journalist import (
-    FRAMINGS,
-    JOURNALIST_TURN_JSON_SCHEMA,
     WINDOW,
     InvalidChoice,
-    JournalistTurn,
     chosen_story,
     invented_numbers,
     journalist_system_prompt,

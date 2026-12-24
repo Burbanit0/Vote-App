@@ -26,7 +26,7 @@ from __future__ import annotations
 import json
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 
 from api.domain.polity.config import ARTICLES, ISSUE_COUNT_NAMED
 
@@ -794,3 +794,28 @@ class CoalitionBatch(BaseModel):
 
 
 COALITION_JSON_SCHEMA = CoalitionBatch.model_json_schema()
+
+
+FRAMINGS = ("broken_promise", "drift", "kept_promise", "mixed")
+
+
+class JournalistTurn(BaseModel):
+    """The journalist's answer. Declared order is story_id, headline, framing; the order sent is `WIRE_ORDER`'s (ADR-030)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    story_id: int = Field(..., ge=1, description="The number of the story you run, as listed.")
+    headline: str = Field(..., min_length=1, description="The headline of that story.")
+    framing: Literal["broken_promise", "drift", "kept_promise", "mixed"] = Field(
+        ..., description="How the story reads: the president broke the pledge, is drifting from it, kept it, or the figures are mixed.",
+    )
+
+    @field_validator("headline")
+    @classmethod
+    def _says_something(cls, headline: str) -> str:
+        if not headline.strip():
+            raise ValueError("a headline of spaces says nothing")
+        return headline
+
+
+JOURNALIST_TURN_JSON_SCHEMA = JournalistTurn.model_json_schema()

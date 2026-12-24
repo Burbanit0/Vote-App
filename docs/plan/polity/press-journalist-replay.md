@@ -109,5 +109,30 @@ stays as it is (ADR-030 decides it only by `check_schema_order.py`).
   term" carried out by a model. Whether that moves who loses office differently from the rule-only press (which runs the
   tick's own gap) is what (b) can show, and (b) needs the engine wiring first.
 
-**Next, each needing the owner's go (and a GPU ask for (b)):** wire the call into the tick loop (a `press_chosen` event, the
-chosen story's figure in place of the tick's gap, a `WIRE_ORDER`-independent wire grammar for the vLLM path), then (b).
+**Next:** the engine wiring (below), then (b), which needs the owner's go and a GPU ask.
+
+## The engine wiring (step 5c, second part)
+
+`vote.press_journalist` (off by default; needs `vote.press_reach` > 0 and `llm.enabled`). In `_run_accountability_phase`, right after the tick's `press_story`:
+
+- The tick's story is filed in the president's `press_ledger` (tick, event id, gap), cleared when a president is seated, so a term offers its
+  own stories and no earlier holding's. It is a `Citizen` field left out of the checkpoint while unset: a run that does not use it
+  checkpoints as before.
+- The first story of a term has nothing to choose from: no call. After that the model is offered the term's last 8 stories
+  (`agents.decide`, decision type `press_journalist`, thinking budget applied, the same retries as any agent). A choice that names no
+  listed story, or a headline with a number no listed story accounts for, is refused in the decode and asked again.
+- The choice is journaled as `press_chosen` (the cited `press_story` event, its tick and figure, the framing, the headline, provenance).
+  A call every attempt of which failed runs **the tick's own story** (`llm_fallback` 1), which is the rule-only press.
+- **Where the chosen figure is used: everywhere the press is read** (owner's decision, 2026-12-24). The gap of the story that ran stays on the
+  president (`press_figure`) until the next one, or until a president is seated. The ballot, the approval that feeds legitimacy, the refusal
+  level and the approval the leaders are told all read it. The agents are told the approval it moves, not the headline.
+- **What that changes for (b).** A president who stands again repledges the position they hold (`keep_record=True`), so under the rule-only
+  press their live gap is 0 at the ballot. The published story does not reset, so with the journalist they face it at the ballot. The two
+  arms then differ by the choice of story **and** by the press reaching a re-running president: (b)'s preregistration must say so, or add
+  an arm that always runs the tick's own story.
+
+Tests: a fake model that runs the newest story gives a journal whose `legitimacy_updated`, `elected` and `press_story` events equal the
+rule-only press's; one that runs the oldest gives a different legitimacy series at the experiment's dose (weight 10). Unit tests
+cover the ballot, the approval, a president who stands again, and the story standing until the next one.
+
+**(b) is still to do** and needs the owner's go and a GPU ask: one 8-year seed on the 27B beside the rule-only press on the same seed.
