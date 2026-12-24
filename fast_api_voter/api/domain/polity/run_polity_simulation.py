@@ -263,7 +263,7 @@ from api.domain.polity.llm_client import (
     LlmClientProtocol,
     build_json_client,
 )
-from api.domain.polity.llm_schemas import ActingLeaderTurn, AmendingLeaderTurn, AmendmentProposal, CampaigningNomineeTurn, AmendmentBallot, ForumTurn, LeaderTurn, PositionShift, PressureDecision, ReactionDecision
+from api.domain.polity.llm_schemas import ActingLeaderTurn, AmendingLeaderTurn, AmendmentProposal, CampaigningNomineeTurn, AmendmentBallot, ForumTurn, LeaderTurn, PositionShift, PressureDecision, ReactionDecision, StakeholderTurn
 from api.domain.polity.metrics import is_cohabitation, mobilization_rate
 from api.domain.polity.opinion_dynamics import NeighbourEdges, apply_dynamics, current_factors, persuade, shift_stance
 from api.domain.polity.parties import Party, initialize_parties
@@ -1110,11 +1110,8 @@ def _phase_stakeholders(context: TickContext, state: TickState) -> None:
     if not config.agents.stakeholders or client is None or memory is None or book is None:
         return
     if not book.drawn:
-        order, goals = draw_stakeholders(state.citizens, config.agents.stakeholders, config.run.seed)
-        context.journal.write_event(tick=context.tick, citizen_id=None, event=StakeholdersDrawn(
-            count=config.agents.stakeholders, order=order, goals=goals,
-        ))
-    speakers = [cid for cid in book.active(state.citizens) if state.citizens[cid].office != Office.PRESIDENT]
+        _journal_stakeholder_draw(context, state)
+    speakers = _stakeholders_to_play(state, book)
     statuses = {cid: goal_status(book.goals[cid], state.citizens[cid], state.citizens, state.legislature) for cid in speakers}
     briefing = partial(_stakeholder_briefing, context, state, book, memory, statuses)
 
@@ -1127,30 +1124,59 @@ def _phase_stakeholders(context: TickContext, state: TickState) -> None:
 
     outcomes = run_chunks([[state.citizens[cid]] for cid in speakers], take_turn, config.parallel.intra_run_workers)
     for cid, outcome in zip(speakers, outcomes):
-        citizen, turn = state.citizens[cid], outcome.turn
-        party_move = _move_party(context, state, citizen, turn.party_move, turn.party_id) if turn is not None else ""
-        stand = _stakeholder_stands(context, state, citizen) if turn is not None and turn.stand == "yes" else ""
-        initiative = _open_initiative(context, state, book, citizen, turn.initiative) if turn is not None and turn.initiative else ""
-        if turn is not None and turn.message is not None:
-            context.journal.write_event(tick=context.tick, citizen_id=cid, event=PrivateMessageSent(
-                to=turn.message.to, text=turn.message.text[:SPEECH_LIMIT],
-            ))
-        # A stakeholder's choice always stands, "none" included, so the crowd never acts for them (ADR-047).
-        pressure = turn.pressure if turn is not None else "none"
-        barred = book.launch_closed(cid, context.tick, config.run.ticks_per_year) is not None
-        if pressure == "launch" and barred:
-            pressure = "launch: barred"  # the cost of a failed petition (ADR-047), held by the kernel, not the prompt
-        context.stakeholder_pressure[cid] = _STAKEHOLDER_PRESSURE.get(pressure, PressureAct.NOTHING)
-        if barred:
-            context.stakeholder_barred.add(cid)
+        turn = outcome.turn
+        said_and_done = _stakeholder_acts(context, state, book, state.citizens[cid], turn) | stakeholder_words(turn)
+        pressure = _stakeholder_pressure(context, book, cid, turn)
         context.journal.write_event(tick=context.tick, citizen_id=cid, codebook_version=config.llm.codebook_version, event=StakeholderTurnTaken(
-            goal=book.goals[cid], goal_met=int(statuses[cid][0]), pressure=pressure, party_move=party_move, stand=stand,
-            initiative=initiative, message_to=turn.message.to if turn is not None and turn.message is not None else -1,
-            **stakeholder_words(turn),
+            goal=book.goals[cid], goal_met=int(statuses[cid][0]), pressure=pressure, **said_and_done,
             provenance=LlmProvenance(
                 llm_fallback=int(turn is None), retry_sampling_varied=int(outcome.sampling_varied), llm_call_id=outcome.call_id,
             ),
         ))
+
+
+def _journal_stakeholder_draw(context: TickContext, state: TickState) -> None:
+    count = context.config.agents.stakeholders
+    order, goals = draw_stakeholders(state.citizens, count, context.config.run.seed)
+    context.journal.write_event(tick=context.tick, citizen_id=None, event=StakeholdersDrawn(count=count, order=order, goals=goals))
+
+
+def _stakeholders_to_play(state: TickState, book: StakeholderBook) -> list[int]:
+    """The stakeholders still here, but for one who is president: they play the president's turn."""
+    return [cid for cid in book.active(state.citizens) if state.citizens[cid].office != Office.PRESIDENT]
+
+
+def _stakeholder_acts(
+    context: TickContext, state: TickState, book: StakeholderBook, citizen: Citizen, turn: StakeholderTurn | None,
+) -> dict[str, Any]:
+    """The levers of a stakeholder's turn that act at once, in this order: party move, candidacy, initiative, message.
+    Returns what came of each, as `stakeholder_turn` journals it."""
+    if turn is None:
+        return {"party_move": "", "stand": "", "initiative": "", "message_to": -1}
+    party_move = _move_party(context, state, citizen, turn.party_move, turn.party_id)
+    stand = _stakeholder_stands(context, state, citizen) if turn.stand == "yes" else ""
+    initiative = _open_initiative(context, state, book, citizen, turn.initiative) if turn.initiative else ""
+    if turn.message is not None:
+        context.journal.write_event(tick=context.tick, citizen_id=citizen.citizen_id, event=PrivateMessageSent(
+            to=turn.message.to, text=turn.message.text[:SPEECH_LIMIT],
+        ))
+    return {
+        "party_move": party_move, "stand": stand, "initiative": initiative,
+        "message_to": turn.message.to if turn.message is not None else -1,
+    }
+
+
+def _stakeholder_pressure(context: TickContext, book: StakeholderBook, cid: int, turn: StakeholderTurn | None) -> str:
+    """Hold the stakeholder's petition or street act for the accountability phase, and return it as journaled. Their
+    choice always stands, "none" included, so the crowd never acts for them (ADR-047)."""
+    pressure: str = turn.pressure if turn is not None else "none"
+    barred = book.launch_closed(cid, context.tick, context.config.run.ticks_per_year) is not None
+    if pressure == "launch" and barred:
+        pressure = "launch: barred"  # the cost of a failed petition (ADR-047), held by the kernel, not the prompt
+    context.stakeholder_pressure[cid] = _STAKEHOLDER_PRESSURE.get(pressure, PressureAct.NOTHING)
+    if barred:
+        context.stakeholder_barred.add(cid)
+    return pressure
 
 
 def _stakeholder_briefing(

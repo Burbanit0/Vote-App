@@ -225,6 +225,10 @@ class AgentMemory:
             self.petitioned[event.citizen_id] = event.tick
         if event.payload.get("post") or event.payload.get("speech"):
             self.posts.append(event)
+        self._record(event)
+
+    def _record(self, event: JournalEvent) -> None:
+        """Into the citizen's own record, or the public one."""
         if event.event_type in _OWN_EVENT_TYPES and event.citizen_id is not None:
             self.own[event.citizen_id].append(event)
         elif event.event_type in _PUBLIC_EVENT_TYPES:
@@ -295,6 +299,12 @@ def _own_line(event: JournalEvent) -> str:
         return f"- t{event.tick} your turn; note to self: \"{payload['note_to_self']}\""
     if event.event_type == "coalition_decision":
         return f"- t{event.tick} round {payload['round']} of the coalition talks you {'joined' if payload['action'] == CoalitionAction.JOIN.value else 'declined'}; note to self: \"{payload['note_to_self']}\""
+    return _own_leader_line(event)
+
+
+def _own_leader_line(event: JournalEvent) -> str:
+    """The president's or a nominee's own turn (`agent_turn`)."""
+    payload = event.payload
     bill = f"; bill {describe_moves(payload['bill'])}" if payload["bill"] else ""
     return (
         f"- t{event.tick} you moved {describe_moves(payload['shifts']) or 'nothing'}{bill}; "

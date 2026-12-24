@@ -219,17 +219,22 @@ def experiment_overrides(
             if config.dynamics.persuasion_step == 0:
                 config = dataclasses.replace(config, dynamics=dataclasses.replace(config.dynamics, anchor_follow=0.0))
         config = dataclasses.replace(config, agents=dataclasses.replace(config.agents, **off))
+    return _with_stakeholders(config, stakeholders, told)
+
+
+def _with_stakeholders(config: PolityConfig, stakeholders: int, told: bool) -> PolityConfig:
+    """ADR-047's arms. The stakeholders take the forum's turns, so it goes, with what it carries (as `--without forum`)."""
     if told and not stakeholders:
         raise ValueError("--told needs --stakeholders: it is what the stakeholders are told (ADR-047)")
-    if stakeholders:  # ADR-047: they take the forum's turns, so it goes, with what it carries (as `--without forum`)
-        if not config.agents.amendments:
-            raise ValueError("--stakeholders needs the exploration or scenario profile, unfrozen: their initiative goes to the chamber")
-        if config.agents.forum and "forum" not in without:
-            config = experiment_overrides(config, threshold=None, freeze_amendments=False, without=["forum"])
-        config = dataclasses.replace(
-            config, agents=dataclasses.replace(config.agents, stakeholders=stakeholders, stakeholders_told=told),
-        )
-    return config
+    if not stakeholders:
+        return config
+    if not config.agents.amendments:
+        raise ValueError("--stakeholders needs the exploration or scenario profile, unfrozen: their initiative goes to the chamber")
+    if config.agents.forum:
+        config = experiment_overrides(config, threshold=None, freeze_amendments=False, without=["forum"])
+    return dataclasses.replace(
+        config, agents=dataclasses.replace(config.agents, stakeholders=stakeholders, stakeholders_told=told),
+    )
 
 
 def scenario_config(config: PolityConfig) -> PolityConfig:

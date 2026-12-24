@@ -12,10 +12,10 @@ from __future__ import annotations
 import json
 import math
 from collections import defaultdict, deque
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 
@@ -93,25 +93,10 @@ def goal_status(
 ) -> tuple[bool, str]:
     """Whether the stakeholder's goal is met as things stand, and where it stands, in the briefing's words."""
     seats = (legislature.seats if legislature is not None else None) or {}
-    party = citizen.party_affiliation
     if goal == "office":
-        if citizen.office == Office.PRESIDENT:
-            return True, "You are the president."
-        if party is None:
-            return False, "You hold no office and belong to no party."
-        leader = party_leader(party, citizens)
-        held = seats.get(party, 0)
-        if leader.citizen_id == citizen.citizen_id:
-            return held > 0, f"You lead party {party} (its most ambitious member), which holds {held} seats."
-        return False, f"You hold no office; party {party} is led by its most ambitious member, citizen {leader.citizen_id}."
+        return _office_status(citizen, citizens, seats)
     if goal == "seats":
-        if not seats:
-            return False, "No assembly has been elected yet."
-        largest = max(seats.values())
-        if party is None:
-            return False, f"You belong to no party; the largest holds {largest} seats."
-        mine = seats.get(party, 0)
-        return mine == largest and mine > 0, f"Your party {party} holds {mine} seats; the largest holds {largest}."
+        return _seats_status(citizen.party_affiliation, seats)
     issue = int(goal.split(":")[1])
     if legislature is None:
         return False, "There is no policy in force."
@@ -120,6 +105,29 @@ def goal_status(
         f"Policy on {issue_label(issue)} is {legislature.policy[issue]:.2f} and your position is "
         f"{citizen.issue_positions[issue]:.2f}: a gap of {gap:.2f}."
     )
+
+
+def _office_status(citizen: Citizen, citizens: Sequence[Citizen], seats: Mapping[int, int]) -> tuple[bool, str]:
+    party = citizen.party_affiliation
+    if citizen.office == Office.PRESIDENT:
+        return True, "You are the president."
+    if party is None:
+        return False, "You hold no office and belong to no party."
+    leader = party_leader(party, citizens)
+    held = seats.get(party, 0)
+    if leader.citizen_id == citizen.citizen_id:
+        return held > 0, f"You lead party {party} (its most ambitious member), which holds {held} seats."
+    return False, f"You hold no office; party {party} is led by its most ambitious member, citizen {leader.citizen_id}."
+
+
+def _seats_status(party: int | None, seats: Mapping[int, int]) -> tuple[bool, str]:
+    if not seats:
+        return False, "No assembly has been elected yet."
+    largest = max(seats.values())
+    if party is None:
+        return False, f"You belong to no party; the largest holds {largest} seats."
+    mine = seats.get(party, 0)
+    return mine == largest and mine > 0, f"Your party {party} holds {mine} seats; the largest holds {largest}."
 
 
 # ── what they remember, and what is barred to them ────────────────────────
@@ -156,68 +164,107 @@ class StakeholderBook:
             self.ledgers[cid].append(line)
 
     def observe(self, event: JournalEvent) -> None:
-        kind, cid, tick, payload = event.event_type, event.citizen_id, event.tick, event.payload
-        if kind == "stakeholders_drawn":
-            self.count, self.order = int(payload["count"]), list(payload["order"])
-            self.goals = dict(zip(self.order, payload["goals"]))
+        if event.event_type == "stakeholders_drawn":
+            self.count, self.order = int(event.payload["count"]), list(event.payload["order"])
+            self.goals = dict(zip(self.order, event.payload["goals"]))
+        elif not self.order:
             return
-        if not self.order:
+        elif event.event_type == "amendment_resolved":
+            self._on_amendment_resolved(event.tick, event.payload)
+        elif event.citizen_id is not None and (handler := self._HANDLERS.get(event.event_type)) is not None:
+            handler(self, event.citizen_id, event.tick, event.payload)
+
+    def _on_replaced(self, cid: int, tick: int, payload: Mapping[str, Any]) -> None:
+        """The newcomer takes the place and its goal, not the record."""
+        for record in (self.ledgers, self.last_initiative, self.initiative_failed, self.petition_failed):
+            record.pop(cid, None)
+        self._launched = {target: launcher for target, launcher in self._launched.items() if launcher != cid}
+        if self._initiative is not None and self._initiative[0] == cid:
+            self._initiative = None
+
+    def _on_amendment_proposed(self, cid: int, tick: int, payload: Mapping[str, Any]) -> None:
+        if payload.get("by") != "citizen":
             return
-        if kind == "citizen_replaced" and cid is not None:  # the newcomer takes the place and its goal, not the record
-            for record in (self.ledgers, self.last_initiative, self.initiative_failed, self.petition_failed):
-                record.pop(cid, None)
-            self._launched = {target: launcher for target, launcher in self._launched.items() if launcher != cid}
-            if self._initiative is not None and self._initiative[0] == cid:
-                self._initiative = None
-        elif kind == "amendment_proposed" and payload.get("by") == "citizen" and cid is not None:
-            self.last_initiative[cid] = tick
-            self._initiative = (cid, payload["article"], payload["value"])
-            self._note(cid, f"- t{tick} you proposed {payload['article']} = {value_text(payload['value'])} (was {value_text(payload['old'])})")
-        elif kind == "amendment_resolved" and self._initiative is not None:
-            proposer, article, value = self._initiative
-            if (article, value) == (payload["article"], payload["value"]):
-                self._initiative = None
-                verdict = "ratified" if payload["ratified"] else "rejected"
-                self._note(proposer, f"- t{tick} your proposal on {article}: {verdict}, {payload['yes']} of {payload['members']} voted yes")
-                if not payload["ratified"]:
-                    self.initiative_failed[proposer] = tick
-        elif kind == "petition_launched" and cid is not None:
-            self._launched[int(payload["target"])] = cid
-            self._note(cid, f"- t{tick} you launched a petition against president {payload['target']}")
-        elif kind == "confidence_vote_triggered" and cid is not None:
-            self._petition_vote = cid if "cause" not in payload else None
-        elif kind == "confidence_vote_result" and cid is not None and self._petition_vote == cid:
-            self._petition_vote = None
-            launcher = self._launched.pop(cid, None)
-            if launcher is not None:
-                kept = bool(payload["retained"])
-                self._note(launcher, f"- t{tick} your petition forced a confidence vote: president {cid} "
-                                     f"{'kept office' if kept else 'lost office'} ({payload['keep_ratio']:.0%} to keep)")
-                if kept:
-                    self.petition_failed[launcher] = tick
-        elif kind == "petition_expired" and cid is not None:
-            launcher = self._launched.pop(cid, None)
-            if launcher is not None:
-                self._note(launcher, f"- t{tick} your petition expired at {payload['signed_ratio']:.0%} of the "
-                                     f"{payload['signature_threshold']:.0%} it needed")
-                self.petition_failed[launcher] = tick
-        elif kind == "candidacy_declared" and cid is not None and payload.get("path") == "independent":
+        self.last_initiative[cid] = tick
+        self._initiative = (cid, payload["article"], payload["value"])
+        self._note(cid, f"- t{tick} you proposed {payload['article']} = {value_text(payload['value'])} (was {value_text(payload['old'])})")
+
+    def _on_amendment_resolved(self, tick: int, payload: Mapping[str, Any]) -> None:
+        if self._initiative is None:
+            return
+        proposer, article, value = self._initiative
+        if (article, value) != (payload["article"], payload["value"]):
+            return
+        self._initiative = None
+        verdict = "ratified" if payload["ratified"] else "rejected"
+        self._note(proposer, f"- t{tick} your proposal on {article}: {verdict}, {payload['yes']} of {payload['members']} voted yes")
+        if not payload["ratified"]:
+            self.initiative_failed[proposer] = tick
+
+    def _on_petition_launched(self, cid: int, tick: int, payload: Mapping[str, Any]) -> None:
+        self._launched[int(payload["target"])] = cid
+        self._note(cid, f"- t{tick} you launched a petition against president {payload['target']}")
+
+    def _on_confidence_vote_triggered(self, cid: int, tick: int, payload: Mapping[str, Any]) -> None:
+        self._petition_vote = cid if "cause" not in payload else None
+
+    def _on_confidence_vote_result(self, cid: int, tick: int, payload: Mapping[str, Any]) -> None:
+        if self._petition_vote != cid:
+            return
+        self._petition_vote = None
+        launcher = self._launched.pop(cid, None)
+        if launcher is None:
+            return
+        kept = bool(payload["retained"])
+        self._note(launcher, f"- t{tick} your petition forced a confidence vote: president {cid} "
+                             f"{'kept office' if kept else 'lost office'} ({payload['keep_ratio']:.0%} to keep)")
+        if kept:
+            self.petition_failed[launcher] = tick
+
+    def _on_petition_expired(self, cid: int, tick: int, payload: Mapping[str, Any]) -> None:
+        launcher = self._launched.pop(cid, None)
+        if launcher is not None:
+            self._note(launcher, f"- t{tick} your petition expired at {payload['signed_ratio']:.0%} of the "
+                                 f"{payload['signature_threshold']:.0%} it needed")
+            self.petition_failed[launcher] = tick
+
+    def _on_candidacy_declared(self, cid: int, tick: int, payload: Mapping[str, Any]) -> None:
+        if payload.get("path") == "independent":
             self._note(cid, f"- t{tick} you declared yourself a candidate for president")
-        elif kind == "elected" and cid is not None:
-            self._note(cid, f"- t{tick} you were elected {payload['office']}")
-        elif kind == "party_founded" and cid is not None:
-            self._note(cid, f"- t{tick} you founded party {payload['party_id']} with {payload['members']} members")
-        elif kind == "stakeholder_turn" and cid is not None:
-            move = str(payload["party_move"])
-            if move.startswith("join"):
-                self._note(cid, f"- t{tick} you joined party {move.split()[1]}")
-            elif move == "leave":
-                self._note(cid, f"- t{tick} you left your party")
-            for lever, what in (("stand", "your candidacy"), ("initiative", "your initiative")):
-                if str(payload[lever]).startswith(("refused", "closed")):
-                    self._note(cid, f"- t{tick} {what} was {payload[lever]}")
-        elif kind == "private_message" and cid is not None:
-            self._note(cid, f"- t{tick} you wrote privately to citizen {payload['to']}")
+
+    def _on_elected(self, cid: int, tick: int, payload: Mapping[str, Any]) -> None:
+        self._note(cid, f"- t{tick} you were elected {payload['office']}")
+
+    def _on_party_founded(self, cid: int, tick: int, payload: Mapping[str, Any]) -> None:
+        self._note(cid, f"- t{tick} you founded party {payload['party_id']} with {payload['members']} members")
+
+    def _on_turn(self, cid: int, tick: int, payload: Mapping[str, Any]) -> None:
+        move = str(payload["party_move"])
+        if move.startswith("join"):
+            self._note(cid, f"- t{tick} you joined party {move.split()[1]}")
+        elif move == "leave":
+            self._note(cid, f"- t{tick} you left your party")
+        for lever, what in (("stand", "your candidacy"), ("initiative", "your initiative")):
+            if str(payload[lever]).startswith(("refused", "closed")):
+                self._note(cid, f"- t{tick} {what} was {payload[lever]}")
+
+    def _on_private_message(self, cid: int, tick: int, payload: Mapping[str, Any]) -> None:
+        self._note(cid, f"- t{tick} you wrote privately to citizen {payload['to']}")
+
+    _HANDLERS: ClassVar[Mapping[str, Callable[[StakeholderBook, int, int, Mapping[str, Any]], None]]] = {
+        "citizen_replaced": _on_replaced,
+        "amendment_proposed": _on_amendment_proposed,
+        "petition_launched": _on_petition_launched,
+        "confidence_vote_triggered": _on_confidence_vote_triggered,
+        "confidence_vote_result": _on_confidence_vote_result,
+        "petition_expired": _on_petition_expired,
+        "candidacy_declared": _on_candidacy_declared,
+        "elected": _on_elected,
+        "party_founded": _on_party_founded,
+        "stakeholder_turn": _on_turn,
+        "private_message": _on_private_message,
+    }
+    """What each event about a citizen does to the book; `observe` handles the two that name none."""
 
     def replay(self, journal_path: Path) -> None:
         if journal_path.exists():
