@@ -505,6 +505,44 @@ class ForumTurn(BaseModel):
 FORUM_TURN_JSON_SCHEMA = ForumTurn.model_json_schema()
 
 
+class PrivateMessage(BaseModel):
+    """ADR-047: one message only its recipient reads, at their next turn."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    to: int = Field(..., ge=0, description="The citizen number of the recipient.")
+    text: str
+
+
+class StakeholderTurn(BaseModel):
+    """ADR-047: an ordinary citizen's turn with a stake: every lever a citizen holds, each weighed every tick.
+
+    Each lever is required (OBS-031: a field the model may omit it omits), and the two that carry content
+    (`initiative`, `message`) are required and nullable, so declining is expressible and half a move is not."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rationale: str
+    pressure: Literal["none", "launch", "sign", "mobilize"] = Field(
+        ..., description="Launch a petition against the president, sign the open one, mobilize in the street, or none."
+    )
+    party_move: Literal["none", "join", "leave", "found"] = Field(..., description="Change your party, or none.")
+    party_id: int = Field(..., ge=-1, description="The party to join, or -1.")
+    stand: Literal["no", "yes"] = Field(..., description="Declare yourself a candidate for president, or not.")
+    initiative: AmendmentProposal | None = Field(..., description="The amendment you put to the chamber, or null.")
+    message: PrivateMessage | None = Field(..., description="Your private message to one citizen, or null.")
+    note_to_self: str
+
+    @model_validator(mode="after")
+    def _a_join_names_its_party(self) -> StakeholderTurn:
+        if self.party_move == "join" and self.party_id < 0:
+            raise ValueError("joining needs a party_id")
+        return self
+
+
+STAKEHOLDER_TURN_JSON_SCHEMA = StakeholderTurn.model_json_schema()
+
+
 class PressureDecision(BaseModel):
     """One consulted citizen's pressure choice, design doc §3.6.6 — the
     citizen-side symmetry of ResponseDecision. Wire shape is §3.6.6's own

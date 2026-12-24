@@ -642,6 +642,7 @@ class AmendmentProposed(Event):
     old: Any
     reason: str
     threshold: float  # the share of the chamber the yes votes must beat (constitution.threshold_for)
+    by: str = OMIT  # ADR-047: "citizen" for a citizen initiative; absent for the president's proposals
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -740,6 +741,45 @@ class ReferendumHeld(Event):
     passed: int
 
 
+@dataclass(frozen=True, kw_only=True)
+class StakeholdersDrawn(Event):
+    """ADR-047: who the citizens with a stake are, and their goals. `order` ranks every citizen: the stakeholders are
+    the first `count` in it who have not left for good, so one who exits is followed by the next."""
+
+    EVENT_TYPE = "stakeholders_drawn"
+    count: int
+    order: list[int]
+    goals: list[str]  # aligned with `order`
+
+
+@dataclass(frozen=True, kw_only=True)
+class StakeholderTurnTaken(Event):
+    """ADR-047: one stakeholder's turn: their goal and whether it is met as they choose, each lever they pulled and
+    what the kernel made of it, in their own words."""
+
+    EVENT_TYPE = "stakeholder_turn"
+    LLM_DECISION = True
+    goal: str
+    goal_met: int
+    pressure: str  # the act chosen: none, launch, sign, mobilize (the pressure_action the accountability phase applies)
+    party_move: str  # the move the kernel applied ("join 2", "leave", "found 5"), "" for none or refused
+    stand: str  # "declared", "refused: <why>", or "" when they did not ask
+    initiative: str  # "proposed", "closed: <why>", or "" when they proposed none
+    message_to: int  # the recipient of their private message, -1 for none
+    rationale: str
+    note_to_self: str
+    provenance: LlmProvenance
+
+
+@dataclass(frozen=True, kw_only=True)
+class PrivateMessageSent(Event):
+    """ADR-047: a stakeholder's private message; only its recipient reads it, at their next turn (agents.AgentMemory)."""
+
+    EVENT_TYPE = "private_message"
+    to: int
+    text: str
+
+
 # ── registry ──────────────────────────────────────────────────────────────
 
 EVENT_CLASSES: tuple[type[Event], ...] = (
@@ -752,6 +792,7 @@ EVENT_CLASSES: tuple[type[Event], ...] = (
     OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus,
     AgentTurn, VoteIntentionPoll, ConstitutionAmended, AmendmentProposed, AmendmentVote, AmendmentResolved, ForumPost,
     ReferendumHeld, EngagementUpdated, ExtraLegalAct, CampaignRun, PartyFounded, PartyDissolved, PartyRepositioned,
+    StakeholdersDrawn, StakeholderTurnTaken, PrivateMessageSent,
     PressStory,
 )
 

@@ -762,6 +762,12 @@ agents:
   coalition: false            # true = le chef de chaque parti élu répond au formateur dans un tour,
                               #   tour après tour (remplace coalition_decision, ADR-019).
                               #   Exige llm.enabled et 20 enjeux (nommés).
+  stakeholders: 0             # ADR-047 : autant de citoyens ordinaires, tirés au tick 0 et gardés tout le run,
+                              #   jouent un tour par tick avec un but que les institutions tranchent et les
+                              #   leviers d'un citoyen (pétition, parti, candidature, initiative, message privé).
+                              #   0 = aucun. Exige agents.amendments, legislation, petition, awakening et le forum éteint.
+  stakeholders_told: false    # ADR-047, l'autre bras : on leur dit que les concepteurs veulent trouver les failles
+                              #   des institutions (false : prompt neutre, C4).
   turn_temperature: 0.0       # température d'échantillonnage d'un tour d'agent (0 = glouton,
                               #   comme toute décision par lots). Envoyée avec une graine :
                               #   un run à un seul worker reste régénérable.
