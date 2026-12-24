@@ -70,7 +70,8 @@ function legitimacyPath(values: readonly number[]): string {
   // A term the run stops at once is a level line, not an invisible point.
   if (values.length === 1) return `M0,${y(values[0])} H100`;
   const step = 100 / (values.length - 1);
-  return `M${values.map((value, i) => `${(i * step).toFixed(1)},${y(value)}`).join(' L')}`;
+  const points = values.map((value, i) => `${(i * step).toFixed(1)},${y(value)}`);
+  return `M${points.join(' L')}`;
 }
 
 export function presidencies(overview: PolityRunOverview): Presidency[] {
@@ -97,16 +98,16 @@ export function presidencies(overview: PolityRunOverview): Presidency[] {
 }
 
 /** What the page says happened in a quarter, in this order. */
-export const LIVE_EVENTS = [
+const LIVE_EVENTS = [
   'scandal_occurred',
   'legislative_result',
   'coalition_ruptured',
   'bill_enacted',
   'bill_blocked',
 ] as const;
-export type LiveEvent = (typeof LIVE_EVENTS)[number];
+type LiveEvent = (typeof LIVE_EVENTS)[number];
 
-export type Headline =
+type Headline =
   'elected' | 'reelected' | 'holding' | 'losing' | 'strong' | 'firm' | 'removed' | 'vacant';
 
 export interface Moment {
