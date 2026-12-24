@@ -1,6 +1,6 @@
 # Press and places to talk: build order
 
-> **status:** the owner counted test 2 as a pass (2026-12-22): step 5 is next, planned below, nothing built. Step 4 run twice: not passed at weight 1 (2026-12-19); at weight 10 it passes the verdict for one script and breaks a guard (2026-12-22). Steps 5 and 6 are not built. Nothing is built in the engine. The decision record is [ADR-046](../../adr/ADR-046-press-and-places-proposed.md); this note says in which order to
+> **status:** live — step 5 is under way: 5a (the rule-only press, #1233), 5b (the story ledger, #1235) and the journalist's replay (5c's gate a, #1237) are merged, all off by default; the journalist in the engine is #1244, open; 5c's 8-year run (gate b) waits for the owner's go. Step 4 was run twice: not passed at weight 1 (2026-12-19); at weight 10 it passes the verdict for one script and breaks a guard, and the owner counted that as a pass (2026-12-22). Step 6 is closed for now (ADR-046). (Updated 2026-12-24.) The decision record is [ADR-046](../../adr/ADR-046-press-and-places-proposed.md); this note says in which order to
 > build it and under which gate. Written 2026-12-18 at the owner's request ("a real place to chat", "journalists or any counter power").
 
 **Why.** The forum is the largest cost of a model run and moves nobody (OBS-068); the engine reads no words. Two direct ways to give talk or opposition a weight (ADR-043,
@@ -32,7 +32,7 @@ If step 4 fails, steps 5 and 6 are not built and ADR-046 is closed with the resu
 
 The three decisions listed at the end of ADR-046.
 
-## Step 5 in detail (planned 2026-12-22, nothing built)
+## Step 5 in detail (planned 2026-12-22; 5a and 5b merged 2026-12-24)
 
 The owner counted test 2 as a pass at weight 10 (the `median` script; the archetype shift of 6 of 30 accepted). The dose is the prototype's, not a calibration, so the engine's press takes it as a setting.
 

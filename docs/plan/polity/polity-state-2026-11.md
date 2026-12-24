@@ -1,6 +1,6 @@
 # Polity: where it stands, and the plan to February 2027
 
-> **status:** live — the page to read first for Polity: the assessment of 2026-11-15 and the staged plan that follows from it; Stage 0 (this page, the status lines, EXP-026) is this PR, Stages 1 to 5 each start on the owner's go. (Set 2026-11-15; `docs/README.md` lists every plan.)
+> **status:** live — the page to read first for Polity: the assessment of 2026-11-15 and the staged plan that follows from it; Stages 0, 1, 2 and 4 are done (gate G2 failed on 2026-12-18, so 4b was not run and Stage 3 is only 3d), and Stage 5's reference runs are merged; 3d, the publication checklist and the choice of what comes next are left. (Set 2026-11-15, updated 2026-12-24; `docs/README.md` lists every plan.)
 
 **What this is.** A full review of Polity made on 2026-11-15 at the owner's request: what is solid,
 what is weak, and what to do over the next two to three months. It is written for the owner, as the

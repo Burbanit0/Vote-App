@@ -1,6 +1,6 @@
 # Test readiness: what the Polity architecture must settle before the experiments
 
-> **status:** live — A2 built on `refactor/polity-profile-versions` (not merged); A1, B1, B2, C1, C2 and D to do. (Set 2026-11-10, A2 rebuilt 2026-12-14 on the profiles module of #1089; `docs/README.md` lists every plan.)
+> **status:** live — A2 is merged (#1179, 2026-12-15); A1, B1, B2, C1, C2 and D are not done. Since this was written the model arm has run (weak point 2: EXP-027 and EXP-028) and gate G2 has failed (2026-12-18), so the owner is to decide whether the steps that prepare model-against-rules tests are still wanted. (Set 2026-11-10, updated 2026-12-24; `docs/README.md` lists every plan.)
 
 **What this is.** An assessment of 2026-11-09 of whether the Polity code is a sound base for the tests the
 owner wants to run next (does the agent tier move a run away from its rule-only twin; is the catalogue's typology
@@ -36,7 +36,7 @@ not be attributed to what it claims to measure.
 | Step | What | Done when | State |
 |---|---|---|---|
 | A1 | Give every concern its own `SeedSequence([seed, k])` stream | Golden manifest, explorer fixture and other seeded fixtures regenerated and explained (`scripts/oracle_diff_report.py`); sweep 5 re-run still shows four archetypes at 5% | To do. Changes every journal, so it needs the sweep re-run (8 minutes of CPU) |
-| A2 | Name and version the profiles; record them in every run | A run directory alone says which profile version it ran; a profile cannot change without a version bump | **Built** (below); the first build, on `run_profiles.py`, was dropped when #1089 moved the profiles into `profiles.py` |
+| A2 | Name and version the profiles; record them in every run | A run directory alone says which profile version it ran; a profile cannot change without a version bump | **Merged** (#1179; below); the first build, on `run_profiles.py`, was dropped when #1089 moved the profiles into `profiles.py` |
 | B1 | Make "who plays the agents" one config axis (model, rule, off), separate from which mechanisms are on; the same turnout cost in both arms | Two arms differ in that axis only, checked by a test on the two resolved configs | To do. Needs a decision, below |
 | B2 | Commit a short recorded model run and replay it in CI | The model arm of the scenario profile is tested end to end without a GPU | To do. The recording needs one GPU run |
 | C1 | One rented-pod seed, 8 years, 100 citizens, scenario profile | Time, calls and fallback rate per decision type recorded; CPU replay byte-identical | To do. About an hour rented ([plan-rented-gpu-runs](plan-rented-gpu-runs.md)) |

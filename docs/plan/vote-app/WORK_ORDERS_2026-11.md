@@ -190,15 +190,15 @@ promise: read the "Decide whether the PR is held for review" job on your own PR.
 | P3-2 | Kemeny-Young: equal rankings by lot | yes (engine) | done: PR #1088 (merged) |
 | P3-3 | Theory tally, multiwinner fallback, runners-up by lot | yes (engine file) | done: PR #1090 (merged) |
 | P3-4 | Hotelling, identity voting, apportionment comparison; close #926 | no, unless D3 changes an engine file | done: PR #1092 (merged) |
-| P3-5 | Truncated ballots: write down and pin what each rule does today | yes (`docs/spec/`) | PR #1095 open (held for the owner's review) |
-| P3-6 | Truncated ballots: one convention, one pairwise-defeat definition, Hypothesis strategies | yes (engine) | blocked: D4, after P3-5 |
+| P3-5 | Truncated ballots: write down and pin what each rule does today | yes (`docs/spec/`) | done: PR #1095 (merged) |
+| P3-6 | Truncated ballots: one convention, one pairwise-defeat definition, Hypothesis strategies | yes (engine) | blocked: D4 |
 | P3-7 | One electorate for both engines | yes | blocked: D5 |
 | P3-8 | Validate the three one-string UI keys | no | done: PR #1097 (merged) |
 | P4-1 | Throttle the Socket.IO Monte-Carlo | yes if it edits `ratelimit.py` | done: PR #1098 (merged) |
 | P4-2 | Key the rate limiter on the real client address | yes (`ratelimit.py`) | done: PR #1100 (merged) |
 | P4-3 | A per-request work budget, and timeouts that stop the work | no | done: PR #1102 (merged) |
 | P4-4 | A per-fiche error boundary | no | done: PR #1104 (merged) |
-| P4-5 | Finish #692: pin images and pip installs by hash | yes (workflows) | PR #1110 open |
+| P4-5 | Finish #692: pin images and pip installs by hash | yes (workflows) | done: PR #1110 (merged); #692 is still open, what is left of it is to be listed |
 | P5-1 | One `useSimulation` hook, then the panels in batches | yes once jscpd falls (baseline) | todo |
 | P5-2 | Monte-Carlo and grid libraries in a Web Worker | no | todo |
 | P5-3 | Typed nested API responses | yes (OpenAPI contract) | todo |
