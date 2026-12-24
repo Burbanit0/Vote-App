@@ -63,12 +63,17 @@ def mandate_strength(ballots: list[list[str]], winner_label: str) -> float:
 
 def approval(
     citizens: Sequence[Citizen], president: Citizen, vote: VoteConfig, policy: PolicyRecord | None = None,
+    *, press_gap: float = 0.0, press_seed: int = 0,
 ) -> float:
     """support(t) measured between elections: the share of citizens whose utility ballot
     would rank the president above blank, judged on their conduct in office (the revealed
     position, not the pledge) and on the policy of their term. The record term is left
-    out -- the record is 2L-1, and L is what this feeds."""
-    judged = IncumbentRecord(citizen_id=president.citizen_id, party=president.party_affiliation, record=0.0, policy=policy)
+    out -- the record is 2L-1, and L is what this feeds. ADR-046: a reader of the press (`vote.press_reach`) also loses
+    `press_weight` x `press_gap`, the president's pledge gap, which the caller computes."""
+    judged = IncumbentRecord(
+        citizen_id=president.citizen_id, party=president.party_affiliation, record=0.0, policy=policy,
+        press_gap=press_gap, press_seed=press_seed,
+    )
     approving = sum(
         1 for voter in citizens
         if candidate_utility(voter, president, vote, judged, platform=president.revealed_position) >= -voter.blank_threshold

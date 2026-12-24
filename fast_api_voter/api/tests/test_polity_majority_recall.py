@@ -100,6 +100,14 @@ def test_the_retain_ratio_ships_at_one_half_and_is_refused_outside_its_range() -
             validate_config(wrong)
 
 
+def test_the_scenario_profile_retains_above_55_percent_and_the_others_keep_the_majority(tmp_path: Path) -> None:
+    # ADR-031 C adopted at 0.55 in the scenario profile only (EXP-034); flagship and exploration keep ADR-025's 0.5
+    ratio = {name: profiles.flagship_config(engine="deterministic", years=1, population=20, seats=5, seed=1, output_dir=tmp_path,
+                                            max_batch_replays=0, provider=None, workers=1, profile=name).petition.confidence_retain_ratio
+             for name in ("flagship", "exploration", "scenario")}
+    assert ratio == {"flagship": 0.5, "exploration": 0.5, "scenario": 0.55}
+
+
 def test_the_floor_calls_a_vote_and_a_majority_against_recalls(tmp_path: Path) -> None:
     opponents = [_citizen(1, 0.0), _citizen(2, 0.0), _citizen(3, 0.5)]  # 2 of 4 keep: a tie removes
     events = _under_the_floor(tmp_path, opponents, calls_vote=True)

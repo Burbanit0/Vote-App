@@ -302,6 +302,10 @@ vote:
   habitual_abstention: 0.0      # [ADR-045] probabilité qu'un citoyen reste chez lui à un scrutin pour
                                 #   des raisons hors de la politique, tirée à chaque tick (hachage de
                                 #   graine, tick, citoyen) ; 0 : tout citoyen engagé vote
+  press_reach: 0.0              # [ADR-046] part des citoyens qui lisent la presse (tirage fixe sur graine et
+                                #   citoyen) : le lecteur juge le sortant sur l'écart entre sa promesse et
+                                #   sa position ; 0 : pas de presse. Requiert vote.mode utility, mandate.enabled
+  press_weight: 0.0             # [ADR-046] ce qu'un lecteur retire au sortant par unité d'écart ; 0 : sans effet
   economic_voting: 0.0          # [ADR-034] poids de x(t), l'économie au moment du scrutin, sur
                                 #   le sortant (et les partis au pouvoir) : bonne conjoncture (x > 0)
                                 #   récompense, mauvaise punit, pareil pour tous ; requiert
