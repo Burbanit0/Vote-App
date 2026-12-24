@@ -97,6 +97,9 @@ def test_the_sweep_takes_the_forum_arm(seed_sweep: Any) -> None:
     flags = seed_sweep._run_flags(argparse.Namespace(engine="llm", profile="scenario", threshold=None, thinking_token_budget=None,
                                                      freeze_amendments=False, without=["forum"]))
     assert flags[-2:] == ["--without", "forum"]
+    arms = seed_sweep._run_flags(argparse.Namespace(engine="llm", profile="scenario", threshold=None, thinking_token_budget=None,
+                                                    freeze_amendments=False, without=[], stakeholders=10, told=True))
+    assert arms[-3:] == ["--stakeholders", "10", "--told"]  # ADR-047's arms
 
 
 def test_the_sweep_passes_the_arms_flags_and_one_directory_holds_one_arm(seed_sweep: Any, tmp_path: Path) -> None:

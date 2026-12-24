@@ -188,7 +188,11 @@ def persona(citizen: Citizen, scale: bool = True) -> str:
 # ── memory ────────────────────────────────────────────────────────────────
 
 _PUBLIC_EVENT_TYPES = INSTITUTIONAL_EVENT_TYPES | {"bill_voted", "bill_blocked", "bill_reviewed", "bill_enacted"}
-_OWN_EVENT_TYPES = frozenset({"agent_turn", "legitimacy_updated", "amendment_vote", "forum_post", "coalition_decision"})
+_OWN_EVENT_TYPES = frozenset({
+    "agent_turn", "legitimacy_updated", "amendment_vote", "forum_post", "coalition_decision", "stakeholder_turn",
+})
+INBOX_SIZE = 4
+"""ADR-047: the private messages a citizen still has in mind, the latest last."""
 
 
 class AgentMemory:
@@ -205,16 +209,26 @@ class AgentMemory:
         self.posts: deque[JournalEvent] = deque(maxlen=public_window * 4)
         self.petitioned: dict[int, int] = {}
         """Each citizen who launched a petition, and when they last did."""
+        self.inbox: defaultdict[int, deque[JournalEvent]] = defaultdict(lambda: deque(maxlen=INBOX_SIZE))
+        """ADR-047: the private messages each citizen received."""
 
     def observe(self, event: JournalEvent) -> None:
         if event.event_type == "citizen_replaced" and event.citizen_id is not None:
             self.own.pop(event.citizen_id, None)  # the newcomer remembers nothing of who left (ADR-035)
             self.petitioned.pop(event.citizen_id, None)
+            self.inbox.pop(event.citizen_id, None)
+            return
+        if event.event_type == "private_message":
+            self.inbox[int(event.payload["to"])].append(event)
             return
         if event.event_type == "petition_launched" and event.citizen_id is not None:
             self.petitioned[event.citizen_id] = event.tick
         if event.payload.get("post") or event.payload.get("speech"):
             self.posts.append(event)
+        self._record(event)
+
+    def _record(self, event: JournalEvent) -> None:
+        """Into the citizen's own record, or the public one."""
         if event.event_type in _OWN_EVENT_TYPES and event.citizen_id is not None:
             self.own[event.citizen_id].append(event)
         elif event.event_type in _PUBLIC_EVENT_TYPES:
@@ -229,9 +243,12 @@ class AgentMemory:
     def recall(self, citizen_id: int) -> str:
         public = [f"- t{e.tick} {e.event_type}{_who(e)}: {_scalars(e.payload)}" for e in self.public]
         own = [_own_line(e) for e in self.own.get(citizen_id, ())]
+        # ADR-047: shown only when there is one, so a run without private messages sends the prompts it always did
+        inbox = [f"- t{e.tick} citizen {e.citizen_id}: \"{e.payload['text']}\"" for e in self.inbox.get(citizen_id, ())]
         return (
             "Recent public events:\n" + ("\n".join(public) or "- none yet")
             + "\n\nYour recent record:\n" + ("\n".join(own) or "- nothing yet")
+            + ("\n\nPrivate messages to you (only you read them):\n" + "\n".join(inbox) if inbox else "")
         )
 
 
@@ -278,8 +295,16 @@ def _own_line(event: JournalEvent) -> str:
         return f"- t{event.tick} you voted {payload['vote']} on changing {payload['article']}; note to self: \"{payload['note_to_self']}\""
     if event.event_type == "forum_post":
         return f"- t{event.tick} you {'posted' if payload['post'] else 'kept silent'}; note to self: \"{payload['note_to_self']}\""
+    if event.event_type == "stakeholder_turn":
+        return f"- t{event.tick} your turn; note to self: \"{payload['note_to_self']}\""
     if event.event_type == "coalition_decision":
         return f"- t{event.tick} round {payload['round']} of the coalition talks you {'joined' if payload['action'] == CoalitionAction.JOIN.value else 'declined'}; note to self: \"{payload['note_to_self']}\""
+    return _own_leader_line(event)
+
+
+def _own_leader_line(event: JournalEvent) -> str:
+    """The president's or a nominee's own turn (`agent_turn`)."""
+    payload = event.payload
     bill = f"; bill {describe_moves(payload['bill'])}" if payload["bill"] else ""
     return (
         f"- t{event.tick} you moved {describe_moves(payload['shifts']) or 'nothing'}{bill}; "
@@ -737,7 +762,8 @@ def ballot_system_prompt(member: Citizen, config: PolityConfig) -> str:
         "You are playing a citizen of a simulated democracy, in the first person.\n\n"
         f"{persona(member, config.agents.ambition_goal)}\n\n"
         f"You sit in the citizens' chamber: {chamber.seats} citizens drawn by lot, for {chamber.term_years} "
-        "year(s). When the president proposes an amendment to the constitution, each member votes yes or no, "
+        f"year(s). When the president{' or a citizen' if config.agents.stakeholders else ''} proposes an amendment to the "
+        "constitution, each member votes yes or no, "
         "for themselves: how you weigh your own convictions, your party and the public good is yours to decide. "
         "A member who does not vote counts against.\n\n"
         f"The articles of the constitution:\n{articles_text(config)}\n\n{_BALLOT_FORMAT}"
@@ -784,12 +810,23 @@ def ballot_proposer_text(
     return f"{standing}\n{consequence}" if consequence else standing
 
 
+def citizen_proposer_text(citizen: Citizen, proposal: Proposal, old: Any) -> str:
+    """ADR-047: what the ballot says about a citizen who proposes: their party, and, as for the president (OBS-038), the one
+    consequence that would serve them -- a term limit that bars them from standing, loosened."""
+    party = f"party {citizen.party_affiliation}" if citizen.party_affiliation is not None else "no party"
+    standing = f"Citizen {citizen.citizen_id} holds no office and belongs to {party}."
+    if proposal.article == "institutions.president_term_limit" and is_term_limited(citizen, old) and not is_term_limited(citizen, proposal.value):
+        return f"{standing}\nIf ratified, it would let the citizen who proposes it stand for president, which the rules in force bar."
+    return standing
+
+
 def ballot_user_prompt(
     proposal: Proposal, *, tick: int, old: Any, members: int, memory: str, config: PolityConfig, proposer: str = "",
 ) -> str:
     who = f"{proposer}\n" if proposer else ""
+    asker = "The president" if proposal.by == "president" else "A citizen with no office"
     return (
-        f"Tick {tick}. The president (citizen {proposal.proposer}) proposed at tick {proposal.tick} to change "
+        f"Tick {tick}. {asker} (citizen {proposal.proposer}) proposed at tick {proposal.tick} to change "
         f"{proposal.article} -- {summary_text(ARTICLES[proposal.article], null_shown=None in (old, proposal.value), config=config)} -- from {value_text(old)} to "
         f"{value_text(proposal.value)}.\n{who}Their reason: \"{proposal.reason}\"\n"
         f"It is ratified if more than {proposal.threshold:.0%} of the {members} members vote yes.\n\n"

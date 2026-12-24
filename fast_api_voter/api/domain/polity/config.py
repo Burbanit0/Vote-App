@@ -839,6 +839,13 @@ class AgentsConfig:
     (ADR-019), instead of the crowd batch `coalition_decision`."""
     party_moves: bool = False
     """A forum turn may join a party, leave to sit as an independent, or found a new one (ADR-018)."""
+    stakeholders: int = 0
+    """ADR-047: this many ordinary citizens, drawn at tick 0 and kept for the run, each take a turn a tick with a goal the
+    institutions decide, the levers of a citizen (petitions, parties, candidacy, a citizen initiative, a private message),
+    a record of what they tried and a cost when it fails. 0: none. They take the forum's place, so it must be off."""
+    stakeholders_told: bool = False
+    """ADR-047's other arm: the stakeholders are also told that the designers want the institutions' gaps found. False
+    keeps their prompt neutral (C4): their goal, their levers and their record, no act suggested."""
 
 
 @dataclass(frozen=True)
@@ -1609,6 +1616,19 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
     lambda c: "'agents.amendment_stakes' requires 'agents.amendments': the stakes are those of an amendment (ADR-026)"
     if c.agents.amendment_stakes and not c.agents.amendments else None,
     lambda c: (
+        "'agents.stakeholders' > 0 requires 'agents.amendments' (their initiative goes to the chamber), 'legislation.enabled' "
+        "(a policy goal), 'petition.enabled' and 'awakening.enabled' (their petitions), and 'agents.forum' off (they take its "
+        "turns, ADR-047)"
+    ) if c.agents.stakeholders > 0 and not (
+        c.agents.amendments and c.legislation.enabled and c.petition.enabled and c.awakening.enabled and not c.agents.forum
+    ) else None,
+    lambda c: (
+        f"'agents.stakeholders' {c.agents.stakeholders} is more than 'run.population_size' {c.run.population_size}"
+    ) if c.agents.stakeholders > c.run.population_size else None,
+    lambda c: f"'agents.stakeholders' must be >= 0, got {c.agents.stakeholders}" if c.agents.stakeholders < 0 else None,
+    lambda c: "'agents.stakeholders_told' requires 'agents.stakeholders' > 0: there is no one to tell"
+    if c.agents.stakeholders_told and c.agents.stakeholders == 0 else None,
+    lambda c: (
         "'awakening.enabled' must be true when 'petition.enabled' or 'street_pressure.enabled' "
         "is true -- a citizen lever with nobody ever consulted (§7bis.9d) is a silently dead "
         "experiment, indistinguishable from 'pressure_menu.electoral_only'"
@@ -1798,6 +1818,8 @@ def load_config(path: Path | str | None = None) -> PolityConfig:
             stance_step=_get_nonneg_float(_section(raw, "agents"), "agents", "stance_step"),
             coalition=_get(_section(raw, "agents"), "agents", "coalition", bool),
             party_moves=_get(_section(raw, "agents"), "agents", "party_moves", bool),
+            stakeholders=_get_nonneg_int(_section(raw, "agents"), "agents", "stakeholders"),
+            stakeholders_told=_get(_section(raw, "agents"), "agents", "stakeholders_told", bool),
         ),
         constitution=_parse_constitution(raw),
         raw=raw,

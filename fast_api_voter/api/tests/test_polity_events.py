@@ -57,6 +57,7 @@ def test_the_registry_reproduces_the_sets_three_modules_kept_by_hand() -> None:
         "ties_rewired",  # ADR-036
         "party_repositioned",  # ADR-040
         "coalition_ruptured",  # ADR-042
+        "stakeholders_drawn", "stakeholder_turn", "private_message",  # ADR-047
         "press_story",  # ADR-046
     }
     assert INSTITUTIONAL_EVENT_TYPES == {
@@ -69,7 +70,7 @@ def test_the_registry_reproduces_the_sets_three_modules_kept_by_hand() -> None:
         "coalition_ruptured",  # ADR-042
     }
     assert PRESIDENT_ELECTION_OUTCOMES == {"elected", "election_no_winner", "election_invalidated"}
-    assert LLM_DECISION_EVENT_TYPES == set(LLM_DECISION_TYPES) | {"agent_turn", "amendment_vote", "forum_post"}  # the golden run has no agent
+    assert LLM_DECISION_EVENT_TYPES == set(LLM_DECISION_TYPES) | {"agent_turn", "amendment_vote", "forum_post", "stakeholder_turn"}  # the golden run has no agent
 
 
 def test_every_event_class_is_registered() -> None:
