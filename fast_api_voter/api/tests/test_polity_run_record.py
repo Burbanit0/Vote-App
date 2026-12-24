@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from api.domain.polity.explorer_workers import ExplorerContext, polity_run_record
-from api.domain.polity.run_catalog import DEFAULT_RUN_ROOT, RunCache, RunRoot, run_key
+from api.domain.polity.run_catalog import DEFAULT_RUN_ROOT, RunCache, RunRoot, _issues_named, run_key
 from api.domain.polity.run_polity_simulation import run_simulation
 from api.domain.polity.run_record import Entry, RunRecord, build_record
 from api.schemas.polity import PolityRunRecord
@@ -224,6 +224,56 @@ def test_scandals_and_shocks_are_entries_and_an_assembly_leads_to_its_coalition(
     assert _links(record) == {("assembly@3", "coalition@3", "seated")}
 
 
+def test_an_election_nobody_wins_leaves_the_office_vacant_for_the_next() -> None:
+    record = build_record([
+        _event(1, "recalled", 7, office="president", legitimacy=0.1, recall_floor=0.2, trigger="legitimacy_floor"),
+        _event(2, "election_no_winner", None, office="president"),
+        _event(3, "elected", 9, office="president", attempt=0, forced=0),
+    ])
+    assert [e.outcome for e in record.entries] == ["removed", "no_winner", "elected"]
+    assert _links(record) == {("recall@1", "election@2", "vacancy"), ("recall@1", "election@3", "vacancy")}
+
+
+def test_an_act_outside_the_law_follows_the_president_s_turn() -> None:
+    record = build_record([
+        _speech(2, 7, "I stay."), _event(2, "extra_legal_act", 7, success=1),
+        _speech(6, 7, "I stay again."), _event(6, "extra_legal_act", 7, success=0),
+    ])
+    assert [e.outcome for e in record.entries if e.kind == "extra_legal"] == ["stayed", "removed"]
+    assert _links(record) == {("speech@2", "extra_legal@2", "same_turn"), ("speech@6", "extra_legal@6", "same_turn")}
+
+
+def test_a_turn_claims_only_what_its_own_citizen_did() -> None:
+    record = build_record([
+        _event(1, "private_message", 4, to=9, text="from four"), _event(1, "private_message", 5, to=9, text="from five"),
+        _event(1, "stakeholder_turn", 4, goal="office"), _event(1, "stakeholder_turn", 5, goal="office"),
+    ])
+    assert {(link.source, link.target) for link in record.links} == {(2, 0), (3, 1)}
+
+
+def test_an_answer_to_nothing_on_record_adds_nothing() -> None:
+    """A journal that lost its opening events: what they led to has no entry to complete, and none is made up."""
+    signed = {"signatures": 2, "signed_ratio": 0.02}
+    assert build_record([
+        _event(1, "amendment_vote", 11, vote="yes"),
+        _event(1, "referendum_held", yes=10, no=20),
+        _event(1, "amendment_resolved", yes=1, members=2, ratified=0),
+        _event(2, "petition_signed", 6, **signed),
+        _event(2, "petition_expired", 7, signature_threshold=0.25, **signed),
+        _event(3, "confidence_vote_result", 7, keep=36, ballots=90, retained=False),
+    ]) == RunRecord((), (), ())
+
+
+def test_events_that_name_no_citizen_are_shown_but_tied_to_nobody() -> None:
+    record = build_record([
+        _event(1, "amendment_proposed", None, article="a", value=3, old=2, threshold=0.5),
+        _event(1, "private_message", None, to=9, text="unsigned"),
+        _event(1, "stakeholder_turn", None, goal="office"),
+        _event(1, "petition_launched", None, target=7, signatures=1, signed_ratio=0.01),
+    ])
+    assert [e.kind for e in record.entries] == ["amendment", "message", "turn", "petition"] and record.links == ()
+
+
 # ── real journals ─────────────────────────────────────────────────────────
 
 def _served(root: Path, name: str) -> tuple[dict[str, Any], int]:
@@ -265,6 +315,13 @@ def test_the_fixture_run_has_a_record_and_a_damaged_journal_only_loses_its_own(t
     with (copy / "events.jsonl").open("a") as journal:
         journal.write(json.dumps({**_voted(12, 99, passed=1), "run_id": "x", "event_id": 9999}) + "\n")
     assert _served(tmp_path, "damaged")[1] == 400
+
+
+@pytest.mark.parametrize("config", [None, "{", "[]", '{"agents": null}'])
+def test_a_run_whose_config_cannot_be_read_has_numbered_issues(tmp_path: Path, config: str | None) -> None:
+    if config is not None:
+        (tmp_path / "config.json").write_text(config, encoding="utf-8")
+    assert not _issues_named(tmp_path)
 
 
 def test_an_unknown_run_has_no_record(tmp_path: Path) -> None:
