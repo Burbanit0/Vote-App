@@ -929,6 +929,35 @@
   },
   {
    "branches": [
+    "feat/polity-press-ledger"
+   ],
+   "category": "code",
+   "count": 1,
+   "example": {
+    "job": "Backend: Tests + Coverage + Security",
+    "lines": [
+     "E       assert ['{\"chat_template_kwargs\":{\"enable_thinking\":true},\"max_tokens\":64,\"messages\":[{\"content\":\"s\",\"role\":\"system\"},{\"content\":\"u\",\"role\":\"user\"}],\"model\":\"qwen3:8b\",\"response_format\":{\"json_schema\":{\"name\":\"polity_decision_batch\",\"schema\":{\"additionalProperties\":false,\"description\":\"\\\\u00a73.6.0\\'s batch envelope, specialized to candidacy_considered.\",\"properties\":{\"decisions\":{\"items\":{\"additionalProperties\":false,\"description\":\"One citizen\\'s dominant-path candidacy judgment, design doc \\\\u00a73.6.2 /\\\\n\\\\u00a73.7.1. No `path` field: every citizen sent through this batch is by\\\\nconstruction on the dominant path (the rupture path,\\\\nattempt_rupture_candidacy in simple_rules.py, stays fully deterministic\\\\nand never reaches the LLM), so it would be redundant context rather than\\\\na real distinction.\\\\n\\\\nNo cross-field model_validator, unlike VoteCastDecision \\\\u2014 `outcome` and\\\\n`motif` are independent fields with nothing to keep consistent.\",\"properties\":{\"cid\":{\"description\":\"citizen_id of the citizen this decision belongs to.\",\"minimum\":0,\"title\":\"Cid\",\"type\":\"integer\"},\"outcome\":{\"description\":\"0 = decline, 1 = declare (\\\\u00a73.7.1).\",\"enum\":[0,1],\"title\":\"Outcome\",\"type\":\"integer\"},\"motif\":{\"description\":\"Code court obligatoire (\\\\u00a73.7.2) \\\\u2014 voir CandidacyMotif. 202 est r\\\\u00e9serv\\\\u00e9 au chemin de rupture.\",\"enum\":[201,203,204,205],\"title\":\"Motif\",\"type\":\"integer\"}},\"required\":[\"cid\",\"outcome\",\"motif\"],\"title\":\"CandidacyDecision\",\"type\":\"object\"},\"minItems\":1,\"title\":\"Decisions\",\"type\":\"array\"}},\"required\":[\"decisions\"],\"title\":\"CandidacyBatch\",\"type\":\"object\"},\"strict\":true},\"type\":\"json_schema\"},\"seed\":42,\"stream\":false,\"temperature\":0.0}'] == ['{\"chat_template_kwargs\":{\"enable_thinking\":true},\"max_tokens\":64,\"messages\":[{\"content\":\"s\",\"role\":\"system\"},{\"content\":\"u\",\"role\":\"user\"}],\"model\":\"qwen3:8b\",\"seed\":42,\"stream\":false,\"structured_outputs\":{\"grammar\":\"basic_escape ::= (([\\\\\\\\\\\\\"\\\\\\\\\\\\\\\\/bfnrt]) | (\\\\\"u\\\\\" [A-Fa-f0-9] [A-Fa-f0-9] [A-Fa-f0-9] [A-Fa-f0-9]))\\\\nbasic_string_sub ::= ((\\\\\"\\\\\\\\\\\\\"\\\\\") | ([^\\\\\\\\0-\\\\\\\\x1f\\\\\\\\\\\\\"\\\\\\\\\\\\\\\\\\\\\\\\r\\\\\\\\n] basic_string_sub) | (\\\\\"\\\\\\\\\\\\\\\\\\\\\" basic_escape basic_string_sub)) (=([ \\\\\\\\n\\\\\\\\r\\\\\\\\t]* [,}\\\\\\\\]:]))\\\\nbasic_any ::= ((basic_number) | (basic_string) | (basic_boolean) | (basic_null) | (basic_array) | (basic_object))\\\\nbasic_integer ::= ((\\\\\"0\\\\\") | (basic_integer_1 [1-9] [0-9]*))\\\\nbasic_number ::= ((basic_number_1 basic_number_2 basic_number_3 basic_number_5))\\\\nbasic_string ::= ((\\\\\"\\\\\\\\\\\\\"\\\\\" basic_string_sub))\\\\nbasic_boolean ::= ((\\\\\"true\\\\\") | (\\\\\"false\\\\\"))\\\\nbasic_null ::= ((\\\\\"null\\\\\"))\\\\nbasic_array ::= ((\\\\\"[\\\\\" basic_any basic_array_items{0, -1} \\\\\"]\\\\\") | (\\\\\"[\\\\\" \\\\\"]\\\\\"))\\\\nbasic_object ::= ((\\\\\"{\\\\\" basic_string \\\\\": \\\\\" basic_any basic_object_properties{0, -1} \\\\\"}\\\\\") | (\\\\\"{\\\\\" \\\\\"}\\\\\"))\\\\nbasic_number_digits ::= (([0-9]))\\\\nbasic_array_items ::= ((\\\\\", \\\\\" basic_any))\\\\nbasic_object_properties ::= ((\\\\\", \\\\\" basic_string \\\\\": \\\\\" basic_any))\\\\nroot ::= ((\\\\\"{\\\\\" \\\\\"\\\\\\\\\\\\\"decisions\\\\\\\\\\\\\"\\\\\" \\\\\": \\\\\" root_prop_0 \\\\\"}\\\\\"))\\\\nroot_prop_0 ::= ((\\\\\"[\\\\\" root_prop_0_additional root_prop_0_items{0, -1} \\\\\"]\\\\\"))\\\\nroot_prop_0_additional ::= ((\\\\\"{\\\\\" \\\\\"\\\\\\\\\\\\\"cid\\\\\\\\\\\\\"\\\\\" \\\\\": \\\\\" root_prop_0_additional_prop_0 root_prop_0_additional_part_0 \\\\\"}\\\\\"))\\\\nroot_prop_0_additional_prop_0 ::= ((root_1))\\\\nroot_1 ::= ((\\\\\"0\\\\\") | ([1-9] [0-9]*))\\\\nroot_prop_0_additional_prop_1 ::= ((\\\\\"0\\\\\") | (\\\\\"1\\\\\"))\\\\nroot_prop_0_additional_prop_2 ::= ((\\\\\"201\\\\\") | (\\\\\"203\\\\\") | (\\\\\"204\\\\\") | (\\\\\"205\\\\\"))\\\\nroot_prop_0_additional_part_1 ::= ((\\\\\", \\\\\" \\\\\"\\\\\\\\\\\\\"motif\\\\\\\\\\\\\"\\\\\" \\\\\": \\\\\" root_prop_0_additional_prop_2))\\\\nroot_prop_0_additional_part_0 ::= ((\\\\\", \\\\\" \\\\\"\\\\\\\\\\\\\"outcome\\\\\\\\\\\\\"\\\\\" \\\\\": \\\\\" root_prop_0_additional_prop_1 root_prop_0_additional_part_1))\\\\nroot_prop_0_items ::= ((\\\\\", \\\\\" root_prop_0_additional))\\\\nbasic_integer_1 ::= (\\\\\"\\\\\" | (\\\\\"-\\\\\"))\\\\nbasic_number_1 ::= (\\\\\"\\\\\" | (\\\\\"-\\\\\"))\\\\nbasic_number_2 ::= ((\\\\\"0\\\\\") | ([1-9] [0-9]*))\\\\nbasic_number_3 ::= (\\\\\"\\\\\" | (\\\\\".\\\\\" basic_number_digits{1, -1}))\\\\nbasic_number_4 ::= (\\\\\"\\\\\" | ([+\\\\\\\\-]))\\\\nbasic_number_5 ::= (\\\\\"\\\\\" | ([eE] basic_number_4 basic_number_digits{1, -1}))\\\\n\"},\"temperature\":0.0}']",
+     "E         At index 0 diff: '{\"chat_template_kwargs\":{\"enable_thinking\":true},\"max_tokens\":64,\"messages\":[{\"content\":\"s\",\"role\":\"system\"},{\"content\":\"u\",\"role\":\"user\"}],\"model\":\"qwen3:8b\",\"response_format\":{\"json_schema\":{\"name\":\"polity_decision_batch\",\"schema\":{\"additionalProperties\":false,\"description\":\"\\\\u00a73.6.0\\'s batch envelope, specialized to candidacy_considered.\",\"properties\":{\"decisions\":{\"items\":{\"additionalProperties\":false,\"description\":\"One citizen\\'s dominant-path candidacy judgment, design doc \\\\u00a73.6.2 /\\\\n\\\\u00a73.7.1. No `path` field: every citizen sent through this batch is by\\\\nconstruction on the dominant path (the rupture path,\\\\nattempt_rupture_candidacy in simple_rules.py, stays fully deterministic\\\\nand never reaches the LLM), so it would be redundant context rather than\\\\na real distinction.\\\\n\\\\nNo cross-field model_validator, unlike VoteCastDecision \\\\u2014 `outcome` and\\\\n`motif` are independent fields with nothing to keep consistent.\",\"properties\":{\"cid\":{\"description\":\"citizen_id of the citizen this decision belongs to.\",\"minimum\":0,\"title\":\"Cid\",\"type\":\"integer\"},\"outcome\":{\"description\":\"0 = decline, 1 = declare (\\\\u00a73.7.1).\",\"enum\":[0,1],\"title\":\"Outcome\",\"type\":\"integer\"},\"motif\":{\"description\":\"Code court obligatoire (\\\\u00a73.7.2) \\\\u2014 voir CandidacyMotif. 202 est r\\\\u00e9serv\\\\u00e9 au chemin de rupture.\",\"enum\":[201,203,204,205],\"title\":\"Motif\",\"type\":\"integer\"}},\"required\":[\"cid\",\"outcome\",\"motif\"],\"title\":\"CandidacyDecision\",\"type\":\"object\"},\"minItems\":1,\"title\":\"Decisions\",\"type\":\"array\"}},\"required\":[\"decisions\"],\"title\":\"CandidacyBatch\",\"type\":\"object\"},\"strict\":true},\"type\":\"json_schema\"},\"seed\":42,\"stream\":false,\"temperature\":0.0}' != '{\"chat_template_kwargs\":{\"enable_thinking\":true},\"max_tokens\":64,\"messages\":[{\"content\":\"s\",\"role\":\"system\"},{\"content\":\"u\",\"role\":\"user\"}],\"model\":\"qwen3:8b\",\"seed\":42,\"stream\":false,\"structured_outputs\":{\"grammar\":\"basic_escape ::= (([\\\\\\\\\\\\\"\\\\\\\\\\\\\\\\/bfnrt]) | (\\\\\"u\\\\\" [A-Fa-f0-9] [A-Fa-f0-9] [A-Fa-f0-9] [A-Fa-f0-9]))\\\\nbasic_string_sub ::= ((\\\\\"\\\\\\\\\\\\\"\\\\\") | ([^\\\\\\\\0-\\\\\\\\x1f\\\\\\\\\\\\\"\\\\\\\\\\\\\\\\\\\\\\\\r\\\\\\\\n] basic_string_sub) | (\\\\\"\\\\\\\\\\\\\\\\\\\\\" basic_escape basic_string_sub)) (=([ \\\\\\\\n\\\\\\\\r\\\\\\\\t]* [,}\\\\\\\\]:]))\\\\nbasic_any ::= ((basic_number) | (basic_string) | (basic_boolean) | (basic_null) | (basic_array) | (basic_object))\\\\nbasic_integer ::= ((\\\\\"0\\\\\") | (basic_integer_1 [1-9] [0-9]*))\\\\nbasic_number ::= ((basic_number_1 basic_number_2 basic_number_3 basic_number_5))\\\\nbasic_string ::= ((\\\\\"\\\\\\\\\\\\\"\\\\\" basic_string_sub))\\\\nbasic_boolean ::= ((\\\\\"true\\\\\") | (\\\\\"false\\\\\"))\\\\nbasic_null ::= ((\\\\\"null\\\\\"))\\\\nbasic_array ::= ((\\\\\"[\\\\\" basic_any basic_array_items{0, -1} \\\\\"]\\\\\") | (\\\\\"[\\\\\" \\\\\"]\\\\\"))\\\\nbasic_object ::= ((\\\\\"{\\\\\" basic_string \\\\\": \\\\\" basic_any basic_object_properties{0, -1} \\\\\"}\\\\\") | (\\\\\"{\\\\\" \\\\\"}\\\\\"))\\\\nbasic_number_digits ::= (([0-9]))\\\\nbasic_array_items ::= ((\\\\\", \\\\\" basic_any))\\\\nbasic_object_properties ::= ((\\\\\", \\\\\" basic_string \\\\\": \\\\\" basic_any))\\\\nroot ::= ((\\\\\"{\\\\\" \\\\\"\\\\\\\\\\\\\"decisions\\\\\\\\\\\\\"\\\\\" \\\\\": \\\\\" root_prop_0 \\\\\"}\\\\\"))\\\\nroot_prop_0 ::= ((\\\\\"[\\\\\" root_prop_0_additional root_prop_0_items{0, -1} \\\\\"]\\\\\"))\\\\nroot_prop_0_additional ::= ((\\\\\"{\\\\\" \\\\\"\\\\\\\\\\\\\"cid\\\\\\\\\\\\\"\\\\\" \\\\\": \\\\\" root_prop_0_additional_prop_0 root_prop_0_additional_part_0 \\\\\"}\\\\\"))\\\\nroot_prop_0_additional_prop_0 ::= ((root_1))\\\\nroot_1 ::= ((\\\\\"0\\\\\") | ([1-9] [0-9]*))\\\\nroot_prop_0_additional_prop_1 ::= ((\\\\\"0\\\\\") | (\\\\\"1\\\\\"))\\\\nroot_prop_0_additional_prop_2 ::= ((\\\\\"201\\\\\") | (\\\\\"203\\\\\") | (\\\\\"204\\\\\") | (\\\\\"205\\\\\"))\\\\nroot_prop_0_additional_part_1 ::= ((\\\\\", \\\\\" \\\\\"\\\\\\\\\\\\\"motif\\\\\\\\\\\\\"\\\\\" \\\\\": \\\\\" root_prop_0_additional_prop_2))\\\\nroot_prop_0_additional_part_0 ::= ((\\\\\", \\\\\" \\\\\"\\\\\\\\\\\\\"outcome\\\\\\\\\\\\\"\\\\\" \\\\\": \\\\\" root_prop_0_additional_prop_1 root_prop_0_additional_part_1))\\\\nroot_prop_0_items ::= ((\\\\\", \\\\\" root_prop_0_additional))\\\\nbasic_integer_1 ::= (\\\\\"\\\\\" | (\\\\\"-\\\\\"))\\\\nbasic_number_1 ::= (\\\\\"\\\\\" | (\\\\\"-\\\\\"))\\\\nbasic_number_2 ::= ((\\\\\"0\\\\\") | ([1-9] [0-9]*))\\\\nbasic_number_3 ::= (\\\\\"\\\\\" | (\\\\\".\\\\\" basic_number_digits{1, -1}))\\\\nbasic_number_4 ::= (\\\\\"\\\\\" | ([+\\\\\\\\-]))\\\\nbasic_number_5 ::= (\\\\\"\\\\\" | ([eE] basic_number_4 basic_number_digits{1, -1}))\\\\n\"},\"temperature\":0.0}'",
+     "E         Full diff: (-: missing in left side, +: extra in left side)",
+     "api/tests/test_polity_model_profiles.py:172: AssertionError",
+     "FAILED api/tests/test_polity_model_profiles.py::test_the_qwen_request_body_is_pinned_byte_for_byte - assert ['{\"chat_template_kwargs\":{\"enable_thinking\":true},\"max_tokens\":64,\"messages\":[{\"content\":\"s\",\"role\":\"system\"},{\"content\":\"u\",\"role\":\"user\"}],\"model\":\"qwen3:8b\",\"response_format\":{\"json_schema\":{\"name\":\"polity_decision_batch\",\"schema\":{\"additionalProperties\":false,\"description\":\"\\\\u00a73.6.0\\'s batch envelope, specialized to candidacy_considered.\",\"properties\":{\"decisions\":{\"items\":{\"additionalProperties\":false,\"description\":\"One citizen\\'s dominant-path candidacy judgment, design doc \\\\u00a73.6.2 /\\\\n\\\\u00a73.7.1. No `path` field: every citizen sent through this batch is by\\\\nconstruction on the dominant path (the rupture path,\\\\nattempt_rupture_candidacy in simple_rules.py, stays fully deterministic\\\\nand never reaches the LLM), so it would be redundant context rather than\\\\na real distinction.\\\\n\\\\nNo cross-field model_validator, unlike VoteCastDecision \\\\u2014 `outcome` and\\\\n`motif` are independent fields with nothing to keep consistent.\",\"properties\":{\"cid\":{\"description\":\"citizen_id of the citizen this decision belongs to.\",\"minimum\":0,\"title\":\"Cid\",\"type\":\"integer\"},\"outcome\":{\"description\":\"0 = decline, 1 = declare (\\\\u00a73.7.1).\",\"enum\":[0,1],\"title\":\"Outcome\",\"type\":\"integer\"},\"motif\":{\"description\":\"Code court obligatoire (\\\\u00a73.7.2) \\\\u2014 voir CandidacyMotif. 202 est r\\\\u00e9serv\\\\u00e9 au chemin de rupture.\",\"enum\":[201,203,204,205],\"title\":\"Motif\",\"type\":\"integer\"}},\"required\":[\"cid\",\"outcome\",\"motif\"],\"title\":\"CandidacyDecision\",\"type\":\"object\"},\"minItems\":1,\"title\":\"Decisions\",\"type\":\"array\"}},\"required\":[\"decisions\"],\"title\":\"CandidacyBatch\",\"type\":\"object\"},\"strict\":true},\"type\":\"json_schema\"},\"seed\":42,\"stream\":false,\"temperature\":0.0}'] == ['{\"chat_template_kwargs\":{\"enable_thinking\":true},\"max_tokens\":64,\"messages\":[{\"content\":\"s\",\"role\":\"system\"},{\"content\":\"u\",\"role\":\"user\"}],\"model\":\"qwen3:8b\",\"seed\":42,\"stream\":false,\"structured_outputs\":{\"grammar\":\"basic_escape ::= (([\\\\\\\\\\\\\"\\\\\\\\\\\\\\\\/bfnrt]) | (\\\\\"u\\\\\" [A-Fa-f0-9] [A-Fa-f0-9] [A-Fa-f0-9] [A-Fa-f0-9]))\\\\nbasic_string_sub ::= ((\\\\\"\\\\\\\\\\\\\"\\\\\") | ([^\\\\\\\\0-\\\\\\\\x1f\\\\\\\\\\\\\"\\\\\\\\\\\\\\\\\\\\\\\\r\\\\\\\\n] basic_string_sub) | (\\\\\"\\\\\\\\\\\\\\\\\\\\\" basic_escape basic_string_sub)) (=([ \\\\\\\\n\\\\\\\\r\\\\\\\\t]* [,}\\\\\\\\]:]))\\\\nbasic_any ::= ((basic_number) | (basic_string) | (basic_boolean) | (basic_null) | (basic_array) | (basic_object))\\\\nbasic_integer ::= ((\\\\\"0\\\\\") | (basic_integer_1 [1-9] [0-9]*))\\\\nbasic_number ::= ((basic_number_1 basic_number_2 basic_number_3 basic_number_5))\\\\nbasic_string ::= ((\\\\\"\\\\\\\\\\\\\"\\\\\" basic_string_sub))\\\\nbasic_boolean ::= ((\\\\\"true\\\\\") | (\\\\\"false\\\\\"))\\\\nbasic_null ::= ((\\\\\"null\\\\\"))\\\\nbasic_array ::= ((\\\\\"[\\\\\" basic_any basic_array_items{0, -1} \\\\\"]\\\\\") | (\\\\\"[\\\\\" \\\\\"]\\\\\"))\\\\nbasic_object ::= ((\\\\\"{\\\\\" basic_string \\\\\": \\\\\" basic_any basic_object_properties{0, -1} \\\\\"}\\\\\") | (\\\\\"{\\\\\" \\\\\"}\\\\\"))\\\\nbasic_number_digits ::= (([0-9]))\\\\nbasic_array_items ::= ((\\\\\", \\\\\" basic_any))\\\\nbasic_object_properties ::= ((\\\\\", \\\\\" basic_string \\\\\": \\\\\" basic_any))\\\\nroot ::= ((\\\\\"{\\\\\" \\\\\"\\\\\\\\\\\\\"decisions\\\\\\\\\\\\\"\\\\\" \\\\\": \\\\\" root_prop_0 \\\\\"}\\\\\"))\\\\nroot_prop_0 ::= ((\\\\\"[\\\\\" root_prop_0_additional root_prop_0_items{0, -1} \\\\\"]\\\\\"))\\\\nroot_prop_0_additional ::= ((\\\\\"{\\\\\" \\\\\"\\\\\\\\\\\\\"cid\\\\\\\\\\\\\"\\\\\" \\\\\": \\\\\" root_prop_0_additional_prop_0 root_prop_0_additional_part_0 \\\\\"}\\\\\"))\\\\nroot_prop_0_additional_prop_0 ::= ((root_1))\\\\nroot_1 ::= ((\\\\\"0\\\\\") | ([1-9] [0-9]*))\\\\nroot_prop_0_additional_prop_1 ::= ((\\\\\"0\\\\\") | (\\\\\"1\\\\\"))\\\\nroot_prop_0_additional_prop_2 ::= ((\\\\\"201\\\\\") | (\\\\\"203\\\\\") | (\\\\\"204\\\\\") | (\\\\\"205\\\\\"))\\\\nroot_prop_0_additional_part_1 ::= ((\\\\\", \\\\\" \\\\\"\\\\\\\\\\\\\"motif\\\\\\\\\\\\\"\\\\\" \\\\\": \\\\\" root_prop_0_additional_prop_2))\\\\nroot_prop_0_additional_part_0 ::= ((\\\\\", \\\\\" \\\\\"\\\\\\\\\\\\\"outcome\\\\\\\\\\\\\"\\\\\" \\\\\": \\\\\" root_prop_0_additional_prop_1 root_prop_0_additional_part_1))\\\\nroot_prop_0_items ::= ((\\\\\", \\\\\" root_prop_0_additional))\\\\nbasic_integer_1 ::= (\\\\\"\\\\\" | (\\\\\"-\\\\\"))\\\\nbasic_number_1 ::= (\\\\\"\\\\\" | (\\\\\"-\\\\\"))\\\\nbasic_number_2 ::= ((\\\\\"0\\\\\") | ([1-9] [0-9]*))\\\\nbasic_number_3 ::= (\\\\\"\\\\\" | (\\\\\".\\\\\" basic_number_digits{1, -1}))\\\\nbasic_number_4 ::= (\\\\\"\\\\\" | ([+\\\\\\\\-]))\\\\nbasic_number_5 ::= (\\\\\"\\\\\" | ([eE] basic_number_4 basic_number_digits{1, -1}))\\\\n\"},\"temperature\":0.0}']",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1235
+    ],
+    "sha": "dc7607c1c253eaadefac169b769b2e1275712e1f",
+    "step": "Tests with coverage (90% minimum)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51486673288"
+   },
+   "last_seen": "2026-12-24T01:54:57Z",
+   "signature": "code: E       assert ['{\"chat_template_kwargs\":{\"enable_thinking\":true},\"max_tokens\":#,\"messages\":[{\"content\":\"s\",\"role\":\"system\"},{\"content\":\"u\",",
+   "workflows": [
+    "Backend CI"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-298fb01fc7"
    ],
    "category": "code",
@@ -1095,10 +1124,10 @@
  ],
  "failures_by_category": {
   "advisory": 26,
-  "code": 111,
+  "code": 112,
   "test-flaky": 45
  },
- "generated_at": "2026-12-24T02:01:13Z",
+ "generated_at": "2026-12-24T02:09:32Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1334,7 +1363,7 @@
     "success": 16
    },
    "2026-12-24": {
-    "success": 24
+    "success": 25
    }
   },
   "CI Health Watchdog": {
@@ -1722,7 +1751,7 @@
     "success": 2
    },
    "2026-12-24": {
-    "success": 5
+    "success": 6
    }
   },
   "Human review attestation": {
@@ -1808,7 +1837,7 @@
     "success": 1
    },
    "2026-12-24": {
-    "skipped": 21,
+    "skipped": 22,
     "success": 3
    }
   },
@@ -1982,7 +2011,7 @@
     "success": 2
    },
    "2026-12-24": {
-    "success": 5
+    "success": 6
    }
   },
   "polity red alert": {
@@ -2112,8 +2141,8 @@
    },
    "2026-12-24": {
     "cancelled": 8,
-    "skipped": 87,
-    "success": 37
+    "skipped": 91,
+    "success": 38
    }
   },
   "zizmor online": {
@@ -2161,9 +2190,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-24T01:57:05Z",
+   "created_at": "2026-12-24T02:00:00Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51486986663"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51487401184"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2217,16 +2246,16 @@
   "Generated Artifacts Contract": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-24T01:51:52Z",
+   "created_at": "2026-12-24T02:08:40Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51486218509"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51488737624"
   },
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-24T01:59:09Z",
+   "created_at": "2026-12-24T02:04:19Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51487283255"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51488076853"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2259,16 +2288,16 @@
   "Workflow Lint": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-24T01:51:52Z",
+   "created_at": "2026-12-24T02:08:40Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51486218533"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51488737602"
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "skipped",
-   "created_at": "2026-12-24T02:01:45Z",
+   "conclusion": "success",
+   "created_at": "2026-12-24T02:09:20Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51487690351"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51488837270"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2278,7 +2307,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51063128243"
   }
  },
- "runs": 6560,
+ "runs": 6573,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2418,12 +2447,12 @@
     "2026-12-21": 153.0,
     "2026-12-22": 160.5,
     "2026-12-23": 157.0,
-    "2026-12-24": 189.5
+    "2026-12-24": 193
    },
    "p50_s": 182,
    "p95_s": 290,
    "queue_p50_s": 0,
-   "runs": 514
+   "runs": 515
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2625,12 +2654,12 @@
     "2026-12-18": 449,
     "2026-12-19": 397,
     "2026-12-23": 412,
-    "2026-12-24": 515
+    "2026-12-24": 502
    },
-   "p50_s": 430,
+   "p50_s": 432,
    "p95_s": 599,
    "queue_p50_s": 0,
-   "runs": 262
+   "runs": 264
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -2660,12 +2689,12 @@
     "2026-12-18": 24,
     "2026-12-19": 266,
     "2026-12-23": 13.0,
-    "2026-12-24": 31
+    "2026-12-24": 35.0
    },
    "p50_s": 17,
    "p95_s": 327,
    "queue_p50_s": 0,
-   "runs": 279
+   "runs": 280
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -2695,12 +2724,12 @@
     "2026-12-18": 90,
     "2026-12-19": 82,
     "2026-12-23": 57.5,
-    "2026-12-24": 101.5
+    "2026-12-24": 102
    },
    "p50_s": 90,
    "p95_s": 149,
    "queue_p50_s": 0,
-   "runs": 273
+   "runs": 274
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -2869,12 +2898,12 @@
     "2026-12-18": 32,
     "2026-12-19": 15,
     "2026-12-23": 15,
-    "2026-12-24": 15
+    "2026-12-24": 19.5
    },
-   "p50_s": 16,
+   "p50_s": 17,
    "p95_s": 74,
    "queue_p50_s": 0,
-   "runs": 290
+   "runs": 291
   },
   "polity red alert": {
    "daily_p50_s": {
@@ -2908,12 +2937,12 @@
     "2026-12-21": 28.5,
     "2026-12-22": 29.0,
     "2026-12-23": 29,
-    "2026-12-24": 29
+    "2026-12-24": 29.0
    },
    "p50_s": 27,
    "p95_s": 53,
    "queue_p50_s": 0,
-   "runs": 680
+   "runs": 681
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -3023,7 +3052,7 @@
    }
   },
   "polity": {
-   "sha": "5d13859986076180c04e914275929507c6406afb",
+   "sha": "b84a7627fc677e9f550000d4a94637dc97c2d0f1",
    "workflows": {
     "Backend CI": {
      "conclusion": "success",
@@ -3069,9 +3098,9 @@
     },
     "Generated Artifacts Contract": {
      "conclusion": "success",
-     "created_at": "2026-12-24T01:51:52Z",
-     "sha": "5d13859986076180c04e914275929507c6406afb",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51486218509"
+     "created_at": "2026-12-24T02:08:40Z",
+     "sha": "b84a7627fc677e9f550000d4a94637dc97c2d0f1",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51488737624"
     },
     "Mutation Testing": {
      "conclusion": "success",
@@ -3093,9 +3122,9 @@
     },
     "Workflow Lint": {
      "conclusion": "success",
-     "created_at": "2026-12-24T01:51:52Z",
-     "sha": "5d13859986076180c04e914275929507c6406afb",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51486218533"
+     "created_at": "2026-12-24T02:08:40Z",
+     "sha": "b84a7627fc677e9f550000d4a94637dc97c2d0f1",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51488737602"
     },
     "zizmor online": {
      "conclusion": "success",
