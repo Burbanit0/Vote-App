@@ -233,7 +233,7 @@ const polityPseudo: PolityKeys = {
     loading: '⟦Chárgéméñt~~~~ dés~~ çóúrbés…~~~⟧',
     standingTitle: '⟦Lé~ présídéñt~~~~ éñ~ pláçé~~⟧',
     legitimacy: '⟦Légítímíté~~~~⟧',
-    ecart: '⟦Éçárt~~ à~ lá~ próméssé~~~⟧',
+    ecart: '⟦Préssíóñ~~~ públíqúé~~~⟧',
     mandateStrength: '⟦Fórçé~~ dú~ máñdát~~~⟧',
     approval: '⟦Áppróbátíóñ~~~~⟧',
     noStanding: '⟦Áúçúñé~~~ léçtúré~~~ :~ pérsóññé~~~ ñ’á~~ góúvérñé~~~ péñdáñt~~~ çé~ rúñ.~~⟧',

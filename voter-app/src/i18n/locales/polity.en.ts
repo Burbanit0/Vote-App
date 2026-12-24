@@ -226,7 +226,7 @@ const polityEn: PolityKeys = {
     loading: 'Loading the curves…',
     standingTitle: 'The sitting president',
     legitimacy: 'Legitimacy',
-    ecart: 'Gap from the pledge',
+    ecart: 'Public pressure',
     mandateStrength: 'Mandate strength',
     approval: 'Approval',
     noStanding: 'No reading: nobody governed during this run.',
