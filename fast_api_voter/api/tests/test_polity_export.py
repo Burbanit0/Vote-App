@@ -15,7 +15,7 @@ import pytest
 
 from api.core.config import get_settings
 from api.routes import polity as polity_routes
-from api.schemas.polity import PolityCitizen, PolityFrames, PolityRunList, PolityRunOverview
+from api.schemas.polity import PolityCitizen, PolityFrames, PolityRunList, PolityRunOverview, PolityRunRecord
 
 REPO = Path(__file__).resolve().parents[3]
 COMMITTED = REPO / "voter-app" / "polity-export"
@@ -44,6 +44,11 @@ def _read(path: Path) -> Any:
     return json.loads(gzip.decompress(path.read_bytes()))
 
 
+def _record(run_dir: Path, run: dict[str, Any]) -> Any:
+    first, *rest = [_read(run_dir / f"record-{n}.json.gz") for n in range(run["record_files"])]
+    return {**first, "entries": first["entries"] + [entry for part in rest for entry in part["entries"]]}
+
+
 def _citizens(run_dir: Path) -> dict[str, Any]:
     citizens: dict[str, Any] = {}
     for path in run_dir.glob("citizens-*.json.gz"):
@@ -53,13 +58,17 @@ def _citizens(run_dir: Path) -> dict[str, Any]:
 
 def test_the_export_answers_as_the_server_does(client, tmp_path):
     """The committed fixture run (POLITY_RUN_ROOTS unset), exported, against its routes."""
-    keys = _export_script().export(tmp_path, "")
+    script = _export_script()
+    script.ENTRIES_PER_FILE = 3  # the fixture run's record is short: cut it in several files all the same
+    keys = script.export(tmp_path, "")
     assert keys
     assert json.loads((tmp_path / "runs.json").read_text()) == client.get("/api/v2/polity/runs").json()
     for key in keys:
         base = f"/api/v2/polity/runs/{key}"
         run = _read(tmp_path / key / "run.json.gz")
         assert run["overview"] == client.get(base).json()
+        assert run["record_files"] > 1
+        assert _record(tmp_path / key, run) == client.get(f"{base}/record").json()
         last = run["overview"]["last_tick"]
         assert run["frames"]
         for span, frames in run["frames"].items():
@@ -101,6 +110,9 @@ def test_the_committed_export_fits_todays_schemas():
         overview = PolityRunOverview.model_validate(run["overview"])
         for frames in run["frames"].values():
             PolityFrames.model_validate(frames)
+        assert len(list((COMMITTED / summary.key).glob("record-*"))) == run.get("record_files", 0)  # 0: made before the record existed
+        if "record_files" in run:
+            PolityRunRecord.model_validate(_record(COMMITTED / summary.key, run))
         citizens = _citizens(COMMITTED / summary.key)
         assert len(citizens) == overview.population
         for citizen in citizens.values():

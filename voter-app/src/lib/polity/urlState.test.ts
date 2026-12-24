@@ -3,6 +3,7 @@ import {
   POLITY_LENSES,
   parseCitizen,
   parseLens,
+  parseView,
   parseWholeNumberParam,
   pickRun,
 } from './urlState';
@@ -36,4 +37,10 @@ describe('polity URL state', () => {
     expect(pickRun(null, ['a'])).toBe('a');
     expect(pickRun('a', [])).toBeNull();
   });
+});
+
+it('parseView reads the record and falls back to the replay', () => {
+  expect(parseView('record')).toBe('record');
+  expect(parseView('nonsense')).toBe('replay');
+  expect(parseView(null)).toBe('replay');
 });

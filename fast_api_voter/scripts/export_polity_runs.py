@@ -7,6 +7,9 @@ written ahead, by its own workers (api/domain/polity/explorer_workers.py), into 
 - <key>/run.json.gz: the run's overview, its frames in the chunks the page asks for (from
   each multiple of MAX_FRAME_SPAN; voter-app/src/lib/polity/ticks.ts), and how many
   citizens each citizens file holds;
+- <key>/record-<n>.json.gz: what was said and done, ENTRIES_PER_FILE entries a file, the
+  first also holding everything else (run.json's `record_files` counts them: an export made
+  before the record existed has none);
 - <key>/citizens-<n>.json.gz: by id, the biographies from citizen n * CITIZENS_PER_FILE.
 
 Gzipped and split so that no file passes the repo's 500 KB limit (checked here), and a
@@ -41,11 +44,13 @@ from api.domain.polity.explorer_workers import (  # noqa: E402
     polity_citizen,
     polity_run_frames,
     polity_run_overview,
+    polity_run_record,
 )
 from api.domain.polity.run_catalog import RunCache  # noqa: E402
 
 #: A 30-year run's 100 biographies gzip to about 190 KB.
 CITIZENS_PER_FILE = 100
+ENTRIES_PER_FILE = 500
 #: pre-commit's check-added-large-files (--maxkb=500).
 MAX_FILE_BYTES = 500 * 1024
 
@@ -61,7 +66,7 @@ def _encode(name: str, value: Any) -> bytes:
     data = json.dumps(value, separators=(",", ":")).encode()
     data = gzip.compress(data, mtime=0) if name.endswith(".gz") else data + b"\n"
     if len(data) > MAX_FILE_BYTES:
-        raise SystemExit(f"{name}: {len(data)} bytes, over the repo's 500 KB: lower CITIZENS_PER_FILE")
+        raise SystemExit(f"{name}: {len(data)} bytes, over the repo's 500 KB (lower CITIZENS_PER_FILE or ENTRIES_PER_FILE)")
     return data
 
 
@@ -75,17 +80,29 @@ def _citizens(context: ExplorerContext, key: str, first: int, population: int) -
     return {str(i): _ok(polity_citizen(context, key, i), f"{key} citizen {i}") for i in ids}
 
 
+def _record(context: ExplorerContext, key: str) -> list[dict[str, Any]]:
+    """The record in parts: a forum run can hold thousands of posts."""
+    record = _ok(polity_run_record(context, key), f"{key} record")
+    entries = record["entries"]
+    parts = [{"entries": entries[i:i + ENTRIES_PER_FILE]} for i in range(0, max(len(entries), 1), ENTRIES_PER_FILE)]
+    return [{**record, **parts[0]}, *parts[1:]]
+
+
 def _files(context: ExplorerContext) -> dict[str, bytes]:
     """Every file of the export, by its path in it."""
     runs = _ok(list_polity_runs(context), "runs")
     files = {"runs.json": _encode("runs.json", runs)}
     for key in (run["key"] for run in runs["runs"]):
         overview = _ok(polity_run_overview(context, key), key)
+        record = _record(context, key)
         files[f"{key}/run.json.gz"] = _encode(f"{key}/run.json.gz", {
             "overview": overview,
             "frames": _frames(context, key, overview["last_tick"]),
             "citizens_per_file": CITIZENS_PER_FILE,
+            "record_files": len(record),
         })
+        for n, part in enumerate(record):
+            files[f"{key}/record-{n}.json.gz"] = _encode(f"{key}/record-{n}.json.gz", part)
         for n, first in enumerate(range(0, overview["population"], CITIZENS_PER_FILE)):
             name = f"{key}/citizens-{n}.json.gz"
             files[name] = _encode(name, _citizens(context, key, first, overview["population"]))

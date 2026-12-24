@@ -58,6 +58,12 @@ test.describe('WCAG 2.1 AA — axe-core audit', () => {
     });
   }
 
+  test('the record of a polity run passes the audit', async ({ page }) => {
+    await page.goto('/polity?view=record');
+    await expect(page.getByTestId('record-reader')).toBeVisible();
+    await audit(page, 'PolityPage (record)');
+  });
+
   test('the playground passes the audit in dark mode too', async ({ page }) => {
     // Seed the theme the way the store reads it (localStorage 'votelab_theme'),
     // so the page paints dark on first render.

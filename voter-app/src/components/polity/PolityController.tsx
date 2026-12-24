@@ -12,14 +12,16 @@ import { clampTick } from '../../lib/polity/ticks';
 import {
   parseCitizen,
   parseLens,
+  parseView,
   parseWholeNumberParam,
   pickRun,
   type PolityLens,
+  type PolityView,
 } from '../../lib/polity/urlState';
 
 // PolityController — the run explorer's single source of truth, like the
-// Playground's controller: what is shown lives in the URL (run, tick, lens,
-// citizen), the data comes from the API hooks, and the page's panels read both
+// Playground's controller: what is shown lives in the URL (run, view, tick,
+// lens, citizen, record entry), the data comes from the API hooks, and the page's panels read both
 // through one context instead of a prop chain.
 
 export interface PolityCtx {
@@ -38,6 +40,14 @@ export interface PolityCtx {
   setLens: (lens: PolityLens) => void;
   citizen: number | null;
   setCitizen: (citizen: number | null) => void;
+  view: PolityView;
+  setView: (view: PolityView) => void;
+  /** The record entry the URL names; the record says whether the run has it. */
+  entry: number | null;
+  /** Opens an entry, and moves the page to its tick. */
+  openEntry: (entry: number, tick: number) => void;
+  /** Back to the map, with a citizen of the record selected. */
+  showCitizen: (citizen: number) => void;
   frame: PolityFrame | undefined;
   frameLoading: boolean;
 }
@@ -76,11 +86,12 @@ function useController(): PolityCtx {
 
   const setRunKey = React.useCallback(
     // Another run starts from its first tick, with nobody selected.
-    (key: string) => update({ run: key, tick: null, citizen: null }),
+    (key: string) => update({ run: key, tick: null, citizen: null, entry: null }),
     [update]
   );
   const setTick = React.useCallback(
-    (next: number) => update({ tick: String(clampTick(next, lastTick ?? 0)) }),
+    // Moving the player leaves the record's entry behind: it reopens at the tick shown.
+    (next: number) => update({ tick: String(clampTick(next, lastTick ?? 0)), entry: null }),
     [update, lastTick]
   );
   const setLens = React.useCallback((next: PolityLens) => update({ lens: next }), [update]);
@@ -89,6 +100,21 @@ function useController(): PolityCtx {
     [update]
   );
 
+  const setView = React.useCallback(
+    (next: PolityView) => update({ view: next === 'replay' ? null : next }),
+    [update]
+  );
+  const openEntry = React.useCallback(
+    (next: number, at: number) => update({ entry: String(next), tick: String(at) }),
+    [update]
+  );
+  const showCitizen = React.useCallback(
+    (id: number) => update({ view: null, citizen: String(id) }),
+    [update]
+  );
+
+  const view = parseView(params.get('view'));
+  const entry = parseWholeNumberParam(params.get('entry'));
   const lens = parseLens(params.get('lens'));
   const citizen = parseCitizen(params.get('citizen'), overview?.population ?? 0);
   const { isLoading: runsLoading, error: runsError } = runsQuery;
@@ -113,6 +139,11 @@ function useController(): PolityCtx {
       setLens,
       citizen,
       setCitizen,
+      view,
+      setView,
+      entry,
+      openEntry,
+      showCitizen,
       frame,
       frameLoading,
     }),
@@ -131,6 +162,11 @@ function useController(): PolityCtx {
       setLens,
       citizen,
       setCitizen,
+      view,
+      setView,
+      entry,
+      openEntry,
+      showCitizen,
       frame,
       frameLoading,
     ]
