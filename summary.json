@@ -534,6 +534,37 @@
   },
   {
    "branches": [
+    "chore/ci-health-snapshot",
+    "feat/polity-retain-055",
+    "polity"
+   ],
+   "category": "advisory",
+   "count": 3,
+   "example": {
+    "job": "Dependencies, Containers & Misconfig",
+    "lines": [
+     "\u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524",
+     "\u2502 es-toolkit \u2502 CVE-2026-144776 \u2502 HIGH     \u2502 fixed  \u2502 1.42.0            \u2502 1.53.1        \u2502 es-toolkit: es-toolkit: Code injection via crafted string \u2502",
+     "\u2502            \u2502                 \u2502          \u2502        \u2502                   \u2502               \u2502 template input                                            \u2502",
+     "\u2502            \u2502                 \u2502          \u2502        \u2502                   \u2502               \u2502 https://avd.aquasec.com/nvd/cve-2026-144776               \u2502",
+     "\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1248
+    ],
+    "sha": "00dbdd478b49338263546dedc2b13d1e68ef4374",
+    "step": "Trivy (gating)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51616502126"
+   },
+   "last_seen": "2026-12-24T15:37:55Z",
+   "signature": "advisory: \u2502            \u2502                 \u2502          \u2502        \u2502                   \u2502               \u2502 https://avd.aquasec.com/nvd/cve-#-#               \u2502",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
     "feat/polity-initiative-cap",
     "feat/polity-press-ledger",
     "polity"
@@ -677,36 +708,6 @@
    },
    "last_seen": "2026-12-24T00:29:59Z",
    "signature": "advisory: To suppress version checks, run Trivy scans with the --skip-version-check flag",
-   "workflows": [
-    "Security Audit"
-   ]
-  },
-  {
-   "branches": [
-    "feat/polity-retain-055",
-    "polity"
-   ],
-   "category": "advisory",
-   "count": 2,
-   "example": {
-    "job": "Dependencies, Containers & Misconfig",
-    "lines": [
-     "\u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524",
-     "\u2502 es-toolkit \u2502 CVE-2026-144776 \u2502 HIGH     \u2502 fixed  \u2502 1.42.0            \u2502 1.53.1        \u2502 es-toolkit: es-toolkit: Code injection via crafted string \u2502",
-     "\u2502            \u2502                 \u2502          \u2502        \u2502                   \u2502               \u2502 template input                                            \u2502",
-     "\u2502            \u2502                 \u2502          \u2502        \u2502                   \u2502               \u2502 https://avd.aquasec.com/nvd/cve-2026-144776               \u2502",
-     "\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1238
-    ],
-    "sha": "5dc6a9832f0ed67d1685b9676e2940746e9b4f11",
-    "step": "Trivy (gating)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51472991283"
-   },
-   "last_seen": "2026-12-24T00:26:38Z",
-   "signature": "advisory: \u2502            \u2502                 \u2502          \u2502        \u2502                   \u2502               \u2502 https://avd.aquasec.com/nvd/cve-#-#               \u2502",
    "workflows": [
     "Security Audit"
    ]
@@ -1269,11 +1270,11 @@
   }
  ],
  "failures_by_category": {
-  "advisory": 26,
+  "advisory": 27,
   "code": 127,
   "test-flaky": 46
  },
- "generated_at": "2026-12-24T15:38:15Z",
+ "generated_at": "2026-12-24T16:28:21Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1508,7 +1509,7 @@
     "success": 16
    },
    "2026-12-24": {
-    "success": 48
+    "success": 49
    }
   },
   "CI Health Watchdog": {
@@ -2165,7 +2166,7 @@
   "polity red alert": {
    "2026-11-24": {
     "skipped": 6,
-    "success": 2
+    "success": 1
    },
    "2026-11-25": {
     "skipped": 6,
@@ -2289,14 +2290,11 @@
    },
    "2026-12-24": {
     "cancelled": 22,
-    "skipped": 163,
+    "skipped": 164,
     "success": 71
    }
   },
   "zizmor online": {
-   "2026-11-24": {
-    "success": 1
-   },
    "2026-12-02": {
     "success": 1
    },
@@ -2338,9 +2336,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-24T14:53:22Z",
+   "created_at": "2026-12-24T15:37:58Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51608933931"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51616510217"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2443,9 +2441,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-24T15:38:13Z",
+   "created_at": "2026-12-24T15:40:22Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51616552733"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51616905462"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2455,7 +2453,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51063128243"
   }
  },
- "runs": 6945,
+ "runs": 6946,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2594,12 +2592,12 @@
     "2026-12-21": 153.0,
     "2026-12-22": 160.5,
     "2026-12-23": 157.0,
-    "2026-12-24": 193.0
+    "2026-12-24": 193
    },
    "p50_s": 182,
    "p95_s": 291,
    "queue_p50_s": 0,
-   "runs": 535
+   "runs": 536
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -3054,7 +3052,7 @@
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-11-24": 28.5,
+    "2026-11-24": 25,
     "2026-11-25": 30,
     "2026-11-26": 33.0,
     "2026-11-27": 25,
@@ -3089,11 +3087,10 @@
    "p50_s": 28,
    "p95_s": 55,
    "queue_p50_s": 0,
-   "runs": 712
+   "runs": 711
   },
   "zizmor online": {
    "daily_p50_s": {
-    "2026-11-24": 34,
     "2026-12-02": 15,
     "2026-12-08": 23,
     "2026-12-11": 19.0,
@@ -3103,9 +3100,9 @@
     "2026-12-22": 46
    },
    "p50_s": 23,
-   "p95_s": 34,
+   "p95_s": 46,
    "queue_p50_s": 0,
-   "runs": 12
+   "runs": 11
   }
  },
  "tips": {
