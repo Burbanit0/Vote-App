@@ -74,6 +74,7 @@ const polityEn: PolityKeys = {
     fiction:
       'Polity simulates {{population}} citizens for {{years}} years: who runs, who votes and who protests. First names and party colours are invented, to help you follow.',
     explorer: 'Open this run in the research explorer',
+    anyRun: 'Open the research explorer',
   },
   runPicker: {
     label: 'Run',

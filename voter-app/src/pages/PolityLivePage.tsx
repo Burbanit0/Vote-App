@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { Status } from '../components/polity/Status';
 import LiveRun from '../components/polity/live/LiveRun';
 import { useMetaTags } from '../hooks/useMetaTags';
@@ -11,6 +11,22 @@ import { isExplorerLink, pickRun } from '../lib/polity/urlState';
 
 // Polity's public page: one simulated society, followed a presidency at a time. The research
 // explorer, which shows everything a run holds, is at /polity/explorer.
+
+/** Nothing to tell here: the explorer may still have something to show. */
+const Unavailable: React.FC<{ testId: string; children: React.ReactNode }> = ({
+  testId,
+  children,
+}) => {
+  const { t } = useTranslation('polity');
+  return (
+    <>
+      <Status testId={testId}>{children}</Status>
+      <Link to="/polity/explorer" className="font-bold text-primary underline">
+        {t('live.anyRun')}
+      </Link>
+    </>
+  );
+};
 
 const LiveBody: React.FC = () => {
   const { t } = useTranslation('polity');
@@ -23,10 +39,14 @@ const LiveBody: React.FC = () => {
 
   const failure = runs.error ?? error;
   if (failure) {
-    return <Status testId="live-error">{t('live.error', { message: messageOf(failure) })}</Status>;
+    return (
+      <Unavailable testId="live-error">
+        {t('live.error', { message: messageOf(failure) })}
+      </Unavailable>
+    );
   }
   if (runs.data && runKey === null) {
-    return <Status testId="live-empty">{t('live.empty')}</Status>;
+    return <Unavailable testId="live-empty">{t('live.empty')}</Unavailable>;
   }
   if (!overview) {
     return (
@@ -35,7 +55,8 @@ const LiveBody: React.FC = () => {
       </Status>
     );
   }
-  if (overview.terms.length === 0) return <Status testId="live-empty">{t('live.empty')}</Status>;
+  if (overview.terms.length === 0)
+    return <Unavailable testId="live-empty">{t('live.empty')}</Unavailable>;
   return <LiveRun runKey={overview.key} overview={overview} />;
 };
 

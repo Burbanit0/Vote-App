@@ -30,6 +30,14 @@ describe('presidencies', () => {
     expect(presidencies(single)[2].path).toBe('M0,6.0 H100');
   });
 
+  it('keeps a slip for a president removed in the quarter they won', () => {
+    const [brief] = presidencies(
+      liveOverview({ terms: [{ ...overview.terms[0], holder: 3, start_tick: 4, end_tick: 4 }] })
+    );
+    expect(brief).toMatchObject({ length: 0, path: '' });
+    expect(brief.to).toEqual(brief.from);
+  });
+
   it('runs out of names, not of presidents, and does without a census', () => {
     const many = liveOverview({
       terms: Array.from({ length: 13 }, (_, i) => ({ holder: i, start_tick: 0, end_tick: 0 })),
@@ -78,6 +86,16 @@ describe('momentAt', () => {
     expect(momentAt(overview, 5).turnout).toBeNull();
   });
 
+  it('does not call a term that ended at an election nobody won a removal', () => {
+    const [term] = overview.terms;
+    expect(headline(3, liveOverview({ terms: [{ ...term, ended_by: 'election' }] }))).toBe(
+      'vacant'
+    );
+    expect(headline(3, liveOverview({ terms: [{ ...term, ended_by: 'confidence_vote' }] }))).toBe(
+      'removed'
+    );
+  });
+
   it('says nobody governs before the first election, or where the run recorded nothing', () => {
     const late = liveOverview({ terms: overview.terms.slice(1), standings: [] });
     expect(momentAt(late, 0)).toMatchObject({
@@ -100,6 +118,13 @@ describe('the dates', () => {
     expect(liveYears(overview)).toBe(2);
     expect(liveDate(overview, 7)).toEqual({ year: 2, quarter: 4 });
     expect(liveDate(overview, 8)).toEqual({ year: 2, quarter: 4 });
+  });
+
+  it('dates every quarter of a year the run stopped in', () => {
+    const stopped = liveOverview({ last_tick: 18 });
+    expect(liveYears(stopped)).toBe(5);
+    expect(liveDate(stopped, 16)).toEqual({ year: 5, quarter: 1 });
+    expect(liveDate(stopped, 18)).toEqual({ year: 5, quarter: 3 });
   });
 
   it('counts a run stopped in its first year as one', () => {

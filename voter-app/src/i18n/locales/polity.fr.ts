@@ -78,6 +78,7 @@ const polityFr = {
     fiction:
       'Polity simule {{population}} citoyens pendant {{years}} ans : qui se présente, qui vote et qui proteste. Les prénoms et les couleurs des partis sont inventés, pour vous aider à suivre.',
     explorer: 'Ouvrir cette simulation dans l’explorateur de recherche',
+    anyRun: 'Ouvrir l’explorateur de recherche',
   },
   runPicker: {
     label: 'Run',

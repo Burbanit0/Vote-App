@@ -78,6 +78,7 @@ const polityPseudo: PolityKeys = {
     fiction:
       '⟦Pólíty~~~ símúlé~~~ {{population}} çítóyéñs~~~ péñdáñt~~~ {{years}} áñs~~ :~ qúí~~ sé~ préséñté,~~~~ qúí~~ vóté~~ ét~ qúí~~ prótésté.~~~~ Lés~~ préñóms~~~ ét~ lés~~ çóúléúrs~~~ dés~~ pártís~~~ sóñt~~ íñvéñtés,~~~~ póúr~~ vóús~~ áídér~~ à~ súívré.~~~⟧',
     explorer: '⟦Óúvrír~~~ çétté~~ símúlátíóñ~~~~ dáñs~~ l’éxplórátéúr~~~~~ dé~ réçhérçhé~~~~⟧',
+    anyRun: '⟦Óúvrír~~~ l’éxplórátéúr~~~~~ dé~ réçhérçhé~~~~⟧',
   },
   runPicker: {
     label: '⟦Rúñ~~⟧',

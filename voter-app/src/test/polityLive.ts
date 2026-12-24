@@ -18,7 +18,7 @@ const term = (holder: number, start_tick: number, end_tick: number) => ({
   holder,
   start_tick,
   end_tick,
-  end: 'legitimacy_floor',
+  ended_by: 'legitimacy_floor',
 });
 const event = (tick: number, event_type: string) => ({ tick, event_type });
 

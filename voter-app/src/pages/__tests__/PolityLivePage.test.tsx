@@ -124,6 +124,20 @@ describe('PolityLivePage', () => {
     expect(screen.queryByTestId('live-president')).not.toBeInTheDocument();
   });
 
+  it('names a party by its number when an earlier one wore its colour', async () => {
+    renderAt('/polity', {
+      overview: liveOverview({
+        citizen_parties: [
+          { year: 0, parties: [0, 0, 0, 0, 0, 0] },
+          { year: 1, parties: [9, 9, 9, 9, 9, 9] },
+        ],
+      }),
+    });
+    const slips = await screen.findAllByTestId('live-term');
+    expect(slips[0]).toHaveTextContent('Party 0');
+    expect(slips[1]).toHaveTextContent('Party 9');
+  });
+
   it('names a party by its number once colours serve twice', async () => {
     renderAt('/polity', {
       overview: liveOverview({ citizen_parties: [{ year: 0, parties: [7, 1, 2, 3, 4, 5, 6] }] }),
@@ -179,6 +193,7 @@ describe('PolityLivePage', () => {
   it('says why there is nothing to show', async () => {
     const { unmount } = renderAt('/polity', { failRuns: true });
     expect(await screen.findByTestId('live-error')).toHaveTextContent('roots unreadable');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/polity/explorer');
     unmount();
     const second = renderAt('/polity', { failRun: true });
     expect(await screen.findByTestId('live-error')).toHaveTextContent('run not found');

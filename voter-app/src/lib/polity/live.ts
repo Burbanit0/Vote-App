@@ -7,7 +7,7 @@
  */
 import type { PolityRunOverview } from '../../hooks/usePolityData';
 import { censusAt } from './mapScene';
-import { completedYears, simulatedDate, type SimulatedDate } from './ticks';
+import { simulatedDate, type SimulatedDate } from './ticks';
 
 /**
  * The run the page opens on when the server lists it, else the first one: the reference run
@@ -48,11 +48,14 @@ export interface Presidency {
   path: string;
 }
 
-/** How many years the page says a run lasts. */
+/**
+ * How many years the page says a run lasts, the one it stopped in included: every quarter
+ * shown needs its date. A whole run ends on one more tick, which opens a year it never plays.
+ */
 export const liveYears = (overview: PolityRunOverview): number =>
-  Math.max(completedYears(overview.last_tick, overview.ticks_per_year), 1);
+  Math.max(Math.ceil(overview.last_tick / overview.ticks_per_year), 1);
 
-/** A tick's date. A run's closing tick opens a year it never plays: it ends the last one instead. */
+/** A tick's date; a whole run's closing tick belongs to its last year. */
 export function liveDate(overview: PolityRunOverview, tick: number): SimulatedDate {
   const { ticks_per_year: perYear } = overview;
   return simulatedDate(Math.min(tick, liveYears(overview) * perYear - 1), perYear);
@@ -62,6 +65,8 @@ const percent = (share: number | null | undefined) => Math.round((share ?? 0) * 
 
 function legitimacyPath(values: readonly number[]): string {
   const y = (value: number) => (42 - 0.4 * value).toFixed(1);
+  // Recalled in the very quarter they won: no standing names them.
+  if (values.length === 0) return '';
   // A term the run stops at once is a level line, not an invisible point.
   if (values.length === 1) return `M0,${y(values[0])} H100`;
   const step = 100 / (values.length - 1);
@@ -84,7 +89,7 @@ export function presidencies(overview: PolityRunOverview): Presidency[] {
       party: census?.parties[term.holder] ?? null,
       again: terms[i - 1]?.holder === term.holder,
       from: liveDate(overview, term.start_tick),
-      to: liveDate(overview, term.start_tick + held.length - 1),
+      to: liveDate(overview, term.start_tick + Math.max(held.length - 1, 0)),
       length: held.length,
       path: legitimacyPath(held.map((s) => percent(s.legitimacy))),
     };
@@ -120,6 +125,9 @@ export interface Moment {
   events: LiveEvent[];
 }
 
+/** The ends of a term that are a removal; the others are an election or the run's own end. */
+const REMOVALS: readonly string[] = ['legitimacy_floor', 'confidence_vote'];
+
 /** Under this, out of 100, a president is only holding on. */
 const FRAGILE = 55;
 /** Under this, and below their election day, they are losing ground. */
@@ -136,7 +144,10 @@ export function momentAt(overview: PolityRunOverview, tick: number): Moment {
   const happened = new Set(timeline.filter((e) => e.tick === tick).map((e) => e.event_type));
 
   const headline = (): Headline => {
-    if (standing?.president == null) return terms[term]?.end_tick === tick ? 'removed' : 'vacant';
+    if (standing?.president == null) {
+      const ended = terms[term];
+      return ended?.end_tick === tick && REMOVALS.includes(ended.ended_by) ? 'removed' : 'vacant';
+    }
     if (tick === start)
       return terms[term - 1]?.holder === terms[term].holder ? 'reelected' : 'elected';
     if (legitimacy < FRAGILE) return 'holding';
