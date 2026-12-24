@@ -119,7 +119,7 @@ test('the playground, the fiches and Polity work with no server', async ({ page 
   await expect(page.getByTestId('mc-results')).toBeVisible({ timeout: 120_000 });
   await expect(page.locator('#streaming-toggle')).toHaveCount(0);
 
-  // Polity's explorer, from its export (src/api/staticPolity.ts): the three full runs.
+  // Polity's explorer, from its export (src/api/staticPolity.ts): the three reference runs.
   await page.goto('polity?citizen=3');
   await expect(page.getByTestId('polity-run-picker').locator('option')).toHaveCount(3);
   await expect(page.getByTestId('polity-fact-population')).toContainText('500');
