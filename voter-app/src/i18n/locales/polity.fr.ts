@@ -39,8 +39,8 @@ const polityFr = {
     legitimacyNow: 'La légitimité est à {{now}} sur 100.',
     legitimacyDown: 'La légitimité est à {{now}} sur 100, contre {{before}} le jour de l’élection.',
     vacancy: 'La présidence est vide jusqu’à la prochaine élection.',
-    crowd_one: '{{count}} personne est dans la rue ce trimestre.',
-    crowd_other: '{{count}} personnes sont dans la rue ce trimestre.',
+    crowd_one: '{{count}} personne manifeste dans la rue ce trimestre.',
+    crowd_other: '{{count}} personnes manifestent dans la rue ce trimestre.',
     events: {
       scandal_occurred: 'Un scandale éclate.',
       legislative_result: 'Une nouvelle assemblée est élue.',
@@ -58,7 +58,24 @@ const polityFr = {
     pause: 'Pause',
     slider: 'Trimestre affiché',
     yearMark: 'Année {{year}}',
-    streets: 'Dans la rue',
+    streets: 'Manifeste ce trimestre',
+    mapKeys:
+      'Carte des citoyens : les flèches passent d’un citoyen à l’autre, Échap n’en suit plus aucun',
+    zoomIn: 'Zoomer',
+    zoomOut: 'Dézoomer',
+    zoomReset: 'Voir toute la carte',
+    pickHint:
+      'Cliquez sur un point pour suivre un citoyen. Ctrl + molette ou deux doigts pour zoomer.',
+    pickedParty: 'Parti : {{party}}.',
+    acts: {
+      none: 'Ne proteste pas ce trimestre.',
+      sign: 'Signe une pétition ce trimestre.',
+      launch: 'Lance une pétition ce trimestre.',
+      streets: 'Manifeste dans la rue ce trimestre.',
+      wait: 'Préfère attendre la prochaine élection.',
+    },
+    chamber: 'Siège à la chambre tirée au sort.',
+    pickedStory: 'Lire son histoire',
     parties: {
       blue: 'Bleu',
       orange: 'Ambre',

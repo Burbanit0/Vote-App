@@ -18,6 +18,7 @@ import {
 } from '../../../lib/polity/live';
 import { Gauge } from './Gauge';
 import LiveMap from './LiveMap';
+import PickedCitizen from './PickedCitizen';
 import Presidencies from './Presidencies';
 import { useLiveNames, type LiveNames } from './useLiveNames';
 
@@ -102,6 +103,8 @@ const LiveRun: React.FC<{ runKey: string; overview: PolityRunOverview }> = ({
     [citizens]
   );
 
+  const [picked, setPicked] = useState<number | null>(null);
+
   const years = liveYears(overview);
   const date = liveDate(overview, tick);
   const governed = moment.headline !== 'removed' && moment.headline !== 'vacant';
@@ -159,13 +162,15 @@ const LiveRun: React.FC<{ runKey: string; overview: PolityRunOverview }> = ({
               color={names.color}
               president={term && governed ? { id: term.holder, name: names.president(term) } : null}
               won={story.elected ? moment.term : null}
+              picked={picked}
+              onPick={setPicked}
             />
             {story.elected && (
               <span
                 key={moment.term}
                 aria-hidden
                 data-testid="live-stamp"
-                className="absolute top-6 right-7 font-display text-[clamp(22px,3vw,38px)] leading-[1.1] font-extrabold tracking-[0.08em] text-ballot-stamp uppercase"
+                className="pointer-events-none absolute top-6 right-7 font-display text-[clamp(22px,3vw,38px)] leading-[1.1] font-extrabold tracking-[0.08em] text-ballot-stamp uppercase"
               >
                 <span className="home-bleed absolute inset-0 rounded-[5px] border-[3px] border-ballot-stamp" />
                 <span className="home-stamp block rounded-[5px] border-[3px] border-ballot-stamp bg-card/90 px-4 pt-0.5 pb-1">
@@ -174,6 +179,13 @@ const LiveRun: React.FC<{ runKey: string; overview: PolityRunOverview }> = ({
               </span>
             )}
           </div>
+          <PickedCitizen
+            id={picked}
+            party={picked === null ? null : names.party(citizens[picked]?.party ?? null)}
+            frame={frame}
+            playing={playing}
+            explorer={`/polity/explorer?run=${runKey}&tick=${tick}`}
+          />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
             <button
               type="button"
