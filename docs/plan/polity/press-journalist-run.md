@@ -6,12 +6,16 @@
 Step 5c (b) of [the press plan](plan-press-and-places.md) asks for one 8-year seed on the 27B beside the rule-only press,
 reading who loses office and whether the coverage choice varies.
 
-**Two facts shape the design.**
+**Three facts shape the design.**
 
 - One seed per arm cannot attribute a difference in who loses office to the journalist: a rerun of one seed lands as far
   from the first run as another rule does (OBS-071).
 - The journalist that passed the [replay](press-journalist-replay.md) ran the largest-gap story in 20 of 20 cases because
   the prompt says to. That rule can be played by code, on many seeds, with no noise between two arms.
+- With the journalist on, the story that ran stays on the president until the next one, and the ballot, the approval, the
+  refusal level and the briefings all read it (owner's decision, 2026-12-24, in PR #1244). Under the rule-only press a
+  president who stands again has a live gap of 0 at the ballot. So J against R changes two things: **which** story runs,
+  and **that the press reaches a re-running president**. A third arm separates them.
 
 So the effect is measured on the CPU (stage 1), and the model run (stage 2) checks that the 27B carries the rule out inside
 the engine. The one-seed outcomes of stage 2 are reported, not interpreted.
@@ -20,61 +24,68 @@ the engine. The one-seed outcomes of stage 2 are reported, not interpreted.
 
 - Profile `scenario`, forum off, 8 years, 100 citizens, 15 seats, as the agree27b runs.
 - Press on in every arm: `vote.press_reach` 0.5, `vote.press_weight` 10 (the dose test 2 passed at; not a calibration).
-- The chosen story's figure reaches **only the approval that feeds legitimacy**. The ballot, the refusal level and the
-  president's briefing keep the live gap in both arms. So the channel to losing office is legitimacy: the floor, then the
-  confidence vote.
-- Arms differ only by `vote.press_journalist`. The launcher has no press flag, so a runner outside the repo
-  (`polity-runs/bench/press/journalist-run/`) sets these on top of the scenario profile. Its commit and SHA-256 go in the report.
+- The arms differ only by `vote.press_journalist` and by who chooses. The launcher has no press flag, so a runner outside
+  the repo (`polity-runs/bench/press/journalist-run/`) sets these on top of the scenario profile. Its commit and SHA-256
+  go in the report.
+- Three routes lead from the story to losing office: the press term in the ballot; approval, then legitimacy, then the
+  incumbent's record term in the ballot (`vote.approval`); and legitimacy under the floor, then the confidence vote. The
+  leaders are also told the approval, so a model president may act differently.
 
 | arm | `press_journalist` | who chooses |
 |---|---|---|
-| R (rule-only press) | off | the tick's own story |
-| J (journalist) | on | stage 1: a script that runs the largest gap; stage 2: the 27B |
+| R (rule-only press) | off | the tick's own story, read live |
+| N (journalist, newest) | on | a script that runs the newest story |
+| J (journalist, largest) | on | stage 1: a script that runs the largest gap; stage 2: the 27B |
+
+**N against R is the reach. J against N is the choice.**
 
 ## Stage 1: what the rule does (CPU, scripted leaders)
 
-Seeds 301-330, both arms, leaders scripted as in test 2 (`conviction`, then `median`).
+Seeds 301-330, arms R, N and J, leaders scripted as in test 2 (`conviction` and `median`, reported separately).
 
-**Check first, on `median`.** Its gap only grows, so the largest story is always the newest. J's journal, without
-`press_chosen` events and event ids, must equal R's on all 30 seeds. A difference is a wiring bug: stop.
+**Check first:** in N, every `press_chosen` figure equals that tick's `press_story` gap. A difference is a wiring bug: stop.
 
-**Readings on `conviction`,** paired by seed. Both arms are deterministic, so any difference is the arm's.
+**Readings,** paired by seed. All arms are deterministic, so any difference is the arm's.
 
 | | reading |
 |---|---|
 | C1 | coverage: the share of ticks with a choice (2 stories or more) where J's figure differs from that tick's gap, and by how much |
-| C2 | approval and legitimacy: J minus R, per tick |
-| C3 | confidence votes, recalls, and seeds where the sequence of presidents differs |
-| C4 | guards, as test 2: turnout within 0.03 of R; plausibility band not down by more than 3 of 30 |
+| C2 | approval and legitimacy per tick, J minus N and N minus R |
+| C3 | elections, confidence votes, recalls, and seeds where the sequence of presidents differs, for J against N, N against R and J against R |
+| C4 | guards, as test 2, for J against R: mean turnout over seeds within 0.03; plausibility band not down by more than 3 of 30; `stasis` and `alternation` labels each moved by at most 2 of 30 |
 
-**Verdict.** The journalist's rule **moves who holds office** if at least 3 of 30 seeds have a different sequence of
-presidents or recalls. With 0 to 2, it does not at this dose, whatever it does to approval. The bar is a choice about what
-is worth a model: it is not a significance test.
+**Verdict.** The journalist's **choice moves who holds office** if, on either script, at least 3 of 30 seeds have a
+different sequence of presidents between J and N. The **reach** is read the same way on N against R. With 0 to 2, it does
+not at this dose, whatever it does to approval. The bar is a choice about what is worth a model: it is not a significance
+test. A failed guard is reported with the verdict, and the owner decides what it is worth.
 
 ## Stage 2: the 27B in the engine (GPU, one seed)
 
-Seed 42, both arms, J first. Qwen3.8-27B IQ3_S on llama-server (`bench/serve_llama.sh`, schema mode, 4 slots x 16,384
+Seed 42, arms R and J, J first. Qwen3.8-27B IQ3_S on llama-server (`bench/serve_llama.sh`, schema mode, 4 slots x 16,384
 tokens, at most 6,144 tokens of reasoning), 24 workers, relaxed, at most 2 replays, prompts logged. Both arms from one
 commit. About 1 h per arm by the four-seed runs' timing.
+
+A tick with a choice offers 2 stories or more. Gaps are compared at the 3 decimals the model is shown, a tie for the
+largest counts as the largest, and fallbacks are left out of A1.
 
 | | reading | rule |
 |---|---|---|
 | A1 | the story run is the largest gap among those offered, on ticks with a choice | **at least 90%** |
-| A2 | journalist calls that fell back to the tick's story | **at most 2%** |
-| A3 | headlines with an invented number that reached the journal | **none** (the engine refuses them; refusals are counted) |
-| D1 | coverage: as C1; framing counts; headlines over 140 characters | reported |
-| D2 | confidence votes, recalls, presidents, legitimacy, R and J side by side | reported, **no conclusion** |
+| A1-old | the same, on the ticks where the largest gap is **not** the newest story, so that "always the newest" cannot pass | **at least 80%**; with fewer than 5 such ticks, stage 2 is inconclusive |
+| A2 | journalist calls that fell back to the tick's story (about 30 calls in a run) | **at most 1** |
+| D1 | coverage as C1; framing counts; from `llm_calls.jsonl`, headlines over 140 characters and attempts refused for an invented number or an unlisted story | reported |
+| D2 | elections, confidence votes, recalls, presidents, legitimacy, R and J side by side | reported, **no conclusion** |
 
-**Verdict.** The journalist is **fit to keep** (still off by default) if A1, A2 and A3 hold. It is never adopted or
+**Verdict.** The journalist is **fit to keep** (still off by default) if A1, A1-old and A2 hold. It is never adopted or
 rejected on D2.
 
 ## What follows
 
-| stage 1 | stage 2 | then |
+| stage 1, the choice | stage 2 | then |
 |---|---|---|
-| moves who holds office | A1-A3 hold | the owner decides on 5d (calibrating the dose) |
-| moves who holds office | a miss | the effect belongs to the rule; a rule "largest gap of the term" would give it without a model |
-| does not move | not run unless the owner asks | close 5c as "built, not adopted", as ADR-043 ended |
+| moves who holds office | holds | the owner decides on 5d (calibrating the dose) |
+| moves who holds office | a miss | the effect belongs to the rule; "the largest gap of the term" in code would give it without a model |
+| does not move | not run unless the owner asks | close 5c as "built, not adopted", as ADR-043 ended. If only the reach moves, the owner decides whether to keep that without a journalist |
 
 ## Stop rules
 
@@ -88,6 +99,4 @@ rejected on D2.
 
 - One model, one dose, 100 citizens, 8 years.
 - Headlines and framing are journaled but read by nothing in the engine, so no reading says they persuade anyone.
-- A journalist that chooses without being told the rule: the first replay showed it runs the newest story, which is arm R.
-- The chosen story reaching the ballot: the owner's open decision. It would change what this measures, so it needs a new
-  preregistration.
+- A journalist that chooses without being told the rule: the first replay showed it runs the newest story, which is arm N.
