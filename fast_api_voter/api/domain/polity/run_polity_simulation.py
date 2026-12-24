@@ -180,6 +180,7 @@ from api.domain.polity.events import (
     LegitimacyUpdated,
     LlmProvenance,
     MandateDeviationRecorded,
+    PressChosen,
     PressStory,
     MandatePledgeDeclared,
     NominationLost,
@@ -208,6 +209,7 @@ from api.domain.polity.leaders import reposition
 from api.domain.polity.emotions import appraise, feel, mean_emotions, tolerance_scale, update_engagement
 from api.domain.polity.institutional_clock import ElectionType, InstitutionalClock
 from api.domain.polity.journal import Journal, JournalEvent, truncate_journal
+from api.domain.polity.press_journalist import HEADLINE_LIMIT, run_journalist
 from api.domain.polity.legislation import (
     GOVERNMENT,
     PRESIDENT,
@@ -2600,9 +2602,32 @@ def _press_gap(holder: Citizen, config: PolityConfig) -> float:
     return unified_mandate_deviation(holder)
 
 
-def _approval(citizens: list[Citizen], holder: Citizen, config: PolityConfig, policy: PolicyRecord | None) -> float:
-    """The president's approval, the one number every caller reads: through the press when it is on (ADR-046)."""
-    return approval(citizens, holder, config.vote, policy, press_gap=_press_gap(holder, config), press_seed=config.run.seed)
+def _journal_press_choice(
+    holder: Citizen, config: PolityConfig, journal: Journal, tick: int, client: LlmClientProtocol, *, gap: float, event_id: int,
+) -> float:
+    """ADR-046 step 5c: ask the journalist, journal what it ran, and return the gap the tick's approval is charged with."""
+    choice = run_journalist(holder, config, tick, client, gap=gap, event_id=event_id)
+    if choice is None:
+        return gap
+    story, turn, provenance = choice
+    journal.write_event(
+        tick=tick, citizen_id=holder.citizen_id, codebook_version=config.llm.codebook_version,
+        event=PressChosen(
+            office=Office.PRESIDENT.value, story_event_id=story.cited_event_ids[0], story_tick=story.tick, figure=story.figure,
+            framing=turn.framing if turn is not None else "", headline=turn.headline[:HEADLINE_LIMIT] if turn is not None else "",
+            provenance=provenance,
+        ),
+    )
+    return story.figure
+
+
+def _approval(
+    citizens: list[Citizen], holder: Citizen, config: PolityConfig, policy: PolicyRecord | None, *, press_gap: float | None = None,
+) -> float:
+    """The president's approval, the one number every caller reads: through the press when it is on (ADR-046).
+    `press_gap` is the figure the journalist ran (step 5c) in place of the tick's own."""
+    gap = _press_gap(holder, config) if press_gap is None else press_gap
+    return approval(citizens, holder, config.vote, policy, press_gap=gap, press_seed=config.run.seed)
 
 
 def _judged_incumbent(
@@ -2881,6 +2906,7 @@ def _hold_presidential_election(
                 winner = next(c for c in nominees if c.citizen_id == winner_id)
                 winner.role = Role.ELECTED
                 winner.office = Office.PRESIDENT
+                winner.press_ledger = None  # a new holding: the press's term starts here (step 5c)
                 # Not tick + term: the calendar resumes after a rerun, so a winner off it serves only
                 # until the calendar's next election (OBS-041).
                 clock = InstitutionalClock.from_config(config.institutions, config.run, config.sortition_chamber)
@@ -3730,14 +3756,18 @@ def _run_accountability_phase(
                 citizen_id=holder.citizen_id,
             )
 
+        chosen_gap: float | None = None  # the figure the journalist ran, when there is one: the approval below is charged with it
         if config.vote.press_reach > 0:  # ADR-046: the press's story of the tick, journaled so the gap series is whole
-            journal.write_event(
+            press_gap = _press_gap(holder, config)
+            story_id = journal.write_event(
                 tick=tick, citizen_id=holder.citizen_id,
                 event=PressStory(
-                    office=Office.PRESIDENT.value, gap=_press_gap(holder, config),
+                    office=Office.PRESIDENT.value, gap=press_gap,
                     readers=sum(reads_press(config.run.seed, c.citizen_id, config.vote.press_reach) for c in citizens),
                 ),
             )
+            if config.vote.press_journalist and llm_client is not None:  # step 5c: the model picks the story the approval reads
+                chosen_gap = _journal_press_choice(holder, config, journal, tick, llm_client, gap=press_gap, event_id=story_id)
 
         if config.awakening.enabled:
             # v6 Lot 3 (§5): computed once per holder, over the WHOLE
@@ -3885,7 +3915,7 @@ def _run_accountability_phase(
             street_weight=config.street_pressure.weight_in_ecart,
             passive_erosion_weight=config.legitimacy.passive_erosion_weight,
         )
-        approval_share = _approval(citizens, holder, config, policy) if config.legitimacy.approval_weight > 0 else None
+        approval_share = _approval(citizens, holder, config, policy, press_gap=chosen_gap) if config.legitimacy.approval_weight > 0 else None
         holder.legitimacy_capital = update_legitimacy(
             holder.legitimacy_capital,
             support_strength(holder.mandate_strength, approval_share, config.legitimacy),

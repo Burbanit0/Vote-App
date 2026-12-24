@@ -103,6 +103,9 @@ class Citizen:
     petition_open_since_tick: int | None = None
     petition_signers: frozenset[int] = frozenset()
     petition_cooldown_until_tick: int | None = None
+    press_ledger: tuple[tuple[int, int, float], ...] | None = None
+    """ADR-046 step 5c: officeholder-scoped, like the petition state: the president's `press_story` figures this holding,
+    one (tick, event_id, gap) per tick, oldest first. None unless `vote.press_journalist` is on, and cleared at seating."""
     # v5 Lot 3 (§8): citizen-level, NOT officeholder-scoped -- unlike
     # street_pressure/legitimacy_capital/petition state, a citizen's own
     # residual awareness of a scandal or economic shock has no natural

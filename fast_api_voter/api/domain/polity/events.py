@@ -330,6 +330,24 @@ class PressStory(Event):
 
 
 @dataclass(frozen=True, kw_only=True)
+class PressChosen(Event):
+    """ADR-046 step 5c: the story the model journalist ran this tick, picked from the term's `press_story` events
+    (`vote.press_journalist`). `story_event_id` is the cited `press_story`; `figure` is its gap, the one the
+    approval that feeds legitimacy is charged with this tick. When the call failed, `provenance.llm_fallback` is 1 and
+    the story is this tick's own (the rule-only press)."""
+
+    EVENT_TYPE = "press_chosen"
+    LLM_DECISION = True
+    office: str  # Office value, e.g. "president"
+    story_event_id: int
+    story_tick: int
+    figure: float
+    framing: str  # one of llm_schemas.FRAMINGS, "" on a fallback
+    headline: str  # "" on a fallback
+    provenance: LlmProvenance
+
+
+@dataclass(frozen=True, kw_only=True)
 class PressureAction(Event):
     EVENT_TYPE = "pressure_action"
     LLM_DECISION = True
@@ -793,7 +811,7 @@ EVENT_CLASSES: tuple[type[Event], ...] = (
     AgentTurn, VoteIntentionPoll, ConstitutionAmended, AmendmentProposed, AmendmentVote, AmendmentResolved, ForumPost,
     ReferendumHeld, EngagementUpdated, ExtraLegalAct, CampaignRun, PartyFounded, PartyDissolved, PartyRepositioned,
     StakeholdersDrawn, StakeholderTurnTaken, PrivateMessageSent,
-    PressStory,
+    PressStory, PressChosen,
 )
 
 EVENT_TYPES: dict[str, type[Event]] = {cls.EVENT_TYPE: cls for cls in EVENT_CLASSES}

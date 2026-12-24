@@ -9,52 +9,37 @@ headline that come from no listed story.
 `story_id` is the position of the story in the list the model was shown (1..n, newest last), never
 a tick or an event id: a small, disjoint number space, as the ballots' rankings use (llm_schemas.py).
 
-This module writes no event and is read by no engine path: the call, the journal and the
-application of the chosen story to the press come after the replay in `scripts/press_journalist_replay.py`.
+`run_journalist` is the engine's one call into this module (run_polity_simulation._run_accountability_phase):
+each tick of a term it files the tick's story in the holder's ledger, offers the term's last WINDOW stories,
+and returns the choice, which the engine journals as `press_chosen` and charges the approval that feeds legitimacy with.
+The model is replayed on the 27B before this ran in an engine (docs/plan/polity/press-journalist-replay.md).
 """
 from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from typing import Any, Literal
+from typing import NamedTuple
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-
-from api.domain.polity.agents import answer_rule
-from api.domain.polity.llm_client import WIRE_ORDER
-from api.domain.polity.press_ledger import Story
+from api.domain.polity.agents import answer_rule, decide, decode_one
+from api.domain.polity.citizen import Citizen
+from api.domain.polity.config import PolityConfig
+from api.domain.polity.events import LlmProvenance
+from api.domain.polity.llm_behavior_engine import _validated
+from api.domain.polity.llm_client import WIRE_ORDER, LlmClientProtocol, LlmResponseError
+from api.domain.polity.llm_schemas import JOURNALIST_TURN_JSON_SCHEMA, JournalistTurn
+from api.domain.polity.press_ledger import KIND_PLEDGE_GAP, Story
 
 WINDOW = 8
 """Stories offered: the president's term so far, newest WINDOW ticks at most."""
 
 HEADLINE_LIMIT = 140
-FRAMINGS = ("broken_promise", "drift", "kept_promise", "mixed")
+PRESS_JOURNALIST = "press_journalist"
 
 
 class InvalidChoice(ValueError):
     """An answer that names no story the journalist was shown."""
 
 
-class JournalistTurn(BaseModel):
-    """The journalist's answer. Declared order is story_id, headline, framing; the order sent is `WIRE_ORDER`'s (ADR-030)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    story_id: int = Field(..., ge=1, description="The number of the story you run, as listed.")
-    headline: str = Field(..., min_length=1, description="The headline of that story.")
-    framing: Literal["broken_promise", "drift", "kept_promise", "mixed"] = Field(
-        ..., description="How the story reads: the president broke the pledge, is drifting from it, kept it, or the figures are mixed.",
-    )
-
-    @field_validator("headline")
-    @classmethod
-    def _says_something(cls, headline: str) -> str:
-        if not headline.strip():
-            raise ValueError("a headline of spaces says nothing")
-        return headline
-
-
-JOURNALIST_TURN_JSON_SCHEMA: dict[str, Any] = JournalistTurn.model_json_schema()
 
 
 def term_candidates(stories: Sequence[Story], *, tick: int, term_start: int) -> list[Story]:
@@ -111,3 +96,46 @@ def invented_numbers(headline: str, candidates: Sequence[Story], *, tick: int, t
         match.group(0) for match in _NUMBER.finditer(headline)
         if not _accounted_for(float(match.group(0)), len(match.group(1) or ""), figures, whole)
     ]
+
+
+def _check(turn: JournalistTurn, candidates: Sequence[Story], *, tick: int, term_start: int) -> None:
+    """What the schema cannot say, held in the decode so a refused answer is replayed like a malformed one."""
+    try:
+        chosen_story(turn, candidates)
+    except InvalidChoice as exc:
+        raise LlmResponseError(str(exc)) from exc
+    if made := invented_numbers(turn.headline, candidates, tick=tick, term_start=term_start):
+        raise LlmResponseError(f"the headline gives numbers no listed story does: {made}")
+
+
+class Choice(NamedTuple):
+    """The story the journalist ran this tick and how: `turn` is None when every attempt failed (the tick's own story ran)."""
+
+    story: Story
+    turn: JournalistTurn | None
+    provenance: LlmProvenance
+
+
+def run_journalist(
+    holder: Citizen, config: PolityConfig, tick: int, client: LlmClientProtocol, *, gap: float, event_id: int,
+) -> Choice | None:
+    """The journalist's choice at `tick` among the term's stories, or None when there is nothing to choose from.
+
+    `gap` is the tick's own pledge gap, `event_id` its `press_story`, filed in the holder's ledger here. The call is the
+    holder's (the journal attributes it to their citizen id: the journalist is not a citizen). The first story of a term
+    has nothing to choose from: no call. A call every attempt of which failed runs the tick's own story, the rule-only press."""
+    ledger = (*(holder.press_ledger or ()), (tick, event_id, gap))
+    holder.press_ledger = ledger
+    term_start = ledger[0][0]
+    candidates = term_candidates([Story(KIND_PLEDGE_GAP, t, (e,), g) for t, e, g in ledger], tick=tick, term_start=term_start)
+    if len(candidates) < 2:
+        return None
+    outcome = decide(
+        holder, decision_type=PRESS_JOURNALIST, system_prompt=journalist_system_prompt(),
+        user_prompt=journalist_user_prompt(candidates, tick=tick, term_start=term_start),
+        json_schema=JOURNALIST_TURN_JSON_SCHEMA, config=config, client=client,
+        decode=lambda raw: _validated(decode_one(raw, JournalistTurn), lambda t: _check(t, candidates, tick=tick, term_start=term_start)),
+    )
+    turn = outcome.turn
+    provenance = LlmProvenance(llm_fallback=int(turn is None), retry_sampling_varied=int(outcome.sampling_varied), llm_call_id=outcome.call_id)
+    return Choice(chosen_story(turn, candidates) if turn is not None else candidates[-1], turn, provenance)
