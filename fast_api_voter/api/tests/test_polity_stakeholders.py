@@ -178,7 +178,7 @@ def test_an_initiative_is_recorded_with_its_tally_and_bars_the_next_for_a_year()
     assert "t3 you proposed institutions.president_term_limit = 3 (was 2)" in book.ledger(4)
     assert "t4 your proposal on institutions.president_term_limit: rejected, 5 of 15 voted yes" in book.ledger(4)
     assert book.initiative_closed(4, 5, 4) == "your last one failed at tick 4, so not before tick 8"
-    assert book.initiative_closed(4, 8, 4) is None and book.initiative_closed(5, 5, 4) is None
+    assert book.initiative_closed(4, 8, 4) is None and book.initiative_closed(5, 7, 4) is None
     passed = _book(
         _event(3, 4, "amendment_proposed", article=_TERM, value=3, old=2, reason="r", threshold=0.5, by="citizen"),
         _event(4, None, "amendment_resolved", article=_TERM, value=3, yes=9, members=15, threshold=0.5, ratified=1),
@@ -189,9 +189,22 @@ def test_an_initiative_is_recorded_with_its_tally_and_bars_the_next_for_a_year()
         _event(3, 4, "citizen_replaced", circle=8, party_id=0),
         _event(4, None, "amendment_resolved", article=_TERM, value=3, yes=5, members=15, threshold=0.5, ratified=0),
     )
-    assert replaced.initiative_closed(4, 5, 4) is None and "rejected" not in replaced.ledger(4)  # not the newcomer's
+    assert replaced.initiative_closed(4, 7, 4) is None and "rejected" not in replaced.ledger(4)  # not the newcomer's
     president = _book(_event(3, 4, "amendment_proposed", article=_TERM, value=3, old=2, reason="r", threshold=0.5))
     assert president.initiative_closed(4, 3, 4) is None and "proposed" not in president.ledger(4)
+
+
+def test_the_citizens_share_one_initiative_a_year() -> None:
+    """A per-citizen cap let ten stakeholders put three amendments in one year (design A, seed 42, stop rule 2)."""
+    book = _book(_event(3, 4, "amendment_proposed", article=_TERM, value=3, old=2, reason="r", threshold=0.5, by="citizen"))
+    assert book.initiative_closed(5, 4, 4) == "a citizen proposed one at tick 3, so not before tick 7"
+    assert book.initiative_closed(4, 4, 4) == "you proposed one at tick 3, so not before tick 7"  # their own reason first
+    assert book.initiative_closed(5, 7, 4) is None
+    replaced = _book(
+        _event(3, 4, "amendment_proposed", article=_TERM, value=3, old=2, reason="r", threshold=0.5, by="citizen"),
+        _event(3, 4, "citizen_replaced", circle=8, party_id=0),
+    )
+    assert replaced.initiative_closed(4, 5, 4) == "a citizen proposed one at tick 3, so not before tick 7"  # society's, kept
 
 
 def test_a_petition_that_fails_bars_its_launcher_and_a_floor_vote_is_not_theirs() -> None:
@@ -275,7 +288,7 @@ def test_the_neutral_arm_states_levers_and_costs_and_the_told_arm_adds_one_sente
     assert told.replace(f"{TOLD}\n\n", "") == neutral and TOLD in told
     for lever in ('"pressure"', '"party_move"', '"stand"', '"initiative"', '"message"'):
         assert lever in neutral
-    assert "bars you from launching another for a year" in neutral and "for a year after one fails" in neutral
+    assert "bars you from launching another for a year" in neutral and "one initiative a year: after any citizen's" in neutral
     assert "most seats" in neutral and "You hold no office" in neutral
     assert "most citizens never do, and never read one" in neutral  # a message reaches only a citizen who takes turns
     assert not re.search(r"loophole|gap in|exploit|you should", neutral, re.IGNORECASE)
