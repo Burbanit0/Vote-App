@@ -54,6 +54,7 @@ Area: **app** (Vote Lab), **polity** (the simulator's model), **LLM** (serving a
 | [043](ADR-043-leaders-persuade-proposed.md) | A president's restated position persuades the citizens who already trust them | polity | 2026-12-14 | Closed: built, not adopted (fixed, but no step up to 0.2 passes; 2026-12-17) |
 | [044](ADR-044-opposition-and-conviction-proposed.md) | A president who governs by conviction (tested); an opposition leader and a lead to defend (prototyped, not built) | polity | 2026-12-14 | Part 1 accepted (#1176; A 84% on two 27B blocks; 2026-12-18); parts 2 and 3 proposed |
 | [045](ADR-045-habitual-abstention.md) | Some citizens stay home at a vote for reasons outside politics (0.05, scenario profile, model engine): without it a median-following president took turnout above the band | polity | 2026-12-16 | Accepted (scenario profile, model engine) |
+| [046](ADR-046-press-and-places-proposed.md) | A press that decides who is informed of what, then a model journalist, before more places to talk; the forum moves nobody and costs half a run's tokens | polity | 2026-12-18 | Proposed (nothing built) |
 | [047](ADR-047-citizens-with-a-stake-proposed.md) | Ten ordinary citizens with a stake (a goal the engine scores, real levers, a record, costs), in the forum's place; a told arm and a stakes-only arm | polity | 2026-12-22 | Proposed (built, off, not run on a model) |
 
 Also in this folder, not ADRs:

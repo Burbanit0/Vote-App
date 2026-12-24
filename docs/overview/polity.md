@@ -354,4 +354,4 @@ read the institutional timeline (with a constitution lane) and macro curves (leg
 approval), and open a citizen's biography (their decisions, agent diary, forum posts). The URL
 holds the state (`lib/polity/urlState.ts`), so a view can be linked. On a server it reads runs
 through `/api/v2/polity` from the roots in `POLITY_RUN_ROOTS`; in the static build it reads the
-committed export of the three full runs ([`docs/runs/`](../runs/)).
+committed export of the three reference runs (scenario profile 10, rule engine; [`docs/runs/`](../runs/)).
