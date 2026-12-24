@@ -7,6 +7,7 @@
 import React from 'react';
 import { useLocation } from 'react-router';
 import type { Mock } from 'vitest';
+import type { PolityRecordEntry } from '../hooks/usePolityData';
 
 export const runSummary = (key: string, runId: string, engine: string | null = 'llm') => ({
   key,
@@ -45,6 +46,23 @@ export const runOverview = (key: string, overrides: Record<string, unknown> = {}
   ...overrides,
 });
 
+/** One entry of a run's record, bare but for what the test says. */
+export const recordEntry = (
+  id: number,
+  fields: Partial<PolityRecordEntry> & Pick<PolityRecordEntry, 'tick' | 'kind'>
+): PolityRecordEntry => ({
+  id,
+  failed: false,
+  positions: [],
+  moves: [],
+  readings: [],
+  seats: [],
+  coalition: [],
+  voices: [],
+  acts: [],
+  ...fields,
+});
+
 const runFrame = (tick: number) => ({
   tick,
   partial: tick > 10,
@@ -70,6 +88,10 @@ export interface PolityResponses {
   frame?: (tick: number) => unknown;
   /** The biography served for a citizen. */
   citizen?: (id: number) => unknown;
+  /** The record served for the run; an empty one by default. */
+  record?: unknown;
+  /** The detail of a refused record. */
+  failRecord?: string;
   failCitizen?: boolean;
   failRuns?: boolean;
   failRun?: boolean;
@@ -82,6 +104,8 @@ export function servePolity(
     overview,
     frame = runFrame,
     citizen,
+    record,
+    failRecord,
     failCitizen,
     failRuns,
     failRun,
@@ -103,6 +127,11 @@ export function servePolity(
       const key = init.params!.path!.run_key!; // every run endpoint carries it; a call without it should fail loudly
       if (path === '/api/v2/polity/runs/{run_key}') {
         return failRun ? failed('run not found') : ok(overview ?? runOverview(key));
+      }
+      if (path === '/api/v2/polity/runs/{run_key}/record') {
+        return failRecord
+          ? failed(failRecord)
+          : ok(record ?? { key, issues_named: false, entries: [], links: [], press: [] });
       }
       if (path === '/api/v2/polity/runs/{run_key}/citizens/{citizen_id}') {
         const id = init.params!.path!.citizen_id!;

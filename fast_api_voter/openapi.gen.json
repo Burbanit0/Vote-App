@@ -8210,6 +8210,62 @@
         "title": "PolisWithCandidatesResponse",
         "type": "object"
       },
+      "PolityBillReading": {
+        "additionalProperties": false,
+        "properties": {
+          "conceded": {
+            "description": "Partners that voted yes only because the coalition's agreement binds them.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Conceded",
+            "type": "array"
+          },
+          "no_seats": {
+            "title": "No Seats",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "reading": {
+            "description": "1, or 2 after the chamber suspended the bill.",
+            "title": "Reading",
+            "type": "integer"
+          },
+          "seats": {
+            "description": "The assembly that voted.",
+            "items": {
+              "$ref": "#/components/schemas/PolitySeats"
+            },
+            "title": "Seats",
+            "type": "array"
+          },
+          "yes_parties": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Yes Parties",
+            "type": "array"
+          },
+          "yes_seats": {
+            "title": "Yes Seats",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reading",
+          "yes_seats",
+          "no_seats",
+          "yes_parties",
+          "conceded",
+          "passed",
+          "seats"
+        ],
+        "title": "PolityBillReading",
+        "type": "object"
+      },
       "PolityBiographyEntry": {
         "additionalProperties": false,
         "properties": {
@@ -8711,6 +8767,62 @@
         "title": "PolityFrames",
         "type": "object"
       },
+      "PolityIssueMove": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The policy before the bill; null for a stated position, journaled as a step only.",
+            "title": "Before"
+          },
+          "delta": {
+            "description": "How far it moves: on the 0-1 scale for a law or a leader's stated position, in logits for a forum post.",
+            "title": "Delta",
+            "type": "number"
+          },
+          "issue": {
+            "description": "0-indexed issue dimension.",
+            "title": "Issue",
+            "type": "integer"
+          },
+          "pledge": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the sitting president's pledge stands on the issue.",
+            "title": "Pledge"
+          }
+        },
+        "required": [
+          "issue",
+          "delta"
+        ],
+        "title": "PolityIssueMove",
+        "type": "object"
+      },
       "PolityIssueWeight": {
         "additionalProperties": false,
         "properties": {
@@ -8882,6 +8994,31 @@
         "title": "PolityPresident",
         "type": "object"
       },
+      "PolityPressPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "gap": {
+            "description": "Distance between the president's pledge and where they stand.",
+            "title": "Gap",
+            "type": "number"
+          },
+          "readers": {
+            "title": "Readers",
+            "type": "integer"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tick",
+          "gap",
+          "readers"
+        ],
+        "title": "PolityPressPoint",
+        "type": "object"
+      },
       "PolityProjection": {
         "additionalProperties": false,
         "properties": {
@@ -8965,6 +9102,400 @@
           "count"
         ],
         "title": "PolityReceived",
+        "type": "object"
+      },
+      "PolityRecordEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "acts": {
+            "description": "The levers pulled in a citizen's turn or post, each as 'lever: what the kernel applied'.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Acts",
+            "type": "array"
+          },
+          "article": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The constitution's article an amendment changes, as a config path.",
+            "title": "Article"
+          },
+          "citizen_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who acted: the speaker, the proposer, the petition's launcher, the message's sender.",
+            "title": "Citizen Id"
+          },
+          "coalition": {
+            "description": "The partners, or the parties that left a ruptured coalition.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Coalition",
+            "type": "array"
+          },
+          "failed": {
+            "description": "The model gave no usable answer, so the turn is silent.",
+            "title": "Failed",
+            "type": "boolean"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A stakeholder's goal: office, seats, or policy:<issue> (ADR-047).",
+            "title": "Goal"
+          },
+          "id": {
+            "description": "The entry's position in the record.",
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "pledge",
+              "campaign",
+              "speech",
+              "law",
+              "coalition",
+              "amendment",
+              "petition",
+              "confidence_vote",
+              "recall",
+              "extra_legal",
+              "post",
+              "turn",
+              "message"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/PolityIssueMove"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "new": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New"
+          },
+          "note_to_self": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note To Self"
+          },
+          "old": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old"
+          },
+          "other_initiative": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Something the agent wanted that the rules do not offer: recorded, never applied.",
+            "title": "Other Initiative"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "enacted",
+                  "rejected",
+                  "blocked",
+                  "suspended",
+                  "pending",
+                  "formed",
+                  "failed",
+                  "ruptured",
+                  "ratified",
+                  "expired",
+                  "lapsed",
+                  "confidence_vote",
+                  "kept",
+                  "lost",
+                  "stayed",
+                  "removed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "party_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The party that proposed a government bill.",
+            "title": "Party Id"
+          },
+          "positions": {
+            "description": "A pledge's position on every issue; empty otherwise.",
+            "items": {
+              "type": "number"
+            },
+            "title": "Positions",
+            "type": "array"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "readings": {
+            "items": {
+              "$ref": "#/components/schemas/PolityBillReading"
+            },
+            "title": "Readings",
+            "type": "array"
+          },
+          "referendum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolityTally"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolved_tick": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Tick"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolityTally"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sortition chamber's review of a bill."
+          },
+          "seats": {
+            "description": "The assembly's seats when a coalition was discussed.",
+            "items": {
+              "$ref": "#/components/schemas/PolitySeats"
+            },
+            "title": "Seats",
+            "type": "array"
+          },
+          "signatures": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signatures"
+          },
+          "signed_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed Ratio"
+          },
+          "tally": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolityTally"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The chamber's vote on an amendment, or the citizens' to keep the president."
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The share to exceed (amendment) or reach (petition).",
+            "title": "Threshold"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The message's recipient, or the president a petition targets.",
+            "title": "To"
+          },
+          "voices": {
+            "items": {
+              "$ref": "#/components/schemas/PolityVoice"
+            },
+            "title": "Voices",
+            "type": "array"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What was said, whole. Null when the run journaled no text.",
+            "title": "Words"
+          }
+        },
+        "required": [
+          "id",
+          "tick",
+          "kind",
+          "failed",
+          "positions",
+          "moves",
+          "readings",
+          "seats",
+          "coalition",
+          "voices",
+          "acts"
+        ],
+        "title": "PolityRecordEntry",
+        "type": "object"
+      },
+      "PolityRecordLink": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "description": "What ties the two entries in the journal. Never a claim that one caused the other.",
+            "enum": [
+              "same_turn",
+              "pledged_issue",
+              "same_issue",
+              "coalition_vote",
+              "broke_coalition",
+              "petition_vote",
+              "removed",
+              "vacancy",
+              "conversation"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "integer"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "reason"
+        ],
+        "title": "PolityRecordLink",
         "type": "object"
       },
       "PolityRunList": {
@@ -9121,6 +9652,52 @@
           "motifs"
         ],
         "title": "PolityRunOverview",
+        "type": "object"
+      },
+      "PolityRunRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "description": "In journal order.",
+            "items": {
+              "$ref": "#/components/schemas/PolityRecordEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "issues_named": {
+            "description": "Whether the run's prompts gave the issues their names (agents.ISSUES); elsewhere they are only numbers.",
+            "title": "Issues Named",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/PolityRecordLink"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "press": {
+            "description": "What the press told its readers, tick by tick (ADR-046); empty without a press.",
+            "items": {
+              "$ref": "#/components/schemas/PolityPressPoint"
+            },
+            "title": "Press",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "issues_named",
+          "entries",
+          "links",
+          "press"
+        ],
+        "title": "PolityRunRecord",
         "type": "object"
       },
       "PolityRunSummary": {
@@ -9338,6 +9915,26 @@
         "title": "PolityStanding",
         "type": "object"
       },
+      "PolityTally": {
+        "additionalProperties": false,
+        "properties": {
+          "no": {
+            "description": "Everyone else asked: for an amendment, a member who gave no usable answer counts here.",
+            "title": "No",
+            "type": "integer"
+          },
+          "yes": {
+            "title": "Yes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "yes",
+          "no"
+        ],
+        "title": "PolityTally",
+        "type": "object"
+      },
       "PolityTerm": {
         "additionalProperties": false,
         "properties": {
@@ -9437,6 +10034,89 @@
           "details"
         ],
         "title": "PolityTimelineEntry",
+        "type": "object"
+      },
+      "PolityVoice": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "description": "yes, no or none for a chamber member's ballot; join, decline or none for a party. none: no usable answer.",
+            "title": "Answer",
+            "type": "string"
+          },
+          "citizen_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citizen Id"
+          },
+          "note_to_self": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note To Self"
+          },
+          "party_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The party a leader answers for, in coalition talks.",
+            "title": "Party Id"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What they said in public.",
+            "title": "Words"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "PolityVoice",
         "type": "object"
       },
       "PowerIndicesRequest": {
@@ -15088,6 +15768,91 @@
           }
         },
         "summary": "A run's per-tick frames, at most 40 ticks at a time",
+        "tags": [
+          "polity"
+        ]
+      }
+    },
+    "/api/v2/polity/runs/{run_key}/record": {
+      "get": {
+        "operationId": "polity_record_api_v2_polity_runs__run_key__record_get",
+        "parameters": [
+          {
+            "description": "A run key from GET /runs.",
+            "in": "path",
+            "name": "run_key",
+            "required": true,
+            "schema": {
+              "description": "A run key from GET /runs.",
+              "pattern": "^[0-9a-f]{16}$",
+              "title": "Run Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolityRunRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "What was said and done in a run, whole, and what ties it together",
         "tags": [
           "polity"
         ]

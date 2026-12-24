@@ -1,7 +1,7 @@
 /**
  * lib/polity/urlState.ts — the run explorer's URL, read and checked, pure.
  *
- * The page keeps what it shows in the URL (`?run=&tick=&lens=&citizen=`), so a
+ * The page keeps what it shows in the URL (`?run=&view=&tick=&lens=&citizen=&entry=`), so a
  * view can be linked and the browser's back button walks through it. Anything
  * unreadable falls back to the page's default instead of breaking it.
  */
@@ -14,6 +14,14 @@ export function parseLens(raw: string | null): PolityLens {
   return (POLITY_LENSES as readonly string[]).includes(raw ?? '')
     ? (raw as PolityLens)
     : DEFAULT_LENS;
+}
+
+/** The page's two readings of a run: played on the map, or read as what was said and done. */
+export const POLITY_VIEWS = ['replay', 'record'] as const;
+export type PolityView = (typeof POLITY_VIEWS)[number];
+
+export function parseView(raw: string | null): PolityView {
+  return raw === 'record' ? 'record' : 'replay';
 }
 
 /**

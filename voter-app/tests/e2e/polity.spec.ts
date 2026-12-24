@@ -142,4 +142,29 @@ test.describe('Polity — run explorer', () => {
     await expect(page.getByTestId('polity-election-10')).toContainText('21');
     expect(param('citizen')).toBe('21');
   });
+
+  test('the record reads what was done, follows a link and goes back to the map', async ({
+    page,
+  }) => {
+    const param = (name: string) => new URL(page.url()).searchParams.get(name);
+    await page.goto('/polity');
+    await page.getByTestId('polity-view-record').click();
+    await expect(page.getByTestId('polity-record')).toBeVisible();
+    // Rules decide in the fixture run: it has decisions and no texts.
+    await expect(page.getByTestId('record-no-words')).toBeVisible();
+
+    await page.getByTestId('record-filter-citizens').click();
+    const reader = page.getByTestId('record-reader');
+    // Tick 9 of the fixture run: the president is recalled, which leaves the office vacant.
+    await page.locator('[data-testid="record-mark"][data-kind="recall"]').click();
+    await expect(reader).toHaveAttribute('data-kind', 'recall');
+    await expect(page.getByTestId('record-outcome')).toBeVisible();
+    await page.getByTestId('record-after').getByTestId('record-open').first().click();
+    await expect(reader).toHaveAttribute('data-kind', 'pledge');
+
+    await page.getByTestId('record-show-citizen').click();
+    await expect(page.getByTestId('polity-map-canvas')).toBeVisible();
+    expect(param('view')).toBeNull();
+    expect(param('citizen')).not.toBeNull();
+  });
 });

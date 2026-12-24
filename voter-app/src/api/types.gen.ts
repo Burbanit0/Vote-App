@@ -1093,6 +1093,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/polity/runs/{run_key}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was said and done in a run, whole, and what ties it together */
+        get: operations["polity_record_api_v2_polity_runs__run_key__record_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/simulations/manipulability": {
         parameters: {
             query?: never;
@@ -5421,6 +5438,32 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** PolityBillReading */
+        PolityBillReading: {
+            /**
+             * Conceded
+             * @description Partners that voted yes only because the coalition's agreement binds them.
+             */
+            conceded: number[];
+            /** No Seats */
+            no_seats: number;
+            /** Passed */
+            passed: boolean;
+            /**
+             * Reading
+             * @description 1, or 2 after the chamber suspended the bill.
+             */
+            reading: number;
+            /**
+             * Seats
+             * @description The assembly that voted.
+             */
+            seats: components["schemas"]["PolitySeats"][];
+            /** Yes Parties */
+            yes_parties: number[];
+            /** Yes Seats */
+            yes_seats: number;
+        };
         /** PolityBiographyEntry */
         PolityBiographyEntry: {
             /** Details */
@@ -5582,6 +5625,31 @@ export interface components {
             /** To Tick */
             to_tick: number;
         };
+        /** PolityIssueMove */
+        PolityIssueMove: {
+            /** After */
+            after?: number | null;
+            /**
+             * Before
+             * @description The policy before the bill; null for a stated position, journaled as a step only.
+             */
+            before?: number | null;
+            /**
+             * Delta
+             * @description How far it moves: on the 0-1 scale for a law or a leader's stated position, in logits for a forum post.
+             */
+            delta: number;
+            /**
+             * Issue
+             * @description 0-indexed issue dimension.
+             */
+            issue: number;
+            /**
+             * Pledge
+             * @description Where the sitting president's pledge stands on the issue.
+             */
+            pledge?: number | null;
+        };
         /** PolityIssueWeight */
         PolityIssueWeight: {
             /**
@@ -5641,6 +5709,18 @@ export interface components {
              */
             xy: number[];
         };
+        /** PolityPressPoint */
+        PolityPressPoint: {
+            /**
+             * Gap
+             * @description Distance between the president's pledge and where they stand.
+             */
+            gap: number;
+            /** Readers */
+            readers: number;
+            /** Tick */
+            tick: number;
+        };
         /** PolityProjection */
         PolityProjection: {
             /**
@@ -5676,6 +5756,126 @@ export interface components {
             event_type: string;
             /** Tick */
             tick: number;
+        };
+        /** PolityRecordEntry */
+        PolityRecordEntry: {
+            /**
+             * Acts
+             * @description The levers pulled in a citizen's turn or post, each as 'lever: what the kernel applied'.
+             */
+            acts: string[];
+            /**
+             * Article
+             * @description The constitution's article an amendment changes, as a config path.
+             */
+            article?: string | null;
+            /**
+             * Citizen Id
+             * @description Who acted: the speaker, the proposer, the petition's launcher, the message's sender.
+             */
+            citizen_id?: number | null;
+            /**
+             * Coalition
+             * @description The partners, or the parties that left a ruptured coalition.
+             */
+            coalition: number[];
+            /**
+             * Failed
+             * @description The model gave no usable answer, so the turn is silent.
+             */
+            failed: boolean;
+            /**
+             * Goal
+             * @description A stakeholder's goal: office, seats, or policy:<issue> (ADR-047).
+             */
+            goal?: string | null;
+            /**
+             * Id
+             * @description The entry's position in the record.
+             */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pledge" | "campaign" | "speech" | "law" | "coalition" | "amendment" | "petition" | "confidence_vote" | "recall" | "extra_legal" | "post" | "turn" | "message";
+            /** Moves */
+            moves: components["schemas"]["PolityIssueMove"][];
+            /** New */
+            new?: boolean | number | string | null;
+            /** Note To Self */
+            note_to_self?: string | null;
+            /** Old */
+            old?: boolean | number | string | null;
+            /**
+             * Other Initiative
+             * @description Something the agent wanted that the rules do not offer: recorded, never applied.
+             */
+            other_initiative?: string | null;
+            /** Outcome */
+            outcome?: ("enacted" | "rejected" | "blocked" | "suspended" | "pending" | "formed" | "failed" | "ruptured" | "ratified" | "expired" | "lapsed" | "confidence_vote" | "kept" | "lost" | "stayed" | "removed") | null;
+            /**
+             * Party Id
+             * @description The party that proposed a government bill.
+             */
+            party_id?: number | null;
+            /**
+             * Positions
+             * @description A pledge's position on every issue; empty otherwise.
+             */
+            positions: number[];
+            /** Rationale */
+            rationale?: string | null;
+            /** Readings */
+            readings: components["schemas"]["PolityBillReading"][];
+            referendum?: components["schemas"]["PolityTally"] | null;
+            /** Resolved Tick */
+            resolved_tick?: number | null;
+            /** @description The sortition chamber's review of a bill. */
+            review?: components["schemas"]["PolityTally"] | null;
+            /**
+             * Seats
+             * @description The assembly's seats when a coalition was discussed.
+             */
+            seats: components["schemas"]["PolitySeats"][];
+            /** Signatures */
+            signatures?: number | null;
+            /** Signed Ratio */
+            signed_ratio?: number | null;
+            /** @description The chamber's vote on an amendment, or the citizens' to keep the president. */
+            tally?: components["schemas"]["PolityTally"] | null;
+            /**
+             * Threshold
+             * @description The share to exceed (amendment) or reach (petition).
+             */
+            threshold?: number | null;
+            /** Tick */
+            tick: number;
+            /**
+             * To
+             * @description The message's recipient, or the president a petition targets.
+             */
+            to?: number | null;
+            /** Voices */
+            voices: components["schemas"]["PolityVoice"][];
+            /**
+             * Words
+             * @description What was said, whole. Null when the run journaled no text.
+             */
+            words?: string | null;
+        };
+        /** PolityRecordLink */
+        PolityRecordLink: {
+            /**
+             * Reason
+             * @description What ties the two entries in the journal. Never a claim that one caused the other.
+             * @enum {string}
+             */
+            reason: "same_turn" | "pledged_issue" | "same_issue" | "coalition_vote" | "broke_coalition" | "petition_vote" | "removed" | "vacancy" | "conversation";
+            /** Source */
+            source: number;
+            /** Target */
+            target: number;
         };
         /** PolityRunList */
         PolityRunList: {
@@ -5729,6 +5929,28 @@ export interface components {
              * @enum {string}
              */
             vote_coverage: "all" | "audit_sample" | "none";
+        };
+        /** PolityRunRecord */
+        PolityRunRecord: {
+            /**
+             * Entries
+             * @description In journal order.
+             */
+            entries: components["schemas"]["PolityRecordEntry"][];
+            /**
+             * Issues Named
+             * @description Whether the run's prompts gave the issues their names (agents.ISSUES); elsewhere they are only numbers.
+             */
+            issues_named: boolean;
+            /** Key */
+            key: string;
+            /** Links */
+            links: components["schemas"]["PolityRecordLink"][];
+            /**
+             * Press
+             * @description What the press told its readers, tick by tick (ADR-046); empty without a press.
+             */
+            press: components["schemas"]["PolityPressPoint"][];
         };
         /** PolityRunSummary */
         PolityRunSummary: {
@@ -5805,6 +6027,16 @@ export interface components {
             /** Tick */
             tick: number;
         };
+        /** PolityTally */
+        PolityTally: {
+            /**
+             * No
+             * @description Everyone else asked: for an amendment, a member who gave no usable answer counts here.
+             */
+            no: number;
+            /** Yes */
+            yes: number;
+        };
         /** PolityTerm */
         PolityTerm: {
             /** End Tick */
@@ -5838,6 +6070,32 @@ export interface components {
             event_type: string;
             /** Tick */
             tick: number;
+        };
+        /** PolityVoice */
+        PolityVoice: {
+            /**
+             * Answer
+             * @description yes, no or none for a chamber member's ballot; join, decline or none for a party. none: no usable answer.
+             */
+            answer: string;
+            /** Citizen Id */
+            citizen_id?: number | null;
+            /** Note To Self */
+            note_to_self?: string | null;
+            /**
+             * Party Id
+             * @description The party a leader answers for, in coalition talks.
+             */
+            party_id?: number | null;
+            /** Rationale */
+            rationale?: string | null;
+            /** Round */
+            round?: number | null;
+            /**
+             * Words
+             * @description What they said in public.
+             */
+            words?: string | null;
         };
         /**
          * PowerIndicesRequest
@@ -9826,6 +10084,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PolityFrames"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    polity_record_api_v2_polity_runs__run_key__record_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A run key from GET /runs. */
+                run_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolityRunRecord"];
                 };
             };
             /** @description Bad Request */

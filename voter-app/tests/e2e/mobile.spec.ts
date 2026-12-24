@@ -187,6 +187,17 @@ test.describe('Mobile viewport — the six real surfaces', () => {
     await expect.poll(() => new URL(page.url()).searchParams.get('tick')).toBe('1');
     await page.getByTestId('polity-lens-party').tap();
     await expect.poll(() => new URL(page.url()).searchParams.get('lens')).toBe('party');
+
+    // The record too: its timeline scrolls inside its own frame.
+    await page.getByTestId('polity-view-record').tap();
+    await expect(page.getByTestId('record-reader')).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      )
+    ).toBeLessThanOrEqual(2);
+    await page.getByTestId('record-next').tap();
+    await expect.poll(() => new URL(page.url()).searchParams.get('entry')).not.toBeNull();
   });
 
   // The story test below was flaky on loaded runners: the paradox readout's placeholder fitted

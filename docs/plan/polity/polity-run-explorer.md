@@ -78,6 +78,26 @@ A frame is the state after its tick, plus what happened in it. The API serves fr
 
 **Drawing (ADR-013):** citizens are drawn on a canvas. Parties, the president, the selection and the axes are SVG over it. The tests check the scene and a recording context, not pixels.
 
+## The record: what was said and done
+
+`?view=record` replaces the player with a reading of the run (`&entry=` names the entry open). `api/domain/polity/run_record.py`
+builds it from the journal and `GET /runs/{run_key}/record` serves it whole.
+
+- **An entry gathers its events.** A bill's proposal, readings, chamber review and fate are one entry; an amendment's proposal,
+  every member's ballot and its result are another. The others are pledges, speeches, coalition talks, petitions, confidence
+  votes, recalls, forum posts, citizens' turns and private messages.
+- **A link is something the journal records:** the same turn, an issue in the pledge, the last law on the same issue, the
+  coalition in force, the petition a vote answers. It never says that one entry caused the other, and the page says so.
+- **Texts exist only where a model spoke.** A rule run shows its decisions and says that nobody speaks. A law has no written
+  text in any run, only the issues it moves.
+- **Issues have names only where an agent plays:** its prompts name them (`agents.ISSUES`). Elsewhere they are numbers
+  (`issues_named`).
+- **A petition lapses** when the president it targets is recalled or a new mandate begins, since the kernel drops it then.
+- **The press lane** appears only when the run journals `press_story`, which holds a gap and a readership, no headline.
+- **Exported runs:** `scripts/export_polity_runs.py` writes the record in files of 500 entries (`record-<n>.json.gz`) and their count
+  in `run.json.gz` (`record_files`).
+  A copy exported before that answers 404 and the page asks for a new export.
+
 ## Measured on real runs
 
 `fast_api_voter/scripts/check_polity_explorer_real_runs.py` reads every run under the given roots through the API and records times and sizes in `check_polity_explorer_real_runs_results.md`.
@@ -118,5 +138,4 @@ The plan's budgets are 1.5 s cold, 50 ms cached and 400 KB of frames.
 ## Not in v1
 
 - **Live runs:** following a run while it is still running.
-- **Legislation:** bill-by-bill legislative detail beyond the timeline's glyphs.
 - **Comparison:** comparing several runs side by side.
