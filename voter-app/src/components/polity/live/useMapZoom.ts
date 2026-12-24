@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { select, zoom, zoomIdentity, zoomTransform, type ZoomBehavior } from 'd3';
+import { useEffect, useRef, useState } from 'react';
+import { select, zoom, zoomIdentity, zoomTransform } from 'd3';
 import { LIVE_HEIGHT, LIVE_WIDTH, type Point } from '../../../lib/polity/live';
 
 const MAX_ZOOM = 12;
@@ -17,30 +17,32 @@ function startsGesture(this: SVGSVGElement, event: MouseEvent | TouchEvent | Whe
   return !event.ctrlKey && event.button === 0;
 }
 
-/** Zooming and panning the public map, in the map's own units. */
+/** The whole map, which neither the view nor a pan leaves. */
+const BOX: [[number, number], [number, number]] = [
+  [0, 0],
+  [LIVE_WIDTH, LIVE_HEIGHT],
+];
+
+/** Zooming and panning the public map, in the map's own units. The svg is always mounted. */
 export function useMapZoom() {
   const svg = useRef<SVGSVGElement>(null);
-  const behavior = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const [view, setView] = useState(zoomIdentity);
-
-  useEffect(() => {
-    const element = svg.current;
-    if (!element) return undefined;
-    const box: [[number, number], [number, number]] = [
-      [0, 0],
-      [LIVE_WIDTH, LIVE_HEIGHT],
-    ];
-    const zooming = zoom<SVGSVGElement, unknown>()
-      .extent(box)
-      .translateExtent(box)
+  const [zooming] = useState(() =>
+    zoom<SVGSVGElement, unknown>()
+      .extent(BOX)
+      .translateExtent(BOX)
       .scaleExtent([1, MAX_ZOOM])
       .filter(startsGesture)
       .clickDistance(CLICK_SLIP)
       .wheelDelta((event: WheelEvent) =>
         Math.min(Math.max(-event.deltaY * 0.02, -WHEEL_STEP), WHEEL_STEP)
       )
-      .on('zoom', (event: { transform: typeof zoomIdentity }) => setView(event.transform));
-    behavior.current = zooming;
+      .on('zoom', (event: { transform: typeof zoomIdentity }) => setView(event.transform))
+  );
+  const map = () => select(svg.current as SVGSVGElement);
+
+  useEffect(() => {
+    const element = svg.current as SVGSVGElement;
     const selection = select(element).call(zooming);
     // At its limits d3 lets the wheel go, and the browser would zoom the whole page instead.
     const keepWheel = (event: WheelEvent) => {
@@ -51,19 +53,16 @@ export function useMapZoom() {
       selection.on('.zoom', null);
       element.removeEventListener('wheel', keepWheel);
     };
-  }, []);
+  }, [zooming]);
 
-  const zoomBy = useCallback((factor: number) => {
-    if (svg.current && behavior.current) behavior.current.scaleBy(select(svg.current), factor);
-  }, []);
-  const reset = useCallback(() => {
-    if (svg.current && behavior.current)
-      behavior.current.transform(select(svg.current), zoomIdentity);
-  }, []);
-  /** Brings a point to the middle, as far as the map's edges allow. */
-  const centre = useCallback(([x, y]: Point) => {
-    if (svg.current && behavior.current) behavior.current.translateTo(select(svg.current), x, y);
-  }, []);
-
-  return { svg, view, zoomBy, reset, centre, zoomed: isZoomed(view), atMost: view.k >= MAX_ZOOM };
+  return {
+    svg,
+    view,
+    zoomed: isZoomed(view),
+    atMost: view.k >= MAX_ZOOM,
+    zoomBy: (factor: number) => zooming.scaleBy(map(), factor),
+    reset: () => zooming.transform(map(), zoomIdentity),
+    /** Brings a point to the middle, as far as the map's edges allow. */
+    centre: ([x, y]: Point) => zooming.translateTo(map(), x, y),
+  };
 }

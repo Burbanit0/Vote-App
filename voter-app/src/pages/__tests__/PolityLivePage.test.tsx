@@ -204,6 +204,17 @@ describe('PolityLivePage', () => {
     expect(view.getAttribute('transform')).toContain('scale(1.41');
   });
 
+  it('zooms on Cmd + wheel and on a double click, but not a Ctrl one, which opens a menu', async () => {
+    renderAt();
+    const map = await screen.findByTestId('live-map');
+    const view = screen.getByTestId('live-view');
+    fireEvent.doubleClick(map, { ctrlKey: true });
+    expect(fireEvent.wheel(map, { deltaY: 120, metaKey: true })).toBe(false);
+    expect(view.getAttribute('transform')).toContain('scale(1)');
+    fireEvent.doubleClick(map, { clientX: 500, clientY: 300 });
+    await waitFor(() => expect(view.getAttribute('transform')).toContain('scale(2)'));
+  });
+
   it('pans once zoomed; before that, one finger scrolls the page', async () => {
     renderAt();
     const map = await screen.findByTestId('live-map');
