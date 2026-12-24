@@ -57,7 +57,24 @@ const polityPseudo: PolityKeys = {
     pause: '⟦Páúsé~~⟧',
     slider: '⟦Tríméstré~~~~ áffíçhé~~~⟧',
     yearMark: '⟦Áññéé~~ {{year}}⟧',
-    streets: '⟦Dáñs~~ lá~ rúé~~⟧',
+    streets: '⟦Máñífésté~~~~ çé~ tríméstré~~~~⟧',
+    mapKeys:
+      '⟦Cárté~~ dés~~ çítóyéñs~~~ :~ lés~~ flèçhés~~~ pásséñt~~~ d’úñ~~ çítóyéñ~~~ à~ l’áútré,~~~ Éçháp~~ ñ’éñ~~ súít~~ plús~~ áúçúñ~~⟧',
+    zoomIn: '⟦Zóómér~~~⟧',
+    zoomOut: '⟦Dézóómér~~~⟧',
+    zoomReset: '⟦Vóír~~ tóúté~~ lá~ çárté~~⟧',
+    pickHint:
+      '⟦Clíqúéz~~~ súr~~ úñ~ póíñt~~ póúr~~ súívré~~~ úñ~ çítóyéñ.~~~ Ctrl~~ +~ mólétté~~~ óú~ déúx~~ dóígts~~~ póúr~~ zóómér.~~~⟧',
+    pickedParty: '⟦Pártí~~ :~ {{party}}.~⟧',
+    acts: {
+      none: '⟦Né~ prótésté~~~ pás~~ çé~ tríméstré.~~~~⟧',
+      sign: '⟦Sígñé~~ úñé~~ pétítíóñ~~~ çé~ tríméstré.~~~~⟧',
+      launch: '⟦Láñçé~~ úñé~~ pétítíóñ~~~ çé~ tríméstré.~~~~⟧',
+      streets: '⟦Máñífésté~~~~ dáñs~~ lá~ rúé~~ çé~ tríméstré.~~~~⟧',
+      wait: '⟦Préfèré~~~ áttéñdré~~~ lá~ próçháíñé~~~~ éléçtíóñ.~~~~⟧',
+    },
+    chamber: '⟦Síègé~~ à~ lá~ çhámbré~~~ tíréé~~ áú~ sórt.~~⟧',
+    pickedStory: '⟦Líré~~ sóñ~~ hístóíré~~~⟧',
     parties: {
       blue: '⟦Bléú~~⟧',
       orange: '⟦Ámbré~~⟧',

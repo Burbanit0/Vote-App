@@ -58,7 +58,24 @@ const polityFr = {
     pause: 'Pause',
     slider: 'Trimestre affiché',
     yearMark: 'Année {{year}}',
-    streets: 'Dans la rue',
+    streets: 'Manifeste ce trimestre',
+    mapKeys:
+      'Carte des citoyens : les flèches passent d’un citoyen à l’autre, Échap n’en suit plus aucun',
+    zoomIn: 'Zoomer',
+    zoomOut: 'Dézoomer',
+    zoomReset: 'Voir toute la carte',
+    pickHint:
+      'Cliquez sur un point pour suivre un citoyen. Ctrl + molette ou deux doigts pour zoomer.',
+    pickedParty: 'Parti : {{party}}.',
+    acts: {
+      none: 'Ne proteste pas ce trimestre.',
+      sign: 'Signe une pétition ce trimestre.',
+      launch: 'Lance une pétition ce trimestre.',
+      streets: 'Manifeste dans la rue ce trimestre.',
+      wait: 'Préfère attendre la prochaine élection.',
+    },
+    chamber: 'Siège à la chambre tirée au sort.',
+    pickedStory: 'Lire son histoire',
     parties: {
       blue: 'Bleu',
       orange: 'Ambre',

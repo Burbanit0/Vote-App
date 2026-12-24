@@ -268,20 +268,29 @@
    election colours them in a wave, digits and bars roll to their value. A phone draws the
    same map far smaller, so its marks are larger there. */
 .live-dot {
-  r: 4.5px;
+  r: calc(4.5px * var(--live-dot, 1));
   fill: currentColor;
   opacity: 0.55;
   transition: transform 0.48s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .live-dot[data-streets] {
-  r: 4px;
+  r: calc(4px * var(--live-dot, 1));
   fill: var(--card);
   stroke: var(--foreground);
-  stroke-width: 3.5px;
+  stroke-width: calc(3.5px * var(--live-dot, 1));
   opacity: 1;
 }
 .live-mark {
   transition: transform 0.48s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.live-slip {
+  transform: scale(var(--live-mark, 1));
+}
+.live-ring {
+  r: calc(11px * var(--live-dot, 1));
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: calc(3px * var(--live-dot, 1));
 }
 .live-name {
   font-size: 25px;
@@ -292,14 +301,18 @@
 }
 @media (width < 48rem) {
   .live-dot {
-    r: 8.5px;
+    r: calc(8.5px * var(--live-dot, 1));
   }
   .live-dot[data-streets] {
-    r: 7.5px;
-    stroke-width: 6px;
+    r: calc(7.5px * var(--live-dot, 1));
+    stroke-width: calc(6px * var(--live-dot, 1));
   }
   .live-slip {
-    transform: scale(1.8);
+    transform: scale(calc(1.8 * var(--live-mark, 1)));
+  }
+  .live-ring {
+    r: calc(18px * var(--live-dot, 1));
+    stroke-width: calc(5px * var(--live-dot, 1));
   }
 }
 .live-roll {
