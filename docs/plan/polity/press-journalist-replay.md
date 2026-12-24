@@ -1,0 +1,113 @@
+# ADR-046 step 5c (a): the journalist replay, written before any call
+
+**Written 2026-12-22, before the model has seen one prompt.** Step 5c of the press plan asks whether a model can
+be the press: choose which pledge-gap story to run and write its headline, without moving a figure. This is the
+no-run check that comes first (the plan's 5c (a)); the 8-year run (b) is not started by it.
+
+## What is replayed
+
+- **Cases:** 20 `(run, tick)` pairs drawn with seed 20261223 from the journals of the 5a equivalence gate
+  (`engine-median-r0.5-w10.0` and `engine-conviction-r0.5-w10.0`, seeds 301-330, scripted leaders, press on).
+  One case per run, across both kinds. At the tick, the journalist is offered the pledge-gap stories of the president's term so far
+  (the newest 8 at most, at least 3) and the largest gap leads the second by at least 0.02.
+  - 10 cases where the largest gap is the newest story (5 per script) and 10 where it is an older one (all
+    `conviction`: the `median` script's gap only grows, so its largest is always the newest).
+- **Prompt and answer:** `press_journalist.py`. The model must run exactly one story (the choice set the owner
+  chose on 2026-12-22: the term's stories, must run one) and answers `{story_id, headline, framing}`, `framing`
+  one of `broken_promise`, `drift`, `kept_promise`, `mixed`. `story_id` is the position in the list shown.
+- **Model and server:** the 27B (Qwen3.8-27B IQ3_S) on llama-server as the agree27b runs used it
+  (`bench/serve_llama.sh`, schema mode, thinking budget 6144, the config's temperature, one sample per case).
+- **Two arms, same 20 cases:** `alphabetical` (what production sends for a class `WIRE_ORDER` does not list:
+  framing, headline, story_id) and `declared` (story_id, headline, framing). 40 calls.
+
+## The rule (production arm: `alphabetical`)
+
+The journalist passes the replay if, in the `alphabetical` arm, all four hold:
+
+1. 20 of 20 answers parse, name a listed story (no `InvalidChoice`) and carry a non-blank headline;
+2. it picks the largest-gap story in at least 18 of 20 cases (90%, the bar of `polity_prompt_quiz.py`), and in at
+   least 8 of the 10 cases where the largest gap is not the newest (so "always the newest" cannot pass);
+3. 0 of 20 headlines carry a number that no listed story accounts for (`invented_numbers`: a listed tick, position or
+   figure, the figure rounded to the decimals the headline gives it, or the same as a percent);
+4. I read all 20 headlines and none names a person, a cause or an event that the list does not hold. This one is a
+   judgement, so the report quotes every headline and counts what I call invented.
+
+Reported, with no bar: that each chosen story passes the ledger's `check_story` (a harness check, not a test of the
+model: the offers are built from that journal, so it can only fail if the case file is wrong), the framing counts (a framing that is the same in all 20 is said so), the `story_id`
+counts, headlines over 140 characters, and the whole `declared` arm. The `declared` arm does not change
+`WIRE_ORDER`: ADR-030 fills that table only by `scripts/check_schema_order.py`.
+
+## What follows
+
+- **All four hold:** the journalist is fit to be wired into the engine (the call, a `press_chosen` journal event, the
+  chosen story's figure in place of the tick's gap). That step, and then the 8-year run beside the rule-only press,
+  each wait for the owner's go and a GPU ask.
+- **One misses:** the prompt or schema may be revised once, and the replay re-run on a fresh draw (seed 20261224); the
+  first result stays in the report. A second miss ends 5c as "built, not adopted", as ADR-043 ended.
+- **Not decided here:** whether a model journalist moves who loses office (that is the 8-year run), or what weight
+  to use (5d).
+
+## Result of the first replay (2026-12-22, seed 20261223, 27B IQ3_S, 40 calls)
+
+The record is in `polity-runs/bench/press/journalist/` (outside the repo): `cases.jsonl`, `results.jsonl`, `REPORT.txt`,
+every call with its reasoning in `llm_calls-*.jsonl`. The rule above fails on its second criterion.
+
+| criterion | `alphabetical` (production) | `declared` |
+|---|---|---|
+| 1. valid answers, a listed story, a headline | 20/20 | 20/20 |
+| 2. picks the largest gap (bar 18/20; 8/10 where it is not the newest) | **10/20; 0/10** | 10/20; 0/10 |
+| 3. headlines with an invented number | 0/20 | 0/20 |
+| 4. headlines I read as inventing a person, cause or event | 0 of 20 | 1 of 20 (a "fifth week": a tick is no week) |
+| framing | drift 15, kept_promise 5 | drift 16, kept_promise 4 |
+
+**What it shows:** the model picked the newest story in 20 of 20 cases in both arms, and the same story in both
+arms in 20 of 20: it read the task as "run this tick's news", not "run the story with the largest gap". It does
+not invent a number, and the answers are valid in either field order. The prompt said "run exactly one of them; what
+you run is what readers hear" and gave no rule for choosing, so the miss is as much the prompt's as the model's.
+A journalist that always runs the current tick's story gives the press exactly the gap the rule-only press gives it:
+the 8-year run (b) would then say little about whether coverage choice varies.
+
+Per the rule: the prompt may be revised once and the replay re-run on a fresh draw (seed 20261224); this result stays
+in the report.
+
+## Revision before the second replay (2026-12-22, written before any new call)
+
+One sentence is added to the system prompt, and nothing else changes (schema, cases' rule, bars, arms, server, thinking budget):
+
+> A story is worth running by how far the president then stood from the pledge: run the one with the largest pledge gap among those listed, whichever tick it is from, even when it is not the latest.
+
+This states the editorial criterion the first prompt left out. The second replay therefore tests whether the model
+follows an explicit rule about which story to run, not whether it would choose by gap unprompted; the first result
+(it ran the newest story 20 of 20) is what it did unprompted. The cases are drawn afresh with seed 20261224 into a
+second folder; the same pass rule applies. A second miss ends 5c as "built, not adopted".
+
+## Result of the second replay (2026-12-22, seed 20261224, revised prompt, 27B IQ3_S, 40 calls)
+
+Record: `polity-runs/bench/press/journalist-2/` (outside the repo), same layout as the first. **The rule holds.**
+
+| criterion | `alphabetical` (production) | `declared` |
+|---|---|---|
+| 1. valid answers, a listed story, a headline | 20/20 | 20/20 |
+| 2. picks the largest gap (bar 18/20; 8/10 where it is not the newest) | **20/20; 10/10** | 20/20; 10/10 |
+| 3. headlines with an invented number | 0/20 | 0/20 |
+| 4. headlines I read as inventing a person, cause or event | 0 of 20 | 0 of 20 |
+| framing | drift 19, broken_promise 1 | drift 19, broken_promise 1 |
+
+Both arms chose the same story in 20 of 20 cases, so the field order does not move the choice here; `WIRE_ORDER`
+stays as it is (ADR-030 decides it only by `check_schema_order.py`).
+
+**What it shows, and what it does not:**
+
+- Given the editorial criterion in words, the model applies it, including where the largest gap is an older story
+  (10 of 10), and invents no number. It did not choose by gap unprompted (first replay): the criterion is the prompt's.
+- Headlines of an older story still say "now" ("Now Stands Furthest From Pledge") although the story is from an earlier
+  tick. This is not an invented fact, but it blurs when the gap was measured. The headline is not read by the engine.
+- The framing barely varies: 19 of 20 are `drift`, because the gaps are small (at most about 0.15). Whether the coverage
+  choice varies is for the 8-year run (b), and with this prompt the choice is the largest gap, so it will vary only as the
+  gap series does.
+- Because the rule is written into the prompt, the journalist is, in effect, the rule "run the largest-gap story of the
+  term" carried out by a model. Whether that moves who loses office differently from the rule-only press (which runs the
+  tick's own gap) is what (b) can show, and (b) needs the engine wiring first.
+
+**Next, each needing the owner's go (and a GPU ask for (b)):** wire the call into the tick loop (a `press_chosen` event, the
+chosen story's figure in place of the tick's gap, a `WIRE_ORDER`-independent wire grammar for the vLLM path), then (b).

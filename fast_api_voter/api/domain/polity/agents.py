@@ -311,11 +311,11 @@ def _shape(node: Mapping[str, Any]) -> str:
     return _SCALARS[node["type"]]
 
 
-def answer_rule(json_schema: dict[str, Any]) -> str:
+def answer_rule(json_schema: dict[str, Any], order: Mapping[str, Sequence[str]] = WIRE_ORDER) -> str:
     """The answer's fields, read from the schema the call is constrained by, in the order it sends them (ADR-030).
     The prompts used to say "in the schema given" and never show it, so the 27B spent its reasoning rebuilding
     it (OBS-053)."""
-    return f"Answer with one JSON object with exactly these fields: {_shape(json.loads(wire_schema(json_schema, WIRE_ORDER)))}."
+    return f"Answer with one JSON object with exactly these fields: {_shape(json.loads(wire_schema(json_schema, order)))}."
 
 
 # ── the president's turn ──────────────────────────────────────────────────
