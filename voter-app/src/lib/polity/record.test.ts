@@ -1,5 +1,6 @@
 import {
   LANE_HEIGHT,
+  RECORD_LANES,
   entryAt,
   firmest,
   layoutRecord,
@@ -34,6 +35,10 @@ describe('layoutRecord', () => {
     // Each tick owns a tenth of the width, and a mark sits in the middle of its own.
     expect([marks[0].x, marks[3].x]).toEqual([50, 550]);
     expect(marks[0].y).toBe(LANE_HEIGHT / 2);
+    // Each lane is one band lower than the one before it.
+    expect(marks.map((m) => m.y / LANE_HEIGHT - 0.5)).toEqual(
+      marks.map((m) => RECORD_LANES.indexOf(m.lane))
+    );
   });
 
   it('keeps the weightiest kind whichever comes first', () => {
@@ -58,6 +63,8 @@ describe('layoutRecord', () => {
 describe('moving through the record', () => {
   it('opens on the first entry of the last quarter up to the tick, or on the first of all', () => {
     expect(entryAt(ENTRIES, 4)).toBe(1);
+    expect(entryAt(ENTRIES, 2)).toBe(1);
+    expect(entryAt(ENTRIES, 9)).toBe(4);
     expect(entryAt(ENTRIES.slice(4), 1)).toBe(4);
     expect(entryAt([], 1)).toBeNull();
   });
@@ -74,14 +81,20 @@ describe('moving through the record', () => {
       key: 'k',
       issues_named: true,
       entries: ENTRIES,
-      links: [{ source: 0, target: 3, reason: 'pledged_issue' as const }],
+      links: [
+        { source: 0, target: 3, reason: 'pledged_issue' as const },
+        { source: 1, target: 2, reason: 'same_turn' as const },
+      ],
       press: [],
     };
     expect(relatedTo(3, record)).toEqual({
       before: [{ entry: ENTRIES[0], reason: 'pledged_issue' }],
       after: [],
     });
-    expect(relatedTo(0, record).after[0].entry.id).toBe(3);
+    expect(relatedTo(0, record)).toEqual({
+      before: [],
+      after: [{ entry: ENTRIES[3], reason: 'pledged_issue' }],
+    });
   });
 });
 
