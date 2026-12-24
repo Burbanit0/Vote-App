@@ -92,17 +92,22 @@ def chosen_story(turn: JournalistTurn, candidates: Sequence[Story]) -> Story:
 _NUMBER = re.compile(r"\d+(?:\.(\d+))?")
 
 
+def _accounted_for(x: float, places: int, figures: Sequence[float], whole: set[float]) -> bool:
+    """A listed tick, position, start or current tick, or a listed figure rounded to the decimals the headline gives it or as a percent."""
+    return (
+        x in whole
+        or (places in (1, 2, 3) and any(abs(round(f, places) - x) < 1e-9 for f in figures))
+        or (places in (0, 1) and any(abs(round(100 * f, places) - x) < 1e-9 for f in figures))
+    )
+
+
 def invented_numbers(headline: str, candidates: Sequence[Story], *, tick: int, term_start: int) -> list[str]:
     """The numbers in a headline that no listed story, tick or position accounts for. A number is accounted for if it is a
     listed tick, the current tick, the term's start or a position, or a figure of a listed story written as the figure
     rounded to the decimals the headline gives it (0.412 as 0.41 or 0.4) or as a percent rounded the same way (41%, 41.2%)."""
+    figures = [s.figure for s in candidates]
     whole = {float(s.tick) for s in candidates} | {float(tick), float(term_start)} | {float(i) for i in range(1, len(candidates) + 1)}
-    invented = []
-    for match in _NUMBER.finditer(headline):
-        text, x, places = match.group(0), float(match.group(0)), len(match.group(1) or "")
-        figure_decimals = places in (1, 2, 3) and any(abs(round(s.figure, places) - x) < 1e-9 for s in candidates)
-        figure_percent = places in (0, 1) and any(abs(round(100 * s.figure, places) - x) < 1e-9 for s in candidates)
-        if x in whole or figure_decimals or figure_percent:
-            continue
-        invented.append(text)
-    return invented
+    return [
+        match.group(0) for match in _NUMBER.finditer(headline)
+        if not _accounted_for(float(match.group(0)), len(match.group(1) or ""), figures, whole)
+    ]

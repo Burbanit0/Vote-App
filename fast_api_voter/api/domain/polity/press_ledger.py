@@ -36,16 +36,12 @@ class Story:
     figure: float
 
 
-def check_story(story: Story, events: Mapping[int, JournalEvent]) -> None:
-    """Raise InvalidStory unless the story is what its cited events say. `events` maps event_id to event."""
-    source = _FIGURE_SOURCE.get(story.kind)
-    if source is None:
-        raise InvalidStory(f"unknown story kind {story.kind!r}")
+def _cited_event(story: Story, events: Mapping[int, JournalEvent], event_type: str) -> JournalEvent:
+    """The one event the story cites, if it is in the journal under its own id, of the kind's type and at the story's tick."""
     if not story.cited_event_ids:
         raise InvalidStory(f"{story.kind} story at tick {story.tick} cites no event")
     if len(story.cited_event_ids) != 1:  # one figure, one source event; a kind reading several would say so here
         raise InvalidStory(f"{story.kind} story must cite exactly one event, not {len(story.cited_event_ids)}")
-    event_type, key = source
     cited = events.get(story.cited_event_ids[0])
     if cited is None or cited.event_id != story.cited_event_ids[0]:
         raise InvalidStory(f"{story.kind} story cites event {story.cited_event_ids[0]}, which is not in the journal")
@@ -53,10 +49,25 @@ def check_story(story: Story, events: Mapping[int, JournalEvent]) -> None:
         raise InvalidStory(f"{story.kind} story cites a {cited.event_type} event, not a {event_type}")
     if cited.tick != story.tick:
         raise InvalidStory(f"{story.kind} story is at tick {story.tick} but event {cited.event_id} is at tick {cited.tick}")
+    return cited
+
+
+def _is_number(value: object) -> bool:
+    """A finite int or float; a bool is a flag, not a figure."""
+    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def check_story(story: Story, events: Mapping[int, JournalEvent]) -> None:
+    """Raise InvalidStory unless the story is what its cited events say. `events` maps event_id to event."""
+    source = _FIGURE_SOURCE.get(story.kind)
+    if source is None:
+        raise InvalidStory(f"unknown story kind {story.kind!r}")
+    event_type, key = source
+    cited = _cited_event(story, events, event_type)
     carried = cited.payload.get(key)
-    if isinstance(carried, bool) or not isinstance(carried, int | float):
+    if not _is_number(carried):
         raise InvalidStory(f"event {cited.event_id} carries no numeric {key} ({carried!r})")
-    if isinstance(story.figure, bool) or not isinstance(story.figure, int | float) or not math.isfinite(story.figure) or story.figure != carried:
+    if not _is_number(story.figure) or story.figure != carried:
         raise InvalidStory(f"{story.kind} story figure {story.figure!r} is not the {key} of event {cited.event_id} ({carried!r})")
 
 
