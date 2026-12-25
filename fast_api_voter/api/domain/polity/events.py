@@ -331,6 +331,19 @@ class PressStory(Event):
 
 
 @dataclass(frozen=True, kw_only=True)
+class PressNews(Event):
+    """ADR-046 (press-news-attention.md): the story the scripted editor ran this tick (`vote.press_editor`), the one its readers
+    keep in mind until the next."""
+
+    EVENT_TYPE = "press_news"
+    kind: str  # press_story.BILL, PLEDGE or SCANDAL, or newsroom.PETITION or RUPTURE
+    issues: list[int]
+    story_tick: int  # when what it tells happened
+    bill_id: int = OMIT
+    moved: int = OMIT  # readers whose views moved toward the bill, present the first time a bill runs under press_opinion
+
+
+@dataclass(frozen=True, kw_only=True)
 class PressChosen(Event):
     """ADR-046 step 5c: the story the model journalist ran this tick, picked from the term's `press_story` events
     (`vote.press_journalist`). `story_event_id` is the cited `press_story`; `figure` is its gap, the one the
@@ -822,7 +835,7 @@ EVENT_CLASSES: tuple[type[Event], ...] = (
     ReferendumHeld, EngagementUpdated, ExtraLegalAct, CampaignRun, PartyFounded, PartyDissolved, PartyRepositioned,
     PresidentRepositioned,
     StakeholdersDrawn, StakeholderTurnTaken, PrivateMessageSent,
-    PressStory, PressChosen,
+    PressStory, PressChosen, PressNews,
 )
 
 EVENT_TYPES: dict[str, type[Event]] = {cls.EVENT_TYPE: cls for cls in EVENT_CLASSES}

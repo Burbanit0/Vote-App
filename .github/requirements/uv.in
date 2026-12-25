@@ -1,0 +1,2 @@
+# fast_api_voter/scripts/rented/pod_start.sh, on a rented GPU pod. Same version as the images' uv.
+uv==0.12.11
