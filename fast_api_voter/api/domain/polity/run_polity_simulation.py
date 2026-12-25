@@ -2947,6 +2947,21 @@ def stays_home(citizen: Citizen, config: PolityConfig, tick: int) -> bool:
     return int(hashlib.sha256(f"{config.run.seed}:{tick}:{citizen.citizen_id}:home".encode()).hexdigest()[:8], 16) < share * 2**32
 
 
+def _abstention_causes(
+    citizens: list[Citizen], config: PolityConfig, tick: int, *, indifferent: int = 0, blank_only: int = 0,
+) -> dict[str, int]:
+    """Why those an election counts in `abstained` did: they gave up (ADR-021), life kept them away (ADR-045), no
+    candidate was worth the trip (ADR-039), or their ballot held only a Blank that is not a choice. Only the causes
+    someone had."""
+    causes = {
+        "gave_up": sum(not c.engaged for c in citizens),
+        "away": sum(c.engaged and stays_home(c, config, tick) for c in citizens),
+        "indifferent": indifferent,
+        "blank_only": blank_only,
+    }
+    return {cause: count for cause, count in causes.items() if count} or OMIT
+
+
 def _llm_ballots(
     citizens: list[Citizen], nominees: list[Citizen], config: PolityConfig, journal: Journal, tick: int,
     llm_client: LlmClientProtocol,
@@ -3059,12 +3074,13 @@ def _hold_presidential_election(
     invalidated = False
     blank_share_value: float | None = None
     all_candidate_ids: set[int] = set()
-    abstained = 0
+    abstained = indifferent = blank_only = 0
     if nominees:
         all_candidate_ids = {c.citizen_id for c in nominees}
         ballots, abstained = _presidential_ballots(
             citizens, nominees, config, journal, tick, llm_client, _judged_incumbent(citizens, incumbent_id, config, policy),
         )
+        indifferent = len(_voters(citizens, config, tick)) - len(ballots)
         if ballots_out is not None:
             ballots_out[:] = ballots
         offered = [candidate_label(c) for c in nominees]
@@ -3085,7 +3101,8 @@ def _hold_presidential_election(
 
         if not invalidated:
             counted = _counted(ballots, config)
-            abstained += len(ballots) - len(counted)  # a ballot that held only the Blank counts for no one
+            blank_only = len(ballots) - len(counted)  # a ballot that held only the Blank counts for no one
+            abstained += blank_only
             winner_label = get_presidential_winner(counted, config.institutions.presidential_method, candidates=offered)
             if winner_label is not None and winner_label != BLANK_LABEL:
                 winner_id = citizen_id_from_label(winner_label)
@@ -3194,12 +3211,13 @@ def _hold_presidential_election(
     # ambiguous -- they are already documented as non-representative
     # (uniform/seed=42, THEORY.md §10.10).
     turnout_abstained = abstained if abstained else OMIT  # S4.1: present once anyone stays home
+    abstained_by = _abstention_causes(citizens, config, tick, indifferent=indifferent, blank_only=blank_only) if abstained else OMIT
     outcome_event: Event = (
-        Elected(office=Office.PRESIDENT.value, attempt=attempt, forced=forced, abstained=turnout_abstained)
+        Elected(office=Office.PRESIDENT.value, attempt=attempt, forced=forced, abstained=turnout_abstained, abstained_by=abstained_by)
         if winner is not None
         else ElectionNoWinner(
             office=Office.PRESIDENT.value, attempt=attempt, forced=forced,
-            reason="no_candidates" if not nominees else OMIT, abstained=turnout_abstained,
+            reason="no_candidates" if not nominees else OMIT, abstained=turnout_abstained, abstained_by=abstained_by,
         )
     )
     journal.write_event(
@@ -3261,6 +3279,7 @@ def _hold_legislative_election(
             votes=votes,
             blank_count=blank_count,
             abstained=abstained if (abstained := len(citizens) - len(voters)) else OMIT,  # present once anyone stays home
+            abstained_by=_abstention_causes(citizens, config, tick),
             **(_desertions(parties, sincere, choices) if margin > 0 else {}),
         ),
     )

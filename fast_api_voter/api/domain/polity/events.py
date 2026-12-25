@@ -170,6 +170,7 @@ class Elected(Event):
     attempt: int = OMIT  # present when blank_vote_competitive
     forced: int = OMIT
     abstained: int = OMIT  # S4.1: voters who stayed home, present once any did
+    abstained_by: dict[str, int] = OMIT  # why, present with `abstained`; see _abstention_causes
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -182,6 +183,7 @@ class ElectionNoWinner(Event):
     forced: int = OMIT
     reason: str = OMIT  # "no_candidates" when the field was empty
     abstained: int = OMIT
+    abstained_by: dict[str, int] = OMIT
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -212,6 +214,7 @@ class LegislativeResult(Event):
     votes: dict[int, float]
     blank_count: int
     abstained: int = OMIT  # ADR-021: disengaged and exited citizens, present once any stayed home
+    abstained_by: dict[str, int] = OMIT  # why, present with `abstained`
     deserted: int = OMIT  # ADR-024: voters who left a party below the threshold, present while strategic voting is on
     sincere_votes: dict[int, float] = OMIT  # ADR-024: the vote before desertion (the poll), present with `deserted`
 

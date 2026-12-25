@@ -5366,6 +5366,7 @@ def test_a_blank_only_ballot_counts_for_no_one_and_is_reported_as_an_abstention(
         _hold_presidential_election([candidate, *electors], [Party(party_id=0, platform=(0.5,))], config, journal, tick=0, llm_client=None)
     event = next(e for e in _events(tmp_path / "run.jsonl") if e["event_type"] == "elected")
     assert event["payload"]["abstained"] == 3
+    assert event["payload"]["abstained_by"] == {"blank_only": 3}
     assert candidate.mandate_strength == 1.0  # the one ballot that voted for someone ranks the winner above the Blank
 
 

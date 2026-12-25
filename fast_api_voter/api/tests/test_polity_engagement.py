@@ -52,7 +52,8 @@ def test_a_disengaged_or_exited_citizen_casts_no_legislative_vote_either(tmp_pat
     with Journal(path, "run") as journal:
         _, votes = _hold_legislative_election(citizens, [Party(0, (0.5,))], load_config(), journal, 8)
     assert votes == {0: 2.0}
-    assert _events(path)[0]["payload"] == {"seats": {"0": 100}, "votes": {"0": 2.0}, "blank_count": 0, "abstained": 2}
+    assert _events(path)[0]["payload"] == {"seats": {"0": 100}, "votes": {"0": 2.0}, "blank_count": 0, "abstained": 2,
+                                          "abstained_by": {"gave_up": 2}}
 
     with Journal(tmp_path / "all.jsonl", "run") as journal:
         _hold_legislative_election(citizens[:2], [Party(0, (0.5,))], load_config(), journal, 8)
@@ -140,6 +141,7 @@ def test_a_run_where_anger_makes_citizens_give_up_journals_it_and_cuts_turnout(t
             gave_up = payload["disengaged"] + payload["exited"]
         elif event["event_type"] == "legislative_result":
             assert payload.get("abstained", 0) == gave_up
+            assert payload.get("abstained_by") == ({"gave_up": gave_up} if gave_up else None)
             assert sum(payload["votes"].values()) + payload["blank_count"] + gave_up == len(citizens)
             legislative_abstained.append(gave_up)
         elif event["event_type"] == "confidence_vote_result":

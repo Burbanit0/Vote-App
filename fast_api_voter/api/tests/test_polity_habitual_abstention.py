@@ -57,6 +57,22 @@ def test_a_run_keeps_more_citizens_home_at_the_presidential_election_with_the_se
     assert sum(on) > sum(off)
 
 
+def test_every_abstention_at_an_election_has_one_cause(tmp_path: Path) -> None:
+    config = golden_config(tmp_path, llm=False)
+    config = dataclasses.replace(config, run=dataclasses.replace(config.run, duration_years=2),
+                                 vote=dataclasses.replace(config.vote, habitual_abstention=0.3, turnout_cost=0.05))
+    events = [json.loads(line) for line in run_simulation(config, run_id="causes").read_text().splitlines()]
+    held = [e for e in events if e["event_type"] in ("elected", "election_no_winner", "legislative_result")]
+
+    causes: dict[str, set[str]] = {}
+    for event in held:
+        payload = event["payload"]
+        assert sum(payload.get("abstained_by", {}).values()) == payload.get("abstained", 0)
+        causes.setdefault(event["event_type"], set()).update(payload.get("abstained_by", {}))
+    assert causes["elected"] == {"away", "indifferent"}
+    assert causes["legislative_result"] == {"away"}  # a party vote has no indifference rule
+
+
 def test_nobody_kept_home_is_sampled_for_the_model_audit() -> None:
     config = load_config()
     citizens = generate_population(config.citizens, 50, seed=1)
