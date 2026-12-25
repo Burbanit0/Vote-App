@@ -3180,6 +3180,7 @@ def _hold_presidential_election(
                 candidate_ids=sorted(all_candidate_ids),
                 barred_candidate_ids=sorted(barred_next),
                 next_attempt_tick=new_pending_rerun.next_tick,
+                abstained_by=_abstention_causes(citizens, config, tick, indifferent=indifferent),
             ),
             citizen_id=None,
         )

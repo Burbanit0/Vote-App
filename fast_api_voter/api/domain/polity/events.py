@@ -159,6 +159,8 @@ class ElectionInvalidated(Event):
     candidate_ids: list[int]
     barred_candidate_ids: list[int]
     next_attempt_tick: int
+    # No `abstained` count here: a new whole number on a public event reaches the agents' prompts.
+    abstained_by: dict[str, int] = OMIT
 
 
 @dataclass(frozen=True, kw_only=True)

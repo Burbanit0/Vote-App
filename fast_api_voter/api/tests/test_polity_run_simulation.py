@@ -1042,6 +1042,20 @@ def test_zero_nominees_after_barring_resolves_as_election_no_winner_and_clears_p
     assert second is None
 
 
+def test_an_invalidated_election_says_why_people_abstained(tmp_path):
+    config = _blank_config()
+    candidate = _blank_leaning_citizen(0, 0.5, ambition=1.0, party=0)
+    electors = [_blank_leaning_citizen(i, 0.0, ambition=0.0) for i in range(1, 8)]
+    electors[0].engagement = electors[1].engagement = "disengaged"
+
+    with Journal(tmp_path / "run.jsonl", run_id="r") as journal:
+        _hold_presidential_election([candidate, *electors], [Party(party_id=0, platform=(0.5,))], config, journal, tick=0, llm_client=None)
+
+    [invalidated] = [e for e in _events(tmp_path / "run.jsonl") if e["event_type"] == "election_invalidated"]
+    assert invalidated["payload"]["abstained_by"] == {"gave_up": 2}
+    assert "abstained" not in invalidated["payload"]  # a whole number here would reach the agents' prompts
+
+
 def test_election_invalidated_payload_shape(tmp_path):
     config = _blank_config()
     candidate = _blank_leaning_citizen(0, 0.5, ambition=1.0, party=0)
