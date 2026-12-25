@@ -240,6 +240,9 @@ class CandidacyConfig:
     issues like `parties.leader_step`. It needs `incumbent_keeps_record`, so that they are judged and run on it."""
 
 
+PRESS_EDITORS = ("", "law_reporter", "watchdog", "placebo")
+
+
 @dataclass(frozen=True)
 class VoteConfig:
     """S4.1 / D2 (docs/adr/ADR-011-utility-vote-with-turnout.md): how the population votes.
@@ -294,6 +297,20 @@ class VoteConfig:
     one to run. That story's gap stands until the next one, and replaces the live gap wherever the press is read: the ballot,
     the approval that feeds legitimacy, the refusal level and the approval the leaders are told. Needs `vote.press_reach` > 0
     and `llm.enabled`. A call that fails runs this tick's own story."""
+    press_editor: str = ""
+    """ADR-046 (press-news-attention.md): the script that picks the tick's story ("law_reporter", "watchdog" or "placebo",
+    newsroom.py), for the four effects below. "" is off. Needs `vote.press_reach` > 0, and replaces the journalist."""
+    press_judgement: float = 0.0
+    """What a reader's view of whoever is behind the story's bill (or of the president, for a pledge) gains per unit of distance
+    the move brings policy closer to the reader, and loses when it takes it farther."""
+    press_attention: float = 0.0
+    """The share of the weight they do not already hold that the story's issues take in a reader's priorities, split between
+    them, until the next story."""
+    press_scandal: float = 0.0
+    """What a scandal in the news costs the president with a reader, halved for the president's own party."""
+    press_opinion: float = 0.0
+    """The share of the gap to a bill in the news that a reader closes, once, less the farther they stand and nothing from
+    half the scale away. Needs `dynamics.enabled`, which then draws them back."""
     newcomer_uncertainty: float = 0.0
     """ADR-049: how unsure voters are of where a candidate who never held the office stands: the standard deviation of
     their belief, on the issues' 0-to-1 scale. Their distance to that candidate is hypot(distance, this). 0 is off."""
@@ -1072,6 +1089,11 @@ def _parse_vote(raw: dict[str, Any]) -> VoteConfig:
         press_reach=_get_ratio(s, "vote", "press_reach"),
         press_weight=_get_nonneg_float(s, "vote", "press_weight"),
         press_journalist=_get(s, "vote", "press_journalist", bool),
+        press_editor=_get(s, "vote", "press_editor", str),
+        press_judgement=_get_nonneg_float(s, "vote", "press_judgement"),
+        press_attention=_get_ratio(s, "vote", "press_attention"),
+        press_scandal=_get_nonneg_float(s, "vote", "press_scandal"),
+        press_opinion=_get_ratio(s, "vote", "press_opinion"),
         newcomer_uncertainty=_get_ratio(s, "vote", "newcomer_uncertainty"),
     )
 
@@ -1508,6 +1530,29 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
     lambda c: (
         "'vote.press_journalist' requires 'llm.enabled' (ADR-046): the journalist is a model call"
     ) if c.vote.press_journalist and not c.llm.enabled else None,
+    lambda c: (
+        f"'vote.press_editor' must be one of {PRESS_EDITORS} (ADR-046)"
+    ) if c.vote.press_editor not in PRESS_EDITORS else None,
+    lambda c: (
+        "'vote.press_judgement' and 'vote.press_scandal' must be finite numbers (ADR-046)"
+    ) if not (math.isfinite(c.vote.press_judgement) and math.isfinite(c.vote.press_scandal)) else None,
+    lambda c: (
+        "'vote.press_editor' requires 'vote.press_reach' > 0 and not 'vote.press_journalist' (ADR-046): it writes for the "
+        "press's readers, in the journalist's place"
+    ) if c.vote.press_editor and (c.vote.press_reach <= 0 or c.vote.press_journalist) else None,
+    lambda c: (
+        "'vote.press_judgement', 'press_attention', 'press_scandal' and 'press_opinion' require 'vote.press_editor' (ADR-046): "
+        "without a story they do nothing, silently"
+    ) if not c.vote.press_editor and (
+        c.vote.press_judgement or c.vote.press_attention or c.vote.press_scandal or c.vote.press_opinion
+    ) else None,
+    lambda c: (
+        "'vote.press_opinion' > 0 requires 'dynamics.enabled' (ADR-046): a reader's views move through their latent factors"
+    ) if c.vote.press_opinion and not c.dynamics.enabled else None,
+    lambda c: (
+        "'vote.press_attention' > 0 cannot be on with 'campaign.salience_step' (ADR-046): a reader goes back to their own "
+        "weights at the next story, which would undo what a campaign left"
+    ) if c.vote.press_attention and c.campaign.salience_step else None,
     lambda c: (
         "'vote.economic_voting' must be a finite number (ADR-034)"
     ) if not math.isfinite(c.vote.economic_voting) else None,

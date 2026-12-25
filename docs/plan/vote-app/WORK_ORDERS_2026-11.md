@@ -198,17 +198,17 @@ promise: read the "Decide whether the PR is held for review" job on your own PR.
 | P4-2 | Key the rate limiter on the real client address | yes (`ratelimit.py`) | done: PR #1100 (merged) |
 | P4-3 | A per-request work budget, and timeouts that stop the work | no | done: PR #1102 (merged) |
 | P4-4 | A per-fiche error boundary | no | done: PR #1104 (merged) |
-| P4-5 | Finish #692: pin images and pip installs by hash | yes (workflows) | done: PR #1110 (merged); #692 is still open, what is left of it is to be listed |
+| P4-5 | Finish #692: pin images and pip installs by hash | yes (workflows) | done: PR #1110 (merged); open: `ci/pin-tool-installs` pins the CI tools and replaces NodeSource; compose images stay by tag |
 | P5-1 | One `useSimulation` hook, then the panels in batches | yes once jscpd falls (baseline) | todo |
 | P5-2 | Monte-Carlo and grid libraries in a Web Worker | no | todo |
 | P5-3 | Typed nested API responses | yes (OpenAPI contract) | todo |
 | P5-4 | Split `AVousDeJouerPage` and `LeaderCanvas` | no | todo |
 | P6-1 | Observer workflows into one daily job; "CI health check" advisory | yes (workflows) | blocked: D7 |
 | P6-2 | Narrow the human-review hold list | yes (`.mergify.yml`) | blocked: D7 |
-| P6-3 | Group Dependabot's updates | no (`dependabot.yml` is not on the list) | open: `ci/dependabot-groups` |
+| P6-3 | Group Dependabot's updates | no (`dependabot.yml` is not on the list) | done: PR #1275 (merged) |
 | P6-4 | The ratchet lowers its own baseline and runs locally | yes (`scripts/check_*`) | todo |
 | P6-5 | Polity's own CI job and requirements file | yes (workflows) | blocked: D8 |
-| P6-6 | A scheduled advisory check of the Playwright image digest | yes (workflows) | todo |
+| P6-6 | A scheduled advisory check of the Playwright image digest | yes (workflows) | open: `ci/playwright-digest-watch` |
 | P7-1 | Bring your own ballots (paste, CSV, PrefLib) and export | no | blocked: D9 |
 | P7-2 | Predict-then-reveal and challenges | no | blocked: D9 |
 | P7-3 | Class mode | no | blocked: D9 |
@@ -512,7 +512,8 @@ the status table above.
 
 ### R-1. Release 0.4.0
 
-Only when every row above is `done` or the owner has struck it. Use the `release` skill. The
+Only when every row above is `done` or the owner has struck it, and Polity's realism work, new
+features and their UI are in (the owner, 2026-12-24 and 2026-12-25). Use the `release` skill. The
 steps that worked for v0.3.0: a bump PR, the `polity` → `develop` sync
 (`chore/sync-polity-into-develop-<date>`, a real merge commit, exempt from `/code-review`),
 the `develop` → `main` release PR opened **before** the day of the release (it re-runs

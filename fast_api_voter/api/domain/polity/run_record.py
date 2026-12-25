@@ -256,6 +256,9 @@ class _Builder:
         """The journalist ran this story in place of the tick's own, which the engine journals just before it."""
         self.press[-1] = replace(self.press[-1], gap=float(payload["figure"]))
 
+    def press_news(self, event: Event, payload: Mapping[str, Any]) -> None:
+        """A scripted editor's story (newsroom.py): it leaves the gap series as the engine journaled it."""
+
     def _claim(self, turn: Entry) -> None:
         """An act opened in a turn is journaled before the turn itself: tie the two once the turn is known."""
         for act, citizen_id in self._same_turn:
@@ -463,7 +466,7 @@ def _acts(payload: Mapping[str, Any], levers: Sequence[str]) -> tuple[str, ...]:
 
 _READ = frozenset({
     "vote_intention_poll", "elected", "election_no_winner", "election_invalidated", "scandal_occurred", "economic_shock_tick",
-    "mandate_pledge_declared", "agent_turn", "extra_legal_act", "press_story", "press_chosen", "legislative_result", "coalition_decision",
+    "mandate_pledge_declared", "agent_turn", "extra_legal_act", "press_story", "press_chosen", "press_news", "legislative_result", "coalition_decision",
     "coalition_formed", "coalition_failed", "coalition_ruptured", "bill_proposed", "bill_voted", "bill_reviewed",
     "bill_blocked", "bill_enacted", "amendment_proposed", "amendment_vote", "referendum_held", "amendment_resolved",
     "constitution_amended", "petition_launched", "petition_signed", "petition_expired", "confidence_vote_triggered",
