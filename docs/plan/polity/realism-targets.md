@@ -13,9 +13,9 @@ tuning, so that a change is judged by numbers chosen in advance.
 |---|---|---|---|
 | R1 | executive bills (president's and government's) that are enacted, pooled | **60% to 85%** | 15% (236 of 1600) |
 | R2 | an eligible sitting president who runs again is re-elected, pooled | **60% to 80%** | 42% (42 of 100) |
-| R3 | presidential turnout, mean of the last two elections minus the first two, median over runs | **-0.10 to 0.00** | -0.14 |
+| R3 | legislative turnout, mean of the last two elections minus the first two, median over runs | **-0.10 to 0.00** | -0.075 (in range) |
 
-**Reported, no target:** the share of eligible presidents who run (57%, 100 of 175). A president the party does not
+**Reported, no target:** the share of eligible presidents who run (67%, 100 of 150). A president the party does not
 nominate has not "run", so R2 alone can be met by dropping weak incumbents: a change that lowers this share to reach R2
 does not count. No published figure was found for it.
 
@@ -26,7 +26,7 @@ The band stays as it is. Now 10 of 30 runs pass all four of its checks.
 | | figure | source |
 |---|---|---|
 | R1 | parliamentary governments see roughly 80% of their proposals adopted; in presidential regimes roughly 65% of government bills become law | Saiegh, "Lawmaking", Oxford Handbook chapter, [PDF](https://pages.ucsd.edu/~ssaiegh/chapter_oxford.pdf) |
-| R1 | chief executives get 74.2% of their bills on average (99% interval 72.3 to 76.1) | Saiegh, *Journal of Politics*, [PDF](https://pages.ucsd.edu/~ssaiegh/jop.pdf) |
+| R1 | the lower house approves 74.2% of chief executives' bills on average (99% interval 72.3 to 76.1) | Saiegh, *Journal of Politics*, [PDF](https://pages.ucsd.edu/~ssaiegh/jop.pdf) |
 | R2 | incumbents who stand again win 70% of the time, 2,230 contested presidential elections, 1788-2008 | Przeworski (2015: 104), as cited by Heyl and Llanos, GIGA Focus 2020, [PDF](https://d-nb.info/1238078796/34) |
 | R3 | global turnout went from 76% (1980s) to 66% (2011-15); established European democracies fell by about 10% from the end of the 1980s | Solijonov, *Voter Turnout Trends around the World*, International IDEA 2016, p. 25, [PDF](https://www.idea.int/sites/default/files/publications/voter-turnout-trends-around-the-world.pdf) |
 
@@ -34,9 +34,12 @@ The band stays as it is. Now 10 of 30 runs pass all four of its checks.
 
 - The ranges are wider than the sources' point values, on purpose: the polity is a president with a coalition and a drawn
   chamber, which matches neither regime in the sources.
+- R1 counts enactment. The 74.2% counts approval by the lower house, which a later block or veto does not undo.
 - R2's source covers two centuries and includes contests in regimes that were not democracies. It is cited second-hand.
-  Recent elections have been harder on incumbents than the long average.
-- R3's source says "about 10 per cent" without saying points, stops in 2015, and covers about 25 years against the runs' 30.
+  The same GIGA Focus gives a higher rate for Latin America, late 1970s to 2017: 24 of 27 (89%), above the range.
+- R3's source is lower-house turnout, so R3 is read on the legislative elections. It says "about 10 per cent" without
+  saying points, stops in 2015, and covers about 25 years against the runs' 30. Presidential turnout in the runs falls
+  further (about 0.14 on the same seeds, first two elections against last two); no target is set for it.
 - None of the sources was chosen by a systematic review.
 
 ## How they are measured

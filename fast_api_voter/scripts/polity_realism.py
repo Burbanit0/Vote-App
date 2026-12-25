@@ -22,7 +22,7 @@ from api.domain.polity.run_polity_simulation import run_simulation  # noqa: E402
 
 
 def read_run(seed: int) -> tuple[collections.Counter[str], float, int]:
-    """One 30-year run: its counts, the change in presidential turnout, and the band checks it fails."""
+    """One 30-year run: its counts, the change in legislative turnout, and the band checks it fails."""
     with tempfile.TemporaryDirectory() as out:
         config = flagship_config(
             engine="deterministic", years=30, population=100, seats=14, seed=seed, output_dir=Path(out),
@@ -36,8 +36,9 @@ def read_run(seed: int) -> tuple[collections.Counter[str], float, int]:
     count: collections.Counter[str] = collections.Counter()
     bills: dict[int, bool] = {}
     holder: int | None = None
-    served = 0
+    lame_duck = False  # the engine's own term-limit verdict on the holder
     declared: set[int] = set()
+    turnout: list[float] = []
     for event in events:
         kind, payload = event["event_type"], event["payload"]
         if kind == "bill_proposed":
@@ -46,21 +47,29 @@ def read_run(seed: int) -> tuple[collections.Counter[str], float, int]:
             bills[payload["bill_id"]] = True
         elif kind == "candidacy_declared":
             declared.add(event["citizen_id"])
+        elif kind == "recalled" and payload.get("office") == "president":
+            holder = None
+        elif kind == "mandate_pledge_declared" and payload.get("office") == "president":
+            lame_duck = bool(payload["lame_duck"])
         elif kind == "elected" and payload.get("office") == "president":
             winner = event["citizen_id"]
-            if holder is not None and served < (config.institutions.president_term_limit or sys.maxsize):
-                ran = holder in declared or winner == holder
+            if holder is not None and not lame_duck:
                 count["eligible"] += 1
-                count["ran"] += ran
+                count["ran"] += holder in declared or winner == holder
                 count["won"] += winner == holder
-            served = served + 1 if winner == holder else 1
             holder, declared = winner, set()
+        elif kind == "legislative_result":
+            cast = sum(payload["votes"].values()) + payload["blank_count"]
+            turnout.append(cast / (cast + payload["abstained"]))
     count["bills"] = len(bills)
     count["enacted"] = sum(bills.values())
 
-    turnout = [election["turnout"] for election in trajectory["elections"]]
     change = statistics.mean(turnout[-2:]) - statistics.mean(turnout[:2])
     return count, change, len(trajectory["plausibility_failed"])
+
+
+def share(part: int, whole: int) -> str:
+    return f"{part}/{whole} = {part / whole:.0%}" if whole else "n/a"
 
 
 def main() -> None:
@@ -76,10 +85,10 @@ def main() -> None:
             total.update(count)
             changes.append(change)
             in_band += failed == 0
-    print(f"R1 executive bills enacted: {total['enacted']}/{total['bills']} = {total['enacted'] / total['bills']:.0%}")
-    print(f"R2 eligible presidents re-elected when running: {total['won']}/{total['ran']} = {total['won'] / total['ran']:.0%}")
-    print(f"   (reported) eligible presidents who run: {total['ran']}/{total['eligible']} = {total['ran'] / total['eligible']:.0%}")
-    print(f"R3 turnout change, last two against first two presidential elections, median: {statistics.median(changes):+.3f}")
+    print(f"R1 executive bills enacted: {share(total['enacted'], total['bills'])}")
+    print(f"R2 eligible presidents re-elected when running: {share(total['won'], total['ran'])}")
+    print(f"   (reported) eligible presidents who run: {share(total['ran'], total['eligible'])}")
+    print(f"R3 turnout change, last two against first two legislative elections, median: {statistics.median(changes):+.3f}")
     print(f"   runs inside the plausibility band: {in_band}/{args.seeds}")
 
 
