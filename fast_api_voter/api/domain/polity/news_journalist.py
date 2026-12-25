@@ -43,6 +43,21 @@ def _moves(story: NewsStory) -> str:
     )
 
 
+def _pledge_news(newsroom: Newsroom, holder: Citizen, tick: int, since: int) -> list[News]:
+    """Where the president stands on the issue furthest from the pledge among those moved since `since`, dated when they moved."""
+    moved = [i for i, at in sorted(newsroom.moved.items()) if at >= since]
+    pledge = pledge_story(holder, tick, moved) if moved else None
+    if pledge is None:
+        return []
+    issue = pledge.issues[0]
+    now, then, at = f"{pledge.now[issue]:.2f}", f"{pledge.then[issue]:.2f}", newsroom.moved[issue]
+    if now == then:  # back at the pledge, to the precision the president is shown
+        return []
+    return [News(replace(pledge, tick=at), at, (
+        f"The president now stands at {now} on {ISSUES[issue].name} (0 is {ISSUES[issue].low}, 1 is {ISSUES[issue].high}); the pledge was {then}"
+    ))]
+
+
 def menu(newsroom: Newsroom, holder: Citizen, policy: tuple[float, ...] | None, tick: int, *, year: int, seed: int) -> list[News]:
     """The term's news of the last `year` ticks, in an order drawn from (seed, tick) so that no place on the list means anything."""
     since = tick - year + 1
@@ -52,15 +67,7 @@ def menu(newsroom: Newsroom, holder: Citizen, policy: tuple[float, ...] | None, 
         story = newsroom.bill_story(bill, policy)
         if at >= since and story is not None:
             news.append(News(story, at, f"A bill of the {'president' if bill.president is not None else 'government'}: {_moves(story)}; {outcome}"))
-    moved = [i for i, at in sorted(newsroom.moved.items()) if at >= since]  # news when the president moved, not every tick since
-    pledge = pledge_story(holder, tick, moved) if moved else None
-    if pledge is not None:
-        issue = pledge.issues[0]
-        now, then, at = f"{pledge.now[issue]:.2f}", f"{pledge.then[issue]:.2f}", newsroom.moved[issue]
-        if now != then:  # back at the pledge, to the precision the president is shown
-            news.append(News(replace(pledge, tick=at), at, (
-                f"The president now stands at {now} on {ISSUES[issue].name} (0 is {ISSUES[issue].low}, 1 is {ISSUES[issue].high}); the pledge was {then}"
-            )))
+    news += _pledge_news(newsroom, holder, tick, since)
     order = np.random.default_rng(np.random.SeedSequence([seed, 46, 2, tick])).permutation(len(news))
     return [news[i] for i in order]
 
