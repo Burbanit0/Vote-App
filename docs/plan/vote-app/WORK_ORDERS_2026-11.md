@@ -512,8 +512,8 @@ the status table above.
 
 ### R-1. Release 0.4.0
 
-Only when every row above is `done` or the owner has struck it, and Polity's new features and their
-UI are in (the owner, 2026-12-25). Use the `release` skill. The
+Only when every row above is `done` or the owner has struck it, and Polity's realism work, new
+features and their UI are in (the owner, 2026-12-24 and 2026-12-25). Use the `release` skill. The
 steps that worked for v0.3.0: a bump PR, the `polity` → `develop` sync
 (`chore/sync-polity-into-develop-<date>`, a real merge commit, exempt from `/code-review`),
 the `develop` → `main` release PR opened **before** the day of the release (it re-runs

@@ -35,12 +35,11 @@ Phase 4, which W6 was the last build item of; what remains of it waits on you (b
 
 **The plan up to 0.4.0 (the owner's call, 2026-12-25; settled, do not ask again what comes next):**
 implement the new features in Polity and update the UI to match them before releasing 0.4.0. The release
-still waits for every [work order](plan/vote-app/WORK_ORDERS_2026-11.md), the three Phase 7 features
-included; so does the realism work (item 3 below). The Polity feature list is not written yet: a
-session that needs it proposes one from what is built, and the owner confirms it. Built and off by
-default today: the press (rule
-press and model journalist, ADR-046), citizens with a stake (ADR-047), coalition discipline and the
-override (ADR-048) and the three re-election settings (ADR-049).
+also waits for every [work order](plan/vote-app/WORK_ORDERS_2026-11.md) (the three Phase 7 features
+included) and for the realism work (item 3 below, put first on 2026-12-24). The Polity feature list is not
+written yet. Built and off by default today: the press (rule press and model journalist, ADR-046),
+citizens with a stake (ADR-047), coalition discipline and the override (ADR-048) and the three
+re-election settings (ADR-049).
 
 1. **Correctness** ([Phase 3](plan/vote-app/PLAN_GLOBAL_2026-11.md#phase-3-correctness)),
    what is left: one stated convention for truncated ballots per rule and one shared
@@ -54,7 +53,8 @@ override (ADR-048) and the three re-election settings (ADR-049).
    [targets](plan/polity/realism-targets.md), coalition discipline with an override (ADR-048, #1258) takes
    bills enacted from 15% to 60%, but both are off in every profile. Re-election has three settings
    built, off too (ADR-049, #1260): with all three on, 78% of the presidents who run again win instead
-   of 42%, inside the 60% to 80% target on seeds 1-30 (seeds 31-60 are still unseen). `develop` has the new `/polity` page and the reference runs since
+   of 42%, inside the 60% to 80% target on seeds 1-30 (seeds 31-60 are still unseen). With ADR-048 on as well
+   it is 86%, above the target. `develop` has the new `/polity` page and the reference runs since
    #1256; they reach the live site with the next release, which also waits on every
    [work order](plan/vote-app/WORK_ORDERS_2026-11.md) (the owner's rule).
 4. **Polity's close-out** ([`polity-state-2026-11.md`](plan/polity/polity-state-2026-11.md)):
