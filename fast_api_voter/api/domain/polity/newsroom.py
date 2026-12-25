@@ -13,7 +13,7 @@ weights and the views (`run_polity_simulation._phase_press`)."""
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -52,34 +52,49 @@ class Newsroom:
         """The bills whose readers have already moved: a story run again moves nobody twice."""
 
     def observe(self, event: JournalEvent) -> None:
+        handler = _HANDLERS.get(event.event_type)
+        if handler is not None:
+            handler(self, event)
+
+    def _coalition_formed(self, event: JournalEvent) -> None:
+        self.coalition = tuple(event.payload["coalition"])
+
+    def _coalition_failed(self, event: JournalEvent) -> None:
+        self.coalition = ()
+
+    def _elected(self, event: JournalEvent) -> None:
+        """A new term: nothing said about the last president is about this one."""
+        self.bill, self.fresh = None, {}
+
+    def _bill_proposed(self, event: JournalEvent) -> None:
         payload = event.payload
-        if event.event_type == "coalition_formed":
-            self.coalition = tuple(payload["coalition"])
-        elif event.event_type == "coalition_failed":
-            self.coalition = ()
-        elif event.event_type == "elected":  # a new term: nothing said about the last president is about this one
-            self.bill, self.fresh = None, {}
-        elif event.event_type == "bill_proposed":
-            by_president = payload["agenda_setter"] == PRESIDENT
-            self.bill = _BillNews(
-                bill_id=payload["bill_id"], tick=event.tick, issues=tuple(payload["dimensions"]),
-                old=tuple(payload["status_quo"]), new=tuple(payload["proposal"]), president=payload["proposer"] if by_president else None,
-                parties=() if by_president else tuple(sorted({payload["proposer"], *self.coalition})),
-            )
-        elif event.event_type == "bill_blocked":
-            self.fresh[BILL] = ()
-        elif event.event_type == "scandal_occurred" and payload["target"] is not None:
+        by_president = payload["agenda_setter"] == PRESIDENT
+        self.bill = _BillNews(
+            bill_id=payload["bill_id"], tick=event.tick, issues=tuple(payload["dimensions"]),
+            old=tuple(payload["status_quo"]), new=tuple(payload["proposal"]), president=payload["proposer"] if by_president else None,
+            parties=() if by_president else tuple(sorted({payload["proposer"], *self.coalition})),
+        )
+
+    def _bill_blocked(self, event: JournalEvent) -> None:
+        self.fresh[BILL] = ()
+
+    def _scandal_occurred(self, event: JournalEvent) -> None:
+        if event.payload["target"] is not None:
             self.fresh[SCANDAL] = ()
-        elif event.event_type == "petition_launched":
-            self.fresh[PETITION] = (DIRECT_DEMOCRACY,)
-        elif event.event_type == "coalition_ruptured":
-            self.fresh[RUPTURE] = tuple(payload["issues"])
-            if self.bill is not None and self.bill.bill_id == payload["bill_id"]:  # the partner that left over the bill does not answer for it
-                self.bill = replace(self.bill, parties=tuple(p for p in self.bill.parties if p not in payload["leavers"]))
-        elif event.event_type == "press_news":
-            self.fresh = {}
-            if payload.get("bill_id") is not None:
-                self.told.add(payload["bill_id"])
+
+    def _petition_launched(self, event: JournalEvent) -> None:
+        self.fresh[PETITION] = (DIRECT_DEMOCRACY,)
+
+    def _coalition_ruptured(self, event: JournalEvent) -> None:
+        self.fresh[RUPTURE] = tuple(event.payload["issues"])
+        bill, leavers = self.bill, event.payload["leavers"]
+        if bill is not None and bill.bill_id == event.payload["bill_id"]:  # the partner that left over the bill does not answer for it
+            self.bill = replace(bill, parties=tuple(p for p in bill.parties if p not in leavers))
+
+    def _press_news(self, event: JournalEvent) -> None:
+        self.fresh = {}
+        if event.payload.get("bill_id") is not None:
+            self.told.add(event.payload["bill_id"])
 
     def replay(self, journal_path: Path) -> None:
         if journal_path.exists():
@@ -90,13 +105,17 @@ class Newsroom:
     def edition(self, editor: str, holder: Citizen, policy: tuple[float, ...] | None, tick: int, seed: int) -> NewsStory | None:
         """The story `editor` runs about this term at `tick`, or None when there is nothing to say yet."""
         if editor == "watchdog":
-            for kind in (SCANDAL, PETITION, RUPTURE):
-                if kind in self.fresh:
-                    return NewsStory(kind=kind, tick=tick, issues=tuple(i for i in self.fresh[kind] if i < len(holder.issue_positions)), president=holder.citizen_id if kind == SCANDAL else None)
-            bill = self._bill_story(policy)
-            return bill if BILL in self.fresh and bill is not None else _pledge_story(holder, tick) or bill
+            return self._watchdog(holder, policy, tick)
         story = self._bill_story(policy) or _pledge_story(holder, tick)
         return _moved_at_random(story, seed) if editor == "placebo" and story is not None else story
+
+    def _watchdog(self, holder: Citizen, policy: tuple[float, ...] | None, tick: int) -> NewsStory | None:
+        kind = next((k for k in (SCANDAL, PETITION, RUPTURE) if k in self.fresh), None)
+        if kind is not None:
+            issues = tuple(i for i in self.fresh[kind] if i < len(holder.issue_positions))
+            return NewsStory(kind=kind, tick=tick, issues=issues, president=holder.citizen_id if kind == SCANDAL else None)
+        bill = self._bill_story(policy)
+        return bill if BILL in self.fresh and bill is not None else _pledge_story(holder, tick) or bill
 
     def _bill_story(self, policy: tuple[float, ...] | None) -> NewsStory | None:
         bill = self.bill
@@ -106,6 +125,19 @@ class Newsroom:
             kind=BILL, tick=bill.tick, issues=bill.issues, then=_with(policy, bill.issues, bill.old),
             now=_with(policy, bill.issues, bill.new), president=bill.president, parties=bill.parties, bill_id=bill.bill_id,
         )
+
+
+_HANDLERS: dict[str, Callable[[Newsroom, JournalEvent], None]] = {
+    "coalition_formed": Newsroom._coalition_formed,
+    "coalition_failed": Newsroom._coalition_failed,
+    "coalition_ruptured": Newsroom._coalition_ruptured,
+    "elected": Newsroom._elected,
+    "bill_proposed": Newsroom._bill_proposed,
+    "bill_blocked": Newsroom._bill_blocked,
+    "scandal_occurred": Newsroom._scandal_occurred,
+    "petition_launched": Newsroom._petition_launched,
+    "press_news": Newsroom._press_news,
+}
 
 
 def _with(vector: tuple[float, ...], issues: Sequence[int], values: Sequence[float]) -> tuple[float, ...]:

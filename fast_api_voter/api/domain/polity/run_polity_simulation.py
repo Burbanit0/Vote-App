@@ -1862,20 +1862,9 @@ def _phase_press(context: TickContext, state: TickState) -> None:
     story = holder.press_news = newsroom.edition(vote.press_editor, holder, policy, context.tick, seed)
     if story is None:
         return
-    readers = [c for c in state.citizens if c is not holder and reads_press(seed, c.citizen_id, vote.press_reach)]
-    if vote.press_attention and story.issues:
-        for reader in readers:
-            reader.own_priorities = reader.issue_priorities
-            for issue in story.issues:
-                reader.issue_priorities = raise_salience(reader.issue_priorities, issue, vote.press_attention / len(story.issues))
-    moved: int = OMIT
-    if vote.press_opinion and story.bill_id is not None and story.bill_id not in newsroom.told:
-        assert context.latent is not None  # validate_config: press_opinion needs dynamics.enabled
-        stated = np.array([story.now[i] for i in story.issues])
-        moved = move_toward(
-            [(r, _openness(stated - np.array([r.issue_positions[i] for i in story.issues]))) for r in readers],
-            context.latent, story.issues, stated.tolist(), vote.press_opinion,
-        )
+    readers = _press_readers(state.citizens, holder, context.config)
+    _draw_attention(readers, story, vote.press_attention)
+    moved = _move_readers(readers, story, vote.press_opinion, context.latent) if story.bill_id not in newsroom.told else OMIT
     context.journal.write_event(
         tick=context.tick, citizen_id=holder.citizen_id,
         event=PressNews(
@@ -1893,6 +1882,32 @@ def _openness(gap: np.ndarray) -> np.ndarray:
     """The share of `press_opinion` a reader takes on each issue: all of it next to the bill, none from OPEN_WITHIN away."""
     share: np.ndarray = np.clip(1.0 - np.abs(gap) / OPEN_WITHIN, 0.0, 1.0)
     return share
+
+
+def _press_readers(citizens: list[Citizen], president: Citizen, config: PolityConfig) -> list[Citizen]:
+    return [c for c in citizens if c is not president and reads_press(config.run.seed, c.citizen_id, config.vote.press_reach)]
+
+
+def _draw_attention(readers: list[Citizen], story: NewsStory, attention: float) -> None:
+    if not attention or not story.issues:
+        return
+    for reader in readers:
+        reader.own_priorities = reader.issue_priorities
+        for issue in story.issues:
+            reader.issue_priorities = raise_salience(reader.issue_priorities, issue, attention / len(story.issues))
+
+
+def _move_readers(readers: list[Citizen], story: NewsStory, step: float, latent: LatentStructure | None) -> int:
+    """Each reader's step toward the bill, less the farther they stand; the readers moved, OMIT without a bill or a step."""
+    omitted: int = OMIT
+    if not step or story.bill_id is None:
+        return omitted
+    assert latent is not None  # validate_config: press_opinion needs dynamics.enabled
+    stated = np.array([story.now[i] for i in story.issues])
+    return move_toward(
+        [(r, _openness(stated - np.array([r.issue_positions[i] for i in story.issues]))) for r in readers],
+        latent, story.issues, stated.tolist(), step,
+    )
 
 
 def _drop_attention(citizen: Citizen) -> None:

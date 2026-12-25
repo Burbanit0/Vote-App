@@ -119,6 +119,13 @@ def _citizen_to_dict(citizen: Citizen) -> dict[str, Any]:
 _UNTRACKED_UNLESS_SET = ("latent_factors", "anchor_factors", "anger", "anxiety", "enthusiasm", "engagement", "press_ledger", "press_figure", "press_news", "own_priorities")
 
 
+def _story_from_dict(data: dict[str, Any] | None) -> NewsStory | None:
+    if data is None:
+        return None
+    story: dict[str, Any] = {k: tuple(v) if isinstance(v, list) else v for k, v in data.items()}
+    return NewsStory(**story)
+
+
 def _citizen_from_dict(data: dict[str, Any]) -> Citizen:
     data = dict(data)
     data["role"] = Role(data["role"])
@@ -132,9 +139,7 @@ def _citizen_from_dict(data: dict[str, Any]) -> Citizen:
         data["revealed_position"] = tuple(data["revealed_position"])
     if data["chamber_position"] is not None:
         data["chamber_position"] = tuple(data["chamber_position"])
-    if data.get("press_news") is not None:
-        story: dict[str, Any] = {k: tuple(v) if isinstance(v, list) else v for k, v in data["press_news"].items()}
-        data["press_news"] = NewsStory(**story)
+    data["press_news"] = _story_from_dict(data.get("press_news"))
     for key in ("latent_factors", "anchor_factors", "own_priorities"):
         if data.get(key) is not None:
             data[key] = tuple(data[key])
