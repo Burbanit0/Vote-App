@@ -21,7 +21,7 @@ import '@testing-library/jest-dom';
 //   & backpressure"), so it is not repeated here.
 // - A RENDER-COUNT invariant (how many discrete commits happen synchronously
 //   before the page settles, with no user interaction) turned out to be
-//   deterministic — stable at exactly 2 across 8+ runs — and it does catch a
+//   deterministic — the same count across 8+ runs — and it does catch a
 //   real regression class: staged/chained eager effects that aren't gated
 //   behind any user action (verified by deliberately injecting one — see
 //   EXP-004). It does NOT catch an eager DOM mount (that's what the existing
@@ -108,15 +108,14 @@ describe('PlaygroundPage form-lock — React Profiler invariant', () => {
     const commits: Commit[] = [];
     renderProfiled(commits);
 
-    // Today this is exactly 2: the initial mount, plus one immediate commit
-    // from useProfileDiagnostics flipping its `loading` flag true (a real,
-    // legitimate state transition — not the Duverger/Recharts/heavy-panel
-    // class of work the form-lock invariant is actually guarding against).
-    // A THIRD (or more) commit here means something new fires synchronously
-    // at mount without any user interaction — worth a second look before
-    // bumping this number. See the file header for what this can and can't
-    // detect.
-    expect(commits.length).toBeLessThanOrEqual(2);
+    // Today this is exactly 3: the initial mount, one immediate commit from
+    // useProfileDiagnostics flipping its `loading` flag true, and, since
+    // @radix-ui/react-dialog 1.3.6, one that does no measurable work
+    // (actualDuration 0.0 ms; holding the package at 1.3.4 removes it).
+    // A FOURTH commit means something new fires synchronously at mount without
+    // any user interaction: worth a second look before bumping this number.
+    // See the file header for what this can and can't detect.
+    expect(commits.length).toBeLessThanOrEqual(3);
     expect(screen.getByTestId('playground-page')).toBeInTheDocument();
   });
 
