@@ -103,6 +103,7 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-071](#obs-071) | Guard A (conflicts won by conviction) read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the median moves come from two or three presidents whose behaviour swings between blocks, and repeats diverge from tick 0 despite a fixed request seed | 2026-12-18 | explained |
 | [OBS-072](#obs-072) | 15% of bills become law: coalition partners vote their own platform against their government's bill, the president blocks bills under cohabitation, and a defeated bill is tabled again unchanged | 2026-12-24 | cause found |
 | [OBS-073](#obs-073) | A sitting president who runs again wins 42% of the time: in the vote they are one more candidate, their record barely counts, and a president who came in as an outsider cannot run again | 2026-12-24 | cause found |
+| [OBS-074](#obs-074) | A run whose presidents are often re-elected is labelled stasis, whatever parties succeed one another: the label counts changes of person within ten years | 2026-12-24 | cause found |
 
 ---
 
@@ -3756,3 +3757,31 @@ reach R2.
 takes from the president.
 
 *Since.* Full runs of three mechanisms, built and left off: [ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md).
+
+---
+
+### OBS-074
+
+**A run whose presidents are often re-elected is labelled stasis, whatever parties succeed one another: the label counts changes of person within ten years.**
+
+*Seen.* Measuring [ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md)'s three settings: the entropy of the
+30 archetype labels fell from 0.72 to 0.21 bits, 29 runs out of 30 labelled stasis.
+
+*Cause.* A 30-year run is labelled in three ten-year blocks, and `alternation` asks for two changes of president within a
+block (`ALTERNATION_COUNT`), which with four-year terms means a new president at almost every election. Two two-term
+presidents from opposing parties read as stasis. Re-election lowers the count, so blocks fall under the line: 29 of 90
+were labelled alternation with the settings off, 8 with all three on.
+
+*The variety itself* (seeds 1-30, a scratch script, one standardisation for all arms):
+
+| | off | all three | ADR-048 | both |
+|---|---:|---:|---:|---:|
+| mean distance between runs, the divergence test's yearly series | 3.17 | 3.11 | 3.29 | 3.27 |
+| changes of president per run, mean (sd across runs) | 5.67 (0.98) | 4.03 (1.05) | 5.37 (1.08) | 3.90 (0.87) |
+| changes of the president's party, mean (sd) | 4.73 (1.26) | 3.13 (1.45) | 4.37 (1.49) | 2.80 (1.35) |
+| parties that held the presidency, mean (sd) | 2.97 (0.80) | 2.43 (0.76) | 2.97 (0.84) | 2.37 (0.80) |
+
+An outsider president counts as no party. The yearly series hold nothing about who governs, hence the rows under them.
+
+*Not checked.* Seeds 31-60. The model engine. Whether another rule for the label would be a better reading: changing it
+after seeing this result would need its own reason.

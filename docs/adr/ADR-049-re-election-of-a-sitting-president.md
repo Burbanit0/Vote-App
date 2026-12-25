@@ -63,8 +63,9 @@ judged against, not a control arm kept for later runs.
 
 What it says:
 
-- **The more presidents are re-elected, the less the runs differ.** With all three on, 29 of 30 runs are labelled
-  stasis; with ADR-048 too, all 30. This is the main cost.
+- **Almost every run is now labelled stasis, though the runs differ about as much as before**
+  ([OBS-074](../plan/polity/observations.md#obs-074)). The entropy the divergence test reads falls with the label, so the
+  twin, which already fails that test, fails it by more.
 - **The size of the uncertainty decides R2**: with outsiders and a step of 0.05, it goes from 52% with none to 78% at
   0.13 and 96% at 0.21.
 - **Readings are noisy**: 0.12 alone gave 63% and 0.13 alone 57%, on about 95 elections each. A few points either way
