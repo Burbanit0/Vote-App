@@ -48,11 +48,9 @@ def test_equal_ranks_do_not_follow_the_listing_order(rule):
 
 def test_the_duel_probe_is_read_one_way_by_every_rule():
     """No rule on the duel probe is decided by a lot (the generator refuses a seed-dependent one).
-    The positional rules and anti-plurality elect B, where the rest elect A."""
+    Anti-plurality elects B, where the rest elect A."""
     backend = FIXTURE["probes"]["duel"]["backend"]
-    assert {rule for rule, w in backend.items() if w == "B"} == {
-        "borda", "nanson", "baldwin", "anti_plurality",
-    }
+    assert {rule for rule, w in backend.items() if w == "B"} == {"anti_plurality"}
     assert {w for w in backend.values()} == {"A", "B"}
 
 

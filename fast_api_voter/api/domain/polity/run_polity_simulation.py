@@ -3064,7 +3064,10 @@ def _hold_presidential_election(
         if not invalidated:
             counted = _counted(ballots, config)
             abstained += len(ballots) - len(counted)  # a ballot that held only the Blank counts for no one
-            winner_label = get_presidential_winner(counted, config.institutions.presidential_method)
+            offered = [candidate_label(c) for c in nominees]
+            if config.institutions.blank_vote_enabled:
+                offered.append(BLANK_LABEL)
+            winner_label = get_presidential_winner(counted, config.institutions.presidential_method, candidates=offered)
             if winner_label is not None and winner_label != BLANK_LABEL:
                 winner_id = citizen_id_from_label(winner_label)
                 winner = next(c for c in nominees if c.citizen_id == winner_id)

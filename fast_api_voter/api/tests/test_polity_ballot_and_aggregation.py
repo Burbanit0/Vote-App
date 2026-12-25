@@ -175,3 +175,11 @@ def test_a_seat_tie_is_drawn_by_lot_whatever_the_party_order(method, votes, seat
 def test_without_a_lot_a_seat_tie_goes_to_the_first_listed_party():
     assert allocate_seats({"1": 100.0, "2": 50.0}, 2, "dhondt", 0.0) == {"1": 2, "2": 0}
     assert allocate_seats({"2": 50.0, "1": 100.0}, 2, "dhondt", 0.0) == {"2": 1, "1": 1}
+
+
+def test_points_are_counted_over_the_candidates_on_offer_not_only_those_ranked():
+    """D4. Nobody ranks F. Over the five ranked names Borda gives A 28 and B 27; with F on offer
+    every ranked place is worth one more point, and B, on nine ballots to A's seven, leads 36 to 35."""
+    ballots = [["A"]] * 7 + [["C", "B"]] * 3 + [["D", "B"]] * 3 + [["E", "B"]] * 3
+    assert get_presidential_winner(ballots, "borda", candidates=list("ABCDE")) == "A"
+    assert get_presidential_winner(ballots, "borda", candidates=list("ABCDEF")) == "B"

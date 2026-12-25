@@ -3,6 +3,7 @@ defeat when it is the weakest link of a majority cycle; a candidate wins iff
 no surviving defeat lands on it."""
 
 from api.engine.utils.simulation_ranked_utils import (
+    _borda_points,
     get_split_cycle_winner,
     get_schulze_winner,
     get_ranked_pairs_winner,
@@ -286,15 +287,10 @@ def test_split_cycle_multi_winner_borda_tiebreak_handles_dict_format_ballots():
     assert get_split_cycle_winner(ballots) == "C"
 
 
-def test_split_cycle_borda_tiebreak_position_constant_must_be_n_minus_1():
-    """Mutant 74 turns the Borda contribution `n - 1 - pos` into `n + 1 - pos`.
-    When every ballot ranks all candidates, `n` is constant across ballots and
-    this constant-term shift lands equally on every candidate every time they
-    appear -- a no-op, which is why full-ranking profiles alone (like the one
-    above) don't kill it. A partial ballot that omits a candidate breaks that
-    symmetry: here, five voters submit a bare `['A']` ballot, so A collects
-    the shifted constant an extra 5 times with no `pos` to offset it, which
-    is enough to flip the {A, B} tie-break from B to A under the mutant."""
+def test_split_cycle_borda_tiebreak_counts_short_ballots_by_the_field():
+    """The {A, B} tie-break is Borda over the field (D4): the five bare `['A']`
+    ballots give A two points each, so A leads 27 to 24. Counted by each
+    ballot's own length they gave A nothing, and B won."""
     ballots = (
         [["A", "B", "C"]] * 6
         + [["C", "B", "A"]] * 4
@@ -302,20 +298,5 @@ def test_split_cycle_borda_tiebreak_position_constant_must_be_n_minus_1():
         + [["B", "C", "A"]] * 2
         + [["A"]] * 5
     )
-    assert get_split_cycle_winner(ballots) == "B"
-
-
-def test_split_cycle_borda_tiebreak_position_constant_must_not_shift_by_two():
-    """Mutant 75 turns the same contribution into `n - 2 - pos`. This profile
-    ties A and B's Borda score exactly under the correct formula (10 vs 10,
-    A winning only the alphabetical fallback in `(-borda_scores[c], c)`); the
-    mutant's extra -1-per-appearance shift lands unevenly across the partial
-    ballots (`['A', 'C']` and four bare `['C']`s) and breaks the tie the
-    other way, to B."""
-    ballots = (
-        [["B", "A", "C"]] * 5
-        + [["A", "C", "B"]] * 2
-        + [["A", "C"]] * 1
-        + [["C"]] * 4
-    )
     assert get_split_cycle_winner(ballots) == "A"
+    assert _borda_points(ballots, ["A", "B", "C"]) == {"A": 27, "B": 24, "C": 10}

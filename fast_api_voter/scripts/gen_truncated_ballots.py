@@ -160,8 +160,13 @@ def short_profiles() -> List[List[List[str]]]:
     return profiles
 
 
+#: The rules that count Borda points, so must be told the field (the client always knows it).
+BORDA_POINTS = frozenset({"borda", "nanson", "baldwin", "black", "split_cycle"})
+
+
 def ordinal_winner(rule: str, ballots: List[List[str]], seed: int = 0) -> Optional[str]:
-    return RANKED_RULES[ORDINAL[rule]]([list(b) for b in ballots], seed=seed)
+    field = {"candidates": NAMES} if rule in BORDA_POINTS else {}
+    return RANKED_RULES[ORDINAL[rule]]([list(b) for b in ballots], seed=seed, **field)
 
 
 def equal_rank_winners(order: List[str]) -> Dict[str, Optional[str]]:
