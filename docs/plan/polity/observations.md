@@ -102,6 +102,7 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-070](#obs-070) | With PR #1190's prompts and the forum off, conviction still wins 84% of conflicts, no president who could run again refuses to leave, and nominees give ground to the public median far less often | 2026-12-15 | open |
 | [OBS-071](#obs-071) | Guard A (conflicts won by conviction) read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the median moves come from two or three presidents whose behaviour swings between blocks, and repeats diverge from tick 0 despite a fixed request seed | 2026-12-18 | explained |
 | [OBS-072](#obs-072) | 15% of bills become law: coalition partners vote their own platform against their government's bill, the president blocks bills under cohabitation, and a defeated bill is tabled again unchanged | 2026-12-24 | cause found |
+| [OBS-073](#obs-073) | A sitting president who runs again wins 42% of the time: in the vote they are one more candidate, their record barely counts, and a president who came in as an outsider cannot run again | 2026-12-24 | cause found |
 
 ---
 
@@ -3717,3 +3718,39 @@ cohabitation block gives 32%; both give 99%. The forced vote also removes the ru
 which was not measured; neither were R2, R3 or the plausibility band.
 
 *Status: cause found.* What to change is the owner's call.
+
+---
+
+### OBS-073
+
+**A sitting president who runs again wins 42% of the time: in the vote they are one more candidate, their record barely counts, and a president who came in as an outsider cannot run again.**
+
+*Seen.* The rule-only scenario profile (v13, both ADR-048 settings off), seeds 1-30, 30 years, 100 citizens, 14 seats, `polity`
+at 5b90b513. Of 150 eligible presidents, 100 ran and 42 won (reading R2 of [`realism-targets.md`](realism-targets.md), target
+60% to 80%). A scratch script wrapped `_presidential_ballots` and recounted each election with one thing changed.
+
+*Cause.*
+
+1. **The office gives nothing in the vote.** Winners and losers who ran differ little in what the record adds to a voter's
+   utility: approval +0.013 against -0.011, economy +0.030 against -0.035, policy about 0 for both, while the typical weighted
+   distance to the president is 0.23. Removing every record term gives 44 wins instead of 42; approval at five times its
+   weight gives 45, the economy at 1.0 gives 44.
+2. **So the vote is decided by distance.** A president who is the closest candidate to the voters wins 29 of 48; one who is
+   not wins 13 of 52. Losers take 13% of first-round votes in fields of 6.7 candidates on average, winners 45%.
+3. **Outsiders cannot stand again.** 35 of the 50 eligible presidents who do not run came in by the outsider (rupture) path
+   and are below the ambition threshold the party path asks for. The other 15 lose their party's nomination to a more
+   ambitious member.
+
+*Recounts, one election at a time* (same voters, same field; a full run would diverge after the first change):
+
+| the president stands, before the vote, | runners who win | the 38 outsiders, if they stood |
+|---|---:|---:|
+| where they are | 42 of 100 | 15 |
+| a quarter of the way to the mean voter | 50 of 100 | 20 |
+| halfway to the mean voter | 55 of 100 | 24 |
+
+A flat bonus to the incumbent gives 53, 70 and 91 wins of 100 at 0.02, 0.05 and 0.1. The targets page rules it out as a way to
+reach R2.
+
+*Not checked.* Seeds 31-60 (held out). Full runs with any of these changes. The model engine. The press (ADR-046), which only
+takes from the president.
