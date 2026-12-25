@@ -1,7 +1,7 @@
 # ADR-046 step 5c (b): the model journalist in a run, written before any run
 
-> **status:** written 2026-12-24, nothing run. Stage 1 (CPU) needs the engine wiring (PR #1244); stage 2 (GPU) needs
-> that PR merged and the owner's go.
+> **status:** written 2026-12-24, nothing run. The engine wiring is merged (#1244); stage 1 (CPU) can start, and
+> stage 2 (GPU) needs the owner's go.
 
 Step 5c (b) of [the press plan](plan-press-and-places.md) asks for one 8-year seed on the 27B beside the rule-only press,
 reading who loses office and whether the coverage choice varies.
@@ -13,7 +13,7 @@ reading who loses office and whether the coverage choice varies.
 - The journalist that passed the [replay](press-journalist-replay.md) ran the largest-gap story in 20 of 20 cases because
   the prompt says to. That rule can be played by code, on many seeds, with no noise between two arms.
 - With the journalist on, the story that ran stays on the president until the next one, and the ballot, the approval, the
-  refusal level and the briefings all read it (owner's decision, 2026-12-24, in PR #1244). Under the rule-only press a
+  refusal level and the briefings all read it (owner's decision, 2026-12-24, #1244). Under the rule-only press a
   president who stands again has a live gap of 0 at the ballot. So J against R changes two things: **which** story runs,
   and **that the press reaches a re-running president**. A third arm separates them.
 
