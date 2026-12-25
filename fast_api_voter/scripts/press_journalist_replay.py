@@ -1,4 +1,4 @@
-"""ADR-046 step 5c (a): does the model journalist pick the largest-gap story and invent nothing? A replay, not a run.
+"""ADR-046 step 5c (a): which story does the model journalist pick, and does it invent anything? A replay, not a run.
 
 The cases are (run, tick) pairs drawn from journals of press-on rule runs: the stories the journalist would be
 offered at that tick (press_ledger + press_journalist.term_candidates), where one story has a clear largest gap.
@@ -161,6 +161,7 @@ def score(case: dict[str, Any], raw: str | None, journal: dict[int, JournalEvent
     except (ValueError, InvalidChoice):
         return row
     row.update(answered=True, picked_top=turn.story_id == case["top"], story_id=turn.story_id, framing=turn.framing, headline=turn.headline,
+               other_gap=f"{story.figure:.3f}" != f"{offer[-1].figure:.3f}",  # at the decimals the prompt shows: an equal gap changes nothing
                too_long=len(turn.headline) > HEADLINE_LIMIT, invented=invented_numbers(turn.headline, offer, tick=case["tick"], term_start=case["term_start"]))
     try:
         check_story(story, journal)
@@ -191,6 +192,7 @@ def report(out: Path) -> str:
             f"picked the largest gap: {sum(r['picked_top'] for r in rows)}/{n}"
             f" (newest-max cases {sum(r['picked_top'] for r in rows if cases[r['case_id']]['newest'])}/{sum(c['newest'] for c in cases.values())},"
             f" older-max cases {sum(r['picked_top'] for r in rows if not cases[r['case_id']]['newest'])}/{sum(not c['newest'] for c in cases.values())})",
+            f"picked another gap than the newest story's: {sum(r['other_gap'] for r in got)}/{n}",
             f"headlines with an invented number: {sum(bool(r['invented']) for r in got)}/{len(got)}  {[(r['case_id'], r['invented']) for r in got if r['invented']]}",
             f"headlines over {HEADLINE_LIMIT} characters: {sum(r['too_long'] for r in got)}/{len(got)}",
             f"chosen story passes the ledger check: {sum(r['ledger_ok'] for r in rows)}/{n}",
