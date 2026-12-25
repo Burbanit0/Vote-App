@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import re
 
 import numpy as np
 from pathlib import Path
@@ -126,17 +127,29 @@ def test_the_act_is_required_nullable_and_whole() -> None:
 class _CampaigningClient(_AgentFakeClient):
     """Every nominee campaigns on issue 0 among its own base."""
 
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.nominee_prompts: list[str] = []
+
     def complete_json(self, **kwargs: Any) -> str:
         if kwargs["json_schema"].get("title") != "CampaigningNomineeTurn":
             return str(super().complete_json(**kwargs))
+        self.nominee_prompts.append(kwargs["user_prompt"])
         return json.dumps(_turn(campaign={"issue": 0, "audience": "base"}))
 
 
 def test_a_run_journals_the_campaign_and_moves_the_citizens_it_reached(tmp_path: Path) -> None:
     config = _agent_run_config(tmp_path)
     config = dataclasses.replace(config, campaign=dataclasses.replace(config.campaign, salience_step=0.25, max_reached=3))
-    journal = run_simulation(config, run_id="campaign", llm_client=_CampaigningClient())
+    client = _CampaigningClient()
+    journal = run_simulation(config, run_id="campaign", llm_client=client)
     events = [json.loads(line) for line in journal.read_text().splitlines()]
+    # OBS-067: each nominee's table carries one column per other candidate, and never their own.
+    assert client.nominee_prompts
+    for prompt in client.nominee_prompts:
+        others = re.findall(r"^- citizen (\d+) \(", prompt, re.M)
+        header = next(line for line in prompt.splitlines() if line.startswith("issue | your platform | public median"))
+        assert header.split(" | ")[3:] == [f"citizen {cid}" for cid in others]
     runs = [e for e in events if e["event_type"] == "campaign_run"]
     assert runs, "no campaign was journaled"
     assert {r["payload"]["issue"] for r in runs} == {0}

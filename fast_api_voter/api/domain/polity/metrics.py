@@ -60,10 +60,12 @@ def cohabitation_rate(observations: list[bool]) -> float:
 
 def coalition_lifespans(events: list[tuple[int, list[int] | None]], total_ticks: int) -> list[int]:
     """`events`: chronological (tick, coalition) pairs, one per legislative
-    election, coalition None for a coalition_failed outcome. Returns the
-    duration in ticks of each coalition that actually formed — until the
-    next legislative election, or until the end of the run for the last
-    one. A coalition_failed event produces no lifespan entry."""
+    election and, ADR-042, one per coalition formed again after a rupture;
+    coalition None for a coalition_failed outcome. Returns the duration in
+    ticks of each coalition that actually formed — until the next such event,
+    or until the end of the run for the last one. A coalition_failed event
+    produces no lifespan entry. With `parties.agreement_issues` on, a rupture
+    ends a coalition's life early (scenario profile from version 7)."""
     lifespans = []
     for i, (tick, coalition) in enumerate(events):
         if coalition is None:

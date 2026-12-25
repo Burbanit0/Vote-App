@@ -1,6 +1,6 @@
 # ADR-032 (proposed): opinion that persists
 
-**Status**: Option D chosen by the owner on 2026-10-21 (plan-scenarios-v1) and built 2026-10-24 (`dynamics.anchor_follow`, 0 by default, off in every profile; see "Built: option D" below). Options B, C and E remain proposals and change nothing. (The file keeps its `-proposed` name so the links to it hold.)
+**Status**: **Closed** (the owner, 2026-12-22, Stage 4c). B adopted: the scenario profile's `drift_std` 0.18 since plan-scenarios-v1 step 2. D built, not adopted: `dynamics.anchor_follow` stays 0. E not pursued after gate G2. C not pursued. See "Decision (2026-12-22)" at the end. (The file keeps its `-proposed` name so the links to it hold.)
 **Date**: 2026-10-21
 **Context**: proposition #4 of the 2026-10-21 polity-engine investigation. ADR-012 gave citizens drifting views,
 ADR-016/017 gave them a forum where a citizen can change their mind. The question is whether, in the runs, anyone's
@@ -125,3 +125,14 @@ when it is run.
 - **No value is recommended.** `k` is a statement about how much of a forum conversion is conviction rather than mood, which the runs cannot tell; 0.25-0.5 keeps a quarter to a half after eight years. It stays 0 in the scenario profile because the rule-only twin has no forum (nothing moves an anchor there) and the model arm has not run (no vLLM; the GPU is shared).
 
 **Left for the live check**: the paired 8B runs, 10 seeds at 8 years, of the pre-registered test (outcomes 1-6), which need the model; the 27B makes no shifts (OBS-053), so D is irrelevant to that model. Option E (the chamber's deliberation reaching opinion) is untouched.
+
+## Decision (2026-12-22)
+
+Stage 4c of `polity-state-2026-11.md`, after gate G2 failed (2026-12-18): the instrument is the rule engine, scenario profile v7.
+
+- **B (a random walk): adopted.** It already was, without this ADR saying so. The scenario profile has set `dynamics.drift_std` 0.18 since plan-scenarios-v1 step 2:
+  - 0.02, ADR-012's smallest, left a four-year panel correlation of 0.996;
+  - 0.18 puts it at 0.88, inside ADR-012's D1 band of 0.70 to 0.90 (`profiles.scenario_config`).
+- **D (anchors that follow): built, not adopted.** The rule engine has no forum, so nothing moves an anchor there, and `--without forum` sets it to 0 on the model engine. It stays 0.
+- **E (deliberation reaches opinion): not pursued.** The rule crowd has no chamber shifts (`llm.crowd` off), and the model is no longer the instrument.
+- **C (less pull to the start): not pursued.** B already keeps views moving.

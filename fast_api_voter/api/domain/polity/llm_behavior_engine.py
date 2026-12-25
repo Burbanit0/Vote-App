@@ -710,7 +710,7 @@ def _check_supported(config: PolityConfig) -> None:
     check_codebook_version(config.llm.codebook_version)
 
 
-THINKING_BUDGET_TYPES = frozenset({"vote_cast", "chamber_deliberation", "president_turn", "nominee_turn", "amendment_vote", "forum_post", "coalition_turn"})
+THINKING_BUDGET_TYPES = frozenset({"vote_cast", "chamber_deliberation", "president_turn", "nominee_turn", "amendment_vote", "forum_post", "coalition_turn", "stakeholder_turn", "press_journalist"})
 """The decisions `llm.thinking_token_budget` applies to: the two S1.3 measured, and the
 agents' turns (agents.py), capped from the start so they cannot run away the way
 the uncapped `campaign_positioning` does (OBS-022)."""
@@ -724,7 +724,7 @@ def thinking_budget_body(config: PolityConfig, decision_type: str) -> dict[str, 
     budget = config.llm.thinking_token_budget
     if budget is None or decision_type not in THINKING_BUDGET_TYPES:
         return None
-    return {"thinking_token_budget": budget}
+    return {_profile(config).budget_field: budget}
 
 
 def _complete_and_decode_with_replay(

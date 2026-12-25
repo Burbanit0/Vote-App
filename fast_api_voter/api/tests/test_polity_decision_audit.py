@@ -42,6 +42,11 @@ def test_a_call_is_at_the_budget_when_its_reasoning_reached_it() -> None:
     assert audit.at_budget(_call("a", "vote_cast", think=True, reasoning_tokens=2048, budget=2048))
     assert not audit.at_budget(_call("a", "vote_cast", think=True, reasoning_tokens=1500, budget=2048))
     assert not audit.at_budget(_call("a", "vote_cast", think=True, reasoning_tokens=5000))  # no budget sent
+    on_llama_server = {"extra_body": {"thinking_budget_tokens": 6144}, "reasoning_tokens": None}  # it counts no reasoning apart
+    ignored = {"extra_body": {"thinking_token_budget": 2048}, "reasoning_tokens": None, "completion_tokens": 2400}
+    assert not audit.at_budget(ignored)  # an older llama-server run: that limit was never applied
+    assert audit.at_budget({**on_llama_server, "completion_tokens": 6300})
+    assert not audit.at_budget({**on_llama_server, "completion_tokens": 2265})
 
 
 def test_type_stats_count_retries_truncations_budget_and_format_search_per_type() -> None:

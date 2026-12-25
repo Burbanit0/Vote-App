@@ -1,6 +1,6 @@
 # Polity: where it stands, and the plan to February 2027
 
-> **status:** live — the page to read first for Polity: the assessment of 2026-11-15 and the staged plan that follows from it; Stage 0 (this page, the status lines, EXP-026) is this PR, Stages 1 to 5 each start on the owner's go. (Set 2026-11-15; `docs/README.md` lists every plan.)
+> **status:** live — the page to read first for Polity: the assessment of 2026-11-15 and the staged plan that follows from it; as of 2026-12-24, Stages 0 to 2 and 4a to 4c are done, gate G2 failed, and 3d, the optional 4d and Stage 5's publication half are left. (Set 2026-11-15; `docs/README.md` lists every plan.)
 
 **What this is.** A full review of Polity made on 2026-11-15 at the owner's request: what is solid,
 what is weak, and what to do over the next two to three months. It is written for the owner, as the
@@ -58,6 +58,7 @@ something where it plays leaders) are both unmeasured. That measurement is the h
   method, the threshold and the seat rule among twelve dimensions, and its boxes name them
   (alternation with IRV, Borda, Copeland or Schulze under D'Hondt; realignment with plurality or
   two-round; stasis with largest remainder): `fast_api_voter/scripts/run_polity_catalogue_results.md`.
+  With ten seeds per point on profile version 7 only the realignment cut holds (Stage 4a, EXP-033).
 - **Boundaries are clean.** One adapter to the voting engine (`ballot_and_aggregation.py`), a
   read-only explorer confined to its root, a typed frontend on generated OpenAPI types.
 - **The test suite is large.** 95 `test_polity_*` files and about 2,400 tests; 146 of them are
@@ -127,7 +128,9 @@ EXP-026 for vLLM 0.33.0; a journal entry.
 
 ### Stage 1. Medium clean-up, no behaviour change
 
-Small PRs, each with the golden byte-identical.
+Small PRs, each with the golden byte-identical. **Done 2026-11-17:** the config keys (#1086), the presets in
+`api/domain/polity/profiles.py` (#1089), the finished scripts (#1091) and the four prompt builders (#1099) archived,
+and the two reference documents refreshed (#1101).
 
 - **Done (PR "drop nine config keys nothing reads", no behaviour change: 150 of 150 rule-only catalogue
   points identical to the base, and the fixture's journal byte-identical).** Remove the config keys
@@ -186,8 +189,28 @@ Small PRs, each with the golden byte-identical.
   Stages 3 and 4 run as written. If they do not, the instrument is the rule engine and its
   catalogue, the model becomes an optional narrator and limit-tester, Stage 3 shrinks to 3d, and
   this page says so.
+  **Decided 2026-12-18: G2 fails.** Nothing measured shows the 27B's leaders adding variety that a rule of acting on
+  one's convictions does not give:
+  - Ten seeds of scripted leaders, from no move to random extremes: the seed sets 62% of a run's spread, the leader 22%.
+    A conviction leader is barely told apart from no leader (`polity-runs/bench/tenseeds/CEILING.txt`).
+  - Four paired seeds, 27B minus the conviction script (`bench/fixed4/RESULT.txt`):
+    - alternations and re-elections +0;
+    - legitimacy +0.031, with all four seeds the same way (p = 0.125, the smallest four seeds allow), and parties −0.072.
+    - Legitimacy is small but above one seed's rerun spread on either commit (0.014 and 0.024).
+    - Parties is inside one commit's spread (0.142) and above the other's (0.034).
+    - The comparison is a four-seed mean against a one-seed spread. ADR-042's agreement changed the texture (concessions, ruptures),
+    not the outcomes (`bench/agree27b/READINGS.txt`).
+  - Seed 2 rerun on one commit ([OBS-071](observations.md#obs-071)): guard A 87%, 63%, 93%. A rerun lands as far from the first run
+    as the conviction script does (trajectory distance 1.16 against 1.25, and 1.38 against 1.39); the preregistered
+    reading is formally undecided, ratios 0.93 and 0.99 where 1 was needed (`bench/variance/RESULT.txt`).
+  So the instrument is the rule engine and its catalogue, the model is an optional narrator and limit-tester,
+  Stage 3 shrinks to 3d, and 4b runs, if at all, as narrated example runs, not as a measurement.
+  What this does not cover: 500 citizens or 30 years, the 8B with the current prompts, and the model's
+  constitutional amendments on their own (no run isolates them).
 
 ### Stage 3. A leader tier that can be trusted
+
+*G2 failed (2026-12-18): only 3d remains; 3a to 3c and 3e are not planned.*
 
 - **3a.** A ground-truth case family for agent turns in the bake-off bank, about 30 to 40 cases.
 - **3b.** The thinking budget for leaders: OBS-054's replay again, **serial** this time. It already
@@ -208,8 +231,12 @@ Small PRs, each with the golden byte-identical.
 - **4a.** The catalogue with **ten seeds per point** (about 80 minutes of CPU), to separate a
   setting's effect from seed noise. Which cuts are expected to hold is written down before the run:
   the method and the seat rule for alternation, plurality and two-round for realignment, largest
-  remainder for stasis.
-- **4b.** If G2 passed: model leaders on the two or three most original cells, five to ten seeds
+  remainder for stasis. **Done 2026-12-18 ([EXP-033](../../exploration/EXP-033-institutional-catalogue-ten-seeds.md)):**
+  of the three cuts tested, only plurality and two-round favouring realignment holds (lift 1.80); seed
+  noise carries most of each label (ICC 0.02-0.17). Exploratory: economy volatility (polarization pressure
+  for realignment) accounts for 12-49% of the per-point shares, the method at most 7%, the seat rule
+  under 1%. The 4b cells are the owner's choice.
+- **4b.** *Not run as written: G2 failed (2026-12-18).* If G2 passed: model leaders on the two or three most original cells, five to ten seeds
   each. This replaces the GPU stage `plan-scenarios-v1.md` step 6 left open, and differs from it:
   step 6 asked for 3 to 5 runs with the **model crowd** per cell; here the crowd stays rule-based
   and the model plays the leaders, in line with the scenario profile. Step 6's stage as written is
@@ -217,6 +244,14 @@ Small PRs, each with the golden byte-identical.
 - **4c.** ADR-031 (a president who can lose) and ADR-032 options B, C and E are decided on the
   numbers of 2b and 4a, not before. For ADR-031 the owner also decides the test: its pre-registered
   one is a control-against-candidate design, which this plan's rules exclude.
+  **Decided 2026-12-22.**
+  - ADR-031: option C, with ADR-025's rule restated. Built as `petition.confidence_retain_ratio` (0.5 by default) and read as a catalogue dimension; B closed after G2.
+  - ADR-032: closed. B is adopted (the profile's drift 0.18), D is built and off, C and E are not pursued.
+  - Both decisions rest on Stage 4a's numbers on the rule engine: recall and leader settings give eta² ≤ 0.013.
+  - **Result (2026-12-22, [EXP-034](../../exploration/EXP-034-confidence-retain-ratio-catalogue.md)):**
+    - C fails ADR-031's gate over 0.5-0.7 (36% of recalls above 0.6 approval, bar 25%).
+    - The lowest third passes it, but recalls in only 1.8% of runs. The archetype mix does not move.
+    - The owner adopted 0.55 in the scenario profile anyway (profile 9).
 - **4d.** A written story (`/log-run`) only for the runs kept as an archetype's example.
 
 ### Stage 5. Close-out
@@ -226,6 +261,12 @@ Small PRs, each with the golden byte-identical.
   owner submits.
 - **A reference run:** one 30-year run on the scenario profile and a fresh explorer export, on the
   owner's go. The three runs of 2026-09-26 predate every agency mechanism.
+  **Done 2026-12-23 ([`docs/runs/README.md`](../../runs/README.md)):** seeds 1, 2 and 42 on the
+  scenario profile 10, rule engine only (the owner's call after G2; no narrated model run). Seed 42
+  reads alternation, seeds 1 and 2 stasis; no recall in any; seeds 1 and 2 just miss the turnout band
+  (mean 0.866 and 0.854 against a 0.85 ceiling). They replace the three 2026-09 runs in the static
+  explorer's export; the rule engine journals no ballots, so its vote lens is unavailable on them
+  (accepted by the owner).
 - This page updated with the results, and the decision for the period after.
 
 ## 5. Open contradictions this page settles or leaves

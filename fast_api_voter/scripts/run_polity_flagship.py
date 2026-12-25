@@ -285,7 +285,7 @@ def _replay_client_for(recorded_run_dir: Path, config: PolityConfig) -> ReplayCl
     if recorded.get("config_hash") != config_hash(config):
         raise ValueError(
             f"{recorded_run_dir} was recorded under a different config -- pass the same --years, --population, "
-            "--seats, --seed, --max-batch-replays, --provider and --staggered-election it ran with "
+            "--seats, --seed, --profile, --model, --thinking-token-budget and every other run-shaping flag it ran with "
             f"(recorded run_metadata.json: {recorded.get('config_overrides')})"
         )
     return ReplayClient.from_run_dir(recorded_run_dir)
@@ -308,6 +308,7 @@ def run_flagship(
     staggered_election: bool = False,
     replay_calls_from: Path | None = None,
     model: str | None = None,
+    thinking_token_budget: int | None = None,
     reproducibility: str = "strict",
     vote_mode: str | None = None,
     profile: str = "flagship",
@@ -315,6 +316,8 @@ def run_flagship(
     threshold: float | None = None,
     freeze_amendments: bool = False,
     without: Sequence[str] = (),
+    stakeholders: int = 0,
+    told: bool = False,
 ) -> Path:
     config = flagship_config(
         engine=engine,
@@ -328,6 +331,7 @@ def run_flagship(
         workers=workers,
         staggered_election=staggered_election,
         model=model,
+        thinking_token_budget=thinking_token_budget,
         reproducibility=reproducibility,
         vote_mode=vote_mode,
         profile=profile,
@@ -335,6 +339,8 @@ def run_flagship(
         threshold=threshold,
         freeze_amendments=freeze_amendments,
         without=without,
+        stakeholders=stakeholders,
+        told=told,
     )
     validate_config(config)
 
@@ -511,6 +517,10 @@ def main(argv: list[str] | None = None) -> int:
              "api/domain/polity/model_profiles.py for the provider.",
     )
     parser.add_argument(
+        "--thinking-token-budget", type=int, default=None,
+        help="llm.thinking_token_budget: the most reasoning tokens a thinking call may use (default: the shipped config's)",
+    )
+    parser.add_argument(
         "--workers",
         type=int,
         default=1,
@@ -560,6 +570,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--without", action="append", choices=sorted(WITHOUT), default=[],
         help="turn one mechanism off, for an arm that isolates the other (OBS-048); repeatable",
+    )
+    parser.add_argument(
+        "--stakeholders", type=int, default=0,
+        help="ADR-047: this many ordinary citizens with a goal, levers, a record and costs take the forum's turns "
+             "(exploration or scenario profile; the forum goes)",
+    )
+    parser.add_argument(
+        "--told", action="store_true",
+        help="ADR-047's other arm: the stakeholders are told the designers want the institutions' gaps found",
     )
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--force", action="store_true", help="delete an existing run dir instead of refusing")
@@ -612,6 +631,7 @@ def main(argv: list[str] | None = None) -> int:
         staggered_election=args.staggered_election,
         replay_calls_from=args.replay_calls_from,
         model=args.model,
+        thinking_token_budget=args.thinking_token_budget,
         reproducibility=args.reproducibility,
         vote_mode=args.vote_mode,
         profile=args.profile,
@@ -619,6 +639,8 @@ def main(argv: list[str] | None = None) -> int:
         threshold=args.threshold,
         freeze_amendments=args.freeze_amendments,
         without=args.without,
+        stakeholders=args.stakeholders,
+        told=args.told,
     )
     return 0
 

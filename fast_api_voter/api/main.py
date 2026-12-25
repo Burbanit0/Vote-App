@@ -12,6 +12,7 @@ URL collision during the strangler-fig migration.
 """
 from __future__ import annotations
 
+import logging
 import os
 import time
 from contextlib import asynccontextmanager
@@ -19,6 +20,7 @@ from pathlib import Path
 from typing import Any, AsyncIterator, Awaitable, Callable
 
 import sentry_sdk
+from sentry_sdk.integrations.logging import LoggingIntegration
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -76,18 +78,31 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 # Self-hosted GlitchTip (docker-compose.observability.yml), never Sentry SaaS.
 # Empty GLITCHTIP_DSN (the default) means "disabled, no error" — same
 # optional-dependency pattern as REDIS_URL (api/routes/health.py's
-# _check_redis comment). No explicit `integrations=[...]` needed: sentry-sdk
-# auto-detects installed frameworks ("auto-enabling integrations") and wires
-# up FastAPI + Starlette on its own — verified live against sentry-sdk
-# 2.69.1, not assumed. That, plus its default LoggingIntegration, means a
-# single call captures BOTH an exception that reaches this file's catch-all
-# handler below AND every already-existing `log.error(..., exc_info=True)`
-# call inside a domain worker's own try/except (api/domain/**), with zero
-# per-file changes — confirmed live (see api/tests/test_error_tracking.py and
-# docs/exploration/EXP-013).
-def _init_sentry(settings: Settings) -> None:
+# _check_redis comment). sentry-sdk auto-detects installed frameworks
+# ("auto-enabling integrations") and wires up FastAPI + Starlette on its own.
+# The LoggingIntegration is named explicitly: sentry-sdk 2.x enabled it by
+# default, 3.x no longer does (its default event level is None), and it is
+# what turns every already-existing `log.error(..., exc_info=True)` call inside
+# a domain worker's own try/except (api/domain/**), and this file's catch-all
+# handler below, into a captured event, with zero per-file changes (see
+# api/tests/test_error_tracking.py and docs/exploration/EXP-013). Once named,
+# 3.x also sends every INFO-and-above log line as a Sentry Log (its `level`
+# now means logs; in 2.x it meant breadcrumbs, and logs were off): GlitchTip
+# is for errors, so `_no_sentry_logs` drops them on both versions. `options`
+# is for the tests' capturing transport.
+def _no_sentry_logs(_log: Any, _hint: Any) -> None:
+    return None
+
+
+def _init_sentry(settings: Settings, **options: Any) -> None:
     if settings.glitchtip_dsn:
-        sentry_sdk.init(dsn=settings.glitchtip_dsn, environment=settings.app_env)
+        sentry_sdk.init(
+            dsn=settings.glitchtip_dsn,
+            environment=settings.app_env,
+            integrations=[LoggingIntegration(event_level=logging.ERROR)],
+            before_send_log=_no_sentry_logs,
+            **options,
+        )
 
 
 # Must run before `FastAPI(...)` so instrumentation is live for the very

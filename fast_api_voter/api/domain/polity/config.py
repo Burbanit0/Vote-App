@@ -135,6 +135,11 @@ class RunConfig:
     duration_years: int
     population_size: int
     run_label: str
+    profile: str = "custom"
+    """The run profile this config was built under (profiles.py), set by `flagship_config` and not by the YAML:
+    'custom' for a config assembled by hand (tests, probes)."""
+    profile_version: int = 0
+    """That profile's version when the run was built (profiles.PROFILE_VERSIONS); 0 with 'custom'."""
 
     @property
     def total_ticks(self) -> int:
@@ -188,6 +193,13 @@ class PartiesConfig:
     explorer polls nearby positions and takes the best. Anything but sticker needs `leader_step` > 0."""
     leader_step: float = 0.0
     """ADR-040: how far a leader moves its platform in a year, Euclidean over the issues (positions run 0 to 1), at most 1."""
+    agreement_issues: int = 0
+    """ADR-042 option D: when a coalition forms, each partner, most seats first, takes in turn the free issue where its
+    platform is farthest from policy, until it owns this many. On a bill, a partner sets aside the issues another partner
+    owns that the bill moves toward their owner, and judges the rest as before (it only ever concedes). A law that moves
+    an owned issue away from its owner, the owner voting against it, breaks the agreement: the owner leaves, excluded
+    until the next legislative election, and the remaining parties form again at once by `form_coalition`'s rule, with a new agreement.
+    0 is no agreement. Needs `legislation.enabled` (the bills it binds)."""
 
 
 @dataclass(frozen=True)
@@ -256,6 +268,26 @@ class VoteConfig:
     legitimacy (with `legitimacy.approval_weight` above 0 the economy then persists in legitimacy's moving average).
     Needs `events.economic_shock_enabled` (without it x stays 0) and `vote.mode: utility` (the model's own ballots
     do not read it). Legislative elections judge it only while legislation runs: the governing record is built there."""
+    habitual_abstention: float = 0.0
+    """ADR-045: the chance that a citizen stays home at a vote for reasons outside politics, at every election and
+    recall vote, drawn afresh each tick from a hash of (seed, tick, citizen) so no other draw moves. Without it only
+    anger (ADR-021) and indifference (`turnout_cost`) keep anyone home, and a president nobody resents brings turnout
+    toward 1. 0 keeps everyone who is engaged voting."""
+    press_reach: float = 0.0
+    """ADR-046: the share of citizens who read the press, each fixed for the run by a draw from (seed, citizen). A reader
+    is told the distance between the president's pledge and where they now stand, and judges the incumbent by it (`press_weight`),
+    in the vote and in the approval that feeds legitimacy. 0 is no press: the vote is exactly as before. Needs
+    `vote.mode: utility` and `mandate.enabled`."""
+    press_weight: float = 0.0
+    """ADR-046: what a reader loses of the incumbent's record per unit of pledge gap (the gap is about 0.1 for a leader
+    who drifts to the public median). The CPU test of 2026-12-22 read an effect at 10 (0.3 and 1 did not pass), a penalty ten
+    times the record term's own range; it is the experiment's dose, not a calibration. The incumbent's party's candidates
+    lose `approval_party_carryover` of it. 0 makes a press with reach inert."""
+    press_journalist: bool = False
+    """ADR-046 step 5c: the model journalist. Each tick of a term it is shown the term's `press_story` figures and picks the
+    one to run. That story's gap stands until the next one, and replaces the live gap wherever the press is read: the ballot,
+    the approval that feeds legitimacy, the refusal level and the approval the leaders are told. Needs `vote.press_reach` > 0
+    and `llm.enabled`. A call that fails runs this tick's own story."""
 
 
 @dataclass(frozen=True)
@@ -311,8 +343,14 @@ class DynamicsConfig:
     anchor_follow: float = 0.0
     """ADR-032 option D: the share of a forum stance shift (`agents.stance_step`) that moves the citizen's anchor
     too, so a stance taken in the forum is partly kept instead of being pulled back to where the citizen started.
-    0 keeps the anchor where it was. Needs `dynamics.enabled`, `susceptibility` < 1 (the anchor is what the
-    dynamics draw a citizen back to; at 1 it is never read) and `agents.stance_step` > 0 (the forum shift it follows)."""
+    0 keeps the anchor where it was. ADR-043's persuasion moves it by the same share. Needs `dynamics.enabled`,
+    `susceptibility` < 1 (the anchor is what the dynamics draw a citizen back to; at 1 it is never read) and
+    `agents.stance_step` > 0 or `persuasion_step` > 0 (a shift for it to follow)."""
+    persuasion_step: float = 0.0
+    """ADR-043 option C: on each issue the president agent's turn names, every other citizen closes this share x their
+    enthusiasm for the president as they now stand (ADR-012's appraisal, 1 - gap / blank threshold, clamped) of the
+    logit gap to the stated position (`opinion_dynamics.persuade`), never past it, exactly for one issue; issues that
+    load alike and are pulled apart cancel in part, and a restated issue the others would drag away holds still. The dynamics then pull it back like a forum shift. 0 moves nobody. Needs `dynamics.enabled` (the latent factors it moves) and `agents.president` (the turn)."""
 
 
 @dataclass(frozen=True)
@@ -431,6 +469,10 @@ class PetitionConfig:
     confidence_vote_format: str
     concurrent_allowed: bool
     weight_in_ecart: float
+    confidence_retain_ratio: float = 0.5
+    """ADR-031 option C: a confidence vote retains the president only if more than this share of the ballots
+    keeps them. 0.5 is ADR-025's rule (recalled when the population is against them); above it, a president a
+    majority keeps can lose. In [0.5, 1)."""
 
 
 @dataclass(frozen=True)
@@ -663,7 +705,8 @@ class LlmConfig:
     """S1.3: vLLM's `thinking_token_budget`, sent on `vote_cast` and `chamber_deliberation`
     only (llm_behavior_engine.THINKING_BUDGET_TYPES). Adopted 2026-09-16 at 2048: it lost no
     agreement and halved chamber_deliberation's time, with no truncation. null sends no
-    budget. vLLM only -- Ollama has no such field."""
+    budget. vLLM only -- Ollama has no such field. A llama-server driven by the vLLM
+    client gets it under its own name (model_profiles.ModelProfile.budget_field)."""
     crowd: bool = True
     """plan-scenarios-v1 step 2: whether the model decides for the crowd. True: the nine batch
     decisions (candidacy, nomination, positioning, the vote audit, pressure, reactions, chamber
@@ -785,8 +828,8 @@ class AgentsConfig:
     """ADR-027: the stakes count the ballots the citizens would cast today. False counts the last election's as cast
     (ADR-026's stakes) -- an arm that separates ADR-027 from ADR-028 (OBS-048)."""
     ambition_goal: bool = True
-    """ADR-028: the president's goal follows their ambition, and every persona puts its ambition on a scale. False
-    undoes both -- D8's single goal, the bare number -- the other arm of OBS-048."""
+    """ADR-028 as amended: the president's goal is to put their convictions into law (agents.CONVICTION_GOAL), and every
+    persona puts its ambition on a scale. False undoes both -- D8's goal, the bare number -- the other arm of OBS-048."""
     forum: bool = False
     """The forum (ADR-016): each tick the sortition chamber's members and the citizens who recently
     launched a petition post, or stay silent, in a turn of their own, and read what their
@@ -801,6 +844,13 @@ class AgentsConfig:
     (ADR-019), instead of the crowd batch `coalition_decision`."""
     party_moves: bool = False
     """A forum turn may join a party, leave to sit as an independent, or found a new one (ADR-018)."""
+    stakeholders: int = 0
+    """ADR-047: this many ordinary citizens, drawn at tick 0 and kept for the run, each take a turn a tick with a goal the
+    institutions decide, the levers of a citizen (petitions, parties, candidacy, a citizen initiative, a private message),
+    a record of what they tried and a cost when it fails. 0: none. They take the forum's place, so it must be off."""
+    stakeholders_told: bool = False
+    """ADR-047's other arm: the stakeholders are also told that the designers want the institutions' gaps found. False
+    keeps their prompt neutral (C4): their goal, their levers and their record, no act suggested."""
 
 
 @dataclass(frozen=True)
@@ -950,6 +1000,7 @@ def _parse_parties(raw: dict[str, Any]) -> PartiesConfig:
         founding_lock_years=_get_nonneg_float(s, "parties", "founding_lock_years"),
         leader_rule=_get_enum(s, "parties", "leader_rule", set(LEADER_RULES)),
         leader_step=_get_ratio(s, "parties", "leader_step"),
+        agreement_issues=_get_nonneg_int(s, "parties", "agreement_issues"),
     )
 
 
@@ -1001,6 +1052,10 @@ def _parse_vote(raw: dict[str, Any]) -> VoteConfig:
         policy_retrospection=_get_nonneg_float(s, "vote", "policy_retrospection"),
         economic_voting=_get_nonneg_float(s, "vote", "economic_voting"),
         strategic_margin=_get_nonneg_float(s, "vote", "strategic_margin"),
+        habitual_abstention=_get_ratio(s, "vote", "habitual_abstention"),
+        press_reach=_get_ratio(s, "vote", "press_reach"),
+        press_weight=_get_nonneg_float(s, "vote", "press_weight"),
+        press_journalist=_get(s, "vote", "press_journalist", bool),
     )
 
 
@@ -1027,6 +1082,7 @@ def _parse_dynamics(raw: dict[str, Any]) -> DynamicsConfig:
         radical_step=_get_nonneg_float(s, "dynamics", "radical_step"),
         anger_narrows_bound=_get_ratio(s, "dynamics", "anger_narrows_bound"),
         anchor_follow=_get_ratio(s, "dynamics", "anchor_follow"),
+        persuasion_step=_get_ratio(s, "dynamics", "persuasion_step"),
     )
 
 
@@ -1133,6 +1189,7 @@ def _parse_petition(raw: dict[str, Any]) -> PetitionConfig:
         confidence_vote_format=_get_enum(s, "petition", "confidence_vote_format", _CONFIDENCE_VOTE_FORMATS),
         concurrent_allowed=False,
         weight_in_ecart=_get_ratio(s, "petition", "weight_in_ecart"),
+        confidence_retain_ratio=_get_ratio(s, "petition", "confidence_retain_ratio"),
     )
 
 
@@ -1392,6 +1449,10 @@ def _parse_parallel(raw: dict[str, Any]) -> ParallelConfig:
 # through load_config's parsing. A rule returns its error message, or None.
 _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
     lambda c: (
+        f"'petition.confidence_retain_ratio' must be in [0.5, 1), got {c.petition.confidence_retain_ratio} (ADR-031 C): "
+        "below one half a president most voters want gone would be kept, and at 1 no vote could retain anyone"
+    ) if not 0.5 <= c.petition.confidence_retain_ratio < 1 else None,
+    lambda c: (
         "'parallel.intra_run_workers' > 1 requires 'llm.reproducibility: relaxed' (D1, S2.1): parallel "
         "decisions change the server's batches, so such a run is replayable from its call log but "
         "not regenerable from its seed"
@@ -1401,10 +1462,33 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "model between calls (llm.recycle_after_n_calls), which parallel calls would interrupt"
     ) if c.llm.enabled and c.parallel.intra_run_workers > 1 and c.llm.provider != "vllm" else None,
     lambda c: (
+        f"'llm.thinking_token_budget': expected a positive int or null, got {c.llm.thinking_token_budget}"
+    ) if c.llm.thinking_token_budget is not None and c.llm.thinking_token_budget < 1 else None,
+    lambda c: (
         "'llm.thinking_token_budget' needs 'llm.provider: vllm' (S1.3): it is a vLLM request field, "
         "which Ollama has no equivalent of -- set it to null for any other provider"
     ) if c.llm.enabled and c.llm.thinking_token_budget is not None and c.llm.provider != "vllm" else None,
     _scripted_events_problem,
+    lambda c: (
+        "'vote.press_weight' must be a finite number (ADR-046)"
+    ) if not math.isfinite(c.vote.press_weight) else None,
+    lambda c: (
+        "'vote.press_reach' > 0 requires 'vote.mode: utility' (ADR-046): the model's own ballots (mode llm) "
+        "do not read the incumbent's record, so the press would change nothing"
+    ) if c.vote.press_reach > 0 and c.vote.mode != "utility" else None,
+    lambda c: (
+        "'vote.press_reach' > 0 requires 'mandate.enabled' (ADR-046): without a pledge there is no gap to report"
+    ) if c.vote.press_reach > 0 and not c.mandate.enabled else None,
+    lambda c: (
+        "'vote.press_reach' > 0 requires 'legitimacy.enabled' (ADR-046): the vote judges the incumbent's record only while legitimacy "
+        "is tracked, so the press would change nothing"
+    ) if c.vote.press_reach > 0 and not c.legitimacy.enabled else None,
+    lambda c: (
+        "'vote.press_journalist' requires 'vote.press_reach' > 0 (ADR-046): without readers there is nothing to write for"
+    ) if c.vote.press_journalist and c.vote.press_reach <= 0 else None,
+    lambda c: (
+        "'vote.press_journalist' requires 'llm.enabled' (ADR-046): the journalist is a model call"
+    ) if c.vote.press_journalist and not c.llm.enabled else None,
     lambda c: (
         "'vote.economic_voting' must be a finite number (ADR-034)"
     ) if not math.isfinite(c.vote.economic_voting) else None,
@@ -1433,13 +1517,25 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
     ) else None,
     lambda c: (
         "'dynamics.anchor_follow' > 0 requires 'dynamics.enabled', 'dynamics.susceptibility' < 1 and 'agents.stance_step' "
-        "> 0 (ADR-032 D): the anchor is what the dynamics draw a citizen back to (at susceptibility 1 it is never read) "
-        "and it moves only with a forum stance shift, so the setting would be silently inert"
-    ) if c.dynamics.anchor_follow > 0 and not (c.dynamics.enabled and c.dynamics.susceptibility < 1 and c.agents.stance_step > 0) else None,
+        "> 0 or 'dynamics.persuasion_step' > 0 (ADR-032 D): the anchor is what the dynamics draw a citizen back to (at "
+        "susceptibility 1 it is never read) and it moves only with a forum stance shift or a persuasion, so the setting "
+        "would be silently inert"
+    ) if c.dynamics.anchor_follow > 0 and not (
+        c.dynamics.enabled and c.dynamics.susceptibility < 1 and (c.agents.stance_step > 0 or c.dynamics.persuasion_step > 0)
+    ) else None,
+    lambda c: (
+        "'dynamics.persuasion_step' > 0 requires 'dynamics.enabled' and 'agents.president' (ADR-043): the step moves a "
+        "citizen's latent factors when the president agent restates a position, so without either the setting would be "
+        "silently inert"
+    ) if c.dynamics.persuasion_step > 0 and not (c.dynamics.enabled and c.agents.president) else None,
     lambda c: (
         "'parties.leader_rule' other than sticker requires 'parties.leader_step' > 0 (ADR-040): a leader that moves no "
         "distance would leave every platform where it is, silently"
     ) if c.parties.leader_rule != "sticker" and c.parties.leader_step <= 0 else None,
+    lambda c: (
+        "'parties.agreement_issues' > 0 requires 'legislation.enabled' (ADR-042): the agreement binds the partners' votes "
+        "on bills, so without legislation it would bind nothing, silently"
+    ) if c.parties.agreement_issues > 0 and not c.legislation.enabled else None,
     lambda c: (
         "'social_graph.rewire_per_year' and 'social_graph.evolving' go together (ADR-036): a share without 'evolving: true' "
         "would leave the ties fixed, and 'evolving: true' without a share would rewire nothing, both silently"
@@ -1531,6 +1627,19 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
     ) if c.agents.amendments and not (c.agents.president and c.sortition_chamber.enabled) else None,
     lambda c: "'agents.amendment_stakes' requires 'agents.amendments': the stakes are those of an amendment (ADR-026)"
     if c.agents.amendment_stakes and not c.agents.amendments else None,
+    lambda c: (
+        "'agents.stakeholders' > 0 requires 'agents.amendments' (their initiative goes to the chamber), 'legislation.enabled' "
+        "(a policy goal), 'petition.enabled' and 'awakening.enabled' (their petitions), and 'agents.forum' off (they take its "
+        "turns, ADR-047)"
+    ) if c.agents.stakeholders > 0 and not (
+        c.agents.amendments and c.legislation.enabled and c.petition.enabled and c.awakening.enabled and not c.agents.forum
+    ) else None,
+    lambda c: (
+        f"'agents.stakeholders' {c.agents.stakeholders} is more than 'run.population_size' {c.run.population_size}"
+    ) if c.agents.stakeholders > c.run.population_size else None,
+    lambda c: f"'agents.stakeholders' must be >= 0, got {c.agents.stakeholders}" if c.agents.stakeholders < 0 else None,
+    lambda c: "'agents.stakeholders_told' requires 'agents.stakeholders' > 0: there is no one to tell"
+    if c.agents.stakeholders_told and c.agents.stakeholders == 0 else None,
     lambda c: (
         "'awakening.enabled' must be true when 'petition.enabled' or 'street_pressure.enabled' "
         "is true -- a citizen lever with nobody ever consulted (§7bis.9d) is a silently dead "
@@ -1721,6 +1830,8 @@ def load_config(path: Path | str | None = None) -> PolityConfig:
             stance_step=_get_nonneg_float(_section(raw, "agents"), "agents", "stance_step"),
             coalition=_get(_section(raw, "agents"), "agents", "coalition", bool),
             party_moves=_get(_section(raw, "agents"), "agents", "party_moves", bool),
+            stakeholders=_get_nonneg_int(_section(raw, "agents"), "agents", "stakeholders"),
+            stakeholders_told=_get(_section(raw, "agents"), "agents", "stakeholders_told", bool),
         ),
         constitution=_parse_constitution(raw),
         raw=raw,

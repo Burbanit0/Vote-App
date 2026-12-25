@@ -169,10 +169,10 @@ test.describe('Mobile viewport — the six real surfaces', () => {
     await expect(page.locator('[data-testid="moment-method"]')).toBeInViewport();
   });
 
-  test('/polity fits a phone: no sideways scroll, and the player and map respond to taps', async ({
+  test('/polity/explorer fits a phone: no sideways scroll, and the player and map respond to taps', async ({
     page,
   }) => {
-    await page.goto('/polity');
+    await page.goto('/polity/explorer');
     await expect(page.getByTestId('polity-map-canvas')).toBeVisible();
     await expect(page.getByTestId('timeline-svg')).toBeVisible();
     await expect
@@ -187,6 +187,33 @@ test.describe('Mobile viewport — the six real surfaces', () => {
     await expect.poll(() => new URL(page.url()).searchParams.get('tick')).toBe('1');
     await page.getByTestId('polity-lens-party').tap();
     await expect.poll(() => new URL(page.url()).searchParams.get('lens')).toBe('party');
+
+    // The record too: its timeline scrolls inside its own frame.
+    await page.getByTestId('polity-view-record').tap();
+    await expect(page.getByTestId('record-reader')).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      )
+    ).toBeLessThanOrEqual(2);
+    await page.getByTestId('record-next').tap();
+    await expect.poll(() => new URL(page.url()).searchParams.get('entry')).not.toBeNull();
+  });
+
+  test('/polity fits a phone: no sideways scroll, and the story moves under the finger', async ({
+    page,
+  }) => {
+    await page.goto('/polity');
+    await expect(page.getByTestId('live-map')).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      )
+    ).toBeLessThanOrEqual(2);
+    await page.getByTestId('live-term').nth(1).tap();
+    await expect(page.getByTestId('live-slider')).toHaveValue('10');
+    await page.getByTestId('live-play').tap();
+    await expect(page.getByTestId('live-slider')).toHaveValue('12', { timeout: 15_000 });
   });
 
   // The story test below was flaky on loaded runners: the paradox readout's placeholder fitted

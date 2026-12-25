@@ -11,6 +11,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 from api.domain.polity.config import ARTICLES, PolityConfig, load_config
 
@@ -40,6 +41,7 @@ def flagship_config(
     workers: int,
     staggered_election: bool = False,
     model: str | None = None,
+    thinking_token_budget: int | None = None,
     reproducibility: str = "strict",
     vote_mode: str | None = None,
     profile: str = "flagship",
@@ -47,6 +49,8 @@ def flagship_config(
     threshold: float | None = None,
     freeze_amendments: bool = False,
     without: Sequence[str] = (),
+    stakeholders: int = 0,
+    told: bool = False,
 ) -> PolityConfig:
     config = load_config()
     config = dataclasses.replace(
@@ -152,23 +156,29 @@ def flagship_config(
             # model with no profile in model_profiles.py -- its chunk sizes and thinking
             # switch would otherwise be another model's.
             llm = dataclasses.replace(llm, model=model)
+        if thinking_token_budget is not None:
+            llm = dataclasses.replace(llm, thinking_token_budget=thinking_token_budget)
         config = dataclasses.replace(config, llm=llm)
-    config = PROFILES[profile](config)
+    config = apply_profile(profile, config)
     if engine == "llm" and vote_mode is not None:
         # S4.1 (ADR-011): the shipped utility mode asks the model for an audit sample of ballots only;
         # `llm` has it cast every ballot, as every run before S4.1 did. A flag outranks the profile, so a
         # contradiction (the scenario profile and --vote-mode llm) reaches validate_config and is refused
         # there instead of being silently rewritten.
         config = dataclasses.replace(config, vote=dataclasses.replace(config.vote, mode=vote_mode))
-    return experiment_overrides(config, threshold=threshold, freeze_amendments=freeze_amendments, without=without)
+    return experiment_overrides(
+        config, threshold=threshold, freeze_amendments=freeze_amendments, without=without, stakeholders=stakeholders, told=told,
+    )
 
 
-WITHOUT = {"forward-stakes": "forward_stakes", "ambition-goal": "ambition_goal"}
-"""OBS-048's arms: a mechanism `--without` turns off, and the agents switch that does it."""
+WITHOUT = {"forward-stakes": "forward_stakes", "ambition-goal": "ambition_goal", "forum": "forum"}
+"""OBS-048's arms: a mechanism `--without` turns off, and the agents switch that does it. `forum`: OBS-068,
+its posts reach only other forum speakers; off, it takes its stance shifts and party moves with it."""
 
 
 def experiment_overrides(
     config: PolityConfig, *, threshold: float | None, freeze_amendments: bool, without: Sequence[str] = (),
+    stakeholders: int = 0, told: bool = False,
 ) -> PolityConfig:
     """PLAN_BEYOND_CI W2.1's two knobs, applied after the profile, which sets amendments and
     regime from llm.enabled and would otherwise overwrite them. `threshold` is the seat bar
@@ -195,11 +205,36 @@ def experiment_overrides(
     for name in without:  # OBS-048's arms; checked after the freeze, which would leave them nothing to turn off
         if name not in WITHOUT:
             raise ValueError(f"--without {name!r}: one of {sorted(WITHOUT)}")
-        if not (config.agents.amendment_stakes if name == "forward-stakes" else config.agents.president):
-            raise ValueError(f"--without {name}: nothing to turn off -- it needs the "
-                             f"{'amendment stakes' if name == 'forward-stakes' else 'president agent'} (the exploration profile, unfrozen)")
-        config = dataclasses.replace(config, agents=dataclasses.replace(config.agents, **{WITHOUT[name]: False}))
-    return config
+        needs = {
+            "forward-stakes": ("amendment stakes", config.agents.amendment_stakes, "the exploration profile, unfrozen"),
+            "ambition-goal": ("president agent", config.agents.president, "the exploration profile, unfrozen"),
+            "forum": ("forum", config.agents.forum, "the exploration or scenario profile, llm engine"),
+        }
+        what, on, where = needs[name]
+        if not on:
+            raise ValueError(f"--without {name}: nothing to turn off -- it needs the {what} ({where})")
+        off: dict[str, Any] = {WITHOUT[name]: False}
+        if name == "forum":  # config: a stance step and party moves need the forum; so does the anchor that follows a shift,
+            off |= {"stance_step": 0.0, "party_moves": False}  # unless the president persuades (ADR-043), which it follows too
+            if config.dynamics.persuasion_step == 0:
+                config = dataclasses.replace(config, dynamics=dataclasses.replace(config.dynamics, anchor_follow=0.0))
+        config = dataclasses.replace(config, agents=dataclasses.replace(config.agents, **off))
+    return _with_stakeholders(config, stakeholders, told)
+
+
+def _with_stakeholders(config: PolityConfig, stakeholders: int, told: bool) -> PolityConfig:
+    """ADR-047's arms. The stakeholders take the forum's turns, so it goes, with what it carries (as `--without forum`)."""
+    if told and not stakeholders:
+        raise ValueError("--told needs --stakeholders: it is what the stakeholders are told (ADR-047)")
+    if not stakeholders:
+        return config
+    if not config.agents.amendments:
+        raise ValueError("--stakeholders needs the exploration or scenario profile, unfrozen: their initiative goes to the chamber")
+    if config.agents.forum:
+        config = experiment_overrides(config, threshold=None, freeze_amendments=False, without=["forum"])
+    return dataclasses.replace(
+        config, agents=dataclasses.replace(config.agents, stakeholders=stakeholders, stakeholders_told=told),
+    )
 
 
 def scenario_config(config: PolityConfig) -> PolityConfig:
@@ -216,11 +251,17 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     voter, and at 1.0 it swung whole blocs between elections (mean legislative volatility 0.36, inside the
     band in 35% of runs, on ADR-038's 60-point sample; ADR-038 takes the largest weight that keeps two thirds of the runs inside it), voters who abstain when
     their best candidate is within 0.02 of the blank ballot on the deterministic engine (ADR-039: at 0 nobody abstained
-    out of indifference, and turnout sat above the band's 0.85 in 42% of runs; the model engine keeps LLM_TURNOUT_COST), and ADR-035's generational replacement (3% of the citizens
+    out of indifference, and turnout sat above the band's 0.85 in 42% of runs; the model engine keeps LLM_TURNOUT_COST), on the
+    model engine 5% of the citizens kept home at each vote for reasons outside politics (ADR-045: without it a president nobody
+    resents took turnout above the band's 0.85 on 19 of 30 seeds); ADR-043's persuasion stays off (once its faulty step was
+    fixed, no step up to 0.2 passed the registered test, Holm over three steps), and ADR-035's generational replacement (3% of the citizens
     a year are replaced by newcomers drawn around their circle, spread 0.35: over thirty years the spread of
     positions grows by 83% instead of 133%, and the ten-seed labels go from 0.47 to 1.36 bits, measured with economic voting
-    at 1.0 and the version-2 labels; see the ADR). On the deterministic engine it is
-    the exploration profile plus those."""
+    at 1.0 and the version-2 labels; see the ADR), and ADR-042's binding coalition agreement, 2 issues a partner, with
+    rupture (option D: the owner's call for realism, 2026-12-17; on the CPU test it adds laws, not variety), and ADR-031 option C at 0.55: a
+    confidence vote retains the president only above 55% keeping them (the owner's call, 2026-12-22, after EXP-034: retain ratios up to
+    about 0.567 keep the recalls of presidents above 0.6 approval under ADR-031's 25% gate; above it they do not). On the deterministic
+    engine it is the exploration profile plus those."""
     explored = exploration_config(config)
     return dataclasses.replace(
         explored,
@@ -229,8 +270,14 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
             # ADR-039: the twin's cost; the model engine keeps its own (LLM_TURNOUT_COST, a decision of its own)
             explored.vote, mode="utility", economic_voting=0.3,
             turnout_cost=explored.vote.turnout_cost if explored.llm.enabled else 0.02,
+            # ADR-045: calibrated on the model engine only; the twin keeps ADR-039's calibration
+            habitual_abstention=0.05 if explored.llm.enabled else 0.0,
         ),
         agents=dataclasses.replace(explored.agents, forum_size=10),
+        # ADR-042 option D: on both engines, the owner's call for realism (no variety gain on the CPU test)
+        parties=dataclasses.replace(explored.parties, agreement_issues=2),
+        # ADR-031 option C (EXP-034): the owner's call, inside the range that passes the registered gate
+        petition=dataclasses.replace(explored.petition, confidence_retain_ratio=0.55),
         dynamics=dataclasses.replace(explored.dynamics, drift_std=0.18, radical_step=0.5, anger_narrows_bound=0.3),
         citizens=dataclasses.replace(
             explored.citizens, static_population=False, replacement_per_year=0.03, newcomer_spread=0.35
@@ -294,3 +341,27 @@ PROFILES: dict[str, Callable[[PolityConfig], PolityConfig]] = {
     "scenario": scenario_config,
 }
 """--profile: what each profile does to the flagship config. run_polity_seed_sweep.py reads the keys."""
+
+PROFILE_VERSIONS: dict[str, int] = {"flagship": 8, "exploration": 8, "scenario": 12}
+"""Bump a profile's number whenever its resolved config changes, the flagship base in `flagship_config` included
+(the flagship profile IS that base). A profile changed after it shipped (the scenario profile took ADR-038's
+economic-voting weight and ADR-039's turnout cost days after its first sweep), and the earlier sweeps can be
+reproduced only by checking out the commit they ran on; a run now records `run.profile` and `run.profile_version`
+(in `config.json`, `run_metadata.json` and the resume hash), and `api/tests/test_polity_profiles.py` fails when a
+profile's resolved config changes without this number moving: bump it, then `python scripts/gen_polity_profiles.py`.
+The count starts at this module's versioning: states before it are not numbered.
+
+The version names the profile's overlay at the runner's default flags. What a flag changed on top (`--threshold`,
+`--freeze-amendments`, `--without`, `--vote-mode`, `--staggered-election`, the server and model) is not in it; it is
+in `config.json` and in `run_metadata.json`'s `config_overrides`, so two runs are the same experiment only when
+profile, version and overrides all agree."""
+
+
+def apply_profile(name: str, config: PolityConfig) -> PolityConfig:
+    """`config` under the profile `name`, stamped with the profile and its version."""
+    if name not in PROFILES:
+        raise ValueError(f"profile {name!r}: one of {sorted(PROFILES)}")
+    built = PROFILES[name](config)
+    return dataclasses.replace(
+        built, run=dataclasses.replace(built.run, profile=name, profile_version=PROFILE_VERSIONS[name]),
+    )

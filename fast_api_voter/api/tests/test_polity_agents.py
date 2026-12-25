@@ -103,7 +103,7 @@ def test_the_system_prompt_states_the_rules_in_force_and_no_others() -> None:
     unlimited = dataclasses.replace(_CONFIG, institutions=dataclasses.replace(_CONFIG.institutions, president_term_limit=None))
     assert "no limit on terms" in president_system_prompt(_president(), unlimited)
     driven = dataclasses.replace(_president(), ambition_score=0.6)
-    assert "Keeping office matters more to you" in president_system_prompt(driven, _CONFIG)  # ADR-028
+    assert "You ran for office to put your convictions into law" in president_system_prompt(driven, _CONFIG)  # ADR-028, amended
     d8 = dataclasses.replace(_CONFIG, agents=dataclasses.replace(_CONFIG.agents, ambition_goal=False))
     without = president_system_prompt(driven, d8)  # OBS-048's arm: D8's goal, and the ambition a bare number again
     assert "You want to govern by your convictions and to keep office" in without
@@ -129,8 +129,21 @@ def test_the_briefing_shows_the_standing_the_agenda_and_every_issue() -> None:
         agenda_closed="no assembly has been elected yet", policy=None, assembly_median=None,
         context=ResponseContext(cid=30, legitimacy=None, mandate_dev=0.0, street=None, lame_duck=False, ticks_left=None),
     ), "")
-    assert "No bill this tick: no assembly has been elected yet." in quiet and "no set end; you may run again" in quiet
+    assert "No bill this tick: no assembly has been elected yet." in quiet and "no set end; no term limit bars you from running again" in quiet
     assert "legitimacy" not in quiet and "| - | 0.30 | 0.20 | 0.40 | -" in quiet
+
+
+def test_the_last_tick_says_whether_refusing_to_leave_can_be_used() -> None:
+    # OBS-065: the kernel heeds the act only from a term-limited president (`_declares_refusal`), and four
+    # presidents who could run again asked for it unheard.
+    def last_tick(lame_duck: bool, regime: bool = True, ticks_left: int = 1) -> str:
+        context = ResponseContext(cid=30, legitimacy=0.4, mandate_dev=0.1, street=0.2, lame_duck=lame_duck, ticks_left=ticks_left)
+        return president_user_prompt(_briefing(context=context, regime=regime), "")
+    assert "Your term ends in 1 tick; you cannot run again. This is the last tick of the last term the term limit allows you: refusing to leave can be used now." in last_tick(True)
+    # the term limit is all the kernel checks, so nothing more is promised: not even another term (citizen 87 had no ballot)
+    assert "1 tick; no term limit bars you from running again, so refusing to leave would be ignored." in last_tick(False)
+    for quiet in (last_tick(False, regime=False), last_tick(True, regime=False), last_tick(False, ticks_left=2)):
+        assert "refusing to leave" not in quiet
 
 
 def test_the_assembly_median_counts_each_party_once_per_seat() -> None:
@@ -156,6 +169,11 @@ def test_a_nominee_campaigns_on_the_poll_under_the_campaign_s_rules() -> None:
     text = nominee_user_prompt(_president(), briefing)
     assert "- you (party 2): 40% of first choices" in text and "- citizen 7 (no party): 25% of first choices" in text
     assert "voting blank 20%, staying home 15%" in text and "9 housing (the private market / public housing) | 0.30 | 0.50" in text
+    assert "issue | your platform | public median\n" in text  # no rival given, no rival column
+    # OBS-067: the campaign rule turns on whether a rival stands nearer, so the rivals' platforms are shown.
+    rivals = nominee_user_prompt(_president(), dataclasses.replace(briefing, rivals=((7, (0.8,) * _N),)))
+    assert "issue | your platform | public median | citizen 7\n" in rivals
+    assert "9 housing (the private market / public housing) | 0.30 | 0.50 | 0.80" in rivals
 
 
 
@@ -454,7 +472,7 @@ def test_with_the_crowd_off_each_hand_off_takes_the_right_client(tmp_path: Path,
     deliberation and the accountability phase always take the crowd's, which is None with the crowd off."""
     seen: dict[str, list[Any]] = {"coalition": [], "chamber": [], "accountability": []}
     real_accountability = engine._run_accountability_phase
-    monkeypatch.setattr(engine, "_form_and_journal_coalition", lambda parties, seats, votes, config, journal, tick, client, talks, answers: seen["coalition"].append(client))
+    monkeypatch.setattr(engine, "_form_and_journal_coalition", lambda parties, seats, votes, config, journal, tick, client, talks, answers, policy=None: seen["coalition"].append(client))
     monkeypatch.setattr(engine, "_run_chamber_deliberation", lambda citizens, config, journal, tick, client: seen["chamber"].append(client))
 
     def accountability(citizens: Any, config: Any, journal: Any, tick: int, llm_client: Any = None, **kwargs: Any) -> Any:

@@ -13,12 +13,14 @@ required to run this file.
 """
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import pytest
 import sentry_sdk
 from fastapi.testclient import TestClient
 from sentry_sdk.client import NonRecordingClient
+from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.transport import Transport
 
 from api.core.config import Settings
@@ -34,15 +36,17 @@ class _CapturingTransport(Transport):
     def __init__(self) -> None:
         super().__init__()
         self.events: list[dict[str, Any]] = []
+        self.item_types: list[str] = []
 
     def capture_envelope(self, envelope: Any) -> None:
         for item in envelope:
+            self.item_types.append(item.headers.get("type"))
             if item.headers.get("type") == "event":
                 self.events.append(item.payload.json)
 
 
 @pytest.fixture
-def sentry_events():
+def sentry_transport():
     """Activate sentry_sdk for one test, capturing into a list instead of
     sending anywhere, then fully deactivate it again so later tests in the
     same process aren't affected."""
@@ -50,11 +54,16 @@ def sentry_events():
     # A syntactically valid DSN is required even though nothing is ever sent
     # over it (the fake transport intercepts everything) — sentry_sdk parses
     # it eagerly at init time.
-    sentry_sdk.init(dsn="https://[email protected]/1", transport=transport)
+    _init_sentry(Settings(glitchtip_dsn="https://[email protected]/1"), transport=transport)
     try:
-        yield transport.events
+        yield transport
     finally:
         sentry_sdk.get_global_scope().set_client(NonRecordingClient())
+
+
+@pytest.fixture
+def sentry_events(sentry_transport):
+    return sentry_transport.events
 
 
 @pytest.fixture
@@ -89,14 +98,20 @@ class TestSentryInitGating:
         calls = []
         monkeypatch.setattr(sentry_sdk, "init", lambda **kw: calls.append(kw))
         _init_sentry(Settings(glitchtip_dsn="https://public@glitchtip.example/7", app_env="production"))
-        assert calls == [{"dsn": "https://public@glitchtip.example/7", "environment": "production"}]
+        assert len(calls) == 1
+        integrations = calls[0].pop("integrations")
+        assert {k: calls[0][k] for k in ("dsn", "environment")} == {"dsn": "https://public@glitchtip.example/7", "environment": "production"}
+        assert set(calls[0]) == {"dsn", "environment", "before_send_log"}
+        # named explicitly: sentry-sdk 3 no longer enables the logging integration by default
+        assert [type(i) for i in integrations] == [LoggingIntegration]
+        assert calls[0]["before_send_log"]({"body": "http.request"}, {}) is None
 
 
 class TestCatchAllHandlerReportsToSentry:
     def test_unhandled_exception_is_captured_as_a_sentry_event(self, sentry_events, _raising_route):
         """The load-bearing claim of Lot 10.1: configure_logging()
         (api/engine/utils/logger.py) routes every `log.error(...)` through
-        stdlib logging, and sentry_sdk's default LoggingIntegration turns any
+        stdlib logging, and the LoggingIntegration _init_sentry names turns any
         stdlib `.error()`/`.exception()` call into a captured event — so the
         catch-all handler's own `_unhandled_log.error("http.unhandled_
         exception", ..., exc_info=True)` reaches GlitchTip with zero extra
@@ -124,3 +139,12 @@ class TestCatchAllHandlerReportsToSentry:
 
         captured = next(e for e in sentry_events if e.get("logger") == "api.unhandled")
         assert "http.unhandled_exception" in captured["logentry"]["message"]
+
+
+class TestNoSentryLogs:
+    def test_info_log_lines_are_not_sent(self, sentry_transport):
+        """sentry-sdk 3 sends every INFO-and-above stdlib log line as a Sentry Log once LoggingIntegration is named;
+        GlitchTip is for errors, so none may leave (2.x sends none unless enable_logs, so this guards 3.x)."""
+        logging.getLogger("api.access").info("http.request")
+        sentry_sdk.flush()
+        assert "log" not in sentry_transport.item_types

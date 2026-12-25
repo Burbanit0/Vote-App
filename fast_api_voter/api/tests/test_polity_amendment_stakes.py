@@ -152,16 +152,17 @@ def test_the_presidents_briefing_shows_the_stakes_only_when_switched_on_and_a_pr
     member = Citizen(citizen_id=7, issue_positions=(0.4, 0.4), issue_priorities=(0.5, 0.5), blank_threshold=0.5,
                      ambition_score=0.5, sortition_seat_until_tick=20)
 
-    def briefing(*, stakes: bool, members: list[Citizen], forward: bool = True) -> PresidentBriefing:
+    def briefing(*, stakes: bool, members: list[Citizen], forward: bool = True, regime: bool = False) -> PresidentBriefing:
         config = load_config()
         config = dataclasses.replace(config, agents=dataclasses.replace(
-            config.agents, amendments=True, amendment_stakes=stakes, forward_stakes=forward))
+            config.agents, amendments=True, amendment_stakes=stakes, forward_stakes=forward),
+            regime=dataclasses.replace(config.regime, enabled=regime))
         state = TickState(citizens=[president, *members], parties=[Party(2, (0.5, 0.5)), Party(0, (0.1, 0.1))],
                           rupture_rng=np.random.default_rng(0), events_rng=np.random.default_rng(0),
                           sortition_rng=np.random.default_rng(0), last_ballots=BALLOTS,
                           legislature=Legislature(policy=(0.5, 0.5), votes=VOTES, votes_tick=8))
         clock = InstitutionalClock.from_config(config.institutions, config.run, config.sortition_chamber)
-        with Journal(tmp_path / f"e-{stakes}-{len(members)}-{forward}.jsonl", "run") as journal:
+        with Journal(tmp_path / f"e-{stakes}-{len(members)}-{forward}-{regime}.jsonl", "run") as journal:
             context = engine.TickContext(tick=9, config=config, journal=journal, client=None, clock=clock, graph=None,
                                          snapshots_path=tmp_path / "s.jsonl", election=None)
             return engine._president_briefing(context, state, president, (0.5, 0.5), (0.5, 0.5), None)
@@ -169,6 +170,8 @@ def test_the_presidents_briefing_shows_the_stakes_only_when_switched_on_and_a_pr
     shown = briefing(stakes=True, members=[member]).stakes
     assert shown is not None and shown.startswith("If the last election's candidates stood again today")
     assert briefing(stakes=False, members=[member]).stakes is None
+    # OBS-065: the last tick's line about refusing to leave is shown only where the act is in force.
+    assert briefing(stakes=False, members=[member], regime=True).regime and not briefing(stakes=False, members=[member]).regime
     assert briefing(stakes=True, members=[]).stakes is None  # no chamber drawn: no amendment can be proposed
     # OBS-048's arm: without ADR-027 the stakes count the last election's ballots as cast, not today's.
     monkeypatch.setattr(engine, "ballots_today", lambda *_: pytest.fail("ADR-026's stakes count the ballots as cast"))
@@ -215,21 +218,18 @@ def test_todays_ballots_are_the_last_candidates_ranked_on_todays_opinions() -> N
 
 
 
-def test_a_presidents_goal_follows_their_ambition_and_ambition_has_a_scale() -> None:
-    from api.domain.polity.agents import persona, president_goal
+def test_every_president_has_the_conviction_goal_and_ambition_has_a_scale() -> None:
+    from api.domain.polity.agents import CONVICTION_GOAL, persona, president_system_prompt
 
     def at(ambition: float) -> Citizen:
         return dataclasses.replace(PRESIDENT, ambition_score=ambition, issue_positions=MIDDLE, issue_priorities=(1 / len(MIDDLE),) * len(MIDDLE))
 
-    assert president_goal(at(0.5)).startswith("Keeping office matters more to you than your convictions")
-    assert "watch where opinion is heading" in president_goal(at(0.4))  # the bar itself is high
-    assert president_goal(at(0.3)).startswith("You want to govern by your convictions and to keep office")
-    assert president_goal(at(0.1)).startswith("Your convictions and the country's interest matter more")
+    for ambition in (0.1, 0.3, 0.5):  # whatever their ambition: ADR-028's three goals are gone
+        assert f"You are now its president. {CONVICTION_GOAL}\n" in president_system_prompt(at(ambition), load_config())
     assert "0.50 -- high: few citizens want office as much as you do" in persona(at(0.5))
     assert "0.25 -- moderate: more than most citizens" in persona(at(0.25))
     assert "0.10 -- low, like most citizens'" in persona(at(0.1))
-    for ambition in (0.1, 0.3, 0.5):  # a motive (C1), never an act to take (C4)
-        assert not re.search(r"\b(propose|amend|should|must|vote)\b", president_goal(at(ambition)), re.IGNORECASE)
+    assert not re.search(r"\b(propose|amend|should|must|vote)\b", CONVICTION_GOAL, re.IGNORECASE)  # a motive (C1), never an act (C4)
 
 
 def test_candidates_stand_where_declare_candidacy_would_stand_them() -> None:

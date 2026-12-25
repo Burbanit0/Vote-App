@@ -1,0 +1,300 @@
+{
+ "tasks": [
+  {
+   "id": "pr1196-polity-party-leader-empty",
+   "kind": "bug",
+   "pr": 1196,
+   "pr_title": "fix(polity): parties with members pick their coalition leader first (party_leader crash)",
+   "base": "a10a775704399eb0f36f17ba39afee84f6bdcc58",
+   "solution": "934183f92616f07e6020dd27a58918e9c4abe174",
+   "request": "The Polity simulation can crash with `max()` of an empty list inside `party_leader`, reached from `_pick_leaders` (called by `negotiate_leaders`, the coalition talks), under heavy party switching. A party that won seats but whose members have all left borrows the most ambitious citizen, and it can take the only member of a party that has not picked its leader yet, which is then left with nobody. Fix it at the root, not with a guard inside `party_leader`: a party that still has members must be led by one of them, a party with none borrows from whoever is left, no citizen leads two parties, and `_pick_leaders` keeps returning its parties in the order it was given. Add a test that reproduces the crash.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": "The owner's answer in the question tool, label then description, to \"The party_leader crash (max() of an empty list when every member of a party already leads another) showed up once under heavy party switching. Fix it?\": \"Fix it in its own PR (Recommended)\": \"Find which caller lets a party with only already-taken members reach party_leader, fix it at the root, add a test that reproduces the crash (seed 25, step 0.1, median arm, 8B-rate forum, or a small built case), code review, PR.\"",
+   "tests": [
+    "fast_api_voter/api/tests/test_polity_coalition_leaders.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  },
+  {
+   "id": "pr931-polity-empty-assembly",
+   "kind": "bug",
+   "pr": 931,
+   "pr_title": "fix(polity): an assembly no party sits in no longer crashes the president's briefing",
+   "base": "7852dc785533e15cf18ed17037077a89efb5361e",
+   "solution": "eb1b9c9c13f1035bdd8072711d8f28147a0cefb3",
+   "request": "A Polity run crashed at tick 24 with an `IndexError` in `seat_weighted_median`, while the president's briefing was being built: no party held a seat (42 parties, the largest at 4.9% against the 5% threshold). The briefing already prints `-` for a missing median. Make `seat_weighted_median` return `None` when no party holds a seat instead of failing. With no party seated every bill fails, so the briefing's agenda must also be closed in that case, and say why with the reason \"no party won a seat in the assembly\". Add tests.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": "\"go\" (launch the phase14 ensemble). Seed 2 then crashed at tick 24: `IndexError` in `seat_weighted_median` while the president's briefing was built, because no party held a seat (42 parties, the largest at 4.9% against the 5% threshold).",
+   "tests": [
+    "fast_api_voter/api/tests/test_polity_agents.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  },
+  {
+   "id": "pr904-polity-legislative-abstention",
+   "kind": "bug",
+   "pr": 904,
+   "pr_title": "fix(polity): those who gave up abstain at legislative elections and confidence votes too (OBS-046)",
+   "base": "235c09eef3a6ea4e7375b8dd0e24205fd2959d3a",
+   "solution": "b52581abca13aaa268561743a1e83634741df82b",
+   "request": "ADR-021 says that a disengaged or exited citizen abstains. The presidential vote applies it, but two other ballot sites of the Polity simulation do not: `_hold_legislative_election` and the confidence vote that a petition forces (in `_run_accountability_phase`) build a ballot for every citizen, including those who gave up. Make every ballot site take its voters from one rule: a citizen who is disengaged or exited casts no ballot. Journal: the `legislative_result` event gets an `abstained` count (how many stayed home) only when someone did, the key being absent otherwise, as the `elected` event already does; `confidence_vote_result` already journals its `ballots`. When everyone has given up, `_hold_legislative_election` must not crash and returns zero seats and zero votes for each party. A confidence vote with no one left to vote is not held at all (no `confidence_vote_*` event; the petition runs on until it expires). With engagement off nothing may change. Add tests.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": "> let's continue we will adjust in a second time, continnue building The build is strategic voting at legislative elections. Reading `_hold_legislative_election` for it showed that citizens who have given up still vote there, against ADR-021. This PR is that fix, split out as its own step before the build. The code review of the fix then found the same bug in the confidence vote.",
+   "tests": [
+    "fast_api_voter/api/tests/test_polity_engagement.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  },
+  {
+   "id": "pr943-check-observations-no-recall",
+   "kind": "bug",
+   "pr": 943,
+   "pr_title": "fix(polity): check_observations recalls runs on ensembles with no recall",
+   "base": "f8c31727758a1c7deb69cf48828518ca9168aece",
+   "solution": "9f4a75b33641602406327a99de7c8a31d5cf8d92",
+   "request": "`fast_api_voter/scripts/check_observations.py recalls <dir>` crashes with `ValueError: min() iterable argument is empty` on a run directory whose presidents were never recalled (ensembles phase12 to phase14 have no recall). On such runs it must print the same lines it prints today for the presidencies, the not-recalled breakdown and the pressure acts, then stop, since the rest of its report describes recalled presidencies. The share of MOBILIZE among pressure acts must not divide by zero when there are none: with no pressure acts it prints as 0.0%, in the same format as any other share. On runs that do have recalls, the lines it prints and their contents must not change; their order may. Add a test.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": "> continue (Earlier offered and left pending: `check_observations.py recalls` crashed on every run since ADR-025, where no president is recalled.)",
+   "tests": [
+    "fast_api_voter/api/tests/test_polity_recall_analysis.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  },
+  {
+   "id": "pr776-ci-dashboard-log-escapes",
+   "kind": "ci",
+   "pr": 776,
+   "pr_title": "fix(ci-dashboard): read job logs despite their colour codes",
+   "base": "df7628f68e46f7c7854023e7f1773736ad91aa04",
+   "solution": "bbdae731497e4235a21b2edc9d7cbbb22ea06155",
+   "request": "In CI, the dashboard collector (`scripts/ci_dashboard/collect.py`) never reads a single job log: `gh` refuses to print a response that contains terminal escape sequences (\"the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\"), and every GitHub Actions job log carries ANSI colour codes. So almost every failure is filed as `unknown`. Make the collector read those logs (`gh_text` must pass `--allow-escape-sequences`), and make `error_lines` strip ANSI colour codes so that failure signatures group cleanly. Add tests.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": null,
+   "tests": [
+    "scripts/tests/test_ci_dashboard_collect.py"
+   ],
+   "check": {
+    "cwd": "."
+   }
+  },
+  {
+   "id": "pr749-ci-health-review-gate",
+   "kind": "ci",
+   "pr": 749,
+   "pr_title": "fix(ci-health): expect the review gate in develop's required checks",
+   "base": "5a480339d41adff00b486c98a3e4d17671622b39",
+   "solution": "0e16b81533d674f1b03d308a0d7bc9323a13ad7f",
+   "request": "`scripts/setup-branch-protection.sh`'s `protect_develop()` adds the `High-risk review gate` check to the shared list of required checks before it applies develop's protection, but `scripts/check_ci_health.py` only reads that shared list (`REQUIRED_CONTEXTS`) when it works out what develop's protection should be. The next audit would therefore report develop as drifted (\"unexpected live required contexts: High-risk review gate\") and make the required `CI health check` go red on every PR to develop and main. Make the expected list match what the script really applies: `parse_setup_script_expectations()` must include the review gate exactly once when `protect_develop()` adds it, and keep the rest of the shared list. Add a test.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": null,
+   "tests": [
+    "fast_api_voter/api/tests/test_ci_health_thresholds.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  },
+  {
+   "id": "pr1042-fast-gate-macos",
+   "kind": "ci",
+   "pr": 1042,
+   "pr_title": "fix(scripts): fast-gate runs on macOS instead of reporting a false pass",
+   "base": "aa2670fb59574fe23fe228cef99b090238f8b415",
+   "solution": "14c48e63fb381754cddf2c68f65b0b8eab28dd87",
+   "request": "On macOS (bash 3.2, no `timeout`), `scripts/fast-gate.sh` dies on its first `mapfile`, prints a wall of \"unbound variable\" lines, then prints \"nothing to check for these files\" and exits 0: a false pass, so the pre-push guard that calls it reads green having checked nothing. Make it run under bash 3.2 and never read green when it saw nothing: no bash-4-only or GNU-only construct in the script (`mapfile`, `readarray`, `declare -A`, `${var,,}` or `${var^^}`, `wait -n`, `&>>`, `coproc`); `timeout` is called only through a helper that uses `timeout`, then `gtimeout`, then a fallback that cannot hang on a credential prompt; a `git diff` that fails (shallow clone, index lock) exits 1 with a message and is not read as \"no changes\". Under `/bin/bash` in a throwaway repository, a base with one changed docs file must print \"1 changed files\" and \"nothing to check\" and exit 0, and a base equal to HEAD must print \"no committed changes\" and exit 0, with nothing about \"unbound variable\" or \"command not found\" on stderr. Add tests.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": "> go for phase 0 and 1 Phase 1 item: \"Make fast-gate.sh work on macOS, or fail loudly.\" From the analysis the owner was given: *`scripts/fast-gate.sh` prints \"nothing to check\" because `mapfile` needs bash 4, which macOS does not have: a false pass.*",
+   "tests": [
+    ".claude/hooks/tests/test_fast_gate_portable.py"
+   ],
+   "check": {
+    "cwd": ".",
+    "selectors": [
+     ".claude/hooks/tests/test_fast_gate_portable.py"
+    ]
+   },
+   "check_limits": "Two of the tests run the script under this machine's /bin/bash: on a Mac they fail at the base commit for the real reason (bash 3.2); on Linux only the forbidden-construct scan fails there."
+  },
+  {
+   "id": "pr1188-polity-without-forum",
+   "kind": "feature",
+   "pr": 1188,
+   "pr_title": "feat(polity): --without forum turns the forum off for a run (OBS-068)",
+   "base": "4698d92260b2cf6733ed7c88a94103c7b3bcc0e3",
+   "solution": "d0abeb8c32499e6eca8a2d1687795e05025f3a6c",
+   "request": "Add `--without forum` as a run arm that turns the forum off for a Polity run (OBS-068: forum posts reach only other forum speakers, and the forum is 65% of a scenario run's completion tokens). The arms are the `WITHOUT` mapping in `fast_api_voter/api/domain/polity/profiles.py`, applied by `experiment_overrides(config, threshold=..., freeze_amendments=..., without=[...])`, which already handles `forward-stakes` and `ambition-goal`. The forum arm sets `agents.forum` to false and also switches off what the config only allows with a forum: `agents.stance_step` to 0.0 and `agents.party_moves` to false, and, when the config is anchored (`dynamics.anchor_follow` above 0 with persuasion off), the anchor that follows a shift; the result must pass `validate_config`, and the president and the coalition agents stay on. Asking for it on a config whose forum is already off raises a `ValueError` like the other arms', saying that there is nothing to turn off and that it needs the forum. The seed sweep (`fast_api_voter/scripts/run_polity_seed_sweep.py`) must accept `--without forum` too (its `--without` choices come from `WITHOUT`, not from a hard-coded pair) and pass `--without forum` on, last, to the flagship runner, via `_run_flags`. Add tests.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": "The owner answered \"Let's do that\" to the recommendation: \"A for the next 27B runs, with B tested by replay meanwhile\". Option A was: > Drop the forum from the scenario profile (`agents.forum` false) [...] Change: one line in `profiles.py`. The ten-seed plan's controls would have to be rerun or the forum turned off in both arms, because the scripts mirror the profile. This PR is option A only. B is a local replay and is not in this branch.",
+   "tests": [
+    "fast_api_voter/api/tests/test_polity_flagship_experiment_overrides.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  },
+  {
+   "id": "pr679-polity-validate-inside-retry",
+   "kind": "bug",
+   "pr": 679,
+   "pr_title": "fix(polity): validate every LLM answer inside the replay loop",
+   "base": "28126a374bf750012064292972c827171268dc79",
+   "solution": "9f89beea5c490976d624510b8e9b1f2af3ade5e6",
+   "request": "In the Polity LLM decision runner (`run_decision` and `_complete_and_decode_with_replay` in `llm_behavior_engine.py`), a decision spec's `validate` callback is applied after the replay loop. So one rejected answer (a chamber answer with too many shifts, say) sends its whole chunk to the deterministic fallback with no retry at all: 361 of the 362 failed chamber calls in the full runs. A rejected answer must be replayed exactly like a malformed one: validation runs inside the decode step, so the unit gets the same varied-sampling replays (`max_batch_replays`) before any fallback, at every call site and not at one only. With `max_batch_replays` at 0 the behaviour is unchanged. Add a test: a decision that the validator rejects on the first answer and accepts on the replay costs two calls, falls back to nothing, and is marked in `retry_sampling_varied`.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": null,
+   "tests": [
+    "fast_api_voter/api/tests/test_polity_decision_runner.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  },
+  {
+   "id": "pr785-ci-dashboard-own-noise",
+   "kind": "ci",
+   "pr": 785,
+   "pr_title": "fix(ci-dashboard): leave out the dashboard's own superseded runs",
+   "base": "38b83b886ea1932d04c36eaf0bf666c62257bc1e",
+   "solution": "3d8aee22f84d7558b744bf7245195558abdfe34b",
+   "request": "Since the `workflow_run` trigger went live on develop, every CI completion starts a collection of the CI dashboard, and the `ci-dashboard` concurrency group cancels the pending ones, so a burst leaves dozens of cancelled \"CI Dashboard\" runs. `scripts/ci_dashboard/collect.py` records them as runs, which inflates the weekly report's \"N runs\", the workflow-by-day grid and the speed figures. Leave out the dashboard's own cancelled runs (a run whose `path` is the `.github/workflows/ci-dashboard.yml` workflow, followed by `@` and the ref, and whose conclusion is `cancelled`) when the runs are fetched, and drop the ones already stored when the history is merged. Keep the dashboard's own successes and failures, and the cancelled runs of every other workflow. Add a test.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": null,
+   "tests": [
+    "scripts/tests/test_ci_dashboard_collect.py"
+   ],
+   "check": {
+    "cwd": "."
+   }
+  },
+  {
+   "id": "pr1088-kemeny-equal-rankings",
+   "kind": "rule",
+   "pr": 1088,
+   "pr_title": "fix(ties): Kemeny-Young draws among equally good rankings by the seeded lot, on both engines",
+   "base": "6575e37825265c3050f4ee26a7e613ace07cab32",
+   "solution": "efc67021f89172cea571f07e010f1b08800959d6",
+   "request": "Kemeny-Young's exact path (up to the exact cap) picks the best ranking, and when several candidates head an equally good ranking it takes the name-smallest on the backend and the index-smallest on the client: a tie decided by listing or by name. Every other ranked rule already draws its ties by the seeded lot (`api/engine/utils/tie_lot.py`), over the candidates' names. Do the same here, on both engines: collect every candidate that heads an optimal ranking, and draw among those with the seeded lot (backend: `tie_lot.draw` with the request's `seed`; client: `drawIndex`, seed 0), so that the result does not depend on the order the ballots or the candidates arrive in, a unique optimum is not drawn, and the two engines stay identical. Above the cap nothing changes. Update the tests that pinned the old tie-break (including the IIA curve of `kemeny_young` in `test_theory_pure.py`) and keep the parity fixture regenerated through `gen_engine_parity.py`.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": "> From LISTING_ORDER_TIES.md's Open list: on the exact path (up to the exact cap), Kemeny-Young's choice among equally good rankings is the name-smallest on the backend and the index-smallest on the client. Draw it by the seeded lot on both engines, and keep the two engines identical on that path. Work order P3-2 of `docs/plan/vote-app/WORK_ORDERS_2026-11.md`. It follows P3-1 (#1083).",
+   "tests": [
+    "fast_api_voter/api/tests/test_kemeny_young.py",
+    "fast_api_voter/api/tests/test_ranked_rules_tie_lot.py",
+    "fast_api_voter/api/tests/test_theory_pure.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   },
+   "check_limits": "Backend half only: the client engine (playgroundVoting.ts), its tests and the regenerated parity fixture are not checked, so a run that changes only the backend passes."
+  },
+  {
+   "id": "pr944-polity-provenance-server-flags",
+   "kind": "feature",
+   "pr": 944,
+   "pr_title": "fix(polity): record the vLLM launch command in run metadata, secrets masked",
+   "base": "9f4a75b33641602406327a99de7c8a31d5cf8d92",
+   "solution": "e9cbc87dba3d6bf999a8332db30d006d59f94258",
+   "request": "Record the full vLLM launch command in a Polity run's metadata, with secrets masked. `run_metadata.json` keeps only `--model` and `--revision` today, although `_container_provenance` in `run_provenance.py` already reads the container. Add a `vllm_command` field to `vllm_server_provenance` (and to `SERVER_FIELDS`): the command of the process that served the run, as a list of strings, taken from `docker inspect`'s `Path` followed by `Args` (the entrypoint, then the command) and falling back to `Config.Cmd` when those are absent. The value of any flag named like `--api-key`, `--hf-token`, `--*-secret` or `--*-password`, written as `--flag value` or `--flag=value`, becomes `***`, because run metadata is committed and the repository is public; other flags such as `--tokenizer` and `--max-num-batched-tokens` are kept. The field is `None` whenever no single local container can be identified (no container, two containers, a remote server, unreadable output), like the other server fields. Old runs and the committed fixture are unaffected. Add tests.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": "> you can do anything that does not need the gpu This is step 1 of the plan built from the Sep 3 – Oct 10 Notion radars (local plan file `based-on-that-could-lazy-lynx.md`): *\"Record the full vLLM command in run metadata. run_metadata.json keeps only --model and --revision. Quantization, dtype, speculative-decoding config and other flags are dropped, although `_container_provenance` already reads the full command.\"*",
+   "tests": [
+    "fast_api_voter/api/tests/test_polity_run_provenance.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  },
+  {
+   "id": "pr862-polity-paired-sweep-statistics",
+   "kind": "feature",
+   "pr": 862,
+   "pr_title": "feat(polity): a paired, two-arm contrast for seed sweeps (PLAN_BEYOND_CI W2.2 item 2)",
+   "base": "e7ce934fa61f803c7972d63b4f7899419875cb2c",
+   "solution": "a2aa289a6c0c27b9a213c7dc7c06d4a6ef79d5c9",
+   "request": "`fast_api_voter/api/domain/polity/sweep_statistics.py` describes one arm of a seed sweep at a time. Add a two-arm comparison. `paired_contrast(arm_a, arm_b)`, where each argument maps seed to value, pairs the two arms on the seeds they share (a seed missing from one arm is dropped, never imputed) and returns an object with `seeds` (a sorted tuple), `differences` (b minus a, per seed, as a tuple), `mean_difference`, `p_value` and `interval`. `p_value` is a sign-flip permutation test on the differences: exact (all 2**n flips) up to 16 seeds, seeded random flips beyond (so the same inputs give the same p twice), and 1.0 when there is one shared seed. `interval` is the BCa interval of the mean difference (`mean_bca_interval` exists), `None` when it cannot be computed (no variation). It returns `None` when no seed is shared and raises `ValueError` mentioning \"non-finite\" when a value is not finite, never reading it as \"no effect\". Also give `SweepRun` an `arm` label (default empty), and make `first_completed_runs` key on (arm, seed) so that two arms run on the same seed are not folded into one; for one-arm sweeps nothing changes. Add tests on synthetic data.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": null,
+   "tests": [
+    "fast_api_voter/api/tests/test_polity_sweep_statistics.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  },
+  {
+   "id": "pr938-polity-fresh-referendum",
+   "kind": "feature",
+   "pr": 938,
+   "pr_title": "feat(polity): a referendum is a new vote, each citizen for their own interest (ADR-029)",
+   "base": "254375608e7d2eb248e734890119142979e20463",
+   "solution": "ea48afd3aaa112420f4224b7b309b73d3ec9aa18",
+   "request": "In the Polity simulation a referendum on a constitutional amendment is a recount of the ballots cast at the last election (`_referendum` counting `state.last_ballots`), so it is not a vote on the amendment. Make it a new vote asking everyone yes or no on today's opinions, each citizen for their own interest (this amends ADR-020's count). Count the ballots the citizens would cast today (`ballots_today`, ADR-027: each ranks the last election's candidates on today's opinions) from the same people as at an election: no disengaged or exited citizen, and no one too indifferent to turn out. Each citizen votes yes if they prefer the new method's winner to the old method's, and no if they prefer the old one's. Candidates the term limit bars from standing again are struck from every ballot first, and both methods are then run on what is left: neither can elect a barred candidate (and if that makes both methods elect the same person, there is nothing to refer). Unchanged: the `never`, `petition` and `always` modes, that the referendum is not held when both methods elect the same person, and that it passes with strictly more yes than no. Do not add an LLM-asked electorate. Add tests.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": "> A referendum is a new vote asking everyone yes or no not based on the previous vote > Everyone should defend its interest (The owner's answer to: the referendum \"is a recount of ballots already cast, not a vote on the amendment\".)",
+   "tests": [
+    "fast_api_voter/api/tests/test_polity_referendum.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  },
+  {
+   "id": "pr748-polity-ballot-self-interest",
+   "kind": "rule",
+   "pr": 748,
+   "pr_title": "fix(polity): the ballot says when an amendment would serve its proposer (OBS-038)",
+   "base": "5d967c76f96a497a40c17b3fc4d558ca18bf2f11",
+   "solution": "5a480339d41adff00b486c98a3e4d17671622b39",
+   "request": "In the Polity simulation, the chamber's ballot on a constitutional amendment shows the proposer's standing but not that the change would be the proposer's to gain from. Add `amendment_consequence(proposal, president, old)` to `fast_api_voter/api/domain/polity/agents.py`, returning one line (an empty string when it does not apply) for the ballot when the amendment would loosen a rule that binds its proposer: lifting the term limit (`institutions.president_term_limit`) for a president it currently bars (`is_term_limited` already tells; reuse it), which includes abolishing it (new value `None`); lowering the recall floor (`legitimacy.recall_floor`); raising the petition threshold (`petition.signature_threshold`). `old` is the article's current value. A president who has not yet served the limit, a tightened limit, a limit introduced where there was none, a raised recall floor, a lowered petition threshold and any other article (for instance `institutions.presidential_method`) get no line. The line states a consequence and never advice on how to vote: it must not contain \"should\", \"vote yes\", \"vote no\", \"reject\", \"oppose\" or \"beware\". Use it in the amendment ballot's prompt. Add tests.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": null,
+   "tests": [
+    "fast_api_voter/api/tests/test_polity_amendments.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  },
+  {
+   "id": "pr851-otel-private-id-generator",
+   "kind": "bug",
+   "pr": 851,
+   "pr_title": "fix(tracing): span ids from a private RNG, not the global random",
+   "base": "a101f25e5bf73c9612c61dbe3cb0f5c07577aaa1",
+   "solution": "93e70f85d75bdb90a9bd42daac3ca30b27d2b7a5",
+   "request": "Since FastAPI 0.142 opens an OpenTelemetry span on every request, a real tracer provider installed in a test process (`api/tests/test_tracing.py` installs one for the whole session) makes every later request draw its span and trace ids from Python's global `random`, because the SDK's default `RandomIdGenerator` does, and `test_no_global_rng.py` then fails whenever it shares a pytest-xdist worker with it. Production is not affected (tracing is off by default). Give `fast_api_voter/api/core/tracing.py` a `PrivateRandomIdGenerator`, an OpenTelemetry `IdGenerator` that draws from its own random generator (`rng=` can be passed, any object with `getrandbits`; the default is a private `random.Random`), never touching the global one: 64-bit span ids, 128-bit trace ids, drawing again on 0 (the invalid id), and `is_trace_id_random()` true. `configure_tracing()` must build its `TracerProvider` with it. Add tests.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": null,
+   "tests": [
+    "fast_api_voter/api/tests/test_tracing.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  },
+  {
+   "id": "pr849-polity-nominee-partisanship-claim",
+   "kind": "bug",
+   "pr": 849,
+   "pr_title": "fix(polity): agents are told own-party candidates count for more only when they do",
+   "base": "ebe0cd94dcf86ceb843e4cc6bfc25c09a284f7b5",
+   "solution": "6b88135bb1ae58ba61efd088b9be8ec66810492a",
+   "request": "The Polity prompts claim an own-party advantage that does not exist: `vote.partisanship` is 0 in every profile that agents have run, yet `nominee_system_prompt` tells the nominee that \"a candidate of the citizen's own party counts for more\", and `forum_system_prompt` (party-move rules) says that at an election \"citizens weigh a candidate of their own party more favourably\". Each sentence must appear only when `vote.partisanship` is above 0. The forum prompt keeps its sentence \"a party nominates only its own members\" either way. Add a test.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": null,
+   "tests": [
+    "fast_api_voter/api/tests/test_polity_agents.py"
+   ],
+   "check": {
+    "cwd": "fast_api_voter"
+   }
+  }
+ ]
+}

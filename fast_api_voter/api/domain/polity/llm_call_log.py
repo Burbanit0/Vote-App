@@ -63,6 +63,8 @@ _DECISION_TYPE_BY_TITLE = {
         (llm_schemas.AMENDMENT_BALLOT_JSON_SCHEMA, "amendment_vote"),
         (llm_schemas.FORUM_TURN_JSON_SCHEMA, "forum_post"),
         (llm_schemas.LEADER_COALITION_TURN_JSON_SCHEMA, "coalition_turn"),
+        (llm_schemas.STAKEHOLDER_TURN_JSON_SCHEMA, "stakeholder_turn"),
+        (llm_schemas.JOURNALIST_TURN_JSON_SCHEMA, "press_journalist"),
     )
 }
 

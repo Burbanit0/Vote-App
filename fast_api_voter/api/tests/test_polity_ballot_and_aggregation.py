@@ -131,6 +131,14 @@ def test_confidence_vote_removes_on_a_minority_keep():
     assert resolve_confidence_vote([True, False, False]) is False
 
 
+def test_a_retain_ratio_above_one_half_removes_a_president_a_majority_keeps():
+    # ADR-031 option C: retained iff the keep ratio is strictly above the bar
+    assert resolve_confidence_vote([True] * 4 + [False] * 3, "binary", 0.6) is False  # 4/7 keep: a majority, under 0.6
+    assert resolve_confidence_vote([True] * 3 + [False] * 2, "binary", 0.6) is False  # exactly 0.6: the tie rule holds at the bar
+    assert resolve_confidence_vote([True] * 2 + [False], "binary", 0.6) is True  # 2/3
+    assert resolve_confidence_vote([True] * 4 + [False] * 3) is True  # the default stays ADR-025's majority
+
+
 def test_unanimous_confidence_ballots_resolve_both_ways():
     assert resolve_confidence_vote([True, True, True]) is True
     assert resolve_confidence_vote([False, False, False]) is False

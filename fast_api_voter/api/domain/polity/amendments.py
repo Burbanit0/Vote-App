@@ -24,9 +24,22 @@ def value_text(value: object) -> str:
     return json.dumps(value)
 
 
-def _allowed(article: Article) -> str:
+FLOOR_VOTE_SUMMARY = "the legitimacy below which a confidence vote is put on the president"
+"""legitimacy.recall_floor's summary when the floor calls a vote and does not recall by itself (ADR-025)."""
+
+
+def summary_text(article: Article, *, null_shown: bool, config: PolityConfig) -> str:
+    """What the article rules under this config, explaining null only to a reader who is shown one."""
+    floor_vote = article.path == "legitimacy.recall_floor" and config.legitimacy.floor_calls_vote
+    summary = FLOOR_VOTE_SUMMARY if floor_vote else article.summary
+    return summary if null_shown else summary.replace(" (null: no limit)", "")
+
+
+def _allowed(article: Article, config: PolityConfig) -> str:
+    """The values `validate_amendment` would accept: a choice the rules would not hold with (no term limit while
+    the regime act needs a last term) is not offered, where the kernel refused it after the fact (OBS-059)."""
     if article.choices:
-        return ", ".join(value_text(v) for v in article.choices)
+        return ", ".join(value_text(v) for v in article.choices if broken_rule(amended(config, article.path, v)) is None)
     if article.integer:
         return f"a whole number from {article.low:.0f} to {article.high:.0f}"
     return f"a number from {article.low:g} to {article.high:g}"
@@ -35,9 +48,11 @@ def _allowed(article: Article) -> str:
 def articles_text(config: PolityConfig) -> str:
     """The articles that can be amended and the values each may take -- stable for a run, so
     it sits in a system prompt."""
-    return "\n".join(
-        f"- {path} -- {article.summary}; it may be: {_allowed(article)}" for path, article in ARTICLES.items()
-    )
+    rows = []
+    for path, article in ARTICLES.items():
+        allowed = _allowed(article, config)
+        rows.append(f"- {path} -- {summary_text(article, null_shown='null' in allowed, config=config)}; it may be: {allowed}")
+    return "\n".join(rows)
 
 
 def proposal_closed(constitution: Constitution | None, members: int) -> str | None:

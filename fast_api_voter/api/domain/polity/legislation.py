@@ -6,7 +6,7 @@ runs them and journals what happened lives in run_polity_simulation.py.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 
 from api.domain.polity.accountability import weighted_euclidean
@@ -49,7 +49,11 @@ class Legislature:
     votes_tick: int | None = None
     """ADR-026: the tick of that election, whose seeded lot the re-seating draws its ties from."""
     coalition: tuple[int, ...] | None = None
-    """The governing coalition that election formed; None when none did."""
+    """The governing coalition that election formed, or the one formed again after a rupture (ADR-042); None when none did."""
+    agreement: dict[int, int] | None = None
+    """ADR-042: the coalition's agreement in force, issue -> the partner that owns it; None without one."""
+    excluded: tuple[int, ...] = ()
+    """ADR-042: the partners that left the coalition over a broken agreement, out of it until the next legislative election."""
     policy_at_term_start: tuple[float, ...] | None = None
     """Policy when the sitting president's term began."""
     policy_at_assembly_start: tuple[float, ...] | None = None
@@ -95,21 +99,81 @@ class AssemblyVote:
     no_seats: int
     yes_parties: tuple[int, ...]
     passed: bool
+    conceded: tuple[int, ...] = ()
+    """ADR-042: the partners that vote yes only because the agreement binds them."""
+
+
+def draw_agreement(
+    partners: Sequence[int], seats: Mapping[int, int], platforms: Mapping[int, Sequence[float]], policy: Sequence[float], issues: int,
+) -> dict[int, int]:
+    """ADR-042: issue -> owning partner. The partners, most seats first (ties: coalition order), take turns at the free
+    issue where their platform is farthest from `policy` (ties: the lower issue), until each owns `issues` of them."""
+    order = sorted(partners, key=lambda p: -seats.get(p, 0))
+    owned: dict[int, int] = {}
+    for _ in range(issues):
+        for p in order:
+            free = [d for d in range(len(policy)) if d not in owned]
+            if free:
+                owned[max(free, key=lambda d: (abs(platforms[p][d] - policy[d]), -d))] = p
+    return owned
+
+
+def _bound(platform: Sequence[float], policy: Sequence[float], bill: Bill, owned: Mapping[int, int], platforms: Mapping[int, Sequence[float]], me: int) -> bool:
+    """ADR-042: a partner's vote under the agreement. It sets aside each issue of the bill another partner owns that the
+    bill moves toward that owner's platform, and judges the rest as today; yes when nothing is left."""
+    values = dict(zip(bill.dimensions, bill.proposal))
+    rest = [
+        d for d in bill.dimensions
+        if (owner := owned.get(d)) in (None, me) or owner not in platforms
+        or abs(values[d] - platforms[owner][d]) >= abs(policy[d] - platforms[owner][d])
+    ]
+    enacted = [values[d] if d in rest else v for d, v in enumerate(policy)]
+    return not rest or math.dist(platform, enacted) < math.dist(platform, policy)
+
+
+def _concessions(
+    parties: Sequence[Party], seats: Mapping[int, int], policy: Sequence[float], bill: Bill, agreement: Mapping[int, int],
+    partners: Sequence[int], yes: Sequence[int],
+) -> list[int]:
+    """ADR-042: the seated partners voting no that the agreement turns to yes."""
+    platforms = {p.party_id: p.platform for p in parties}
+    seated = [pid for pid in partners if seats.get(pid, 0) > 0 and pid in platforms and pid not in yes]
+    return [pid for pid in seated if _bound(platforms[pid], policy, bill, agreement, platforms, pid)]
 
 
 def assembly_vote(
     parties: Sequence[Party], seats: Mapping[int, int], policy: Sequence[float], bill: Bill, majority_ratio: float,
+    agreement: Mapping[int, int] | None = None, partners: Sequence[int] = (),
 ) -> AssemblyVote:
     """Each seated party votes for the bill iff it brings policy strictly closer to its
-    platform; the bill passes when the seats for it exceed majority_ratio of all seats."""
+    platform; the bill passes when the seats for it exceed majority_ratio of all seats.
+    ADR-042: under an `agreement`, a partner also votes yes when the agreement's rule says so (it only ever concedes)."""
     enacted = bill.enacted(policy)
-    yes = tuple(
+    yes = [
         p.party_id for p in parties
         if seats.get(p.party_id, 0) > 0 and math.dist(p.platform, enacted) < math.dist(p.platform, policy)
-    )
-    yes_seats = sum(seats[pid] for pid in yes)
+    ]
+    conceded = _concessions(parties, seats, policy, bill, agreement, partners, yes) if agreement else []
+    voted = set(yes) | set(conceded)
+    in_order = tuple(p.party_id for p in parties if p.party_id in voted)
+    yes_seats = sum(seats[pid] for pid in in_order)
     total = sum(seats.values())
-    return AssemblyVote(yes_seats=yes_seats, no_seats=total - yes_seats, yes_parties=yes, passed=yes_seats > majority_ratio * total)
+    return AssemblyVote(
+        yes_seats=yes_seats, no_seats=total - yes_seats, yes_parties=in_order, passed=yes_seats > majority_ratio * total,
+        conceded=tuple(pid for pid in in_order if pid in conceded),
+    )
+
+
+def broken_by(
+    agreement: Mapping[int, int], platforms: Mapping[int, Sequence[float]], before: Sequence[float], after: Sequence[float],
+    accepted: Collection[int] = (),
+) -> dict[int, int]:
+    """ADR-042 option D: the owned issues (issue -> owner) a law moved away from their owner's platform. An owner
+    no longer among the parties (dissolved) owns nothing, and one in `accepted` (it voted for the law) lets it pass."""
+    return {
+        d: owner for d, owner in agreement.items()
+        if owner in platforms and owner not in accepted and abs(after[d] - platforms[owner][d]) > abs(before[d] - platforms[owner][d])
+    }
 
 
 def moves_away(position: Sequence[float], priorities: Sequence[float], policy: Sequence[float], bill: Bill) -> bool:
