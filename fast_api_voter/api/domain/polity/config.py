@@ -1540,11 +1540,22 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "distance would leave every platform where it is, silently"
     ) if c.parties.leader_rule != "sticker" and c.parties.leader_step <= 0 else None,
     lambda c: (
-        "'legislation.block_override_ratio' must be 0 (no override) or at least 'legislation.assembly_majority_ratio' and "
-        "below 1 (ADR-048): below it every bill that passes overrides, at 1 none can"
+        "'legislation.block_override_ratio' must be 0 (no override) or above 'legislation.assembly_majority_ratio' and "
+        "below 1 (ADR-048): otherwise every bill that passes overrides, or none can"
     ) if c.legislation.block_override_ratio and not (
-        c.legislation.assembly_majority_ratio <= c.legislation.block_override_ratio < 1
+        c.legislation.assembly_majority_ratio < c.legislation.block_override_ratio < 1
     ) else None,
+    lambda c: (
+        "'legislation.coalition_discipline' requires 'legislation.enabled' (ADR-048): there is no bill to back"
+    ) if c.legislation.coalition_discipline and not c.legislation.enabled else None,
+    lambda c: (
+        "'legislation.block_override_ratio' requires 'legislation.enabled' and 'legislation.cohabitation_block' (ADR-048): "
+        "there is no block to override"
+    ) if c.legislation.block_override_ratio and not (c.legislation.enabled and c.legislation.cohabitation_block) else None,
+    lambda c: (
+        "'legislation.coalition_discipline' and 'legislation.block_override_ratio' cannot be on with 'agents.president' "
+        "(ADR-048): the president's briefing does not tell the model these rules yet"
+    ) if c.agents.president and (c.legislation.coalition_discipline or c.legislation.block_override_ratio) else None,
     lambda c: (
         "'parties.agreement_issues' > 0 requires 'legislation.enabled' (ADR-042): the agreement binds the partners' votes "
         "on bills, so without legislation it would bind nothing, silently"

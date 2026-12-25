@@ -141,18 +141,18 @@ def _concessions(
     return [pid for pid in seated if _bound(platforms[pid], policy, bill, agreement, platforms, pid)]
 
 
-def _conceded(
+def _by_coalition(
     parties: Sequence[Party], seats: Mapping[int, int], policy: Sequence[float], bill: Bill, agreement: Mapping[int, int] | None,
     partners: Sequence[int], yes: Sequence[int], discipline: bool,
-) -> list[int]:
-    """The partners voting no that turn to yes: by the agreement's rule (ADR-042), and under discipline (ADR-048) all the
-    seated ones but those the bill harms on an issue they own."""
+) -> tuple[list[int], list[int]]:
+    """The partners the coalition turns or holds to yes: those conceding under the agreement (ADR-042), and under discipline
+    (ADR-048) every seated one but those the bill harms on an issue they own."""
     conceded = _concessions(parties, seats, policy, bill, agreement, partners, yes) if agreement else []
     if not discipline:
-        return conceded
+        return conceded, []
     platforms = {p.party_id: p.platform for p in parties}
     harmed = broken_by(agreement or {}, platforms, policy, bill.enacted(policy)).values()
-    return conceded + [pid for pid in partners if seats.get(pid, 0) > 0 and pid not in yes and pid not in harmed]
+    return conceded, [pid for pid in partners if seats.get(pid, 0) > 0 and pid not in harmed]
 
 
 def assembly_vote(
@@ -168,8 +168,8 @@ def assembly_vote(
         p.party_id for p in parties
         if seats.get(p.party_id, 0) > 0 and math.dist(p.platform, enacted) < math.dist(p.platform, policy)
     ]
-    conceded = _conceded(parties, seats, policy, bill, agreement, partners, yes, discipline)
-    voted = set(yes) | set(conceded)
+    conceded, backed = _by_coalition(parties, seats, policy, bill, agreement, partners, yes, discipline)
+    voted = set(yes) | set(conceded) | set(backed)
     in_order = tuple(p.party_id for p in parties if p.party_id in voted)
     yes_seats = sum(seats[pid] for pid in in_order)
     total = sum(seats.values())

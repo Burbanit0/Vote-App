@@ -1551,8 +1551,7 @@ def _read_bill(
         state.parties, legislature.seats, legislature.policy, bill, rules.assembly_majority_ratio,
         legislature.agreement, legislature.coalition or (), discipline=rules.coalition_discipline,
     )
-    bound = bool(legislature.agreement) or rules.coalition_discipline
-    journal.write_event(tick=tick, citizen_id=None, event=_bill_voted(bill, reading, vote, bound=bound))
+    journal.write_event(tick=tick, citizen_id=None, event=_bill_voted(bill, reading, vote, bound=bool(legislature.agreement)))
     if not vote.passed:
         return
     if _blocks(president, legislature, bill, vote, rules):

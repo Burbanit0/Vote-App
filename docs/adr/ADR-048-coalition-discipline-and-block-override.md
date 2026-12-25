@@ -12,12 +12,20 @@ by its own platform, so its government's bills fail; under cohabitation the pres
   under the coalition agreement (ADR-042) away from its platform. With no agreement it owns nothing, and backs the bill.
   It only ever adds yes votes. The exit is ADR-042's rupture, unchanged: a law carried against a partner on its own issue
   makes it leave.
+  A vote turned by discipline alone is not marked in the journal: it shows in `yes_parties`; `conceded` keeps ADR-042's meaning.
 - **Override.** A bill carried by more than `block_override_ratio` of the seats cannot be blocked under cohabitation. It
   uses the same vote; there is no second reading. The measured value is 2/3, the United States' override share.
 
 ## Measured
 
-Rule-only scenario profile, seeds 1-30, 30 years, 100 citizens, 14 seats. Seeds 31-60 were not looked at.
+Rule-only scenario profile, seeds 1-30, 30 years, 100 citizens, 14 seats. Seeds 31-60 were not looked at. The readings are
+those of `scripts/polity_realism.py` ([`realism-targets.md`](../plan/polity/realism-targets.md), #1257), run once per column
+with the two settings set on the scenario profile.
+
+**Diversity across runs** (entropy of the 30 archetype labels, the divergence test's measure): 0.72 bits with both off, 0.88
+with discipline, 0.72 with the override, 0.98 with both. All are under the test's 1.0 bit, and one label, stasis, holds
+two thirds of the runs or more. The owner asked for realism targets and for these two rules (2026-12-24); the off column is
+the reading they are judged against, not a control arm kept for later runs.
 
 | | off | discipline | override 2/3 | both |
 |---|---:|---:|---:|---:|
@@ -36,6 +44,6 @@ Rule-only scenario profile, seeds 1-30, 30 years, 100 citizens, 14 seats. Seeds 
 ## Consequences
 
 - Turning either on in a profile is a separate decision, with that profile's version bumped.
-- The president agent is not told either rule. Before a model run with them on, its briefing should say so.
+- The president agent is not told either rule, so the config refuses them with `agents.president` until its briefing does.
 - An override is not journaled as such: it shows as a bill enacted under cohabitation that would have been blocked.
 - A defeated bill is still tabled again unchanged, which this does not touch.
