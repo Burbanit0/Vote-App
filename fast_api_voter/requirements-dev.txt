@@ -86,7 +86,6 @@ types-PyYAML==6.0.12.20261217  # domain/polity/config.py — polity_config.yaml 
 
 # Diff coverage (Lot 1, PLAN_SOLIDITE_TECHNIQUE.md) — 100% coverage required
 # on lines *changed* by a PR, read from coverage.xml (see
-# backend-ci-cd-pipeline.yml). frontend-ci-cd-pipeline.yml also runs it (against
-# lcov.info) via `pipx run`, constrained to requirements-dev.lock.txt, so this is
-# the only place the version is pinned.
+# backend-ci-cd-pipeline.yml). frontend-ci-cd-pipeline.yml also runs it, from its
+# own lock: move .github/requirements/diff-cover.in together with this pin.
 diff-cover==12.0.0

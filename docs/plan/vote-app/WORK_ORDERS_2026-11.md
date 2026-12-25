@@ -198,7 +198,7 @@ promise: read the "Decide whether the PR is held for review" job on your own PR.
 | P4-2 | Key the rate limiter on the real client address | yes (`ratelimit.py`) | done: PR #1100 (merged) |
 | P4-3 | A per-request work budget, and timeouts that stop the work | no | done: PR #1102 (merged) |
 | P4-4 | A per-fiche error boundary | no | done: PR #1104 (merged) |
-| P4-5 | Finish #692: pin images and pip installs by hash | yes (workflows) | done: PR #1110 (merged); #692 is still open, what is left of it is to be listed |
+| P4-5 | Finish #692: pin images and pip installs by hash | yes (workflows) | done: PR #1110 (merged); open: `ci/pin-tool-installs` pins the CI tools and replaces NodeSource; compose images stay by tag |
 | P5-1 | One `useSimulation` hook, then the panels in batches | yes once jscpd falls (baseline) | todo |
 | P5-2 | Monte-Carlo and grid libraries in a Web Worker | no | todo |
 | P5-3 | Typed nested API responses | yes (OpenAPI contract) | todo |

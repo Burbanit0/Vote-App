@@ -1,0 +1,2 @@
+# frontend-ci-cd-pipeline.yml, the changed-lines coverage step.
+diff-cover==12.0.0
