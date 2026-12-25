@@ -14,6 +14,7 @@ import pytest
 from api.engine.utils.method_registry import RANKED_RULES
 from api.engine.utils.profile_engine import project_ballot
 from api.engine.utils.simulation_ranked_utils import (
+    _borda_points,
     _pairwise_wins,
     get_baldwin_winner,
     get_condorcet_winner,
@@ -81,18 +82,32 @@ def test_borda_points_count_the_field_not_the_ballots_own_length():
     assert RANKED_RULES["dowdall"]([["A"], ["B", "C"], ["A"]]) == "A"  # 1/(k+1): A is first twice
 
 
+@pytest.mark.parametrize(
+    "rule, groups, among_ranked, among_five",
+    [
+        ("borda", [("BA", 2), ("CA", 1)], "B", "A"),
+        ("nanson", [("B", 5), ("ACB", 3), ("CB", 3)], "B", "C"),
+        ("black", [("CB", 1), ("AC", 2), ("BAC", 1)], "A", "C"),
+        ("split_cycle", [("BCA", 2), ("AC", 1), ("ABC", 1)], "B", "A"),
+    ],
+)
+def test_candidates_nobody_ranks_count_once_the_caller_names_them(rule, groups, among_ranked, among_five):
+    """D and E are on offer and nobody ranks them: each ranked place is worth two more points, and a
+    bullet vote gains on a full one. (Baldwin eliminates them first, so it cannot tell.)"""
+    ballots = [list(ranking) for ranking, count in groups for _ in range(count)]
+    assert RANKED_RULES[rule](ballots) == among_ranked
+    assert RANKED_RULES[rule](ballots, candidates=list("ABCDE")) == among_five
+
+
 @pytest.mark.parametrize("rule", ["borda", "nanson", "baldwin", "black", "split_cycle"])
-def test_the_field_is_the_one_the_caller_names_when_it_names_one(rule):
-    """D is on offer and nobody ranks it: it takes a point-bearing place under each ranked
-    candidate. A is ranked first twice (3 points each on A-D), B and C once each: 6, 3 + 2, 2."""
-    ballots = [["A"], ["A"], ["B", "C"]]
-    assert RANKED_RULES[rule](ballots, candidates=["A", "B", "C", "D"]) == "A"
-
-
-@pytest.mark.parametrize("rule", ["borda", "nanson", "baldwin"])
-def test_a_name_outside_the_field_gets_no_points_and_takes_no_place(rule):
-    """X is not on offer: A is first among those that are."""
+def test_a_name_outside_the_field_wins_nothing_and_takes_no_place(rule):
+    """X is not on offer: it is struck off before anything is counted, duels included."""
     assert RANKED_RULES[rule]([["X", "A"], ["X", "A"], ["B"]], candidates=["A", "B"]) == "A"
+    assert RANKED_RULES[rule]([["X"], ["A"]], candidates=["A", "B"]) == "A"
+
+
+def test_a_name_listed_twice_takes_one_place():
+    assert _borda_points([["A", "A", "B"]], "ABC") == {"A": 2, "B": 1, "C": 0}
 
 
 @pytest.mark.parametrize("rule", ["borda", "nanson", "baldwin", "black", "split_cycle"])

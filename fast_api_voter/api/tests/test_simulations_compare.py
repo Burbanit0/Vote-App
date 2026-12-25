@@ -91,3 +91,10 @@ class TestVoteSteps:
             assert "Duplicate candidate name" in r.text
 
 
+
+
+def test_the_borda_replay_counts_a_short_ballot_by_the_field():
+    """No ballot ranks all three, so points by the longest ballot would differ from the engine's (D4)."""
+    steps, winner = compare_module._borda_steps([["A", "B"], ["C"], ["C"]])
+    assert steps[-1]["tally"] == {"A": 2, "B": 1, "C": 4}
+    assert winner == "C"

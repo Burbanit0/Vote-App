@@ -125,9 +125,10 @@ vetoed either, and the tie between B and D is drawn by lot.
 **Positional** (Borda, Nanson, Baldwin). Both engines count points over the field: on `m` candidates a
 ranked one gets `m - 1 - p` at place `p`, so a bullet vote `[A]` gives A `m - 1`, and a candidate a
 ballot leaves out gets nothing. In Nanson and Baldwin, `m` is the candidates still standing. The
-backend's field is the candidates its caller names, else those the ballots name. Nanson and Baldwin
-can then miss the Condorcet winner of short ballots, which they cannot on full ones: a left-out
-candidate's points no longer follow from its duels.
+backend's field is the candidates its caller names, else those the ballots name; a name outside a
+named field is struck off. Polity's election tally names its nominees, and the Blank when it is a
+choice. Nanson and Baldwin can then miss the Condorcet winner of short ballots, which they cannot on
+full ones: a left-out candidate's points no longer follow from its duels.
 
 **Pairwise.** Both engines read one duel count (backend `_pairwise_wins`, client `pairwise()`): a
 candidate a ballot leaves out is **below every ranked one**, a ballot that ranks neither of two

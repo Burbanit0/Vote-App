@@ -28,9 +28,19 @@ def _borda_points(ballots: list[Any], field: "Sequence[Any] | set[Any]") -> dict
     field takes no place, which is how Nanson and Baldwin count their survivors."""
     scores = {c: 0 for c in field}
     for ranking in ballots:
-        for place, candidate in enumerate(c for c in ranking if c in scores):
+        for place, candidate in enumerate(c for c in dict.fromkeys(ranking) if c in scores):
             scores[candidate] += len(scores) - 1 - place
     return scores
+
+
+def _on_field(votes: list[Any], candidates: Optional[Sequence[str]]) -> list[Any]:
+    """The rankings, with the names outside `candidates` struck off when the caller names the field:
+    such a name is not on offer, so it wins nothing and takes no place."""
+    is_dict = _is_dict_format(votes)
+    rankings = [_get_ranking(v, is_dict) for v in votes]
+    if candidates is None:
+        return rankings
+    return [[c for c in ranking if c in candidates] for ranking in rankings]
 
 
 def _ballots_and_candidates(
@@ -53,8 +63,7 @@ def _ballots_and_candidates(
     """
     if not votes:
         return None
-    is_dict = _is_dict_format(votes)
-    ballots = [_get_ranking(v, is_dict) for v in votes]
+    ballots = _on_field(votes, candidates)
     all_cands: list[Any] = []
     seen: set[Any] = set()
     for ranking in ballots:
@@ -203,10 +212,11 @@ def get_black_winner(
     :param candidates: The field the Borda fallback counts points over (see get_borda_winner)
     :return: The name of the Black winner
     """
-    condorcet = get_condorcet_winner(votes, blank_candidate_name)
+    rankings = _on_field(votes, candidates)
+    condorcet = get_condorcet_winner(rankings, blank_candidate_name)
     if condorcet is not None:
         return condorcet
-    return get_borda_winner(votes, blank_candidate_name, seed=seed, candidates=candidates)
+    return get_borda_winner(rankings, blank_candidate_name, seed=seed, candidates=candidates)
 
 
 def get_benham_winner(
@@ -879,7 +889,7 @@ def get_nanson_winner(
     """
     Nanson's method: iteratively eliminate all candidates whose Borda score
     is strictly below the mean Borda score of the remaining candidates.
-    Guaranteed to elect the Condorcet winner when one exists (Nanson, 1882).
+    On complete ballots, guaranteed to elect the Condorcet winner when one exists (Nanson, 1882).
     Tie-break (if multiple remain with no eliminations possible): the highest final Borda
     score, then the seeded lot.
     """
@@ -926,7 +936,7 @@ def get_baldwin_winner(
     """
     Baldwin's method: iteratively eliminate EVERY candidate tied for the
     lowest Borda score among the remaining candidates (not just one).
-    Like Nanson, guaranteed to elect the Condorcet winner when one exists.
+    Like Nanson, on complete ballots guaranteed to elect the Condorcet winner when one exists.
 
     Eliminating only the alphabetically-first candidate among those tied
     for lowest (this function's original behaviour) was a bug, not a
@@ -1193,6 +1203,7 @@ def get_split_cycle_winner(
     """
     if not votes:
         return None
+    votes = _on_field(votes, candidates)
     pw = _pairwise_wins(votes)
     names = sorted(pw.keys())
     if not names:
@@ -1233,9 +1244,7 @@ def get_split_cycle_winner(
         return winners[0]
     # `winners` is never empty: a Split Cycle winner always exists (Holliday & Pacuit, 2023).
 
-    is_dict = _is_dict_format(votes)
-    ballots = [_get_ranking(v, is_dict) for v in votes]
-    borda_scores = _borda_points(ballots, candidates if candidates is not None else names)
+    borda_scores = _borda_points(votes, candidates if candidates is not None else names)
     return str(best(winners, borda_scores.__getitem__, seed))
 
 
