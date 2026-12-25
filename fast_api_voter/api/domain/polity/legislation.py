@@ -141,19 +141,31 @@ def _concessions(
     return [pid for pid in seated if _bound(platforms[pid], policy, bill, agreement, platforms, pid)]
 
 
+def _backing(
+    parties: Sequence[Party], seats: Mapping[int, int], policy: Sequence[float], enacted: Sequence[float],
+    agreement: Mapping[int, int], partners: Sequence[int], yes: Sequence[int],
+) -> list[int]:
+    """ADR-048: the seated partners voting no that discipline turns to yes: all but those the bill harms on an issue they own."""
+    harmed = broken_by(agreement, {p.party_id: p.platform for p in parties}, policy, enacted).values()
+    return [pid for pid in partners if seats.get(pid, 0) > 0 and pid not in yes and pid not in harmed]
+
+
 def assembly_vote(
     parties: Sequence[Party], seats: Mapping[int, int], policy: Sequence[float], bill: Bill, majority_ratio: float,
-    agreement: Mapping[int, int] | None = None, partners: Sequence[int] = (),
+    agreement: Mapping[int, int] | None = None, partners: Sequence[int] = (), *, discipline: bool = False,
 ) -> AssemblyVote:
     """Each seated party votes for the bill iff it brings policy strictly closer to its
     platform; the bill passes when the seats for it exceed majority_ratio of all seats.
-    ADR-042: under an `agreement`, a partner also votes yes when the agreement's rule says so (it only ever concedes)."""
+    ADR-042: under an `agreement`, a partner also votes yes when the agreement's rule says so (it only ever concedes).
+    ADR-048: under `discipline`, every partner also votes yes unless the bill moves an issue it owns away from its platform."""
     enacted = bill.enacted(policy)
     yes = [
         p.party_id for p in parties
         if seats.get(p.party_id, 0) > 0 and math.dist(p.platform, enacted) < math.dist(p.platform, policy)
     ]
     conceded = _concessions(parties, seats, policy, bill, agreement, partners, yes) if agreement else []
+    if discipline:
+        conceded += _backing(parties, seats, policy, enacted, agreement or {}, partners, yes)
     voted = set(yes) | set(conceded)
     in_order = tuple(p.party_id for p in parties if p.party_id in voted)
     yes_seats = sum(seats[pid] for pid in in_order)

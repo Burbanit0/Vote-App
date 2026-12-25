@@ -271,6 +271,15 @@ def test_under_cohabitation_the_government_proposes_and_the_president_blocks_wha
     assert [e["type"] for e in events] == ["bill_proposed", "bill_voted", "bill_enacted"]
 
 
+def test_a_bill_carried_past_the_override_share_cannot_be_blocked(tmp_path: Path) -> None:
+    """ADR-048: 60 of 100 seats override at 0.55, not at 0.6 ("more than")."""
+    plain = dataclasses.replace(_config(), sortition_chamber=dataclasses.replace(load_config().sortition_chamber, enabled=False))
+    for ratio, last in ((0.55, "bill_enacted"), (0.6, "bill_blocked")):
+        config = dataclasses.replace(plain, legislation=dataclasses.replace(RULES, block_override_ratio=ratio))
+        state = _state([_president(0, (0.2, 0.2), party=1)], Legislature(policy=(0.5, 0.5), seats={0: 60, 1: 40}, coalition=(0,)))
+        assert [e["type"] for e in _legislate(tmp_path / last, config, state, range(0, 1))] == ["bill_proposed", "bill_voted", last]
+
+
 @pytest.mark.behavior("LEG-03")
 def test_nothing_is_read_without_an_assembly_or_a_president_or_off_the_interval(tmp_path: Path) -> None:
     config = _config()

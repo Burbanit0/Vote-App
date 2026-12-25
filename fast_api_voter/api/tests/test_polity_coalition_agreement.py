@@ -215,3 +215,28 @@ def test_a_rupture_that_leaves_no_majority_leaves_no_government_and_the_agenda_t
                         party_affiliation=2, revealed_position=(0.0, 0.0))
     bill = _draft_bill([Party(0, (0.9, 0.5))], legislature, president, load_config())
     assert bill is not None and bill.agenda_setter == "president"
+
+
+def test_discipline_has_every_partner_back_the_bill_unless_it_moves_an_issue_it_owns_away() -> None:
+    """ADR-048."""
+    policy = (0.5, 0.5)
+    parties = [Party(0, (0.9, 0.5)), Party(1, (0.1, 0.5)), Party(2, (0.1, 0.1))]
+    toward_0 = _bill((0,), (0.7,))  # away from party 1's platform on issue 0
+    backed = assembly_vote(parties, SEATS, policy, toward_0, 0.5, {0: 0}, (0, 1), discipline=True)
+    assert backed.yes_parties == (0, 1) and backed.conceded == (1,) and backed.passed  # party 2 is no partner
+    assert assembly_vote(parties, SEATS, policy, toward_0, 0.5, {0: 1}, (0, 1), discipline=True).conceded == ()  # its own issue
+    assert assembly_vote(parties, SEATS, policy, toward_0, 0.5, None, (0, 1), discipline=True).yes_parties == (0, 1)
+    assert assembly_vote(parties, SEATS, policy, toward_0, 0.5, None, (0, 1)).yes_parties == (0,)
+
+
+def test_the_override_ratio_is_zero_or_between_a_majority_and_all_seats(tmp_path: Path) -> None:
+    """ADR-048."""
+    for ratio, accepted in ((0.0, True), (0.5, True), (0.666, True), (0.4, False), (1.0, False)):
+        raw = json.loads(json.dumps(load_config().raw))
+        raw["legislation"]["block_override_ratio"] = ratio
+        (tmp_path / "c.yaml").write_text(yaml.safe_dump(raw))
+        if accepted:
+            assert load_config(tmp_path / "c.yaml").legislation.block_override_ratio == ratio
+        else:
+            with pytest.raises(PolityConfigError, match="block_override_ratio"):
+                load_config(tmp_path / "c.yaml")

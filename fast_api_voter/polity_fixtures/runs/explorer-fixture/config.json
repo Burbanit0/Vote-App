@@ -131,6 +131,8 @@
   "legislation": {
     "assembly_majority_ratio": 0.5,
     "bill_interval_ticks": 2,
+    "block_override_ratio": 0.0,
+    "coalition_discipline": false,
     "cohabitation_block": true,
     "enabled": false,
     "max_bill_dimensions": 2,

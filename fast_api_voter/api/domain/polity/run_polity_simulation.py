@@ -128,7 +128,7 @@ from api.domain.polity.snapshots import expected_snapshot_rows, is_snapshot_tick
 from api.domain.polity.citizen import EXITED, Citizen, LatentStructure, Office, Role, generate_population, latent_structure
 from api.domain.polity.codebook import BallotFormat, EventType, PressureAct, ReactionMotif
 from api.domain.polity.compaction import compact_run
-from api.domain.polity.config import EventsConfig, PolityConfig, PolityConfigError, amended, broken_rule, validate_config
+from api.domain.polity.config import EventsConfig, LegislationConfig, PolityConfig, PolityConfigError, amended, broken_rule, validate_config
 from api.domain.polity.constitution import (
     Proposal,
     amend,
@@ -1546,16 +1546,16 @@ def _read_bill(
     only) the chamber's review; enacted if it survives."""
     config, journal, tick = context.config, context.journal, context.tick
     assert legislature.seats is not None and president.revealed_position is not None
+    rules = config.legislation
     vote = assembly_vote(
-        state.parties, legislature.seats, legislature.policy, bill, config.legislation.assembly_majority_ratio,
-        legislature.agreement, legislature.coalition or (),
+        state.parties, legislature.seats, legislature.policy, bill, rules.assembly_majority_ratio,
+        legislature.agreement, legislature.coalition or (), discipline=rules.coalition_discipline,
     )
-    journal.write_event(tick=tick, citizen_id=None, event=_bill_voted(bill, reading, vote, bound=bool(legislature.agreement)))
+    bound = bool(legislature.agreement) or rules.coalition_discipline
+    journal.write_event(tick=tick, citizen_id=None, event=_bill_voted(bill, reading, vote, bound=bound))
     if not vote.passed:
         return
-    if config.legislation.cohabitation_block and _in_cohabitation(legislature, president) and moves_away(
-        president.revealed_position, president.issue_priorities, legislature.policy, bill,
-    ):
+    if _blocks(president, legislature, bill, vote, rules):
         journal.write_event(tick=tick, citizen_id=president.citizen_id, event=BillBlocked(bill_id=bill.bill_id))
         return
     if reading == 1 and _chamber_suspends(context, state, legislature, bill):
@@ -1569,6 +1569,16 @@ def _read_bill(
         enacted=legislature.bills_enacted,
     ))
     _rupture(context, state, legislature, bill, before, vote.yes_parties)
+
+
+def _blocks(president: Citizen, legislature: Legislature, bill: Bill, vote: AssemblyVote, rules: LegislationConfig) -> bool:
+    """The president's cohabitation block on a passed bill: one that moves policy away from them, unless the assembly
+    carried it by more than the override share (ADR-048)."""
+    assert president.revealed_position is not None and legislature.seats is not None
+    carried = rules.block_override_ratio > 0 and vote.yes_seats > rules.block_override_ratio * sum(legislature.seats.values())
+    return rules.cohabitation_block and not carried and _in_cohabitation(legislature, president) and moves_away(
+        president.revealed_position, president.issue_priorities, legislature.policy, bill,
+    )
 
 
 def _bill_voted(bill: Bill, reading: int, vote: AssemblyVote, *, bound: bool) -> BillVoted:
