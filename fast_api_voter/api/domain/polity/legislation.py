@@ -141,13 +141,18 @@ def _concessions(
     return [pid for pid in seated if _bound(platforms[pid], policy, bill, agreement, platforms, pid)]
 
 
-def _backing(
-    parties: Sequence[Party], seats: Mapping[int, int], policy: Sequence[float], enacted: Sequence[float],
-    agreement: Mapping[int, int], partners: Sequence[int], yes: Sequence[int],
+def _conceded(
+    parties: Sequence[Party], seats: Mapping[int, int], policy: Sequence[float], bill: Bill, agreement: Mapping[int, int] | None,
+    partners: Sequence[int], yes: Sequence[int], discipline: bool,
 ) -> list[int]:
-    """ADR-048: the seated partners voting no that discipline turns to yes: all but those the bill harms on an issue they own."""
-    harmed = broken_by(agreement, {p.party_id: p.platform for p in parties}, policy, enacted).values()
-    return [pid for pid in partners if seats.get(pid, 0) > 0 and pid not in yes and pid not in harmed]
+    """The partners voting no that turn to yes: by the agreement's rule (ADR-042), and under discipline (ADR-048) all the
+    seated ones but those the bill harms on an issue they own."""
+    conceded = _concessions(parties, seats, policy, bill, agreement, partners, yes) if agreement else []
+    if not discipline:
+        return conceded
+    platforms = {p.party_id: p.platform for p in parties}
+    harmed = broken_by(agreement or {}, platforms, policy, bill.enacted(policy)).values()
+    return conceded + [pid for pid in partners if seats.get(pid, 0) > 0 and pid not in yes and pid not in harmed]
 
 
 def assembly_vote(
@@ -163,9 +168,7 @@ def assembly_vote(
         p.party_id for p in parties
         if seats.get(p.party_id, 0) > 0 and math.dist(p.platform, enacted) < math.dist(p.platform, policy)
     ]
-    conceded = _concessions(parties, seats, policy, bill, agreement, partners, yes) if agreement else []
-    if discipline:
-        conceded += _backing(parties, seats, policy, enacted, agreement or {}, partners, yes)
+    conceded = _conceded(parties, seats, policy, bill, agreement, partners, yes, discipline)
     voted = set(yes) | set(conceded)
     in_order = tuple(p.party_id for p in parties if p.party_id in voted)
     yes_seats = sum(seats[pid] for pid in in_order)

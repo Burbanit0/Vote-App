@@ -2530,13 +2530,13 @@
     },
     {
      "file": "legislation.py",
-     "line": 153,
+     "line": 158,
      "label": "assembly_vote",
      "expect": "def assembly_vote("
     },
     {
      "file": "legislation.py",
-     "line": 206,
+     "line": 209,
      "label": "chamber_review",
      "expect": "def chamber_review(members: Sequence[Citizen], policy: Sequence[float], bill: Bill) -> Cha"
     }
