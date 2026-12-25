@@ -268,6 +268,8 @@ and the two reference documents refreshed (#1101).
   explorer's export; the rule engine journals no ballots, so its vote lens is unavailable on them
   (accepted by the owner).
 - This page updated with the results, and the decision for the period after.
+  **Decided 2026-12-25 (the owner):** new Polity features and a UI to match them, before release
+  0.4.0 ([`STATUS.md`](../../STATUS.md)).
 
 ## 5. Open contradictions this page settles or leaves
 

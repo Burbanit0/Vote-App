@@ -28,7 +28,7 @@ sshd -t && /usr/sbin/sshd
 LOCK=$REPO/fast_api_voter/requirements.lock.txt
 STAMP=$WS/venv/.lock-$(sha256sum "$LOCK" | cut -c1-16)
 if [ ! -f "$STAMP" ] || ! "$WS/venv/bin/python" -V >/dev/null 2>&1; then
-  command -v uv >/dev/null || pip install -q uv
+  command -v uv >/dev/null || pip install -q --require-hashes -r "$REPO/.github/requirements/uv.txt"
   uv venv -q --clear --python 3.14 "$WS/venv" && VIRTUAL_ENV=$WS/venv uv pip sync -q "$LOCK" && touch "$STAMP"
 fi
 # 3. telemetry and the runs, detached: they wait for vLLM themselves and survive this script's exec

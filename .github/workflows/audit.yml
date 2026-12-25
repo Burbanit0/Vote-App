@@ -53,7 +53,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.14", cache: "pip" }
-      - run: pip install semgrep==1.179.0 # pinned: it feeds the required Semgrep SAST check
+      - run: pip install --require-hashes -r .github/requirements/semgrep.txt # it feeds the required Semgrep SAST check
       # Strict: --error makes Semgrep exit non-zero on any finding → the job fails.
       # The report is still uploaded (if: always()) so findings are downloadable.
       - name: Run Semgrep (gating)
@@ -199,7 +199,7 @@ jobs:
           ref: ${{ github.event_name == 'schedule' && 'polity' || '' }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13", cache: "pip" }
-      - run: pip install guarddog
+      - run: pip install --require-hashes -r .github/requirements/guarddog.txt
       # guarddog's requirements parser silently drops any line whose inline
       # `#` comment follows extra whitespace (this repo's convention for
       # documenting *why* a version is pinned — see any line of

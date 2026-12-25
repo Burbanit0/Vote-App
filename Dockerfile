@@ -26,7 +26,7 @@ RUN npx vite build
 # ── Stage 2: runtime ────────────────────────────────────────────────────────
 # Base images are pinned by digest (Scorecard); Dependabot's docker entry bumps
 # them, after its 7-day cooldown.
-FROM python:3.14-slim@sha256:c2aca8207dfb68e7d20fecb7fad7e145c5d79d2ff36712d416c144130606d71d AS runtime
+FROM python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 AS runtime
 RUN groupadd --gid 1000 app && useradd --uid 1000 --gid app --shell /bin/bash app
 WORKDIR /app
 
