@@ -103,7 +103,7 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-071](#obs-071) | Guard A (conflicts won by conviction) read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the median moves come from two or three presidents whose behaviour swings between blocks, and repeats diverge from tick 0 despite a fixed request seed | 2026-12-18 | explained |
 | [OBS-072](#obs-072) | 15% of bills become law: coalition partners vote their own platform against their government's bill, the president blocks bills under cohabitation, and a defeated bill is tabled again unchanged | 2026-12-24 | cause found |
 | [OBS-073](#obs-073) | A sitting president who runs again wins 42% of the time: in the vote they are one more candidate, their record barely counts, and a president who came in as an outsider cannot run again | 2026-12-24 | cause found |
-| [OBS-074](#obs-074) | A run whose presidents are often re-elected is labelled stasis, whatever parties succeed one another: the label counts changes of person within ten years | 2026-12-24 | cause found |
+| [OBS-074](#obs-074) | A run whose presidents are often re-elected is labelled stasis, whatever parties succeed one another: the label counts changes of person within ten years | 2026-12-24 | fixed |
 
 ---
 
@@ -3777,7 +3777,10 @@ change at its first election is not seen. A block holding two presidential elect
 can never read `alternation`. In a 30-year run that is the middle block: 0 runs of 30 with the settings off, the one
 exception across four arms being a run with a snap election. In a 32-year run it is three blocks of four (2, 0, 0 and 22
 runs of 30, settings off). Readings of this label on runs of 16 years or more (ADR-035, ADR-048, the divergence test)
-lean toward stasis by that much. Not fixed here.
+lean toward stasis by that much.
+
+*Fixed.* [ADR-050](../../adr/ADR-050-alternation-is-a-change-of-camp.md): every election of a block counts, and a change is one of
+camp, at half or more of them.
 
 *The variety itself* (seeds 1-30, a scratch script, one standardisation for all arms):
 

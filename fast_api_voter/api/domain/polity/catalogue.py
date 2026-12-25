@@ -22,6 +22,7 @@ import numpy as np
 from scipy.stats import qmc
 
 from api.domain.polity.config import LEADER_RULES, PolityConfig
+from api.domain.polity.trajectory import alternated
 
 Value = float | str
 
@@ -217,9 +218,9 @@ def _best_cut(
     return None if best is None else (best[2], best[3], best[4])
 
 
-def relabel(row: Mapping[str, Any], realignment_spreads: float, churn_volatility: float = 0.4, alternation_count: int = 2) -> str:
+def relabel(row: Mapping[str, Any], realignment_spreads: float, churn_volatility: float = 0.4) -> str:
     """The archetype a catalogue row would read as at another realignment threshold. Only the four rules from realignment
-    down are re-applied, so it is exact for a row those four label (the catalogue's runs never meet the earlier ones: a row
+    down are re-applied, so it is exact for a run of one block (up to 15 years) that those four label (the catalogue's runs never meet the earlier ones: a row
     labelled by one of those keeps its label)."""
     if row["archetype"] not in ("realignment", "churn", "alternation", "stasis"):
         return str(row["archetype"])
@@ -227,4 +228,4 @@ def relabel(row: Mapping[str, Any], realignment_spreads: float, churn_volatility
         return "realignment"
     if row["max_volatility"] >= churn_volatility:
         return "churn"
-    return "alternation" if row["alternations"] >= alternation_count else "stasis"
+    return "alternation" if alternated(row["contests"], row["camp_changes"]) else "stasis"
