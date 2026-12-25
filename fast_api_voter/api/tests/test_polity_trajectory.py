@@ -431,6 +431,16 @@ def test_a_block_counts_the_change_at_its_first_election_and_reads_half_or_more_
     assert alternated(2, 1) and alternated(3, 2) and not alternated(3, 1) and not alternated(0, 0)
 
 
+def test_a_run_s_blocks_see_the_change_at_their_first_election() -> None:
+    events: list[dict[str, Any]] = []
+    for tick, who, party in ((0, 1, 0), (16, 2, 0), (32, 3, 1), (48, 4, 1)):
+        events += [{"tick": tick, "event_type": "candidacy_declared", "citizen_id": who, "payload": {"path": "dominant", "party_id": party}},
+                   {"tick": tick, "event_type": "elected", "citizen_id": who, "payload": {"office": "president"}}]
+    summary = trajectory_summary(events, [], terms=[], population=10, ticks_per_year=4, last_tick=64, office_occupancy=1.0)
+    # The second block's two elections: one change of camp, at its first one, against the holder before the block.
+    assert summary["archetype_blocks"] == ["stasis", "alternation"]
+
+
 def test_a_realignment_is_a_shift_measured_against_the_populations_own_spread() -> None:
     def rows(shift: float, spread: float | None) -> list[dict[str, Any]]:
         return [{"year": 0, "mean_shift": 0.0, "dispersion": spread}, {"year": 1, "mean_shift": shift, "dispersion": spread}]
