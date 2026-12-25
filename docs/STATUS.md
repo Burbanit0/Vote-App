@@ -67,7 +67,7 @@ re-election settings (ADR-049).
 - **The upstream vLLM request** drafted in EXP-026 is yours to file.
 - **Turning coalition discipline, the override (ADR-048, #1258) or the re-election settings
   (ADR-049, #1260) on in a profile**: a separate decision, with that profile's version bumped.
-- **Work orders**: decisions D4, D5, D7, D8 and D9 block some of them
+- **Work orders**: decisions D7, D8 and D9 block some of them
   ([work orders](plan/vote-app/WORK_ORDERS_2026-11.md)).
 - **Draft PR**: #1202 (the December tech radar).
 - **What to do with the free journalist** (ADR-046 step 5c): left to its own judgement, the 27B always runs the newest
