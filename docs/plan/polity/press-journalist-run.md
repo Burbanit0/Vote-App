@@ -99,7 +99,7 @@ rejected on D2.
 
 - One model, one dose, 100 citizens, 8 years.
 - Headlines and framing are journaled but read by nothing in the engine, so no reading says they persuade anyone.
-- A journalist that chooses without being told the rule: the first replay showed it runs the newest story, which is arm N.
+- A journalist that chooses without being told the rule (covered since amendment 1, below).
 
 ## Amendment 1 (2026-12-25, before any run): the journalist chooses freely
 
