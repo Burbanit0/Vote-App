@@ -206,11 +206,11 @@ mechanism works and what stands in its way, not a rate. It finished with no fall
 
 Two things to settle before another such run: how large a gap is news, and whether a bill voted down counts as a blocked bill for the Watchdog.
 
-## The model journalist with real news (built 2026-12-25, off by default; first run missed)
+## The model journalist with real news (built 2026-12-25, off by default; first run missed, list reworded, one of two rules met)
 
 After that run, the owner chose to let the model journalist pick the story instead of tuning the Watchdog's order. `vote.press_editor: journalist`
 ([news_journalist.py](../../../fast_api_voter/api/domain/polity/news_journalist.py)) offers it the last year's news of the president's term: bills and what became of them, scandals,
-petitions, confidence votes, a party leaving the government, and the president's largest gap from the pledge, with its size. No rule says which to run, and the list is in random order.
+petitions, confidence votes, a party leaving the government, and where the president now stands on the issue furthest from the pledge, dated when they last moved on it. No rule says which to run, and the list is in random order.
 
 - **Its role** is the "independent" one of the 120-call check: the paper belongs to its readers and owes nothing to those in power.
 - **It chooses, it does not measure.** Readers react to the story as in this page; the headline is only journaled.
@@ -232,6 +232,22 @@ seed, 54 minutes, no fallback, and a replay gives the same run.
   "flagged as their largest gap"). That is the flaw that kept approval figures off the menu. It is not the whole cause: of 9 quarters with other news of the same date, it still ran the pledge in 8.
 - **Reported all along, the president did not come back to the pledge**: the largest gap reached 0.34 in the second term. One run, so no conclusion about the press.
 - Readers' approval moved by -5.5 points on average under a pledge story. No winner changed at the one vote where a president's record was judged.
+
+**The list reworded, then asked again (2026-12-25): in between.** The pledge line now reads "The president now stands at 0.85 on social mores; the pledge was 0.60", and carries the
+date of the president's last move on that issue. The 27B chose three times from each of the run's lists, in both wordings (165 answers, none unusable; plan written before:
+`polity-runs/bench/press/news-menu-check/`). One of the 28 lists had a single story left once the pledge was dated, so it was not asked again.
+
+| | Reading | Rule | Old wording | New wording |
+|---|---|---|---|---|
+| K1 | kinds chosen, and the largest share | at least 3, none over 60% | 2 kinds; pledge 94% | 4 kinds; pledge 63% (51 of 81): **misses, narrowly** |
+| K2 | bills run when one was offered | at least 1 in 4 | 5 of 69 (7%) | 23 of 66 (35%): holds |
+| K3 | pledge run when it was offered | reported | 79 of 84 (94%) | 51 of 66 (77%); a random draw over all the lists gives 29% |
+| K4 | the newest date on the list | reported | 84 of 84 | 72 of 81 (89%) |
+
+- **The wording and the date were part of the cause, not all of it.** When the pledge is as recent as anything else, it still wins 43 times of 45. When something newer is on the list, 8 of 21.
+- **So its taste is: the newest, and the pledge among the newest.** Scandals ran 5 times of 6, petitions 2 of 69.
+- 81 answers, but from 27 lists of one society: they are not 81 independent cases.
+- The wording is not adjusted again on these lists: it would then be fitted to them.
 
 Before it is switched on, two measures are owed: how varied its stories are (kinds run against kinds offered, over a run), and whether runs with it end more or less alike than
 without. A run on the 27B needs its own plan and the owner's go.
