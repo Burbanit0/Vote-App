@@ -236,3 +236,24 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # The CI tools' hash-locked installs (issue #692): each `<name>.in` compiles to
+  # `<name>.txt`, which the workflows install with --require-hashes.
+  - package-ecosystem: "pip"
+    directory: "/.github/requirements"
+    target-branch: "polity"
+    commit-message:
+      prefix: "ci"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "security"
+      - "dependencies"
+      - "ci"
+    cooldown:
+      default-days: 7
+    groups:
+      patch-and-minor:
+        update-types:
+          - "minor"
+          - "patch"
