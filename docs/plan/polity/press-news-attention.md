@@ -206,7 +206,7 @@ mechanism works and what stands in its way, not a rate. It finished with no fall
 
 Two things to settle before another such run: how large a gap is news, and whether a bill voted down counts as a blocked bill for the Watchdog.
 
-## The model journalist with real news (built 2026-12-25, off by default, not run)
+## The model journalist with real news (built 2026-12-25, off by default; first run missed)
 
 After that run, the owner chose to let the model journalist pick the story instead of tuning the Watchdog's order. `vote.press_editor: journalist`
 ([news_journalist.py](../../../fast_api_voter/api/domain/polity/news_journalist.py)) offers it the last year's news of the president's term: bills and what became of them, scandals,
@@ -217,6 +217,21 @@ petitions, confidence votes, a party leaving the government, and the president's
 - **When it does not answer**, the newest story runs, counted as a fallback. With one story to run, it is not asked. In a year without news, the last story stands.
 - **Left out**: changes to the constitution, until it is decided how a reader judges one, and approval figures, which were an easy pick at every tick of the check.
 - **No effect on readers yet** from a petition, a confidence vote or a party leaving the government, as with the scripted editors: running one costs the story it replaces.
+
+**First run (2026-12-25), missed.** Outside the repo: `polity-runs/bench/press/news-journalist-27b/` (plan written before the run). Same society as the Watchdog's run, 8 years, one
+seed, 54 minutes, no fallback, and a replay gives the same run.
+
+| | Reading | Rule | Result |
+|---|---|---|---|
+| J1 | asked, no usable answer | at most 1 | 0 of 28: holds |
+| J2 | kinds chosen, and the largest share | at least 3, none over 60% | 2 kinds; the pledge 27 of 28 (96%): **misses** |
+| J3 | bills run when one was offered | at least 1 in 4 | 1 of 23: **misses** |
+
+- **It always picks the pledge.** Petitions were offered 23 times and a scandal twice, and never run.
+- **The menu pushes it there**, by our wording. The pledge line alone is dated this quarter every time, and says "their largest gap from the pledge". Its reasoning cites both ("the freshest",
+  "flagged as their largest gap"). That is the flaw that kept approval figures off the menu. It is not the whole cause: of 9 quarters with other news of the same date, it still ran the pledge in 8.
+- **Reported all along, the president did not come back to the pledge**: the largest gap reached 0.34 in the second term. One run, so no conclusion about the press.
+- Readers' approval moved by -5.5 points on average under a pledge story. No winner changed at the one vote where a president's record was judged.
 
 Before it is switched on, two measures are owed: how varied its stories are (kinds run against kinds offered, over a run), and whether runs with it end more or less alike than
 without. A run on the 27B needs its own plan and the owner's go.
