@@ -32,6 +32,7 @@ from api.domain.polity.parties import kmeans
 from api.domain.polity.run_explorer import RunView
 from api.domain.polity.run_frames import RunFrames, frames_for
 from api.domain.polity.run_macro import RunMacro, build_macro
+from api.domain.polity.run_record import RunRecord, build_record
 from api.domain.polity.run_registry import discover_runs, run_record
 
 DEFAULT_RUN_ROOT = Path(__file__).resolve().parents[3] / "polity_fixtures" / "runs"
@@ -139,8 +140,14 @@ class LoadedRun:
     """(party_id, platform) of every party the run had, by id, where it started: a party whose leader moves its platform
     (ADR-040) is drawn there; its later platforms are in its `party_repositioned` entries."""
 
+    issues_named: bool
+    """Whether an agent played in the run: only its prompts name the issues (agents.ISSUES)."""
+
     def biography(self, citizen_id: int) -> Biography:
         return build_biography(self.view, citizen_id)
+
+    def record(self) -> RunRecord:
+        return build_record(self.view.events)
 
 
 def _parties(run_dir: Path, frames: RunFrames, events: Sequence[Mapping[str, Any]]) -> tuple[tuple[int, tuple[float, ...]], ...]:
@@ -170,11 +177,22 @@ def _parties(run_dir: Path, frames: RunFrames, events: Sequence[Mapping[str, Any
     return tuple(sorted(found.items()))
 
 
+_AGENT_TIERS = ("president", "nominees", "amendments", "forum", "coalition", "stakeholders")
+
+
+def _issues_named(run_dir: Path) -> bool:
+    try:
+        agents = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))["agents"]
+        return any(agents.get(tier) for tier in _AGENT_TIERS)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
 def load_run(run_dir: Path) -> LoadedRun:
     view = RunView.load(run_dir)
     frames = frames_for(run_dir, view.events, view.snapshots)
     return LoadedRun(view=view, frames=frames, macro=build_macro(view.events, frames.population, view.last_tick),
-                     parties=_parties(run_dir, frames, view.events))
+                     parties=_parties(run_dir, frames, view.events), issues_named=_issues_named(run_dir))
 
 
 _LOADED_FILES = ("events.jsonl", "snapshots.jsonl", "config.json", "checkpoint.json", "progress.json")

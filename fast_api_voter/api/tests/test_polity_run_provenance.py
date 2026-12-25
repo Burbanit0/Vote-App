@@ -27,14 +27,14 @@ _VLLM_CONTAINER_CMD = [
 ]
 
 _LLM_ONLY_FIELDS = (
-    "llm_provider", "llm_base_url", "llm_model", "llm_reproducibility", "llm_client_injected", "prompt_source_sha256", "model_profile",
+    "llm_provider", "llm_base_url", "llm_model", "llm_reproducibility", "llm_client_injected", "llm_structured_output", "prompt_source_sha256", "model_profile",
     "gpu_driver_version", "gpu_cuda_version", *run_provenance.SERVER_FIELDS,
 )
 
 _EVERY_FIELD = {
     "run_id", "started_at", "resumes", "llm_enabled", "intra_run_workers", *_LLM_ONLY_FIELDS,
     "git_sha", "git_branch", "git_dirty", "git_dirty_paths",
-    "engine", "seed", "duration_years", "ticks_per_year", "total_ticks", "population_size",
+    "engine", "profile", "profile_version", "seed", "duration_years", "ticks_per_year", "total_ticks", "population_size",
     "assembly_seats", "sortition_seats", "config_hash", "config_overrides",
 }
 
@@ -54,6 +54,7 @@ def test_a_deterministic_run_records_every_field_with_llm_fields_null(tmp_path: 
 
     assert set(metadata) == _EVERY_FIELD
     assert metadata["engine"] == "deterministic"
+    assert (metadata["profile"], metadata["profile_version"]) == ("custom", 0)  # a hand-built config names no profile
     assert {field: metadata[field] for field in _LLM_ONLY_FIELDS} == dict.fromkeys(_LLM_ONLY_FIELDS)
     assert (metadata["seed"], metadata["duration_years"], metadata["population_size"]) == (config.run.seed, 1, 30)
     assert metadata["total_ticks"] == config.run.ticks_per_year
@@ -110,6 +111,7 @@ def test_an_injected_client_is_named_and_no_server_is_probed(tmp_path: Path, mon
 
 
 def test_a_run_that_builds_its_own_vllm_client_records_the_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("POLITY_LLM_STRUCTURED_OUTPUT", raising=False)  # the default route, whatever the shell or an earlier test set
     config = load_config()
     config = dataclasses.replace(config, llm=dataclasses.replace(config.llm, enabled=True, provider="vllm"))
     probed: list[str] = []
@@ -121,6 +123,9 @@ def test_a_run_that_builds_its_own_vllm_client_records_the_server(monkeypatch: p
     assert probed == [config.llm.base_url]
     assert provenance["vllm_version"] == "0.31.0"
     assert provenance["llm_client_injected"] is None
+    assert provenance["llm_structured_output"] == "grammar"
+    monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "schema")
+    assert run_provenance.code_and_server_provenance(config, llm_client=None)["llm_structured_output"] == "schema"
 
 
 class _FakeResponse:

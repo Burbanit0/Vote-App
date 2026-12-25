@@ -8,7 +8,7 @@
  * exactly how it rotted for two months.
  */
 
-/** The six real surfaces — everything else is a redirect or the 404. */
+/** The seven real surfaces — everything else is a redirect or the 404. */
 export const SURFACES = [
   '/',
   '/decouvrir',
@@ -16,6 +16,7 @@ export const SURFACES = [
   '/playground',
   '/laboratoire',
   '/polity',
+  '/polity/explorer',
 ] as const;
 
 export type Surface = (typeof SURFACES)[number];

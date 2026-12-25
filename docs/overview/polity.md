@@ -104,7 +104,7 @@ flagship|exploration|scenario`, `--engine llm|deterministic`, `--resume`, `--rep
   [ADR-021](../adr/ADR-021-engagement.md)).
 - **Agents** ([ADR-014](../adr/ADR-014-agent-tier.md)): the president, nominees, forum speakers and
   party leaders are played in the first person, with a persona and a memory of their own past turns;
-  the president also gets a goal that follows their ambition
+  the president also gets a goal: to put their convictions into law, and stay ahead of their rivals
   ([ADR-028](../adr/ADR-028-ambition-shapes-the-presidents-goal.md)).
   The president can set the agenda, propose an amendment knowing what it would do
   ([ADR-026](../adr/ADR-026-amendment-stakes.md), [ADR-027](../adr/ADR-027-forward-method-stakes.md)),
@@ -143,7 +143,7 @@ flowchart TB
   digest --> registry["run_registry / run_catalog"]
   registry --> api["/api/v2/polity"]
   registry --> exp["export_polity_runs.py: polity-export/"]
-  api --> ui["/polity explorer"]
+  api --> ui["/polity and<br/>/polity/explorer"]
   exp --> ui
 ```
 
@@ -292,7 +292,7 @@ kernel, keeping the model as an audit; that shift and its reason are recorded th
 
 | Piece | Choice | Why |
 |---|---|---|
-| Server | vLLM `v0.31.0` pinned today (the full runs used 0.30.0), OpenAI-compatible API on `:8000` | Throughput and structured outputs; moved from Ollama ([ADR-001](../adr/ADR-001-serving-layer-ollama-vs-llama-server.md), [`plan-vllm-switch-readiness.md`](../plan/polity/plan-vllm-switch-readiness.md)) |
+| Server | vLLM `v0.35.0` pinned today (the full runs used 0.30.0), OpenAI-compatible API on `:8000` | Throughput and structured outputs; moved from Ollama ([ADR-001](../adr/ADR-001-serving-layer-ollama-vs-llama-server.md), [`plan-vllm-switch-readiness.md`](../plan/polity/plan-vllm-switch-readiness.md)) |
 | Model | `Qwen/Qwen3-8B-AWQ` (served as `qwen3:8b`); others are probes only | Open weights (roadmap D5), fits a 16 GB GPU; table in [`polity-llm-reference.md` §4.1](../plan/polity/polity-llm-reference.md#41-summary) |
 | Structured outputs | xgrammar, JSON schema per decision | Every answer parses; the schema is the contract |
 | Thinking | Qwen3 reasoning parser; a per-decision switch; a 2,048-token reasoning budget on `vote_cast` and `chamber_deliberation` (`llm.thinking_token_budget`) | Halved chamber time with no loss of agreement (config comment, 2026-09-16); the budget binds on most `vote_cast` calls at population 500 ([OBS-023](../plan/polity/observations.md#obs-023)). Not to be confused with the profile's per-call `max_tokens` allowances |
@@ -348,10 +348,11 @@ The event vocabulary is generated in
 
 ## 7. The Polity explorer
 
-`/polity` (`components/polity/`, `lib/polity/`) replays a run: pick a run, play its ticks, see the
+`/polity` tells one run to the public (`components/polity/live/`). `/polity/explorer`
+(`components/polity/`, `lib/polity/`) replays any run: pick a run, play its ticks, see the
 population on a map (Canvas 2D) through a lens (`activity`, `act`, `vote`, `candidacy`, `party`),
 read the institutional timeline (with a constitution lane) and macro curves (legitimacy,
 approval), and open a citizen's biography (their decisions, agent diary, forum posts). The URL
 holds the state (`lib/polity/urlState.ts`), so a view can be linked. On a server it reads runs
 through `/api/v2/polity` from the roots in `POLITY_RUN_ROOTS`; in the static build it reads the
-committed export of the three full runs ([`docs/runs/`](../runs/)).
+committed export of the three reference runs (scenario profile 10, rule engine; [`docs/runs/`](../runs/)).

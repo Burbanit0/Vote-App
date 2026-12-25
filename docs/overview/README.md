@@ -63,7 +63,7 @@ Three things to read off this picture:
    in Python (authoritative, tested). A generated fixture locks them to the same winners on 28
    methods ([ADR-004](../adr/ADR-004-dual-voting-engine-with-parity-lock.md)).
 2. **Polity is offline.** A run takes hours on a GPU and writes files; the app only reads those
-   files afterwards (the `/polity` explorer). No visitor request ever reaches the LLM.
+   files afterwards (the `/polity` page and its explorer). No visitor request ever reaches the LLM.
 3. **The static build has no server.** The backend's own routers run in the visitor's browser
    through Pyodide ([EXP-023](../exploration/EXP-023-pyodide-web-worker-vs-fly-container.md)),
    and the Polity explorer reads a committed export of three runs.
@@ -92,7 +92,7 @@ flowchart TB
   deployment that was the server-hosting option).
 - **Static site:** `npm run build:static` (`VITE_ENGINE=browser`). Built, and live from the first
   release that carries its workflow edits ([`STATUS.md`](../STATUS.md)).
-- **GPU:** vLLM `v0.31.0` serving `Qwen/Qwen3-8B-AWQ` with EAGLE-3 speculative decoding
+- **GPU:** vLLM `v0.35.0` serving `Qwen/Qwen3-8B-AWQ` with EAGLE-3 speculative decoding
   (`fast_api_voter/docker-compose.llm.yml`; variants `docker-compose.llm-*.yml`).
 
 ## Reading paths

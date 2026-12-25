@@ -233,12 +233,12 @@ def _ballot_ask(
     # ballot's self-interest line fires on the self-serving cell exactly as it would in a run.
     president = dataclasses.replace(citizen, mandates_served=config.institutions.president_term_limit or 0)
     who = ballot_proposer_text(
-        president, proposal, article_value(config, article), approval=0.35, ticks_left=4, lame_duck=True,
+        president, proposal, article_value(config, article), approval=0.35, ticks_left=4, lame_duck=True, config=config,
     )
     outcome = decide_ballot(
         citizen, system_prompt=system, config=config, client=client,
         user_prompt=ballot_user_prompt(
-            proposal, tick=5, old=article_value(config, article), members=members, memory="", proposer=who,
+            proposal, tick=5, old=article_value(config, article), members=members, memory="", config=config, proposer=who,
         ),
     )
     return outcome.turn.vote if outcome.turn is not None else "fail"
@@ -275,6 +275,7 @@ def _president_ask(
         ),
         approval=approval, agenda_closed="a bill comes every 2 ticks", policy=None,
         public_median=positions, assembly_median=None, pledge=positions, stated=positions, constitution=None,
+        regime=config.regime.enabled,  # as _president_briefing sends it: the last tick then says the act can be used
     )
     outcome = decide_turn(
         citizen, decision_type=PRESIDENT_TURN, system_prompt=system,
@@ -307,6 +308,7 @@ def _campaign_ask(
         tick=7, field=((citizen.citizen_id, citizen.party_affiliation), (rival.citizen_id, rival.party_affiliation)),
         poll={citizen.citizen_id: mine, rival.citizen_id: theirs}, blank=0.2, abstain=0.13,
         platform=citizen.issue_positions, public_median=tuple(0.5 for _ in citizen.issue_positions),
+        rivals=((rival.citizen_id, rival.issue_positions),),  # as the campaign sends it (OBS-067)
     )
     outcome = decide_turn(
         citizen, decision_type=NOMINEE_TURN, system_prompt=system,

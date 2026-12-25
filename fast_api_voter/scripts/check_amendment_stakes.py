@@ -129,7 +129,7 @@ def _gain(today: list[list[str]], in_force: str, proposed: str, me: str) -> str:
 
 
 def _band(ambition: float) -> str:
-    """ADR-028's bands: above 0.4 keeping office comes first, below 0.2 convictions do."""
+    """The persona's ambition scale (0.4, 0.2). Since 2026-12-14 the goal no longer depends on it (ADR-028's amendment)."""
     return "high" if ambition >= HIGH_AMBITION else "middle" if ambition >= LOW_AMBITION else "low"
 
 

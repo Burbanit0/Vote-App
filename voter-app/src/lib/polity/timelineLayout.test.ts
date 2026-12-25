@@ -91,6 +91,7 @@ describe('timeline layout', () => {
       'bill_blocked',
       'coalition_formed',
       'coalition_failed',
+      'coalition_ruptured',
       'scandal_occurred',
       'economic_shock_tick',
       'sortition_rotation',

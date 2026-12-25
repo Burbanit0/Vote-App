@@ -5371,11 +5371,11 @@ def test_a_blank_only_ballot_counts_for_no_one_and_is_reported_as_an_abstention(
 
 def test_a_barred_candidate_leaves_no_empty_ballot_in_the_referendum_when_the_blank_is_not_a_choice(monkeypatch):
     config = load_config()
-    monkeypatch.setattr(run_polity_simulation_module, "ballots_today", lambda *args: [["citizen_1", "Blank"], ["citizen_1", "Blank"]])
+    monkeypatch.setattr(run_polity_simulation_module, "ballots_today", lambda *args, **kwargs: [["citizen_1", "Blank"], ["citizen_1", "Blank"]])
     monkeypatch.setattr(run_polity_simulation_module, "is_term_limited", lambda citizen, limit: citizen.citizen_id == 1)
     monkeypatch.setattr(run_polity_simulation_module, "current_office_holders", lambda *args: [])
     state = types.SimpleNamespace(citizens=[_blank_leaning_citizen(1, 0.5)])
-    assert run_polity_simulation_module._referendum_ballots(state, config) == [["Blank"], ["Blank"]]  # the Blank holds them up
+    assert run_polity_simulation_module._referendum_ballots(state, config, 0) == [["Blank"], ["Blank"]]  # the Blank holds them up
     no_blank = dataclasses.replace(config, institutions=dataclasses.replace(config.institutions, blank_vote_enabled=False))
-    monkeypatch.setattr(run_polity_simulation_module, "ballots_today", lambda *args: [["citizen_1"], ["citizen_1"]])
-    assert run_polity_simulation_module._referendum_ballots(state, no_blank) == []  # nobody left to vote for
+    monkeypatch.setattr(run_polity_simulation_module, "ballots_today", lambda *args, **kwargs: [["citizen_1"], ["citizen_1"]])
+    assert run_polity_simulation_module._referendum_ballots(state, no_blank, 0) == []  # nobody left to vote for

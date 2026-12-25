@@ -27,6 +27,8 @@ class Proposal:
     tick: int
     threshold: float
     reason: str
+    by: str = "president"
+    """Who proposed: "president", or "citizen" for an ADR-047 citizen initiative."""
 
 
 @dataclass(frozen=True)

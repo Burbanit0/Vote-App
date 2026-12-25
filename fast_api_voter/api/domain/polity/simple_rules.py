@@ -38,6 +38,7 @@ import math
 from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Literal
 
 import numpy as np
@@ -126,6 +127,11 @@ class IncumbentRecord:
     """2 x legitimacy - 1, clamped to [-1, 1]: -1 for a president with no legitimacy left, +1 for one who kept it all."""
     policy: PolicyRecord | None = None
     """S4.2: the policy the president's term presided over, while legislation runs."""
+    press_gap: float = 0.0
+    """ADR-046: the distance between the president's pledge and where they now stand (the full-platform
+    `unified_mandate_deviation`), set only while `vote.press_reach` is above 0. The press tells its readers."""
+    press_seed: int = 0
+    """ADR-046: the run's seed, from which each citizen's reading of the press is drawn."""
 
 
 def incumbent_record(citizen: Citizen) -> IncumbentRecord:
@@ -140,15 +146,30 @@ def _partisan_term(voter: Citizen, candidate: Citizen, vote: VoteConfig) -> floa
     return vote.partisanship if same_party else 0.0
 
 
+@lru_cache(maxsize=1 << 16)
+def reads_press(seed: int, citizen_id: int, reach: float) -> bool:
+    """ADR-046: whether this citizen reads the press, fixed for the run. A draw from (seed, citizen) alone, so
+    no other random stream moves, and a citizen who replaces another (ADR-035) reads or not as their own id says."""
+    return bool(np.random.default_rng(np.random.SeedSequence([seed, 46, citizen_id])).random() < reach)
+
+
+def _press_penalty(voter: Citizen, vote: VoteConfig, incumbent: IncumbentRecord) -> float:
+    """ADR-046: what a reader of the press loses of the incumbent's record: `press_weight` x the pledge gap. 0.0 exactly
+    unless the press is on, the president has a gap and this voter reads it."""
+    if vote.press_reach <= 0 or incumbent.press_gap <= 0 or not reads_press(incumbent.press_seed, voter.citizen_id, vote.press_reach):
+        return 0.0
+    return vote.press_weight * incumbent.press_gap
+
+
 def _retrospective_term(voter: Citizen, candidate: Citizen, vote: VoteConfig, incumbent: IncumbentRecord | None) -> float:
     if incumbent is None:
         return 0.0
     if candidate.citizen_id == incumbent.citizen_id:
-        return vote.approval * incumbent.record + _policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent)
+        return vote.approval * incumbent.record + _policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent) - _press_penalty(voter, vote, incumbent)
     if incumbent.party is not None and candidate.party_affiliation == incumbent.party:
         return (
             vote.approval * vote.approval_party_carryover * incumbent.record
-            + vote.approval_party_carryover * (_policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent))
+            + vote.approval_party_carryover * (_policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent) - _press_penalty(voter, vote, incumbent))
         )
     return 0.0
 
@@ -702,6 +723,7 @@ def form_coalition(
     votes: dict[int, float],
     tiebreak: tuple[str, ...],
     majority_ratio: float,
+    excluded: Collection[int] = (),
 ) -> list[int] | None:
     """DEMARRAGE-polity-v0.md §4 — nearest-ideological-neighbour coalition
     formation. Returns the ordered list of party_ids in the governing
@@ -717,12 +739,15 @@ def form_coalition(
        of all seats; ties in distance broken by seats descending, then
        party_id (this second cascade never includes votes — a distinct,
        fixed rule from the initiator's).
+
+    ADR-042: `excluded` parties (partners that left over a broken agreement) take no part, but their
+    seats still count toward the majority.
     """
-    governing = [pid for pid, s in seats.items() if s > 0]
+    governing = [pid for pid, s in seats.items() if s > 0 and pid not in excluded]
     if not governing:
         return None
 
-    total_seats = sum(seats.values())
+    total_seats = sum(seats.values())  # ADR-042: the excluded parties' seats still count
     majority_threshold = majority_ratio * total_seats
 
     initiator = min(governing, key=lambda pid: tiebreak_key(pid, seats, votes, tiebreak))

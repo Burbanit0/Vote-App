@@ -133,6 +133,9 @@ parties:
                               #   sticker (ne bouge pas), aggregator (vers ses partisans), hunter (garde son
                               #   cap tant que ses intentions de vote montent), explorer (sonde autour de lui)
   leader_step: 0.0            # [ADR-040] distance parcourue par an (euclidienne sur les enjeux, de 0 à 1)
+  agreement_issues: 0         # [ADR-042 D] enjeux que possède chaque partenaire d'une coalition : les autres ne s'opposent
+                              #   plus à un projet qui y va vers son programme ; une loi qui s'en éloigne, votée contre lui, rompt l'accord
+                              #   (le partenaire part, la coalition se reforme sans lui) ; 0 : pas d'accord
 
   # --- Formation de coalition (A5, §3.6.8) ---
   coalition_initiator: largest_seats   # [v0] largest_seats | largest_votes
@@ -296,6 +299,15 @@ vote:
   valence: 0.0                  # poids de la valence (aucune source encore : 0)
   turnout_cost: 0.0             # abstention si le meilleur candidat vaut le vote
                                 #   blanc à moins de ce coût près (OBS-042)
+  habitual_abstention: 0.0      # [ADR-045] probabilité qu'un citoyen reste chez lui à un scrutin pour
+                                #   des raisons hors de la politique, tirée à chaque tick (hachage de
+                                #   graine, tick, citoyen) ; 0 : tout citoyen engagé vote
+  press_reach: 0.0              # [ADR-046] part des citoyens qui lisent la presse (tirage fixe sur graine et
+                                #   citoyen) : le lecteur juge le sortant sur l'écart entre sa promesse et
+                                #   sa position ; 0 : pas de presse. Requiert vote.mode utility, mandate.enabled
+  press_weight: 0.0             # [ADR-046] ce qu'un lecteur retire au sortant par unité d'écart ; 0 : sans effet
+  press_journalist: false       # [ADR-046, 5c] un journaliste (modèle) choisit chaque tick, parmi les récits du mandat, celui
+                                #   dont l'écart est lu partout où la presse compte (vote, approbation, briefings) jusqu'au suivant ; requiert press_reach > 0 et llm.enabled
   economic_voting: 0.0          # [ADR-034] poids de x(t), l'économie au moment du scrutin, sur
                                 #   le sortant (et les partis au pouvoir) : bonne conjoncture (x > 0)
                                 #   récompense, mauvaise punit, pareil pour tous ; requiert
@@ -351,7 +363,15 @@ dynamics:
                                 #   confidence_bound : un citoyen en colère n'écoute que les siens
   anchor_follow: 0.0            # [ADR-032 D] part d'un déplacement de position pris au forum
                                 #   (agents.stance_step) qui déplace aussi l'ancre du citoyen : la
-                                #   position prise est en partie gardée ; requiert susceptibility < 1
+                                #   position prise est en partie gardée (ou la persuasion de l'ADR-043) ;
+                                #   requiert susceptibility < 1
+  persuasion_step: 0.0          # [ADR-043 C] sur chaque question que le président (agent) réaffirme, chaque
+                                #   citoyen comble ceci x son enthousiasme pour lui de l'écart (en logit)
+                                #   à la position dite, sans la dépasser (exactement pour une question ; des questions
+                                #   qui chargent pareil et tirées en sens contraires se compensent en partie, et une question
+                                #   que les autres éloigneraient de la position dite ne bouge pas) ;
+                                #   requiert agents.president.
+                                #   Nul par défaut, profils compris : aucun pas adopté (ADR-043)
 
 emotions:
   enabled: false                # requiert awakening.enabled
@@ -420,6 +440,7 @@ petition:
   cooldown_ticks: 4           # [v4] pas de relance immédiate contre le même élu
   petition_lifespan_ticks: 4  # [v4] expire si le seuil n'est jamais atteint
   confidence_vote_format: binary   # [v4] oui/non, pas de multi-candidats
+  confidence_retain_ratio: 0.5     # ADR-031 C: retained iff keep ratio > this; 0.5 = ADR-025's majority rule
   concurrent_allowed: false   # [v4] plusieurs pétitions simultanées contre un
                               #      même élu ? (point ouvert n°18)
   weight_in_ecart: 0.5        # [v4] w_pet (§7bis.6)
@@ -729,7 +750,7 @@ agents:
                               #   sous d'autres règles (chaque mode de scrutin, chaque répartition des sièges)
   forward_stakes: true        # ADR-027 : ces enjeux comptent les bulletins d'aujourd'hui (false : ceux de la
                               #   dernière élection, tels qu'exprimés -- un bras d'OBS-048)
-  ambition_goal: true         # ADR-028 : le but du président suit son ambition (false : le but unique de D8)
+  ambition_goal: true         # ADR-028 amendé : le président veut faire passer ses convictions dans la loi (false : le but de D8)
   forum: false                # true = la chambre tirée au sort et les citoyens qui viennent de lancer
                               #   une pétition (8 ticks) postent ou se taisent, chacun dans un tour,
                               #   et lisent leurs voisins, le président et (pour la chambre) leurs
@@ -743,6 +764,12 @@ agents:
   coalition: false            # true = le chef de chaque parti élu répond au formateur dans un tour,
                               #   tour après tour (remplace coalition_decision, ADR-019).
                               #   Exige llm.enabled et 20 enjeux (nommés).
+  stakeholders: 0             # ADR-047 : autant de citoyens ordinaires, tirés au tick 0 et gardés tout le run,
+                              #   jouent un tour par tick avec un but que les institutions tranchent et les
+                              #   leviers d'un citoyen (pétition, parti, candidature, initiative, message privé).
+                              #   0 = aucun. Exige agents.amendments, legislation, petition, awakening et le forum éteint.
+  stakeholders_told: false    # ADR-047, l'autre bras : on leur dit que les concepteurs veulent trouver les failles
+                              #   des institutions (false : prompt neutre, C4).
   turn_temperature: 0.0       # température d'échantillonnage d'un tour d'agent (0 = glouton,
                               #   comme toute décision par lots). Envoyée avec une graine :
                               #   un run à un seul worker reste régénérable.

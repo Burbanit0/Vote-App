@@ -2,7 +2,8 @@
 api/routes/polity.py — FastAPI routes for /api/v2/polity/*, the run explorer.
 
 Read-only views of finished polity simulation runs: the runs under the configured roots,
-one run's overview, its per-tick frames in chunks, and a citizen's biography. The work
+one run's overview, its per-tick frames in chunks, a citizen's biography, and the record
+of what was said and done. The work
 is in api/domain/polity/explorer_workers.py; a run's files are read off the event loop.
 """
 from __future__ import annotations
@@ -22,10 +23,11 @@ from api.domain.polity.explorer_workers import (
     polity_citizen,
     polity_run_frames,
     polity_run_overview,
+    polity_run_record,
 )
 from api.domain.polity.run_catalog import RunCache
 from api.schemas.common import ErrorDetail
-from api.schemas.polity import PolityCitizen, PolityFrames, PolityRunList, PolityRunOverview
+from api.schemas.polity import PolityCitizen, PolityFrames, PolityRunList, PolityRunOverview, PolityRunRecord
 
 router = APIRouter(
     prefix="/api/v2/polity",
@@ -90,3 +92,8 @@ async def polity_frames(
 @router.get("/runs/{run_key}/citizens/{citizen_id}", response_model=PolityCitizen, summary="One citizen's biography in a run")
 async def polity_citizen_biography(run_key: RunKey, citizen_id: Annotated[int, Path(ge=0, le=1_000_000)]) -> Dict[str, Any]:
     return await _run(polity_citizen, run_key, citizen_id)
+
+
+@router.get("/runs/{run_key}/record", response_model=PolityRunRecord, summary="What was said and done in a run, whole, and what ties it together")
+async def polity_record(run_key: RunKey) -> Dict[str, Any]:
+    return await _run(polity_run_record, run_key)

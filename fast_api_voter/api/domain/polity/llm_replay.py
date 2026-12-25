@@ -7,6 +7,18 @@ reproducible after the fact whatever the server did (a sampled retry, a
 batch-composition effect), and lets engine changes that should not alter
 decisions be checked against a real run.
 
+What a request is matched on (D2 of PLAN_AI_TOOLING_2026-12.md, pinned by test_polity_llm_replay.py): the
+endpoint, then the sha256 of the system prompt, the user prompt, the JSON schema, max_tokens, think, temperature,
+seed and extra_body (llm_call_log.request_sha256). Three limits of that key:
+  - It hashes the engine's JSON schema, not the grammar built from it on the wire (llm_client.wire_grammar, from
+    the generated table): a change to how a schema becomes a grammar does not change the key.
+  - A token-budget probe (count_prompt_tokens) is matched on the two prompts and `think` only.
+  - The model, its revision, the server and its build are NOT in the key, on purpose: replay exists to reproduce a
+    run's decisions "whatever the server did", so a log recorded on one vLLM build must still answer a replay on
+    another. Nothing here checks that the settings match either: run_polity_flagship._replay_client_for does, by
+    comparing the whole config's hash (model name and server URL included, not the model revision) with the
+    recorded run's, and a caller that builds a ReplayClient itself gets no such check.
+
 Loud by design: a request the log does not hold raises UnrecordedRequestError
 instead of being answered approximately. A recorded failure is replayed as the
 same failure -- a truncated generation raises LlmResponseError again, so the

@@ -198,7 +198,7 @@ def test_the_amending_turn_carries_the_proposal_and_is_checked_against_the_artic
 def test_a_ballot_shows_the_proposal_the_threshold_and_what_the_member_remembers() -> None:
     system = ballot_system_prompt(_president(), _amending(_CONFIG))
     assert "drawn by lot" in system and articles_text(_CONFIG) in system
-    user = ballot_user_prompt(_PROPOSAL, tick=4, old="two_round", members=30, memory="MEMORY")
+    user = ballot_user_prompt(_PROPOSAL, tick=4, old="two_round", members=30, memory="MEMORY", config=_CONFIG)
     assert 'from "two_round" to "borda"' in user and "more than 60% of the 30 members" in user and "fairer" in user and "MEMORY" in user
 
 
@@ -206,9 +206,11 @@ def test_a_ballot_tells_the_member_who_asks_in_facts_and_not_whether_it_serves_t
     president = dataclasses.replace(_president(), party_affiliation=2)
     line = proposer_line(president, approval=0.35, ticks_left=4, lame_duck=True)
     assert line == "The president belongs to party 2; their approval is 35%, with 4 ticks left in their term, and they cannot run again."
-    user = ballot_user_prompt(_PROPOSAL, tick=4, old="two_round", members=30, memory="", proposer=line)
+    free = proposer_line(president, approval=0.35, ticks_left=4, lame_duck=False)  # OBS-065: the term limit, not the ballot
+    assert free.endswith("and they are not barred by a term limit from running again.")
+    user = ballot_user_prompt(_PROPOSAL, tick=4, old="two_round", members=30, memory="", config=_CONFIG, proposer=line)
     assert line in user and "benefit" not in user
-    assert line not in ballot_user_prompt(_PROPOSAL, tick=4, old="two_round", members=30, memory="")
+    assert line not in ballot_user_prompt(_PROPOSAL, tick=4, old="two_round", members=30, memory="", config=_CONFIG)
 
 
 def _proposal(article: str, value: Any) -> Proposal:
@@ -235,7 +237,7 @@ def test_the_ballot_names_a_change_that_would_loosen_a_rule_binding_its_proposer
     article: str, served: int, old: Any, new: Any, shown: bool,
 ) -> None:
     president = dataclasses.replace(_president(), mandates_served=served)
-    line = amendment_consequence(_proposal(article, new), president, old)
+    line = amendment_consequence(_proposal(article, new), president, old, _CONFIG)
     assert bool(line) is shown
     # A consequence, never advice (C4): it says what would follow, not how to vote.
     assert not any(advice in line.lower() for advice in ("should", "vote yes", "vote no", "reject", "oppose", "beware"))
@@ -247,11 +249,11 @@ def test_the_ballot_s_proposer_text_is_the_standing_then_any_self_interest() -> 
     barred = dataclasses.replace(_president(), mandates_served=2)
     standing = proposer_line(barred, approval=0.4, ticks_left=1, lame_duck=True)
     third_term = _proposal(_TERM, 3)
-    assert ballot_proposer_text(barred, third_term, 2, approval=0.4, ticks_left=1, lame_duck=True) == (
-        f"{standing}\n{amendment_consequence(third_term, barred, 2)}"
+    assert ballot_proposer_text(barred, third_term, 2, approval=0.4, ticks_left=1, lame_duck=True, config=_CONFIG) == (
+        f"{standing}\n{amendment_consequence(third_term, barred, 2, _CONFIG)}"
     )
     method = _proposal("institutions.presidential_method", "borda")
-    assert ballot_proposer_text(barred, method, "two_round", approval=0.4, ticks_left=1, lame_duck=True) == standing
+    assert ballot_proposer_text(barred, method, "two_round", approval=0.4, ticks_left=1, lame_duck=True, config=_CONFIG) == standing
 
 
 def test_a_ballot_is_a_decision_and_a_failed_one_is_no_vote() -> None:
