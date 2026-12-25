@@ -189,6 +189,7 @@ def summary(event: dict[str, Any]) -> str:
             + f" ({p.get('rule')}, poll share {p.get('share', 0):.2f})"
         ),
         "president_repositioned": lambda: f"{who} moved {p.get('shift', 0):.3f} toward the voters",
+        "press_news": lambda: f"the press runs a {p.get('kind')} story",
         "party_founded": lambda: f"party {p.get('party_id')} founded ({_members(p)})",
         "party_dissolved": lambda: (
             f"party {p.get('party_id')} dissolved ({_members(p)})"

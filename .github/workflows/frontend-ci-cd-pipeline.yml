@@ -52,6 +52,7 @@ jobs:
               - '.github/workflows/frontend-ci-cd-pipeline.yml'
               # Read by the npm audit gate (scripts/check-npm-audit.mjs).
               - '.github/npm-audit-allowlist.json'
+              - '.github/requirements/diff-cover.*'
 
   test:
     needs: changes
@@ -198,11 +199,11 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # pipx ships on the ubuntu runner, so no Python setup step just for this.
-          # diff-cover and its dependencies come from the backend's dev lockfile,
-          # the one place the version is pinned (Dependabot keeps it current).
-          pipx run --pip-args='-c fast_api_voter/requirements-dev.lock.txt' --spec diff-cover \
-            diff-cover voter-app/coverage/cobertura-coverage.xml \
+          # A throwaway venv: --require-hashes wants every package listed, and
+          # .github/requirements/diff-cover.txt lists them.
+          python3 -m venv "$RUNNER_TEMP/diff-cover"
+          "$RUNNER_TEMP/diff-cover/bin/pip" install --require-hashes -r .github/requirements/diff-cover.txt
+          "$RUNNER_TEMP/diff-cover/bin/diff-cover" voter-app/coverage/cobertura-coverage.xml \
             --compare-branch="$BASE_REF" \
             --branch-coverage \
             --fail-under=100

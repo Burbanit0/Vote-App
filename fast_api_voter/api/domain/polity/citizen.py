@@ -16,6 +16,7 @@ from enum import Enum
 import numpy as np
 
 from api.domain.polity.config import CitizensConfig
+from api.domain.polity.press_story import NewsStory
 
 
 ACTIVE, DISENGAGED, EXITED = "active", "disengaged", "exited"
@@ -111,6 +112,12 @@ class Citizen:
     press_figure: float | None = None
     """ADR-046 step 5c: the gap of the story the journalist last ran about this president, which stands until the next one:
     the ballot, the approval and the briefings read it. None unless `vote.press_journalist` is on, and cleared at seating."""
+    press_news: NewsStory | None = None
+    """The story the scripted editor last ran while this president sat (`vote.press_editor`), which stands until the next one:
+    the winner of an election takes it over."""
+    own_priorities: tuple[float, ...] | None = None
+    """A press reader's own issue weights while a story has them weigh its issues more (`vote.press_attention`); None when
+    `issue_priorities` are their own."""
     # v5 Lot 3 (§8): citizen-level, NOT officeholder-scoped -- unlike
     # street_pressure/legitimacy_capital/petition state, a citizen's own
     # residual awareness of a scandal or economic shock has no natural

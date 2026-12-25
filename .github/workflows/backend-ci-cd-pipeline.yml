@@ -57,6 +57,8 @@ jobs:
               - 'scripts/check_ci_health.py'
               # The job runs it (lockfile freshness): editing it alone must too.
               - 'scripts/check_python_lockfile_freshness.sh'
+              # It also checks the CI tools' locks.
+              - '.github/requirements/**'
 
   test:
     needs: changes

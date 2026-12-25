@@ -9,7 +9,7 @@ description: Where Vote-App's CI gates actually live, job by job, how to reprodu
 import cog, ci_facts
 cog.outl(f"Vote-App's CI is {len(ci_facts.workflow_files())} workflow files (`.github/workflows/`; generated count).")
 ]]] -->
-Vote-App's CI is 24 workflow files (`.github/workflows/`; generated count).
+Vote-App's CI is 25 workflow files (`.github/workflows/`; generated count).
 <!-- [[[end]]] -->
 Most PRs only ever see four of them; this skill maps every gate to its config
 file, explains the two gates that most often surprise people (the quality ratchet, diff-cover's
@@ -179,6 +179,9 @@ not a separate `codeql.yml`.
 - `zizmor-online.yml` — not a PR check: zizmor's online audits (impostor
   commits, ref confusion, known-vulnerable actions) weekly and on polity
   workflow pushes; findings live in one `zizmor-online` issue, closed when clean.
+- `playwright-image-watch.yml` — not a PR check: asks the registry daily whether
+  polity's pinned Playwright digest is still the served one; a red run shows in the
+  `polity-red` issue (`scripts/check_playwright_image_digest.sh`).
 - `mutation-diff.yml` — advisory, PRs to `polity`: Stryker/mutmut on the changed
   lines/functions only (`scripts/mutation_diff.py`), read-only token; it keeps
   each summary as an artifact, and `mutation-diff-comment.yml` (`workflow_run`,

@@ -1,0 +1,2 @@
+# audit.yml, informational malicious-package scan.
+guarddog==3.2.0
