@@ -149,6 +149,7 @@ from api.domain.polity.events import (
     PartyDissolved,
     PartyFounded,
     PartyRepositioned,
+    PresidentRepositioned,
     VoteIntentionPoll,
     CampaignPositioning,
     CandidacyConsidered,
@@ -205,7 +206,7 @@ from api.domain.polity.events import (
     VoteCast,
 )
 from api.domain.polity.demography import replace_generation
-from api.domain.polity.leaders import reposition
+from api.domain.polity.leaders import reposition, toward
 from api.domain.polity.emotions import appraise, feel, mean_emotions, tolerance_scale, update_engagement
 from api.domain.polity.institutional_clock import ElectionType, InstitutionalClock
 from api.domain.polity.journal import Journal, JournalEvent, truncate_journal
@@ -1862,9 +1863,27 @@ def _phase_opinion_dynamics(context: TickContext, state: TickState) -> None:
     _rewire_ties(context, state)
 
 
+def _court_voters(context: TickContext, state: TickState) -> None:
+    """ADR-049: once a year the sitting president moves toward the citizens' mean position (Downs); the distance from
+    their pledge counts against them like any other."""
+    step = context.config.candidacy.president_step
+    holder = next((c for c in state.citizens if c.office == Office.PRESIDENT), None)
+    if not step or (context.tick + 1) % context.config.run.ticks_per_year or holder is None:
+        return
+    assert holder.revealed_position is not None
+    here = np.array(holder.revealed_position, dtype=float)
+    there = toward(here, np.array([c.issue_positions for c in state.citizens], dtype=float).mean(axis=0), step)
+    holder.revealed_position = tuple(float(x) for x in there)
+    context.journal.write_event(
+        tick=context.tick, citizen_id=holder.citizen_id,
+        event=PresidentRepositioned(shift=float(np.linalg.norm(there - here)), platform=list(holder.revealed_position)),
+    )
+
+
 def _phase_party_positions(context: TickContext, state: TickState) -> None:
     """ADR-040: at the end of each year, every party's leader moves its platform by the run's rule, from the year's
-    views; last in the tick, so the next year's ballots read the new platforms."""
+    views; last in the tick, so the next year's ballots read the new platforms. The president moves at the same time."""
+    _court_voters(context, state)
     parties = context.config.parties
     if state.leaders_rng is None or (context.tick + 1) % context.config.run.ticks_per_year or not state.parties:
         return
@@ -2198,6 +2217,23 @@ def _run_exogenous_events(
     return ExogenousEventsOutcome(
         economy_x=economy_x, scandal_fired=scandal_fired, scandal_target=scandal_target, shock_crossed=shock_crossed
     )
+
+
+def _sitting_outsider(
+    citizens: list[Citizen], nominees: list[Citizen], incumbent_id: int, barred_ids: frozenset[int],
+    config: PolityConfig, journal: Journal, tick: int,
+) -> list[Citizen]:
+    """ADR-049: a sitting president who came in from outside a party nomination stands again on their own, unless a
+    party nominates them this time, or they are term-limited or barred."""
+    holder = next(c for c in citizens if c.citizen_id == incumbent_id)
+    if (
+        not holder.won_as_outsider or any(n.citizen_id == incumbent_id for n in nominees) or incumbent_id in barred_ids
+        or is_term_limited(holder, config.institutions.president_term_limit)
+    ):
+        return []
+    declare_candidacy(holder, keep_record=config.candidacy.incumbent_keeps_record)
+    journal.write_event(tick=tick, citizen_id=incumbent_id, event=CandidacyDeclared(path="incumbent"))
+    return [holder]
 
 
 def _declare_nominees(
@@ -2865,6 +2901,7 @@ def _hold_presidential_election(
     # candidate after an interrupted campaign suppressed party nominations entirely,
     # and a campaign that produced no candidate re-ran declaration and nomination here,
     # the decision spike staggering exists to remove.
+    outsider_ids: set[int] = set()  # ADR-049: who is in the field without a party's nomination
     if staggered:
         # Declaration, nomination and positioning already ran during the campaign
         # (_consider_candidacies_llm / _nominate_and_position_llm, from run_simulation's
@@ -2884,6 +2921,12 @@ def _hold_presidential_election(
             key=lambda c: c.citizen_id,
         )
         nominees = nominees + standing_rupture_candidates
+        outsider_ids = {c.citizen_id for c in standing_rupture_candidates}
+
+    if config.candidacy.outsider_president_stands and incumbent_id is not None:
+        again = _sitting_outsider(citizens, nominees, incumbent_id, barred_ids, config, journal, tick)
+        nominees = nominees + again
+        outsider_ids |= {c.citizen_id for c in again}
 
     winner: Citizen | None = None
     invalidated = False
@@ -2923,6 +2966,7 @@ def _hold_presidential_election(
                 clock = InstitutionalClock.from_config(config.institutions, config.run, config.sortition_chamber)
                 winner.term_end_tick = clock.next_presidential_election(tick)
                 winner.mandates_served += 1
+                winner.won_as_outsider = winner_id in outsider_ids
                 # Won with less than half a term left: a short term, which the limit does not count (OBS-041).
                 winner.short_terms += int(2 * (winner.term_end_tick - tick) < clock.president_term_ticks)
                 if config.legitimacy.enabled:
