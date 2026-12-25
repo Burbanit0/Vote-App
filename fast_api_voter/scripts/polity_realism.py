@@ -60,7 +60,7 @@ def read_run(seed: int) -> tuple[collections.Counter[str], float, int]:
             holder, declared = winner, set()
         elif kind == "legislative_result":
             cast = sum(payload["votes"].values()) + payload["blank_count"]
-            turnout.append(cast / (cast + payload["abstained"]))
+            turnout.append(cast / (cast + payload.get("abstained", 0)))  # omitted when everyone votes
     count["bills"] = len(bills)
     count["enacted"] = sum(bills.values())
 

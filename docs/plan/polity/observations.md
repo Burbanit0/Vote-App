@@ -3754,3 +3754,5 @@ reach R2.
 
 *Not checked.* Seeds 31-60 (held out). Full runs with any of these changes. The model engine. The press (ADR-046), which only
 takes from the president.
+
+*Since.* Full runs of three mechanisms, built and left off: [ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md).
