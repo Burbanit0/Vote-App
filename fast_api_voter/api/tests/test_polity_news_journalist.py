@@ -71,6 +71,8 @@ def test_the_menu_holds_the_years_news_and_what_became_of_it() -> None:
         assert fact in text
     assert news == menu(newsroom, HOLDER, POLICY, 6, year=4, seed=7)  # the order is the seed's
     assert [n.story.kind for n in menu(newsroom, HOLDER, POLICY, 9, year=4, seed=7)] == [PLEDGE]  # a year later the rest is old
+    short = _citizen(900, POLICY[:5], pledged_platform=POLICY[:5], revealed_position=POLICY[:5])
+    assert [n.story.issues for n in menu(_journal(("petition_launched", {})), short, POLICY[:5], 6, year=4, seed=7)] == [()]
     assert not menu(_journal(BILL_EVENT, ("elected", {})), dataclasses.replace(HOLDER, revealed_position=POLICY), POLICY, 6, year=4, seed=7)
 
 

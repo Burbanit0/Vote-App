@@ -8,6 +8,7 @@ is not on the menu: how a reader judges one is not decided (docs/plan/polity/pre
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import NamedTuple
 
 import numpy as np
@@ -43,7 +44,10 @@ def _moves(story: NewsStory) -> str:
 def menu(newsroom: Newsroom, holder: Citizen, policy: tuple[float, ...] | None, tick: int, *, year: int, seed: int) -> list[News]:
     """The term's news of the last `year` ticks, in an order drawn from (seed, tick) so that no place on the list means anything."""
     since = tick - year + 1
-    news = [News(story, at, line) for story, at, line in newsroom.happened if at >= since]
+    issues = len(holder.issue_positions)  # a run may have fewer issues than a petition's, as in Newsroom.edition
+    news = [
+        News(replace(story, issues=tuple(i for i in story.issues if i < issues)), at, line) for story, at, line in newsroom.happened if at >= since
+    ]
     for bill in newsroom.bills.values():
         at, outcome = newsroom.outcomes.get(bill.bill_id, (bill.tick, "it has not been voted yet"))
         story = newsroom.bill_story(bill, policy)
