@@ -1,10 +1,10 @@
 # Truncated ballots and equal ranks: what each engine does today
 
-> **status:** measured, not decided. Work order P3-5 of
+> **status:** measured; the convention was decided on 2026-12-25 and is not built yet. Work order P3-5 of
 > [`WORK_ORDERS_2026-11.md`](../plan/vote-app/WORK_ORDERS_2026-11.md), Phase 3 of
-> [`PLAN_GLOBAL_2026-11.md`](../plan/vote-app/PLAN_GLOBAL_2026-11.md) (2026-11-15). Nothing here is a
-> convention and no behaviour changed: it is what the two engines do now, so that the owner can say what
-> each rule should do (question D4, below). **Every table cell is parsed and compared with a test's
+> [`PLAN_GLOBAL_2026-11.md`](../plan/vote-app/PLAN_GLOBAL_2026-11.md) (2026-11-15). No behaviour
+> changed with this page: it is what the two engines do now. The convention they are to follow (question
+> D4) is at the end. **Every table cell is parsed and compared with a test's
 > measurement**: `voter-app/src/lib/truncatedBallots.test.ts` (the client's side, and this page) against
 > the fixture `voter-app/src/lib/__fixtures__/truncatedBallots.json`, which
 > `fast_api_voter/scripts/gen_truncated_ballots.py` generates from the backend's own rules and
@@ -154,7 +154,13 @@ the candidates are listed the other way, in all 21 rules. The fix of #662 was th
 
 ## Questions for the owner (D4)
 
-These are the disagreements, and each blocks work order P3-6 (one convention). None has been answered.
+These were the disagreements work order P3-6 (one convention) waited on. **Answered by the owner on
+2026-12-25**: 1, the backend's reading (below every ranked candidate, no duel between two unranked);
+2, points by the field; 3, the candidates on offer; 4, a client twin of the backend's per-voter lot;
+5, no truncated ballots in the live playground for now. Asked separately the same day: in
+anti-plurality and Coombs, a short ballot's last place goes to one of the unranked candidates, drawn
+by the voter's lot (today both engines give it to the last ranked one). The engines do not follow any
+of this yet: the table above shows them as they are until P3-6 lands.
 
 1. **A candidate a ballot leaves out, in a duel.** Below every ranked candidate and no duel between two
    unranked ones (the backend)? Or abstention for both? The client's reading depends on the listing,

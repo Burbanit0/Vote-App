@@ -151,8 +151,8 @@ A session asks these; it does not settle them. Each is tied to the work order it
 | D1 | PR #1080 holds a regenerated visual baseline: review of head `ac51c001`. And: should the visitor's previous scenario survive a reload after a link replaced it (today it is kept in memory only, and the notice says so)? Are the two analytics events wanted? **Answered 2026-11-15: keep it in memory only; keep both events.** | nothing: a follow-up to P2-1 (#1080 is merged), closed |
 | D2 | Adding an entrant on the map (#1078) is a double-click, in the Électorat moment only, with no touch equivalent. Keep, or an armed single-click mode, other moments, touch? | nothing; a follow-up if changed |
 | D3 | Hotelling moves its candidates in list order, and identity voting binds its default groups to the first and second listed candidates. Neither is a tie. Change them, or record them as by design? **Answered 2026-11-15: Hotelling's order is drawn by lot; identity voting's default groups back the candidate nearest their centre (the owner chose over drawing the pairing by lot, which would make the default arbitrary against ideology); the apportionment comparison is by design.** | P3-4, decided |
-| D4 | Where the two engines, or two rules, treat a truncated ballot differently (P3-5 produced the table, `docs/spec/truncated-ballots.md`, whose last section lists the questions): which reading wins, rule by rule? | P3-6 |
-| D5 | One electorate for both engines: send the client's voters to the backend, or lock the sampler, turnout, scores and scorecard axes with a second golden fixture? | P3-7 |
+| D4 | Where the two engines, or two rules, treat a truncated ballot differently (P3-5 produced the table, `docs/spec/truncated-ballots.md`, whose last section lists the questions): which reading wins, rule by rule? **Answered 2026-12-25, one convention for both engines: an unranked candidate sits below every ranked one, with no duel between two unranked; Borda-type points count all candidates on offer; the field is all candidates on offer, so an unranked one can win; a voter's own tie on the client is drawn by a twin of the backend's per-voter lot; the live playground gets no truncated ballots for now. In anti-plurality and Coombs, a short ballot's last place goes to one of the unranked candidates, drawn by the voter's lot, not to the last ranked one.** | P3-6, decided |
+| D5 | One electorate for both engines: send the client's voters to the backend, or lock the sampler, turnout, scores and scorecard axes with a second golden fixture? **Answered 2026-12-25: send the client's voters to the backend, so there is one sampler; no second fixture. Which endpoints sample their own voters is still to be checked.** | P3-7, decided |
 | D6 | Phase 4 is "not urgent while only the static site is public". Is it still part of what 0.4.0 waits for? | the order of Phase 4 |
 | D7 | Which paths leave the human-review hold list? And "CI health check" is a required status: making it advisory means changing branch protection, which only the owner can do. | P6-1, P6-2 |
 | D8 | Polity's own CI job and requirements file touch Polity, which has its own plans and work in progress. When, and on which branch? | P6-5 |
@@ -177,8 +177,8 @@ promise: read the "Decide whether the PR is held for review" job on your own PR.
 | P3-3 | Theory tally, multiwinner fallback, runners-up by lot | yes (engine file) | done: PR #1090 (merged) |
 | P3-4 | Hotelling, identity voting, apportionment comparison; close #926 | no, unless D3 changes an engine file | done: PR #1092 (merged) |
 | P3-5 | Truncated ballots: write down and pin what each rule does today | yes (`docs/spec/`) | done: PR #1095 (merged) |
-| P3-6 | Truncated ballots: one convention, one pairwise-defeat definition, Hypothesis strategies | yes (engine) | blocked: D4 |
-| P3-7 | One electorate for both engines | yes | blocked: D5 |
+| P3-6 | Truncated ballots: one convention, one pairwise-defeat definition, Hypothesis strategies | yes (engine) | todo |
+| P3-7 | One electorate for both engines | yes | todo |
 | P3-8 | Validate the three one-string UI keys | no | done: PR #1097 (merged) |
 | P4-1 | Throttle the Socket.IO Monte-Carlo | yes if it edits `ratelimit.py` | done: PR #1098 (merged) |
 | P4-2 | Key the rate limiter on the real client address | yes (`ratelimit.py`) | done: PR #1100 (merged) |
@@ -311,7 +311,7 @@ change.
 - Trap: writing the table from reading the code is not evidence. Each row comes from a test
   that ran.
 
-**P3-6. Truncated ballots: one convention.** Blocked on D4, after P3-5.
+**P3-6. Truncated ballots: one convention.** D4 is answered (see its row).
 - Request: `From PLAN_GLOBAL_2026-11.md, Phase 3: one stated convention for truncated ballots per rule, one shared pairwise-defeat definition, and Hypothesis strategies with truncated and unequal ballots.`
 - Branch: `fix/truncated-ballot-convention`. Likely two PRs: the shared pairwise-defeat
   definition with the rules moved onto it, then the Hypothesis strategies
@@ -322,16 +322,15 @@ change.
 - After adding or changing a rule function, run the `axiom-checker` and `parity-guardian`
   agents.
 
-**P3-7. One electorate for both engines.** Blocked on D5.
+**P3-7. One electorate for both engines.** D5 is answered: the client sends its voters.
 - Request: `From PLAN_GLOBAL_2026-11.md, Phase 3: one electorate for both sides: send the client's voters to the backend, or lock the sampler, turnout, scores and scorecard axes with a second golden fixture.`
-- Branch: `feat/one-electorate` or `test/electorate-golden-fixture`, by D5.
+- Branch: `feat/one-electorate`.
 - Start at: `sampleVoters`, `applyTurnout`, `computeScores` in `playgroundVoting.ts`; the
   backend's own sampling behind `/api` (start from `api/sockets/__init__.py` and the profile
-  endpoint the playground's diagnostics call); `gen_engine_parity.py` as the model for a
-  second generator. `CLAUDE.md`'s note on approval ("locked at the tally only") is the same
+  endpoint the playground's diagnostics call). `CLAUDE.md`'s note on approval ("locked at the tally only") is the same
   gap seen from one rule.
-- Done when: the same seed and settings give the same voters, turnout and scores on both
-  sides, proven by a fixture test or by the request carrying the voters; `CLAUDE.md`'s
+- Done when: the request carries the client's voters, so the backend reads the same voters,
+  turnout and scores instead of sampling its own, and a test proves it; `CLAUDE.md`'s
   dual-engine section updated (held).
 
 **P3-8. Validate the three one-string UI keys.**
