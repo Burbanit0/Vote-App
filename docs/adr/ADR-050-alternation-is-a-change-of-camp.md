@@ -10,8 +10,10 @@ change of government. Found while measuring re-election (ADR-049, OBS-074, PR #1
 
 ## Decision
 
-- **Camp.** A president's camp is the party that nominated them, or the person alone when no party did. Alternation
-  usually means power passing to another party or group, as in Huntington's two-turnover test.
+- **Camp.** A president's camp is the party that nominated them, or the person alone when no party did. A change needs
+  another president and another camp: one who stays, under whatever banner, is none. A party founded on a dissolved
+  one's id is another camp. Alternation usually means power passing to another party or group, as in Huntington's
+  two-turnover test.
 - **Every election of the block counts**, its first one included, against whoever held office before it.
 - **A share, not a count.** A block reads `alternation` when the camp changed at half or more of its elections. Blocks
   hold two or three, and a fixed count is easier to meet in some than in others.
@@ -36,6 +38,9 @@ the entropy of the 30 labels in bits. These figures were seen before the rule wa
 - **The rule-only twin now reads as mostly alternating, where it read as mostly stasis.** It still fails the divergence
   test (1.0 bit), by more on 30-year runs.
 - **Labels made before are not comparable**: every run, 8-year ones included (25 of 30 alternation there). That covers
-  the tables of ADR-033, ADR-034, ADR-035 and ADR-048 and the catalogue sweeps. A sweep directory from an older version
-  is not resumed, and its report skips the relabelling table.
+  the tables of ADR-033, ADR-034, ADR-035 and ADR-048 and the catalogue sweeps. The catalogue does not resume an older
+  sweep and its report skips the relabelling table; the seed sweep leaves an older run's label out of its diversity
+  table.
+- The catalogue's table of other realignment thresholds relabels from a run's totals, so on runs of 16 years or more it
+  can differ from the block labels, as it could before.
 - No other rule changes, so collapse, realignment, churn and the rest come first as before.

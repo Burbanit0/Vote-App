@@ -229,27 +229,38 @@ def office_summary(terms: Sequence[Term]) -> dict[str, Any]:
     }
 
 
-def presidential_winners(events: Sequence[Mapping[str, Any]]) -> list[tuple[int, tuple[str, int]]]:
-    """(tick, camp) of every presidential election won, in order. The camp is the party that nominated the winner, or
-    the winner alone when no party did (ADR-050)."""
-    camps: dict[int, tuple[str, int]] = {}
-    won: list[tuple[int, tuple[str, int]]] = []
+Camp = tuple[str, int, int]
+"""("party", id, times that id has been founded again) or ("citizen", id, 0): party ids are reused after a dissolution."""
+Winner = tuple[int, int, Camp]
+"""(tick, holder, camp) of a presidential election won."""
+
+
+def presidential_winners(events: Sequence[Mapping[str, Any]]) -> list[Winner]:
+    """Every presidential election won, in order. The camp is the party that nominated the winner, or the winner alone
+    when no party did (ADR-050)."""
+    founded: Counter[int] = Counter()
+    camps: dict[int, Camp] = {}
+    won: list[Winner] = []
     for event in events:
         kind, payload = event["event_type"], event["payload"]
-        if kind == "candidacy_declared":
+        if kind == "party_founded":
+            founded[int(payload["party_id"])] += 1
+        elif kind == "candidacy_declared":
             who = int(event["citizen_id"])
-            camps[who] = ("party", int(payload["party_id"])) if payload.get("path") == "dominant" else ("citizen", who)
+            party = int(payload["party_id"]) if payload.get("path") == "dominant" else None
+            camps[who] = ("citizen", who, 0) if party is None else ("party", party, founded[party])
         elif kind == "elected" and payload.get("office") == "president":
             who = int(event["citizen_id"])
-            won.append((int(event["tick"]), camps.get(who, ("citizen", who))))
+            won.append((int(event["tick"]), who, camps.get(who, ("citizen", who, 0))))
     return won
 
 
-def camp_changes(winners: Sequence[tuple[int, tuple[str, int]]], low: int, high: int) -> dict[str, int]:
+def camp_changes(winners: Sequence[Winner], low: int, high: int) -> dict[str, int]:
     """Of the presidential elections held at ticks [low, high), how many had a predecessor (`contests`) and how many of
-    those changed camp. The predecessor may be from before `low`; the run's first election has none."""
-    held = [(before, after) for (_, before), (tick, after) in zip(winners, winners[1:]) if low <= tick < high]
-    return {"contests": len(held), "camp_changes": sum(before != after for before, after in held)}
+    those changed camp. The predecessor may be from before `low`; the run's first election has none. A president who
+    stays is no change, under whatever banner."""
+    held = [(before, after) for before, after in zip(winners, winners[1:]) if low <= after[0] < high]
+    return {"contests": len(held), "camp_changes": sum(a[1] != b[1] and a[2] != b[2] for a, b in held)}
 
 
 def alternated(contests: int, changes: int) -> bool:
@@ -436,7 +447,7 @@ def _census_series(rows: Sequence[Mapping[str, Any]], key: str, years: int) -> l
 
 def _block_summary(
     summary: Mapping[str, Any], refusals: Sequence[int], snapshots: Sequence[Mapping[str, Any]], terms: Sequence[Term],
-    years: tuple[int, int], ticks_per_year: int, winners: Sequence[tuple[int, tuple[str, int]]] = (),
+    years: tuple[int, int], ticks_per_year: int, winners: Sequence[Winner],
 ) -> dict[str, Any]:
     """The part of the run's summary the archetype rules read, restricted to census years [first, end): its
     terms (those that began in it: a streak across the boundary is not seen), the camp changes at its presidential

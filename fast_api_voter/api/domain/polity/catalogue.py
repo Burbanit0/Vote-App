@@ -220,7 +220,7 @@ def _best_cut(
 
 def relabel(row: Mapping[str, Any], realignment_spreads: float, churn_volatility: float = 0.4) -> str:
     """The archetype a catalogue row would read as at another realignment threshold. Only the four rules from realignment
-    down are re-applied, so it is exact for a row those four label (the catalogue's runs never meet the earlier ones: a row
+    down are re-applied, so it is exact for a run of one block (up to 15 years) that those four label (the catalogue's runs never meet the earlier ones: a row
     labelled by one of those keeps its label)."""
     if row["archetype"] not in ("realignment", "churn", "alternation", "stasis"):
         return str(row["archetype"])

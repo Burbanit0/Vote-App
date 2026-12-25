@@ -390,8 +390,8 @@ def test_a_block_sees_only_its_own_terms_refusals_and_drift() -> None:
     # Years 0-1 and 8-9 are censused; the mean moves 0.2 within the first block and 0.2 within the second.
     snapshots = [{"year": y, "issue_positions": [m, 1 - m]} for y, m in ((0, 0.4), (1, 0.6), (8, 0.6), (9, 0.8))] * 2
     summary = {"office_occupancy": 1.0, "legislative": [], "polarization": polarization_by_year(snapshots), "refused_to_leave": False}
-    first = _block_summary(summary, [40], snapshots, terms, (0, 8), 4)
-    second = _block_summary(summary, [40], snapshots, terms, (8, 16), 4)
+    first = _block_summary(summary, [40], snapshots, terms, (0, 8), 4, [])
+    second = _block_summary(summary, [40], snapshots, terms, (8, 16), 4, [])
     assert (first["office"]["terms"], second["office"]["terms"]) == (2, 2)  # cut by the tick a term began
     assert (first["office"]["alternations"], second["office"]["alternations"]) == (1, 1)  # the boundary pair is not seen
     assert (first["refused_to_leave"], second["refused_to_leave"]) == (False, True)  # tick 40 is year 10
@@ -414,12 +414,19 @@ def test_a_camp_is_the_nominating_party_or_the_person_alone() -> None:
         declared(4, path="rupture"), elected(64, 4),  # another outsider is another camp
     ]
     winners = presidential_winners(events)
-    assert winners == [(0, ("party", 0)), (16, ("party", 0)), (32, ("citizen", 3)), (48, ("citizen", 3)), (64, ("citizen", 4))]
+    assert [camp for _, _, camp in winners] == [("party", 0, 0), ("party", 0, 0), ("citizen", 3, 0), ("citizen", 3, 0), ("citizen", 4, 0)]
     assert camp_changes(winners, 0, 80) == {"contests": 4, "camp_changes": 2}  # the first election has no predecessor
 
 
+    founded = {"tick": 70, "event_type": "party_founded", "citizen_id": 5, "payload": {"party_id": 0}}
+    refounded = presidential_winners([*events[:2], founded, declared(5, path="dominant", party_id=0), elected(80, 5)])
+    assert camp_changes(refounded, 0, 96)["camp_changes"] == 1  # id 0 again, but another party
+    stays = [declared(3, path="rupture"), elected(0, 3), declared(3, path="dominant", party_id=1), elected(16, 3)]
+    assert camp_changes(presidential_winners(stays), 0, 32) == {"contests": 1, "camp_changes": 0}  # the same president
+
+
 def test_a_block_counts_the_change_at_its_first_election_and_reads_half_or_more_as_alternation() -> None:
-    winners = [(tick, ("party", camp)) for tick, camp in ((0, 0), (16, 0), (32, 1), (48, 1))]
+    winners = [(tick, camp, ("party", camp, 0)) for tick, camp in ((0, 0), (16, 0), (32, 1), (48, 1))]
     assert camp_changes(winners, 32, 64) == {"contests": 2, "camp_changes": 1}  # tick 32 against the holder before the block
     assert alternated(2, 1) and alternated(3, 2) and not alternated(3, 1) and not alternated(0, 0)
 
