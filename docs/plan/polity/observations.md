@@ -102,6 +102,8 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-070](#obs-070) | With PR #1190's prompts and the forum off, conviction still wins 84% of conflicts, no president who could run again refuses to leave, and nominees give ground to the public median far less often | 2026-12-15 | open |
 | [OBS-071](#obs-071) | Guard A (conflicts won by conviction) read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the median moves come from two or three presidents whose behaviour swings between blocks, and repeats diverge from tick 0 despite a fixed request seed | 2026-12-18 | explained |
 | [OBS-072](#obs-072) | 15% of bills become law: coalition partners vote their own platform against their government's bill, the president blocks bills under cohabitation, and a defeated bill is tabled again unchanged | 2026-12-24 | cause found |
+| [OBS-073](#obs-073) | A sitting president who runs again wins 42% of the time: in the vote they are one more candidate, their record barely counts, and a president who came in as an outsider cannot run again | 2026-12-24 | cause found |
+| [OBS-074](#obs-074) | A run whose presidents are often re-elected is labelled stasis, whatever parties succeed one another: the label counts changes of person within ten years | 2026-12-24 | cause found |
 
 ---
 
@@ -3717,3 +3719,76 @@ cohabitation block gives 32%; both give 99%. The forced vote also removes the ru
 which was not measured; neither were R2, R3 or the plausibility band.
 
 *Status: cause found.* What to change is the owner's call.
+
+---
+
+### OBS-073
+
+**A sitting president who runs again wins 42% of the time: in the vote they are one more candidate, their record barely counts, and a president who came in as an outsider cannot run again.**
+
+*Seen.* The rule-only scenario profile (v13, both ADR-048 settings off), seeds 1-30, 30 years, 100 citizens, 14 seats, `polity`
+at 5b90b513. Of 150 eligible presidents, 100 ran and 42 won (reading R2 of [`realism-targets.md`](realism-targets.md), target
+60% to 80%). A scratch script wrapped `_presidential_ballots` and recounted each election with one thing changed.
+
+*Cause.*
+
+1. **The office gives nothing in the vote.** Winners and losers who ran differ little in what the record adds to a voter's
+   utility: approval +0.013 against -0.011, economy +0.030 against -0.035, policy about 0 for both, while the typical weighted
+   distance to the president is 0.23. Removing every record term gives 44 wins instead of 42; approval at five times its
+   weight gives 45, the economy at 1.0 gives 44.
+2. **So the vote is decided by distance.** A president who is the closest candidate to the voters wins 29 of 48; one who is
+   not wins 13 of 52. Losers take 13% of first-round votes in fields of 6.7 candidates on average, winners 45%.
+3. **Outsiders cannot stand again.** 35 of the 50 eligible presidents who do not run came in by the outsider (rupture) path
+   and are below the ambition threshold the party path asks for. The other 15 lose their party's nomination to a more
+   ambitious member.
+
+*Recounts, one election at a time* (same voters, same field; a full run would diverge after the first change):
+
+| the president stands, before the vote, | runners who win | the 38 outsiders, if they stood |
+|---|---:|---:|
+| where they are | 42 of 100 | 15 |
+| a quarter of the way to the mean voter | 50 of 100 | 20 |
+| halfway to the mean voter | 55 of 100 | 24 |
+
+A flat bonus to the incumbent gives 53, 70 and 91 wins of 100 at 0.02, 0.05 and 0.1. The targets page rules it out as a way to
+reach R2.
+
+*Not checked.* Seeds 31-60 (held out). Full runs with any of these changes. The model engine. The press (ADR-046), which only
+takes from the president.
+
+*Since.* Full runs of three mechanisms, built and left off: [ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md).
+
+---
+
+### OBS-074
+
+**A run whose presidents are often re-elected is labelled stasis, whatever parties succeed one another: the label counts changes of person within ten years.**
+
+*Seen.* Measuring [ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md)'s three settings: the entropy of the
+30 archetype labels fell from 0.72 to 0.21 bits, 29 runs out of 30 labelled stasis.
+
+*Cause.* A 30-year run is labelled in three ten-year blocks, and `alternation` asks for two changes of president within a
+block (`ALTERNATION_COUNT`), which with four-year terms means a new president at almost every election. Two two-term
+presidents from opposing parties read as stasis. Re-election lowers the count, so blocks fall under the line: 29 of 90
+were labelled alternation with the settings off, 8 with all three on.
+
+*A second cause, older than these settings.* A block counts changes only among the terms that **start** in it, so the
+change at its first election is not seen. A block holding two presidential elections can then show one change at most and
+can never read `alternation`. In a 30-year run that is the middle block: 0 runs of 30 with the settings off, the one
+exception across four arms being a run with a snap election. In a 32-year run it is three blocks of four (2, 0, 0 and 22
+runs of 30, settings off). Readings of this label on runs of 16 years or more (ADR-035, ADR-048, the divergence test)
+lean toward stasis by that much. Not fixed here.
+
+*The variety itself* (seeds 1-30, a scratch script, one standardisation for all arms):
+
+| | off | all three | ADR-048 | both |
+|---|---:|---:|---:|---:|
+| mean distance between runs, the divergence test's yearly series | 3.17 | 3.11 | 3.29 | 3.27 |
+| changes of president per run, mean (sd across runs) | 5.67 (0.98) | 4.03 (1.05) | 5.37 (1.08) | 3.90 (0.87) |
+| changes of the president's party, mean (sd) | 4.73 (1.26) | 3.13 (1.45) | 4.37 (1.49) | 2.80 (1.35) |
+| parties that held the presidency, mean (sd) | 2.97 (0.80) | 2.43 (0.76) | 2.97 (0.84) | 2.37 (0.80) |
+
+An outsider president counts as no party. The yearly series hold nothing about who governs, hence the rows under them.
+
+*Not checked.* Seeds 31-60. The model engine. Whether another rule for the label would be a better reading: changing it
+after seeing this result would need its own reason.
