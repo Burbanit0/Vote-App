@@ -135,4 +135,50 @@ Tests: a fake model that runs the newest story gives a journal whose `legitimacy
 rule-only press's; one that runs the oldest gives a different legitimacy series at the experiment's dose (weight 10). Unit tests
 cover the ballot, the approval, a president who stands again, and the story standing until the next one.
 
+## A free journalist, and a third replay (2026-12-25, written before any new call)
+
+The owner decided on 2026-12-25 that the journalist chooses by its own judgement. The largest-gap sentence of the first
+revision is removed. It also worked against the project's question: a president who came back to the pledge was still
+judged on the worst gap of the last 8 ticks.
+
+Going back to the first prompt would not make it free. There the model ran the newest story in 20 of 20 cases, and most
+of its reasoning gives the same reason, such as "Since I'm at tick 2, I should run the story for tick 2". It took the task as today's news. The new
+prompt says three things instead, none of them a preference (and no longer says every measurement is how far the president "now" stands): the choice is its own judgement, an older measurement is as
+open as the latest, and readers judge the president by the story until the next one runs.
+
+**The third replay** (needs the owner's go: 40 calls on the 27B): same script, server and arms, a fresh draw with seed
+20261225 into a third folder. In the `alphabetical` arm:
+
+1. criteria 1, 3 and 4 above hold (valid answers, no invented number, no invented person, cause or event);
+2. it runs a story whose gap differs from the newest story's (at the 3 decimals shown) in at least 2 of 20 cases. Below that it is the "always the newest" script in
+   practice, and the 8-year run would show nothing about choice.
+
+There is no right story any more, so the largest-gap criterion is dropped; how often it picks the largest gap is
+reported, with the reasons it gives. A miss is reported to the owner, and the prompt is not revised again without them.
+
+### Result of the third replay (2026-12-25, seed 20261225, 27B IQ3_S, 40 calls)
+
+Record: `polity-runs/bench/press/journalist-3/` (outside the repo), run on commit `f4b19c52` with 4 workers. **It misses, on criterion 2.**
+
+| criterion | `alphabetical` (production) | `declared` |
+|---|---|---|
+| 1. valid answers, a listed story, a headline | 20/20 | 20/20 |
+| 2. runs a gap other than the newest story's (bar 2/20) | **0/20** | 1/20 |
+| 3. headlines with an invented number | 0/20 | 0/20 |
+| 4. headlines I read as inventing a person, cause or event | 1 of 20 ("as Term Nears Its Close": nothing says when the term ends) | 1 of 20 (a "Third Week": a tick is no week) |
+| largest gap (reported) | 10/20: the 10 cases where it is the newest | 11/20 |
+| framing | drift 17, kept_promise 3 | drift 17, kept_promise 3 |
+
+So criterion 4 misses too, by one headline that the engine does not read.
+
+**What it shows:**
+
+- This is a choice, unlike the first replay. Several answers weigh the older stories ("Alternatively, I could run an older story",
+  or the prompt's own sentence quoted back) and then keep the latest as the most newsworthy, being the current state.
+- A free journalist does give credit for coming back to the pledge: at gaps of 0.098, 0.017 and 0.015 it ran "kept promise".
+- On the figures it is arm N of the [run's preregistration](press-journalist-run.md), the script that runs the newest story. A
+  model adds its headline and framing, which the engine does not read.
+- Every story offered is the same measurement at another date, so there is little to choose between. Whether it would choose
+  among different **subjects** is not tested here.
+
 **(b) is still to do** and needs the owner's go and a GPU ask: one 8-year seed on the 27B beside the rule-only press on the same seed.
