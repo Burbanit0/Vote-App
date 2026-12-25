@@ -517,6 +517,20 @@ def test_a_briefing_with_no_president_says_so_and_names_the_bars() -> None:
         context, state, book, AgentMemory(), {4: (False, "x")}, me).candidacy
 
 
+def test_a_briefing_gives_the_approval_the_press_moved() -> None:
+    config = _stakeholding(_CONFIG)
+    config = dataclasses.replace(config, vote=dataclasses.replace(config.vote, press_reach=1.0, press_weight=100.0))
+    context, state, book = _briefing_world(config)
+    me, holder = state.citizens[4], state.citizens[9]
+    holder.pledged_platform = holder.revealed_position = holder.issue_positions
+    holder.role, holder.office, holder.term_end_tick = Role.ELECTED, Office.PRESIDENT, 16
+    holder.press_figure = 0.0
+    clean = engine._stakeholder_briefing(context, state, book, AgentMemory(), {4: (False, "x")}, me).president
+    holder.press_figure = 1.0  # every reader loses 100 of the record: nobody approves
+    told = engine._stakeholder_briefing(context, state, book, AgentMemory(), {4: (False, "x")}, me).president
+    assert "approval 0.00" in told and "approval 0.00" not in clean
+
+
 def test_the_petition_line_follows_the_president_s_petition() -> None:
     config = _stakeholding(_CONFIG)
     holder, me = _citizen(9, 1), _citizen(4, 1)

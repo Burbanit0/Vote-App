@@ -320,13 +320,32 @@ class MandateDeviationRecorded(Event):
 
 @dataclass(frozen=True, kw_only=True)
 class PressStory(Event):
-    """ADR-046: what the press tells its readers this tick, one per seated president while `vote.press_reach` is above 0:
-    the distance between the president's pledge and where they now stand, and how many citizens read it."""
+    """ADR-046: the tick's own story, one per seated president while `vote.press_reach` is above 0: the distance between the
+    president's pledge and where they now stand, and how many citizens read the press. Its readers are told this gap, unless
+    a `press_chosen` follows: then they are told that one's."""
 
     EVENT_TYPE = "press_story"
     office: str  # Office value, e.g. "president"
     gap: float  # unified_mandate_deviation, 0.0 for a holder with no pledge or no position yet
     readers: int  # citizens who read the press (reach x population, fixed per citizen for the run)
+
+
+@dataclass(frozen=True, kw_only=True)
+class PressChosen(Event):
+    """ADR-046 step 5c: the story the model journalist ran this tick, picked from the term's `press_story` events
+    (`vote.press_journalist`). `story_event_id` is the cited `press_story`; `figure` is its gap, the one the
+    ballot, the approval and the briefings read until the next story. When the call failed, `provenance.llm_fallback` is 1 and
+    the story is this tick's own (the rule-only press)."""
+
+    EVENT_TYPE = "press_chosen"
+    LLM_DECISION = True
+    office: str  # Office value, e.g. "president"
+    story_event_id: int
+    story_tick: int
+    figure: float
+    framing: str  # one of llm_schemas.FRAMINGS, "" on a fallback
+    headline: str  # "" on a fallback
+    provenance: LlmProvenance
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -793,7 +812,7 @@ EVENT_CLASSES: tuple[type[Event], ...] = (
     AgentTurn, VoteIntentionPoll, ConstitutionAmended, AmendmentProposed, AmendmentVote, AmendmentResolved, ForumPost,
     ReferendumHeld, EngagementUpdated, ExtraLegalAct, CampaignRun, PartyFounded, PartyDissolved, PartyRepositioned,
     StakeholdersDrawn, StakeholderTurnTaken, PrivateMessageSent,
-    PressStory,
+    PressStory, PressChosen,
 )
 
 EVENT_TYPES: dict[str, type[Event]] = {cls.EVENT_TYPE: cls for cls in EVENT_CLASSES}

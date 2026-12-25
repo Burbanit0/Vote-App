@@ -274,6 +274,7 @@
     "mode": "llm",
     "partisanship": 0.0,
     "policy_retrospection": 0.0,
+    "press_journalist": false,
     "press_reach": 0.0,
     "press_weight": 0.0,
     "strategic_margin": 0.0,

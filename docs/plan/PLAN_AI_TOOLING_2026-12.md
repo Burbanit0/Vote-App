@@ -1,6 +1,6 @@
 # AI tooling, oracles and the LLM stack: one plan from the December 2026 research
 
-> **status:** reference — a proposal for the owner's decision; no track has started, and the page becomes live when one does. Written 2026-12-11 on `polity` at `5f913b75`
+> **status:** live — merged so far: A1 (#1184), A2 (#1200, #1203, #1204), A3 (#1186), B1 (#1183), B2 (#1215), B3 (#1182), D2 (#1181) and F1 (#1216). The rest waits for the owner's choice of the next track; whether D1 is still wanted is open since gate G2 failed. (Updated 2026-12-24.) Written 2026-12-11 on `polity` at `5f913b75`
 > from six research documents in `~/Downloads` (listed in §1). Each track starts on the owner's go, and every GPU or
 > rented step is asked for separately (`polity-state-2026-11.md`, rules for the period). (`docs/README.md` lists every plan.)
 
@@ -80,7 +80,7 @@ The research's strongest point: nothing below can be judged without a baseline.
   fix, a CI break), each with an acceptance check the gates already provide (pytest, mypy, `fast-gate`, parity).
   Store them as a list of base commit + request + check, under `scripts/agent_eval/`. *Measure:* pass rate, tokens and
   review minutes per task on the current setup. Without this, B1 to B4 are opinions.
-  **Built 2026-12-17; no agent has run on it yet.**
+  **Built 2026-12-17; first measured the same day, below.**
   - *What exists:* `scripts/agent_eval/tasks.json` (17 tasks: 7 bugs, 4 CI or script breaks, 4 features, 2 rules) and
     `scripts/agent_eval/eval_tasks.py` (stdlib: `list`, `validate`, `prepare`, `check`, `report`). A task is a merged PR's
     first-parent commit (the base), a request, and the tests that PR added or changed (the check), which stay out of the agent's
@@ -172,7 +172,7 @@ The repo's harness is ahead of the documents' blueprint. The gaps are narrow.
   mirrored, seeds, high-risk paths. Cheapest item with a direct effect on every PR. *Measure:* findings per review that are real, from the PR notes.
 - **B2. Fast lane after each edit (S).** A `PostToolUse` hook running `mypy` and the touched test file, non-blocking (the
   research's step 6; `bash_guard` already blocks, nothing runs checks). *Measure:* red CI runs per PR (`ci-status` counts).
-  *Status (2026-12-18, built, awaiting the owner's review of a held path):* `.claude/hooks/fast_lane.py`, registered under
+  *Status (merged 2026-12-18, #1215):* `.claude/hooks/fast_lane.py`, registered under
   `PostToolUse` for `Edit|Write|MultiEdit`. For a touched `fast_api_voter/api/**.py` it runs `mypy` on that file (showing the errors
   reported in it and counting those in the files it imports) and the tests paired with it, `api/tests/test_<name>.py` or
   `test_<folder>_<name>.py` (`fast-gate.sh` knows only the first, so it misses `test_polity_config.py`); for a touched test file,
@@ -273,7 +273,7 @@ Steps, in order:
 - **F1. A citation check in CI (M).** Every key cited in `THEORY.md` and the preprint resolves in
   `docs/research/bibliography.bib` and `docs/preprint/references.bib`. A pinned verifier script run by the check, a
   report read by the owner; no tool edits a `.bib` file. *Measure:* zero unresolved keys on `polity`.
-  *Status (2026-12-18, built, awaiting the owner's review of a workflow):* `scripts/check_citations.py` (offline, stdlib, reads and
+  *Status (merged 2026-12-18, #1216):* `scripts/check_citations.py` (offline, stdlib, reads and
   never writes) and `.github/workflows/citation-check.yml` (not a required check; runs on the files it reads). THEORY.md cites by
   prose (`Arrow (1951)`), not by key, so "every key cited in THEORY.md" became: every reference listed in its section 11 has an
   entry in `bibliography.bib` (surname and year), plus every `\cite` key of the preprint resolves in `references.bib`, plus no duplicate

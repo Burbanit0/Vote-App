@@ -35,12 +35,11 @@ from api.domain.polity.config import load_config  # noqa: E402
 from api.domain.polity.journal import JournalEvent  # noqa: E402
 from api.domain.polity.llm_call_log import call_logged  # noqa: E402
 from api.domain.polity.llm_client import LlmError, VllmJsonClient, build_json_client  # noqa: E402
+from api.domain.polity.llm_schemas import JOURNALIST_TURN_JSON_SCHEMA, JournalistTurn  # noqa: E402
 from api.domain.polity.model_profiles import model_profile  # noqa: E402
 from api.domain.polity.press_journalist import (  # noqa: E402
     HEADLINE_LIMIT,
-    JOURNALIST_TURN_JSON_SCHEMA,
     InvalidChoice,
-    JournalistTurn,
     chosen_story,
     invented_numbers,
     journalist_system_prompt,

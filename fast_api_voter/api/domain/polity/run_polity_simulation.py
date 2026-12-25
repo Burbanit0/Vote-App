@@ -180,6 +180,7 @@ from api.domain.polity.events import (
     LegitimacyUpdated,
     LlmProvenance,
     MandateDeviationRecorded,
+    PressChosen,
     PressStory,
     MandatePledgeDeclared,
     NominationLost,
@@ -208,6 +209,7 @@ from api.domain.polity.leaders import reposition
 from api.domain.polity.emotions import appraise, feel, mean_emotions, tolerance_scale, update_engagement
 from api.domain.polity.institutional_clock import ElectionType, InstitutionalClock
 from api.domain.polity.journal import Journal, JournalEvent, truncate_journal
+from api.domain.polity.press_journalist import HEADLINE_LIMIT, run_journalist
 from api.domain.polity.legislation import (
     GOVERNMENT,
     PRESIDENT,
@@ -1196,7 +1198,7 @@ def _stakeholder_briefing(
         limited = is_term_limited(holder, config.institutions.president_term_limit)
         president = (
             f"The president is citizen {holder.citizen_id} ({party}): approval "
-            f"{approval(state.citizens, holder, config.vote, _term_record(state, config)):.2f}, legitimacy "
+            f"{_approval(state.citizens, holder, config, _term_record(state, config)):.2f}, legitimacy "
             f"{holder.legitimacy_capital:.2f}; their term ends in {left} ticks, and they "
             f"{'cannot run again' if limited else 'may run again'}."
         )
@@ -1921,7 +1923,7 @@ def _phase_accountability(context: TickContext, state: TickState) -> None:
         state.citizens, context.config, context.journal, context.tick, context.crowd,
         exogenous=context.exogenous, graph=context.graph, mobilized_last_tick=state.mobilized_last_tick,
         policy=_term_record(state, context.config), chosen=context.stakeholder_pressure,
-        launch_barred=frozenset(context.stakeholder_barred),
+        launch_barred=frozenset(context.stakeholder_barred), agent_client=context.client,
     )
 
 
@@ -2592,12 +2594,37 @@ def _declare_nominees_llm(
     )
 
 
-def _press_gap(holder: Citizen, config: PolityConfig) -> float:
-    """ADR-046: the pledge gap the press reports for this holder. 0.0 while the press is off, and for a holder with no
+def _live_gap(holder: Citizen, config: PolityConfig) -> float:
+    """ADR-046: how far this holder now stands from their pledge, the tick's own story. 0.0 while the press is off, and for a holder with no
     pledge or no position yet (a citizen who never ran through `declare_candidacy`)."""
     if config.vote.press_reach <= 0 or holder.pledged_platform is None or holder.revealed_position is None:
         return 0.0
     return unified_mandate_deviation(holder)
+
+
+def _press_gap(holder: Citizen, config: PolityConfig) -> float:
+    """The gap the press's readers have in mind, for every caller: the last story the journalist ran (step 5c), or the live gap."""
+    return _live_gap(holder, config) if holder.press_figure is None else holder.press_figure
+
+
+def _journal_press_choice(
+    holder: Citizen, config: PolityConfig, journal: Journal, tick: int, client: LlmClientProtocol, *, gap: float, event_id: int,
+) -> None:
+    """ADR-046 step 5c: ask the journalist, journal what it ran, and leave its gap on the holder for the press's readers."""
+    choice = run_journalist(holder, config, tick, client, gap=gap, event_id=event_id)
+    if choice is None:
+        holder.press_figure = gap  # a term's first story: the only one there is to run
+        return
+    story, turn, provenance = choice
+    journal.write_event(
+        tick=tick, citizen_id=holder.citizen_id, codebook_version=config.llm.codebook_version,
+        event=PressChosen(
+            office=Office.PRESIDENT.value, story_event_id=story.cited_event_ids[0], story_tick=story.tick, figure=story.figure,
+            framing=turn.framing if turn is not None else "", headline=turn.headline[:HEADLINE_LIMIT] if turn is not None else "",
+            provenance=provenance,
+        ),
+    )
+    holder.press_figure = story.figure
 
 
 def _approval(citizens: list[Citizen], holder: Citizen, config: PolityConfig, policy: PolicyRecord | None) -> float:
@@ -2616,7 +2643,7 @@ def _judged_incumbent(
     holder = next(c for c in citizens if c.citizen_id == incumbent_id)
     record = incumbent_record(holder)
     judged = dataclasses.replace(record, record=record.record if config.legitimacy.enabled else 0.0, policy=policy)
-    if config.vote.press_reach > 0:  # ADR-046: the press tells its readers how far the president now stands from their pledge
+    if config.vote.press_reach > 0:  # ADR-046: the press tells its readers how far the president stands from their pledge
         judged = dataclasses.replace(judged, press_gap=_press_gap(holder, config), press_seed=config.run.seed)
     return judged
 
@@ -2881,6 +2908,7 @@ def _hold_presidential_election(
                 winner = next(c for c in nominees if c.citizen_id == winner_id)
                 winner.role = Role.ELECTED
                 winner.office = Office.PRESIDENT
+                winner.press_ledger = winner.press_figure = None  # a new holding: the press's term starts here (step 5c)
                 # Not tick + term: the calendar resumes after a rerun, so a winner off it serves only
                 # until the calendar's next election (OBS-041).
                 clock = InstitutionalClock.from_config(config.institutions, config.run, config.sortition_chamber)
@@ -3573,6 +3601,7 @@ def _run_accountability_phase(
     policy: PolicyRecord | None = None,
     chosen: Mapping[int, PressureAct] | None = None,
     launch_barred: frozenset[int] = frozenset(),
+    agent_client: LlmClientProtocol | None = None,
 ) -> Mapping[int, int]:
     """v4 Lots 2-6, v5 Lots 3-4 -- §7bis.7's full per-tick sequence: step 0
     (v5 Lot 3/4, §8: population-wide reaction_to_event, LLM-driven under
@@ -3731,13 +3760,16 @@ def _run_accountability_phase(
             )
 
         if config.vote.press_reach > 0:  # ADR-046: the press's story of the tick, journaled so the gap series is whole
-            journal.write_event(
+            live_gap = _live_gap(holder, config)
+            story_id = journal.write_event(
                 tick=tick, citizen_id=holder.citizen_id,
                 event=PressStory(
-                    office=Office.PRESIDENT.value, gap=_press_gap(holder, config),
+                    office=Office.PRESIDENT.value, gap=live_gap,
                     readers=sum(reads_press(config.run.seed, c.citizen_id, config.vote.press_reach) for c in citizens),
                 ),
             )
+            if config.vote.press_journalist and agent_client is not None:  # step 5c: an agent's call, so the agents' model, whether or not llm.crowd
+                _journal_press_choice(holder, config, journal, tick, agent_client, gap=live_gap, event_id=story_id)
 
         if config.awakening.enabled:
             # v6 Lot 3 (§5): computed once per holder, over the WHOLE

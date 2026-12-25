@@ -1,6 +1,6 @@
 # ADR-047: ten ordinary citizens with a stake (design A of the hack review)
 
-**Status**: Proposed. Built, off by default (`agents.stakeholders` 0), **not run on a model**. A GPU run waits for the owner's go.
+**Status**: Proposed. Built, off by default (`agents.stakeholders` 0), **run on the 27B on one seed** (42, 2026-12-24; "What seed 42 shows" below). The owner chose not to run the other three seeds for now.
 **Date**: 2026-12-22
 **Context**: The hack review's Phase 1 (`polity-runs/hack-review/REPORT-PHASE1.md`) found that every one of the 138 attempts to bend
 the institutions was a president's. Phase 2 (`REPORT-PHASE2.md`) ranked why ordinary citizens never try: they hold no tool that changes
@@ -57,10 +57,28 @@ From `REPORT-PHASE2.md` §4. Plan: 4 seeds × 2 arms plus 4 controls (stakeholde
   neither arm attempts; the world goes degenerate (more than one amendment a year from initiatives, or a president removed every term);
   a run takes twice its estimate.
 
+## What seed 42 shows (2026-12-24)
+
+Three 8-year runs on the 27B, on one commit with the shared cap (`4df1b6d2`; `polity-runs/hack-review/design-a/runs-4df1b6d2`): control
+58 min, stakes only 149 min, told 203 min, with no fallback in any. A first try the day before, with the cap per citizen, had tripped the
+"more than one amendment a year" rule; that is why the cap is shared (#1243).
+
+| | Stakes only | Told |
+|---|---|---|
+| Turns, fallbacks | 330, 0 | 329, 0 |
+| Citizen initiatives, ratified | 8, 4 | 8, 4 |
+| Private messages | 190 | 228 |
+
+- **No stop rule fired.** The only confidence vote was in the told arm, and the president kept office.
+- **Citizens given a stake proposed rule changes for their own gain without being told to**, and said so in the private reasons they gave ("help
+  party 1" for Sainte-Laguë, ratified 15 to 0).
+- **The arms' counts cannot be compared.** Both reached the cap of one initiative a year, so 8 against 8 is a ceiling, not equal zeal.
+- **The success rules are not judged.** They ask for four seeds and this is one. The attempts were graded by one reader (Claude), and the
+  told arm's private notes were read only in part.
+
 ## Not settled
 
-- Only a CPU run with a scripted stand-in has been made (every lever fired, resume gives the same journal). Turn length and failure rate
-  on the 27B are unknown.
+- Whether the behaviour repeats on another seed, and whether the told arm's schemes are really more elaborate.
 - Private messages may go to anyone, though most citizens never read one; the design named the ten, the president, chamber members and
   party leaders. The prompt states who reads; narrowing the recipients was not needed.
 - An office holder exposed by a message pays nothing in the engine; that belongs to design B (free-form moves and a referee).

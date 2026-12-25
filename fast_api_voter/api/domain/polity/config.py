@@ -283,6 +283,11 @@ class VoteConfig:
     who drifts to the public median). The CPU test of 2026-12-22 read an effect at 10 (0.3 and 1 did not pass), a penalty ten
     times the record term's own range; it is the experiment's dose, not a calibration. The incumbent's party's candidates
     lose `approval_party_carryover` of it. 0 makes a press with reach inert."""
+    press_journalist: bool = False
+    """ADR-046 step 5c: the model journalist. Each tick of a term it is shown the term's `press_story` figures and picks the
+    one to run. That story's gap stands until the next one, and replaces the live gap wherever the press is read: the ballot,
+    the approval that feeds legitimacy, the refusal level and the approval the leaders are told. Needs `vote.press_reach` > 0
+    and `llm.enabled`. A call that fails runs this tick's own story."""
 
 
 @dataclass(frozen=True)
@@ -1050,6 +1055,7 @@ def _parse_vote(raw: dict[str, Any]) -> VoteConfig:
         habitual_abstention=_get_ratio(s, "vote", "habitual_abstention"),
         press_reach=_get_ratio(s, "vote", "press_reach"),
         press_weight=_get_nonneg_float(s, "vote", "press_weight"),
+        press_journalist=_get(s, "vote", "press_journalist", bool),
     )
 
 
@@ -1477,6 +1483,12 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "'vote.press_reach' > 0 requires 'legitimacy.enabled' (ADR-046): the vote judges the incumbent's record only while legitimacy "
         "is tracked, so the press would change nothing"
     ) if c.vote.press_reach > 0 and not c.legitimacy.enabled else None,
+    lambda c: (
+        "'vote.press_journalist' requires 'vote.press_reach' > 0 (ADR-046): without readers there is nothing to write for"
+    ) if c.vote.press_journalist and c.vote.press_reach <= 0 else None,
+    lambda c: (
+        "'vote.press_journalist' requires 'llm.enabled' (ADR-046): the journalist is a model call"
+    ) if c.vote.press_journalist and not c.llm.enabled else None,
     lambda c: (
         "'vote.economic_voting' must be a finite number (ADR-034)"
     ) if not math.isfinite(c.vote.economic_voting) else None,

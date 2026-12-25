@@ -37,8 +37,8 @@ const polityPseudo: PolityKeys = {
     legitimacyDown:
       '⟦Lá~ légítímíté~~~~ ést~~ à~ {{now}} súr~~ 100,~~ çóñtré~~~ {{before}} lé~ jóúr~~ dé~ l’éléçtíóñ.~~~~⟧',
     vacancy: '⟦Lá~ présídéñçé~~~~ ést~~ vídé~~ júsqú’à~~~ lá~ próçháíñé~~~~ éléçtíóñ.~~~~⟧',
-    crowd_one: '⟦{{count}} pérsóññé~~~ ést~~ dáñs~~ lá~ rúé~~ çé~ tríméstré.~~~~⟧',
-    crowd_other: '⟦{{count}} pérsóññés~~~~ sóñt~~ dáñs~~ lá~ rúé~~ çé~ tríméstré.~~~~⟧',
+    crowd_one: '⟦{{count}} pérsóññé~~~ máñífésté~~~~ dáñs~~ lá~ rúé~~ çé~ tríméstré.~~~~⟧',
+    crowd_other: '⟦{{count}} pérsóññés~~~~ máñíféstéñt~~~~ dáñs~~ lá~ rúé~~ çé~ tríméstré.~~~~⟧',
     events: {
       scandal_occurred: '⟦Úñ~ sçáñdálé~~~ éçláté.~~~⟧',
       legislative_result: '⟦Úñé~~ ñóúvéllé~~~ ássémbléé~~~~ ést~~ élúé.~~⟧',
@@ -57,7 +57,24 @@ const polityPseudo: PolityKeys = {
     pause: '⟦Páúsé~~⟧',
     slider: '⟦Tríméstré~~~~ áffíçhé~~~⟧',
     yearMark: '⟦Áññéé~~ {{year}}⟧',
-    streets: '⟦Dáñs~~ lá~ rúé~~⟧',
+    streets: '⟦Máñífésté~~~~ çé~ tríméstré~~~~⟧',
+    mapKeys:
+      '⟦Cárté~~ dés~~ çítóyéñs~~~ :~ lés~~ flèçhés~~~ pásséñt~~~ d’úñ~~ çítóyéñ~~~ à~ l’áútré,~~~ Éçháp~~ ñ’éñ~~ súít~~ plús~~ áúçúñ~~⟧',
+    zoomIn: '⟦Zóómér~~~⟧',
+    zoomOut: '⟦Dézóómér~~~⟧',
+    zoomReset: '⟦Vóír~~ tóúté~~ lá~ çárté~~⟧',
+    pickHint:
+      '⟦Clíqúéz~~~ súr~~ úñ~ póíñt~~ póúr~~ súívré~~~ úñ~ çítóyéñ.~~~ Ctrl~~ +~ mólétté~~~ óú~ déúx~~ dóígts~~~ póúr~~ zóómér.~~~⟧',
+    pickedParty: '⟦Pártí~~ :~ {{party}}.~⟧',
+    acts: {
+      none: '⟦Né~ prótésté~~~ pás~~ çé~ tríméstré.~~~~⟧',
+      sign: '⟦Sígñé~~ úñé~~ pétítíóñ~~~ çé~ tríméstré.~~~~⟧',
+      launch: '⟦Láñçé~~ úñé~~ pétítíóñ~~~ çé~ tríméstré.~~~~⟧',
+      streets: '⟦Máñífésté~~~~ dáñs~~ lá~ rúé~~ çé~ tríméstré.~~~~⟧',
+      wait: '⟦Préfèré~~~ áttéñdré~~~ lá~ próçháíñé~~~~ éléçtíóñ.~~~~⟧',
+    },
+    chamber: '⟦Síègé~~ à~ lá~ çhámbré~~~ tíréé~~ áú~ sórt.~~⟧',
+    pickedStory: '⟦Líré~~ sóñ~~ hístóíré~~~⟧',
     parties: {
       blue: '⟦Bléú~~⟧',
       orange: '⟦Ámbré~~⟧',
