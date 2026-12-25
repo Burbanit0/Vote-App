@@ -1,11 +1,11 @@
 {
-  "config_hash": "344826c7d4b941d28a236c523a6e4c17169a1a86c9c69c81339930b6bad777b1",
+  "config_hash": "eca9d43a72e57724a512795c44228b234f77d9bdbd7007c5d2d8359f87217380",
   "files": {
-    "checkpoint.json": "d7906425e56af0aa5962d11aff8edb50af5cc811a8e44998e7164ede56a0cfd7",
-    "config.json": "134675f88e74a7b5537133354af141909e22b07f87cdc9bdb6d8b968f0cb5b36",
+    "checkpoint.json": "d87c2a1baac4a0602ba835b18faa766cc1a0e0fc0546b37afc9849a5315af0eb",
+    "config.json": "2e2d430734d36ee75733b4ab321808322f6617bd0bfecf85824f4e88bcee0215",
     "events.jsonl": "baeff4c9efa5d7673cdf9d92a7a3a5d6782d3aa69f8919b1f18daaabbaed9b10",
     "progress.json": "c47d902c3b2bf63a4bd29f0f408e99005690e440bb7fa558f399aef57e746fc9",
-    "run_metadata.json": "45ccfae6fab4c8ee98713add4ea08711af908d41936a14ef54f64c9ad1878c2c",
+    "run_metadata.json": "e0ef11d4991827dcbddd7d17150a3d38131eb1bb0291e2869ca7c2c967582dd4",
     "snapshots.jsonl": "c17a11b9660dcd90c858392999d59457f20546074ab57ec67807113751538e2b"
   },
   "run_id": "explorer-fixture"

@@ -197,10 +197,15 @@ def candidate_utility(
     party, plus the incumbent's record for the incumbent (and a share of it for their
     party's candidate), plus valence. A term whose weight is zero is exactly 0.0, so with
     every weight at zero this orders and compares as minus build_ranking's distance.
-    `platform` replaces the pledge as what the distance judges (approval judges conduct)."""
+    `platform` replaces the pledge as what the distance judges (approval judges conduct).
+    ADR-049: voters are unsure where a candidate who never held the office stands; with a
+    quadratic loss their distance to that candidate is hypot(distance, that uncertainty)."""
     valence_term = vote.valence * valence.get(candidate.citizen_id, 0.0) if valence else 0.0
+    distance = weighted_distance(voter, platform if platform is not None else _candidate_platform(candidate))
+    if vote.newcomer_uncertainty and candidate.mandates_served == 0:
+        distance = math.hypot(distance, vote.newcomer_uncertainty)
     return (
-        -weighted_distance(voter, platform if platform is not None else _candidate_platform(candidate))
+        -distance
         + _partisan_term(voter, candidate, vote)
         + _retrospective_term(voter, candidate, vote, incumbent)
         + valence_term

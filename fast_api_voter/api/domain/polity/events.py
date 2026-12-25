@@ -732,6 +732,15 @@ class PartyRepositioned(Event):
 
 
 @dataclass(frozen=True, kw_only=True)
+class PresidentRepositioned(Event):
+    """ADR-049: the sitting president moved `shift` far toward the citizens' mean position, to `platform`."""
+
+    EVENT_TYPE = "president_repositioned"
+    shift: float
+    platform: list[float]
+
+
+@dataclass(frozen=True, kw_only=True)
 class AmendmentResolved(Event):
     """The chamber's tally of the pending amendment: ratified, or not."""
 
@@ -811,6 +820,7 @@ EVENT_CLASSES: tuple[type[Event], ...] = (
     OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus,
     AgentTurn, VoteIntentionPoll, ConstitutionAmended, AmendmentProposed, AmendmentVote, AmendmentResolved, ForumPost,
     ReferendumHeld, EngagementUpdated, ExtraLegalAct, CampaignRun, PartyFounded, PartyDissolved, PartyRepositioned,
+    PresidentRepositioned,
     StakeholdersDrawn, StakeholderTurnTaken, PrivateMessageSent,
     PressStory, PressChosen,
 )

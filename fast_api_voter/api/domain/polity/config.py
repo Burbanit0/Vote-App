@@ -232,6 +232,12 @@ class CandidacyConfig:
     max_candidates_hard_cap: int
     incumbent_keeps_record: bool = False
     """A former president runs on the position they held in office, not their sincere views."""
+    outsider_president_stands: bool = False
+    """ADR-049: a sitting president who is below `ambition_threshold` (they came in as an outsider) stands again, outside
+    the party nomination, unless term-limited or barred."""
+    president_step: float = 0.0
+    """ADR-049: how far the sitting president moves once a year toward the citizens' mean position, Euclidean over the
+    issues like `parties.leader_step`. It needs `incumbent_keeps_record`, so that they are judged and run on it."""
 
 
 @dataclass(frozen=True)
@@ -288,6 +294,9 @@ class VoteConfig:
     one to run. That story's gap stands until the next one, and replaces the live gap wherever the press is read: the ballot,
     the approval that feeds legitimacy, the refusal level and the approval the leaders are told. Needs `vote.press_reach` > 0
     and `llm.enabled`. A call that fails runs this tick's own story."""
+    newcomer_uncertainty: float = 0.0
+    """ADR-049: how unsure voters are of where a candidate who never held the office stands: the standard deviation of
+    their belief, on the issues' 0-to-1 scale. Their distance to that candidate is hypot(distance, this). 0 is off."""
 
 
 @dataclass(frozen=True)
@@ -1035,6 +1044,8 @@ def _parse_candidacy(raw: dict[str, Any]) -> CandidacyConfig:
         rupture_signature_ratio=_get_ratio(s, "candidacy", "rupture_signature_ratio"),
         max_candidates_hard_cap=_get_positive_int(s, "candidacy", "max_candidates_hard_cap"),
         incumbent_keeps_record=_get(s, "candidacy", "incumbent_keeps_record", bool),
+        outsider_president_stands=_get(s, "candidacy", "outsider_president_stands", bool),
+        president_step=_get_ratio(s, "candidacy", "president_step"),
     )
 
 
@@ -1061,6 +1072,7 @@ def _parse_vote(raw: dict[str, Any]) -> VoteConfig:
         press_reach=_get_ratio(s, "vote", "press_reach"),
         press_weight=_get_nonneg_float(s, "vote", "press_weight"),
         press_journalist=_get(s, "vote", "press_journalist", bool),
+        newcomer_uncertainty=_get_ratio(s, "vote", "newcomer_uncertainty"),
     )
 
 
@@ -1556,6 +1568,19 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "'legislation.coalition_discipline' and 'legislation.block_override_ratio' cannot be on with 'agents.president' "
         "(ADR-048): the president's briefing does not tell the model these rules yet"
     ) if c.agents.president and (c.legislation.coalition_discipline or c.legislation.block_override_ratio) else None,
+    lambda c: (
+        "'candidacy.president_step' > 0 requires 'candidacy.incumbent_keeps_record' (ADR-049): otherwise the president "
+        "runs on their sincere views again and the move never reaches the vote"
+    ) if c.candidacy.president_step and not c.candidacy.incumbent_keeps_record else None,
+    lambda c: (
+        "'candidacy.president_step' > 0 cannot be on with 'agents.president' (ADR-049): the model president moves itself"
+    ) if c.candidacy.president_step and c.agents.president else None,
+    lambda c: (
+        "'candidacy.outsider_president_stands' cannot be on with 'llm.crowd' (ADR-049): the model decides who stands"
+    ) if c.candidacy.outsider_president_stands and c.llm.enabled and c.llm.crowd else None,
+    lambda c: (
+        "'vote.newcomer_uncertainty' > 0 cannot be on with 'vote.mode' llm (ADR-049): the model casts the ballots"
+    ) if c.vote.newcomer_uncertainty and c.llm.enabled and c.vote.mode == "llm" else None,
     lambda c: (
         "'parties.agreement_issues' > 0 requires 'legislation.enabled' (ADR-042): the agreement binds the partners' votes "
         "on bills, so without legislation it would bind nothing, silently"

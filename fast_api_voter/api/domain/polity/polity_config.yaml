@@ -268,6 +268,11 @@ candidacy:
   incumbent_keeps_record: false       # true = un ancien président se représente sur la
                                       #   position tenue en fonction, pas sur ses vues
                                       #   sincères : les électeurs jugent son bilan.
+  outsider_president_stands: false    # [ADR-049] un président arrivé en outsider (sous le seuil d'ambition) se
+                                      #   représente, hors investiture de parti, s'il n'est ni limité ni exclu
+  president_step: 0.0                 # [ADR-049] distance parcourue par an par le président vers la position
+                                      #   moyenne des citoyens (euclidienne sur les enjeux) ; requiert
+                                      #   incumbent_keeps_record ; 0 : il ne bouge pas
 
 # =============================================================================
 # CAMPAGNE (§3.1, §3.6.2->3.6.8) — positionnement stratégique du candidat
@@ -308,6 +313,8 @@ vote:
   press_weight: 0.0             # [ADR-046] ce qu'un lecteur retire au sortant par unité d'écart ; 0 : sans effet
   press_journalist: false       # [ADR-046, 5c] un journaliste (modèle) choisit chaque tick, parmi les récits du mandat, celui
                                 #   dont l'écart est lu partout où la presse compte (vote, approbation, briefings) jusqu'au suivant ; requiert press_reach > 0 et llm.enabled
+  newcomer_uncertainty: 0.0     # [ADR-049] incertitude des électeurs sur la position d'un candidat qui n'a jamais été
+                                #   élu président (écart-type, échelle 0-1) : distance = hypot(distance, ceci)
   economic_voting: 0.0          # [ADR-034] poids de x(t), l'économie au moment du scrutin, sur
                                 #   le sortant (et les partis au pouvoir) : bonne conjoncture (x > 0)
                                 #   récompense, mauvaise punit, pareil pour tous ; requiert

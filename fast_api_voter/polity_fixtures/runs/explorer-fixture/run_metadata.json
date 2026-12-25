@@ -1,6 +1,6 @@
 {
   "assembly_seats": 100,
-  "config_hash": "344826c7d4b941d28a236c523a6e4c17169a1a86c9c69c81339930b6bad777b1",
+  "config_hash": "eca9d43a72e57724a512795c44228b234f77d9bdbd7007c5d2d8359f87217380",
   "duration_years": 3,
   "engine": "llm",
   "llm_enabled": true,

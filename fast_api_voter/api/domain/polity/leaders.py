@@ -60,7 +60,7 @@ def _unit(rng: np.random.Generator, dimensions: int) -> np.ndarray:
     return np.asarray(v / np.linalg.norm(v))
 
 
-def _toward(platform: np.ndarray, target: np.ndarray, step: float) -> np.ndarray:
+def toward(platform: np.ndarray, target: np.ndarray, step: float) -> np.ndarray:
     gap = target - platform
     distance = float(np.linalg.norm(gap))
     return target if distance <= step else platform + gap * (step / distance)
@@ -95,7 +95,7 @@ def _decide(
     """Where `rule` takes party `i`, and the party with the state its leader keeps (a hunter's heading and share)."""
     if rule == "aggregator":
         own = positions[supporters == i]
-        return (_toward(here, own.mean(axis=0), step) if len(own) else here), party
+        return (toward(here, own.mean(axis=0), step) if len(own) else here), party
     if rule == "hunter":
         return _hunt(party, step, here, float(now[i]), rng)
     if rule == "explorer":
