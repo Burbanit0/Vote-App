@@ -205,7 +205,7 @@ promise: read the "Decide whether the PR is held for review" job on your own PR.
 | P5-4 | Split `AVousDeJouerPage` and `LeaderCanvas` | no | todo |
 | P6-1 | Observer workflows into one daily job; "CI health check" advisory | yes (workflows) | blocked: D7 |
 | P6-2 | Narrow the human-review hold list | yes (`.mergify.yml`) | blocked: D7 |
-| P6-3 | Group Dependabot's updates | no (`dependabot.yml` is not on the list) | todo |
+| P6-3 | Group Dependabot's updates | no (`dependabot.yml` is not on the list) | open: `ci/dependabot-groups` |
 | P6-4 | The ratchet lowers its own baseline and runs locally | yes (`scripts/check_*`) | todo |
 | P6-5 | Polity's own CI job and requirements file | yes (workflows) | blocked: D8 |
 | P6-6 | A scheduled advisory check of the Playwright image digest | yes (workflows) | todo |
