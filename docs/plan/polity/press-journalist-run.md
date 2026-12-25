@@ -1,6 +1,6 @@
 # ADR-046 step 5c (b): the model journalist in a run, written before any run
 
-> **status:** written 2026-12-24, nothing run. The engine wiring is merged (#1244); stage 1 (CPU) can start, and
+> **status:** written 2026-12-24, nothing run. **Amended 2026-12-25 (end of this page): the journalist chooses freely.** The engine wiring is merged (#1244); stage 1 (CPU) can start, and
 > stage 2 (GPU) needs the owner's go.
 
 Step 5c (b) of [the press plan](plan-press-and-places.md) asks for one 8-year seed on the 27B beside the rule-only press,
@@ -100,3 +100,29 @@ rejected on D2.
 - One model, one dose, 100 citizens, 8 years.
 - Headlines and framing are journaled but read by nothing in the engine, so no reading says they persuade anyone.
 - A journalist that chooses without being told the rule: the first replay showed it runs the newest story, which is arm N.
+
+## Amendment 1 (2026-12-25, before any run): the journalist chooses freely
+
+The owner decided that the journalist runs the story it judges best, with no rule in its prompt. The text above was written
+for a journalist told to run the largest gap. What changes:
+
+**Stage 1.** A free journalist can also be lenient, so one arm is added: **S**, on, a script that runs the **smallest** gap
+offered (the newest of equals). R, N and J stay as they are. The choice is now read on **J against S**, the harshest editor
+against the mildest, with the same bar (at least 3 of 30 seeds with a different sequence of presidents, on either script).
+C1 to C3 are also given for J against S. J against N is still reported, and the reach is still N against R. J and S are not
+strict bounds: a journalist that alternates could do something neither does.
+
+**Before stage 2.** The [third replay](press-journalist-replay.md) of the new prompt must pass. It needs the owner's go too.
+
+**Stage 2.** A1 and A1-old are dropped: no story is the right one. In their place:
+
+| | reading | rule |
+|---|---|---|
+| F1 | ticks with a choice where it ran a story other than the newest | **at least 3** (about 30 such ticks in a run) |
+| F2 | how often it ran the largest, the smallest and the newest gap, and the reasons in its reasoning | reported |
+
+A2, D1 and D2 stay. The journalist is **fit to keep** (still off by default) if F1 and A2 hold. If F1 fails, it is arm N in
+practice, and stage 1 already says what that does.
+
+**What follows** reads the same, with one change: when the choice can move who holds office and stage 2 misses, the effect
+belongs to the scripts, not to the model, and the owner decides whether a coded editor is worth keeping.

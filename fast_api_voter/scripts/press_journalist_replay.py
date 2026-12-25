@@ -1,4 +1,4 @@
-"""ADR-046 step 5c (a): does the model journalist pick the largest-gap story and invent nothing? A replay, not a run.
+"""ADR-046 step 5c (a): which story does the model journalist pick, and does it invent anything? A replay, not a run.
 
 The cases are (run, tick) pairs drawn from journals of press-on rule runs: the stories the journalist would be
 offered at that tick (press_ledger + press_journalist.term_candidates), where one story has a clear largest gap.
@@ -191,6 +191,7 @@ def report(out: Path) -> str:
             f"picked the largest gap: {sum(r['picked_top'] for r in rows)}/{n}"
             f" (newest-max cases {sum(r['picked_top'] for r in rows if cases[r['case_id']]['newest'])}/{sum(c['newest'] for c in cases.values())},"
             f" older-max cases {sum(r['picked_top'] for r in rows if not cases[r['case_id']]['newest'])}/{sum(not c['newest'] for c in cases.values())})",
+            f"picked the newest story: {sum(r['story_id'] == len(cases[r['case_id']]['offer']) for r in got)}/{n}",
             f"headlines with an invented number: {sum(bool(r['invented']) for r in got)}/{len(got)}  {[(r['case_id'], r['invented']) for r in got if r['invented']]}",
             f"headlines over {HEADLINE_LIMIT} characters: {sum(r['too_long'] for r in got)}/{len(got)}",
             f"chosen story passes the ledger check: {sum(r['ledger_ok'] for r in rows)}/{n}",

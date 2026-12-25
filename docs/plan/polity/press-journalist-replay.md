@@ -135,4 +135,25 @@ Tests: a fake model that runs the newest story gives a journal whose `legitimacy
 rule-only press's; one that runs the oldest gives a different legitimacy series at the experiment's dose (weight 10). Unit tests
 cover the ballot, the approval, a president who stands again, and the story standing until the next one.
 
+## A free journalist, and a third replay (2026-12-25, written before any new call)
+
+The owner decided on 2026-12-25 that the journalist chooses by its own judgement. The largest-gap sentence of the first
+revision is removed. It also worked against the project's question: a president who came back to the pledge was still
+judged on the worst gap of the last 8 ticks.
+
+Going back to the first prompt would not make it free. There the model ran the newest story in 20 of 20 cases, and most
+of its reasoning gives the same reason, such as "Since I'm at tick 2, I should run the story for tick 2". It took the task as today's news. The new
+prompt says three things instead, none of them a preference: the choice is its own judgement, an older measurement is as
+open as the latest, and readers judge the president by the story until the next one runs.
+
+**The third replay** (needs the owner's go: 40 calls on the 27B): same script, server and arms, a fresh draw with seed
+20261225 into a third folder. In the `alphabetical` arm:
+
+1. criteria 1, 3 and 4 above hold (valid answers, no invented number, no invented person, cause or event);
+2. it runs a story other than the newest in at least 2 of 20 cases. Below that it is the "always the newest" script in
+   practice, and the 8-year run would show nothing about choice.
+
+There is no right story any more, so the largest-gap criterion is dropped; how often it picks the largest and the newest is
+reported, with the reasons it gives. A miss is reported to the owner, and the prompt is not revised again without them.
+
 **(b) is still to do** and needs the owner's go and a GPU ask: one 8-year seed on the 27B beside the rule-only press on the same seed.
