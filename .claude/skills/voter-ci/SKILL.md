@@ -226,52 +226,51 @@ pattern, or does it still filter at the trigger?
 
 ## The quality ratchet (`scripts/check_quality_ratchet.sh`)
 
-`audit.yml`'s `code-quality` job runs vulture (Python dead code), radon
-(cyclomatic complexity, rank C+), deptry (unused/undeclared deps), knip (TS
-dead code/unused deps), sonarjs (`eslint-plugin-sonarjs`'s full recommended
-ruleset, informational-only in the blocking `eslint.config.js`), jscpd
-(cross-language duplication), and strict mypy over `fast_api_voter/scripts/*.py`
-(`mypy_scripts`: the scripts sit outside the blocking mypy gate on `api/`, so
-their type debt is counted here instead; the top level only, so neither
-`archive/` nor `llm_test_harness/`, which Backend CI type-checks itself) — all with `continue-on-error: true`, because
-the repo never did a full cleanup pass and failing outright on the existing
-backlog would just get the job disabled.
-
-The ratchet is the actual gate, reading the `.txt` files those tools already
-`tee`d (zero extra CI seconds):
+The script runs vulture (Python dead code), radon (cyclomatic complexity, rank
+C+), deptry (unused/undeclared deps), knip (TS dead code/unused deps), sonarjs
+(`eslint-plugin-sonarjs`'s full recommended ruleset, informational-only in the
+blocking `eslint.config.js`), jscpd (cross-language duplication), and strict mypy
+over `fast_api_voter/scripts/*.py` (`mypy_scripts`: the scripts sit outside the
+blocking mypy gate on `api/`, so their type debt is counted here instead; the top
+level only, so neither `archive/` nor `llm_test_harness/`, which Backend CI
+type-checks itself). None of them fails on its own findings: the repo never did a
+full cleanup pass, and failing outright on the backlog would just get the job
+disabled. `audit.yml`'s `code-quality` job calls the script, which is the gate.
 
 ```bash
-./scripts/check_quality_ratchet.sh            # check (what CI runs)
-./scripts/check_quality_ratchet.sh --update   # accept current counts as the new baseline
+./scripts/check_quality_ratchet.sh --measure  # run the tools, then check (what CI runs)
+./scripts/check_quality_ratchet.sh --lower    # run the tools, then lower the baseline
+./scripts/check_quality_ratchet.sh --update   # accept the reports' counts, higher ones included
 ```
+
+Measuring needs Python 3.14 with `fast_api_voter/requirements-dev.lock.txt`
+installed (`PYTHON=<its python>`) and `npm ci` in `voter-app/`; the script stops
+on another Python or tool version, and on a tool that did not run.
 
 - **Debt may shrink, never grow.** It compares each tool's finding count
   against `.github/quality-baseline.json` and fails on any **increase**
   (existing debt is grandfathered) — but it *also* fails on any **decrease**,
   on purpose: a baseline nobody remembers to lower never gets lowered, and
   every uncommitted cleanup silently loosens the ratchet for the next
-  regression. A `🟢` decrease is still a failing exit code, with the message
-  telling you to run `--update` and commit the new baseline alongside your
-  cleanup.
-- **`--update` is legitimate exactly when you just shrank the debt** (fixed a
-  vulture finding, removed a duplicate block, etc.) and are committing that
-  fix in the same PR. **It is never legitimate as a way to make a ratchet
-  failure go away without understanding why the count moved** — a `🔴`
-  increase means new debt was actually added; the fix is to address the new
+  regression. A `🟢` decrease is still a failing exit code: run `--lower` and
+  commit the new baseline alongside your cleanup. `--lower` writes nothing if
+  any count rose.
+- **`--update` is never legitimate as a way to make a ratchet failure go away
+  without understanding why the count moved** — a `🔴` increase means new debt
+  was actually added; the fix is to address the new
   finding (or silence a genuine false positive at its source —
   `.vulture_whitelist.py`, `pyproject.toml`'s `[tool.deptry]`,
   `voter-app/knip.json`, `.jscpd.json`, or for sonarjs a
   `// eslint-disable-next-line sonarjs/<rule>` comment / rule override in
   `voter-app/eslint.sonarjs.config.js`), not to launder it into the baseline.
-- **Measure `--update` on an up-to-date branch.** CI runs these tools against
+- **Measure `--lower` on an up-to-date branch.** CI runs these tools against
   the PR's merge result; the script's own header notes a real incident where a
   baseline measured one merge behind its base disagreed with CI by exactly
   the one finding the missing merge had added. Merge the latest `polity` (the
-  PR's base) before running `--update`.
-- A missing input `.txt` file is treated as a hard error, not "0 findings" —
-  `require()` refuses to report a passing ratchet on data that was never
-  produced (a broken install or renamed tool step would otherwise silently
-  pass everything).
+  PR's base) before running `--lower`.
+- A missing report is a hard error, not "0 findings" — `require()` refuses to
+  report a passing ratchet on data that was never produced, and `run()` stops on
+  an exit code that means the tool did not run.
 - A second, independent gate in the same job locks the **average** complexity
   rank at A (`xenon api/ -b F -m F -a A`) — per-block still allows F/E-ranked
   functions (9 F, 20 E existed when this was written; gating those outright
