@@ -270,7 +270,7 @@ cog.outl(f"{n} fichiers dans `.github/workflows/`, une ligne chacun dans la tabl
 cog.outl("généré ; `scripts/check_generated_docs.sh` échoue si un workflow n'a pas sa ligne, ou si")
 cog.outl("une ligne nomme un workflow qui n'existe plus).")
 ]]] -->
-24 fichiers dans `.github/workflows/`, une ligne chacun dans la table ci-dessous (nombre
+25 fichiers dans `.github/workflows/`, une ligne chacun dans la table ci-dessous (nombre
 généré ; `scripts/check_generated_docs.sh` échoue si un workflow n'a pas sa ligne, ou si
 une ligne nomme un workflow qui n'existe plus).
 <!-- [[[end]]] -->
@@ -295,6 +295,7 @@ ou un gate, mettez cette table à jour dans la même PR. Sauf mention contraire,
 | `scorecard.yml` (OpenSSF Scorecard) | push `develop` + cron mardi 07:30 UTC + changement de règle de protection + `workflow_dispatch` | Non — score publié dans l'onglet Security, jamais bloquant | Non | ~1-2 min |
 | `workflow-lint.yml` (Workflow Lint) | push/PR sur `polity`/`develop`, toujours (schéma `changes`) | Oui : actionlint (+ shellcheck), zizmor `--offline` (medium et plus ; une trouvaille acceptée porte un commentaire `# zizmor: ignore[règle]` avec sa raison, en fin de la ligne signalée elle-même) et les tests des hooks `.claude/hooks/tests`. Job `skipped` si aucun workflow/hook ne change ; lancé quand même si la détection échoue | Oui (`Workflow lint`, pas sur `main`) | ~1 min |
 | `zizmor-online.yml` (zizmor online) | cron mardi 05:37 UTC (copie de `develop`, audite `polity`) + push `develop`/`polity` touchant `.github/workflows/` + `workflow_dispatch` | Non — audits zizmor en ligne (SHA imposteur, ref ambiguë, action vulnérable connue) ; une issue `zizmor-online` reste ouverte tant qu'il y a des trouvailles ; un run en échec est signalé par `polity red alert` | Non | ~1 min |
+| `playwright-image-watch.yml` (Playwright Image Watch) | cron quotidien 06:53 UTC (copie de `develop`, lit l'épinglage de `polity`) + push `develop`/`polity` touchant l'épinglage ou le script + `workflow_dispatch` | Non — jamais sur PR : le run échoue quand le registre sert un autre digest que celui d'`e2e.yml`, et l'alerte `polity-red` le signale | Non | ~15 s |
 | `human-review.yml` (Human review attestation) | `pull_request_target` (PR vers `polity`/`develop`) + `issue_comment` | Oui : pose le statut `High-risk review gate`, rouge sur une PR à chemin à risque ou qui affaiblit les tests jusqu'au `/reviewed <sha>` du propriétaire | Oui (pas sur `main` ni `polity-ui`) | quelques secondes |
 | `ci-health.yml` (CI Health Watchdog) | PR (`main`/`develop`/`polity`) + push `develop` + cron quotidien 08:07 UTC + `workflow_dispatch` | Job `CI health check` : oui (vérifie l'instantané `.github/ci-health.json`) · job `audit` : ouvre/rafraîchit la PR `chore/ci-health-snapshot` | Oui (aussi sur `main`) | <1 min |
 | `citation-check.yml` (Citation Check) | PR (`polity`/`develop`) et push `polity`, seulement quand `THEORY.md`, `docs/research/**`, `docs/preprint/**` ou le script changent | Non requis (il ne rapporterait pas sur les autres PR) : les clés `\cite` du preprint existent dans `references.bib`, chaque référence de `THEORY.md` §11 a une entrée dans `bibliography.bib`, aucune clé en double ; le rapport lit aussi, sans jamais échouer, les mentions en prose absentes du §11 | Non | ~10 s |
