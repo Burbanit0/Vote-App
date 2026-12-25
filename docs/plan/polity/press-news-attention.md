@@ -179,8 +179,24 @@ Ranges are 95% intervals over seeds. The high-size figures come from the runs wi
 - **M2 says little** (0 to 0.9%): with no pledge story, the two editors were running the same bill before about 96% of votes.
 - **Guards pass**: turnout within 0.01, 10 to 14 runs of 30 in the band against 10 without the press, opinions 0 to 4% less spread out, never more. The realism readings do not move clearly.
 
-**What this does not show.** Whether a president who reads the paper behaves differently, how citizens react to an attack on the rules, or what a journalist with real subjects
+**What the CPU test does not show.** Whether a president who reads the paper behaves differently, how citizens react to an attack on the rules, or what a journalist with real subjects
 to choose from would do. It says only that readers' reactions alone rarely decide who wins.
+
+## One run with a model president (2026-12-25)
+
+Outside the repo: `polity-runs/bench/press/readers-27b/` (plan written before the run, runner, readings). The 27B on the `scenario` profile without the forum, 8 years, 100
+citizens, one seed, 49 minutes. Watchdog, middle sizes, **attention at 0**: the settings refuse it together with campaigning, which this profile has on. One run shows whether the
+mechanism works and what stands in its way, not a rate. It finished with no fallback, and a replay of its recorded answers gives the same run.
+
+- **A model president is nearly always a little off the pledge**: 31 of 33 quarters, by at most 0.12 on one issue and often 0.07 to 0.09.
+- **So the Watchdog ran almost nothing else**: 27 pledge stories, 4 petitions, 1 scandal, and none of the 9 bills. Its script puts any gap, however small, before a bill that was voted down.
+- **Effect 2 therefore never acted**: only a bill moves readers' own views.
+- **Such small gaps make small news.** Approval moved by -0.3 points on average among readers (+3.0 where the change suited them, -2.0 elsewhere), and by 9 points at most. The scandal cost 3.4.
+- **No winner changed**, at two elections. At one the president stood, with 31.5% of first choices, against 32.9% without the press.
+- **The president already watches the gap without the press.** Their briefing gives it, and their reasons cite it often ("pull back to reduce public distrust"). A smaller gap cannot be
+  credited to the news.
+
+Two things to settle before another such run: how large a gap is news, and whether a bill voted down counts as a blocked bill for the Watchdog.
 
 ## What I expected
 
