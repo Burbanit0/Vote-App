@@ -9,9 +9,11 @@ by its own platform, so its government's bills fail; under cohabitation the pres
 ## Decision (the owner's choice of what to build, 2026-12-24)
 
 - **Discipline with exit.** A partner of the governing coalition votes for a bill unless it moves an issue that partner owns
-  under the coalition agreement (ADR-042) away from its platform. With no agreement it owns nothing, and backs the bill.
-  It only ever adds yes votes. The exit is ADR-042's rupture, unchanged: a law carried against a partner on its own issue
-  makes it leave.
+  under the coalition agreement (ADR-042) away from its platform, by any amount; there is no threshold, and a bill that goes
+  far against it on other issues is still backed. With no agreement it owns nothing, always backs, and can never leave.
+  It only ever adds yes votes. The exit is ADR-042's rupture, unchanged: a partner leaves when a law **passes** against its
+  own issue without its vote. A no vote that sinks the bill has no consequence (the owner's choice, 2026-12-24, after the
+  measurement below).
   A vote turned by discipline alone is not marked in the journal: it shows in `yes_parties`; `conceded` keeps ADR-042's meaning.
 - **Override.** A bill carried by more than `block_override_ratio` of the seats cannot be blocked under cohabitation. It
   uses the same vote; there is no second reading. The measured value is 2/3, the United States' override share.
@@ -19,7 +21,7 @@ by its own platform, so its government's bills fail; under cohabitation the pres
 ## Measured
 
 Rule-only scenario profile, seeds 1-30, 30 years, 100 citizens, 14 seats. Seeds 31-60 were not looked at. The readings are
-those of `scripts/polity_realism.py` ([`realism-targets.md`](../plan/polity/realism-targets.md), #1257), run once per column
+those of `scripts/polity_realism.py` and `docs/plan/polity/realism-targets.md` (#1257, not yet merged), run once per column
 with the two settings set on the scenario profile.
 
 **Diversity across runs** (entropy of the 30 archetype labels, the divergence test's measure): 0.72 bits with both off, 0.88
@@ -40,6 +42,11 @@ the reading they are judged against, not a control arm kept for later runs.
 - With both on, 391 bills are still blocked and 140 voted down.
 - The override alone changes little: a government rarely holds two thirds of the seats. A lower share would pass more
   bills; it was not tried, since choosing the share by the result is what the targets' rules forbid.
+
+**The stricter exit, not built.** A partner also leaving when a bill against its own issue is put and fails, simulated
+from outside the engine (so approximate), with both settings on: 61% of bills enacted (60% as built), 139 ruptures (67),
+23 times no majority could be formed (4); the other readings barely move. The drafter does not look at the agreement and
+tables a defeated bill again, which that rule would punish.
 
 ## Consequences
 
