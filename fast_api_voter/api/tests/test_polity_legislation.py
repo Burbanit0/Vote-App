@@ -271,6 +271,35 @@ def test_under_cohabitation_the_government_proposes_and_the_president_blocks_wha
     assert [e["type"] for e in events] == ["bill_proposed", "bill_voted", "bill_enacted"]
 
 
+def test_a_bill_carried_past_the_override_share_cannot_be_blocked(tmp_path: Path) -> None:
+    """ADR-048: 60 of 100 seats override at 0.55, not at 0.6 ("more than")."""
+    plain = dataclasses.replace(_config(), sortition_chamber=dataclasses.replace(load_config().sortition_chamber, enabled=False))
+    for ratio, last in ((0.55, "bill_enacted"), (0.6, "bill_blocked")):
+        config = dataclasses.replace(plain, legislation=dataclasses.replace(RULES, block_override_ratio=ratio))
+        state = _state([_president(0, (0.2, 0.2), party=1)], Legislature(policy=(0.5, 0.5), seats={0: 60, 1: 40}, coalition=(0,)))
+        assert [e["type"] for e in _legislate(tmp_path / last, config, state, range(0, 1))] == ["bill_proposed", "bill_voted", last]
+
+
+def test_under_discipline_a_partner_that_would_vote_no_carries_the_bill(tmp_path: Path) -> None:
+    """ADR-048, through the config: party 1 (40 seats) wants lower policy and party 0's president higher."""
+    plain = dataclasses.replace(_config(), sortition_chamber=dataclasses.replace(load_config().sortition_chamber, enabled=False))
+    disciplined = dataclasses.replace(plain, legislation=dataclasses.replace(RULES, coalition_discipline=True))
+    for name, config, yes, last in (("free", plain, [0], "bill_voted"), ("bound", disciplined, [0, 1], "bill_enacted")):
+        state = _state([_president(0, (0.9, 0.9), party=0)], Legislature(policy=(0.5, 0.5), seats={0: 40, 1: 40, 2: 20}, coalition=(0, 1)))
+        events = _legislate(tmp_path / name, config, state, range(0, 1))
+        assert (events[1]["yes_parties"], events[-1]["type"], "conceded" in events[1]) == (yes, last, False)
+
+
+def test_under_discipline_a_law_passed_against_a_partners_own_issue_still_makes_it_leave(tmp_path: Path) -> None:
+    """ADR-048's exit is ADR-042's rupture: party 1 owns issue 0, is not held to the bill, and the law passes without it."""
+    plain = dataclasses.replace(_config(), sortition_chamber=dataclasses.replace(load_config().sortition_chamber, enabled=False))
+    config = dataclasses.replace(plain, legislation=dataclasses.replace(RULES, coalition_discipline=True))
+    legislature = Legislature(policy=(0.5, 0.5), seats={0: 60, 1: 40}, coalition=(0, 1), agreement={0: 1})
+    events = _legislate(tmp_path, config, _state([_president(0, (0.9, 0.9), party=0)], legislature), range(0, 1))
+    assert [e["type"] for e in events] == ["bill_proposed", "bill_voted", "bill_enacted", "coalition_ruptured", "coalition_formed"]
+    assert events[1]["yes_parties"] == [0] and events[3]["leavers"] == [1]
+
+
 @pytest.mark.behavior("LEG-03")
 def test_nothing_is_read_without_an_assembly_or_a_president_or_off_the_interval(tmp_path: Path) -> None:
     config = _config()
