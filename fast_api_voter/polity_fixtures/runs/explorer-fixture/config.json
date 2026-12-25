@@ -10,6 +10,8 @@
     "nominees": false,
     "party_moves": false,
     "president": false,
+    "stakeholders": 0,
+    "stakeholders_told": false,
     "stance_step": 0.0,
     "turn_temperature": 0.0
   },
@@ -69,6 +71,7 @@
     "drift_std": 0.0,
     "enabled": false,
     "influence_step": 0.0,
+    "persuasion_step": 0.0,
     "radical_step": 0.0,
     "susceptibility": 1.0
   },
@@ -184,6 +187,7 @@
     "intra_run_workers": 1
   },
   "parties": {
+    "agreement_issues": 0,
     "birth_enabled": false,
     "coalition_initiator": "largest_seats",
     "coalition_majority_ratio": 0.5,
@@ -204,6 +208,7 @@
   },
   "petition": {
     "concurrent_allowed": false,
+    "confidence_retain_ratio": 0.5,
     "confidence_vote_format": "binary",
     "cooldown_ticks": 4,
     "enabled": true,
@@ -227,6 +232,8 @@
   "run": {
     "duration_years": 3,
     "population_size": 40,
+    "profile": "custom",
+    "profile_version": 0,
     "run_label": "golden",
     "seed": 42,
     "ticks_per_year": 4
@@ -263,9 +270,13 @@
     "approval_party_carryover": 0.0,
     "audit_fraction": 0.1,
     "economic_voting": 0.0,
+    "habitual_abstention": 0.0,
     "mode": "llm",
     "partisanship": 0.0,
     "policy_retrospection": 0.0,
+    "press_journalist": false,
+    "press_reach": 0.0,
+    "press_weight": 0.0,
     "strategic_margin": 0.0,
     "turnout_cost": 0.0,
     "valence": 0.0

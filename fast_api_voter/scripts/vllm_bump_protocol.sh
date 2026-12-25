@@ -10,7 +10,8 @@
 #         while the client sent schemas (compact JSON separators, vLLM PR #58067, EXP-026); it now sends each
 #         schema as its grammar, spacing included (ADR-041, EXP-032), so a failure is something else. Nothing
 #         else is worth running on a server that fails it. Set FORCE=1 to continue anyway; PROBE_ONLY=1 stops
-#         after the probe either way (about 5 minutes of GPU).
+#         after the probe either way (about 5 minutes of GPU; the 0.35.0 chain took 4 h 56 in all, 3 h 40 of it the
+#         field-order step).
 #   B2-B10 thinking budget, determinism within and across a restart, three restarts, the live suite,
 #         warm-up + two 2-year A/B runs, the full bank.
 #   O     the ADR-030 field-order check on the new tag (check_schema_order.py).
@@ -18,7 +19,7 @@
 #         the bank or the machine does not pass for a vLLM change), then the scorecard.
 #   C     the server is stopped (it is stopped at start: this protocol never leaves it running).
 #
-# Needs the GPU to itself (about 1 h 15 of it) and a Python with the backend's dependencies (PY, default
+# Needs the GPU to itself (about 1 h 15 without the field-order step, about 5 h with it) and a Python with the backend's dependencies (PY, default
 # .venv/bin/python). The new compose file is the pinned one with the image tag replaced: the pin in the repo
 # is NOT edited. Adopting a tag is a separate, reviewed commit (open it as a DRAFT: CI has no GPU).
 #

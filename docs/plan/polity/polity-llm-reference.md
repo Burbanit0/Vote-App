@@ -156,6 +156,7 @@ WHAT = {
     "_phase_sortition_chamber": "Rotation of the randomly drawn chamber, then its deliberation",
     "_phase_leaders": "The president agent's turn: agenda, amendment proposal, refusal to leave (ADR-014)",
     "_phase_forum": "Chamber members and recent petitioners post; a post can move its speaker or their party (ADR-016/017/018)",
+    "_phase_stakeholders": "Off by default: ordinary citizens with a goal, drawn at the first tick, each take a turn in the forum's place (ADR-047)",
     "_phase_legislation": "One bill reading: assembly vote, cohabitation block, chamber's suspensive veto (ADR-009)",
     "_phase_emotions": "Anger, anxiety, enthusiasm; engagement (active, disengaged, exited) (ADR-012/021)",
     "_phase_accountability": "Legitimacy L(t), awakening gate, pressure actions, petitions, recall (ADR-025)",
@@ -175,7 +176,7 @@ cog.outl("|---|---|---|")
 for i, f in enumerate(TICK_PHASES, 1):
     cog.outl(f"| {i} | `{f.__name__}` | {WHAT[f.__name__]} |")
 ]]] -->
-The 15 phases of one tick, in order -- generated from `TICK_PHASES` in
+The 16 phases of one tick, in order -- generated from `TICK_PHASES` in
 `api/domain/polity/run_polity_simulation.py`, checked by `scripts/check_generated_docs.sh`;
 a phase added without a line here fails the check. After the last phase, the tick is
 checkpointed and `progress.json` is updated.
@@ -191,12 +192,13 @@ checkpointed and `progress.json` is updated.
 | 7 | `_phase_sortition_chamber` | Rotation of the randomly drawn chamber, then its deliberation |
 | 8 | `_phase_leaders` | The president agent's turn: agenda, amendment proposal, refusal to leave (ADR-014) |
 | 9 | `_phase_forum` | Chamber members and recent petitioners post; a post can move its speaker or their party (ADR-016/017/018) |
-| 10 | `_phase_legislation` | One bill reading: assembly vote, cohabitation block, chamber's suspensive veto (ADR-009) |
-| 11 | `_phase_emotions` | Anger, anxiety, enthusiasm; engagement (active, disengaged, exited) (ADR-012/021) |
-| 12 | `_phase_accountability` | Legitimacy L(t), awakening gate, pressure actions, petitions, recall (ADR-025) |
-| 13 | `_phase_snap_election` | Schedules an election when the presidency is vacant (after a recall) |
-| 14 | `_phase_opinion_dynamics` | Friedkin-Johnsen opinion update, so the next tick reads moved views (ADR-012) |
-| 15 | `_phase_party_positions` | Last: at the end of each year, every party's leader moves its platform by the run's rule from the year's views; off for stickers (ADR-040) |
+| 10 | `_phase_stakeholders` | Off by default: ordinary citizens with a goal, drawn at the first tick, each take a turn in the forum's place (ADR-047) |
+| 11 | `_phase_legislation` | One bill reading: assembly vote, cohabitation block, chamber's suspensive veto (ADR-009) |
+| 12 | `_phase_emotions` | Anger, anxiety, enthusiasm; engagement (active, disengaged, exited) (ADR-012/021) |
+| 13 | `_phase_accountability` | Legitimacy L(t), awakening gate, pressure actions, petitions, recall (ADR-025) |
+| 14 | `_phase_snap_election` | Schedules an election when the presidency is vacant (after a recall) |
+| 15 | `_phase_opinion_dynamics` | Friedkin-Johnsen opinion update, so the next tick reads moved views (ADR-012) |
+| 16 | `_phase_party_positions` | Last: at the end of each year, every party's leader moves its platform by the run's rule from the year's views; off for stickers (ADR-040) |
 <!-- [[[end]]] -->
 
 Ordering is load-bearing (the `TICK_PHASES` docstring says why): exogenous events before
@@ -278,6 +280,7 @@ Measured per served model (a row marked as inherited is not) -- generated from `
 | `gemma-4-12b` on vllm | google/gemma-4-12B-it-qat-w4a16-ct (values inherited, not measured; probe only) | `chat_template_kwargs.enable_thinking` | 16384 (probed) | 3 | 5 | 12000 / 8000 / 8000 |
 | `granite-4.2-8b` on vllm | ibm-granite/granite-4.2-8b-nvfp4 (values inherited, not measured; probe only) | `chat_template_kwargs.enable_thinking` | 16384 (probed) | 3 | 5 | 12000 / 8000 / 8000 |
 | `qwen3.8:27b` on vllm | Qwen/Qwen3.8-27B-FP8 (values inherited, not measured; probe only) | `chat_template_kwargs.enable_thinking` | 32768 (probed) | 3 | 5 | 12000 / 8000 / 8000 |
+| `qwen3.8:27b-iq3_s` on vllm | Qwen3.8-27B-IQ3_S-3.23bpw.gguf (values inherited, not measured; probe only) | `chat_template_kwargs.enable_thinking` | 16384 (probed) | 3 | 5 | 12000 / 8000 / 8000 |
 | `qwen3:8b` on vllm | Qwen/Qwen3-8B-AWQ | `chat_template_kwargs.enable_thinking` | 16384 (probed) | 3 | 5 | 12000 / 8000 / 8000 |
 | `qwen3:8b-nvfp4a16` on vllm | ELVISIO/Qwen3-8B-NVFP4A16 (values inherited, not measured; probe only) | `chat_template_kwargs.enable_thinking` | 16384 (probed) | 3 | 5 | 12000 / 8000 / 8000 |
 <!-- [[[end]]] -->
@@ -583,12 +586,12 @@ cog.outl("")
 for label, names in (("institutional", institutional), ("LLM decisions", decisions), ("other", other)):
     cog.outl(f"- {label} ({len(names)}): " + ", ".join(f"`{n}`" for n in names))
 ]]] -->
-**55 event types** can be journaled -- generated from the registry in
+**61 event types** can be journaled -- generated from the registry in
 `api/domain/polity/events.py` (S3.3), checked by `scripts/check_generated_docs.sh`:
 
-- institutional (25): `amendment_proposed`, `amendment_resolved`, `bill_blocked`, `bill_enacted`, `bill_proposed`, `campaign_run`, `coalition_failed`, `coalition_formed`, `confidence_vote_result`, `confidence_vote_triggered`, `constitution_amended`, `economic_shock_tick`, `elected`, `election_invalidated`, `election_no_winner`, `extra_legal_act`, `legislative_result`, `party_dissolved`, `party_founded`, `petition_expired`, `petition_launched`, `recalled`, `referendum_held`, `scandal_occurred`, `snap_election_triggered`
-- LLM decisions (12): `agent_turn`, `amendment_vote`, `campaign_positioning`, `candidacy_considered`, `chamber_deliberation`, `coalition_decision`, `forum_post`, `party_nomination_choice`, `pressure_action`, `reaction_to_event`, `representative_response`, `vote_cast`
-- other (18): `bill_reviewed`, `bill_voted`, `candidacy_declared`, `citizen_replaced`, `clamped_at_bound`, `emotions_updated`, `engagement_updated`, `legitimacy_updated`, `mandate_deviation_recorded`, `mandate_pledge_declared`, `nomination_lost`, `opinion_dynamics_step`, `party_repositioned`, `petition_signed`, `policy_status`, `sortition_rotation`, `ties_rewired`, `vote_intention_poll`
+- institutional (26): `amendment_proposed`, `amendment_resolved`, `bill_blocked`, `bill_enacted`, `bill_proposed`, `campaign_run`, `coalition_failed`, `coalition_formed`, `coalition_ruptured`, `confidence_vote_result`, `confidence_vote_triggered`, `constitution_amended`, `economic_shock_tick`, `elected`, `election_invalidated`, `election_no_winner`, `extra_legal_act`, `legislative_result`, `party_dissolved`, `party_founded`, `petition_expired`, `petition_launched`, `recalled`, `referendum_held`, `scandal_occurred`, `snap_election_triggered`
+- LLM decisions (14): `agent_turn`, `amendment_vote`, `campaign_positioning`, `candidacy_considered`, `chamber_deliberation`, `coalition_decision`, `forum_post`, `party_nomination_choice`, `press_chosen`, `pressure_action`, `reaction_to_event`, `representative_response`, `stakeholder_turn`, `vote_cast`
+- other (21): `bill_reviewed`, `bill_voted`, `candidacy_declared`, `citizen_replaced`, `clamped_at_bound`, `emotions_updated`, `engagement_updated`, `legitimacy_updated`, `mandate_deviation_recorded`, `mandate_pledge_declared`, `nomination_lost`, `opinion_dynamics_step`, `party_repositioned`, `petition_signed`, `policy_status`, `press_story`, `private_message`, `sortition_rotation`, `stakeholders_drawn`, `ties_rewired`, `vote_intention_poll`
 <!-- [[[end]]] -->
 
 The digest reports a count for every one of them, per year, including zeros — so "this did not
@@ -697,7 +700,7 @@ Ordered by how much they would change things.
      `form_coalition` fallback) is a live option.
    - **Fallbacks are silent degradation unless someone reads `llm_fallback`.** *Partly closed.* The digest
      reports a fallback rate per decision type and flags any above 10% (`run_digest.llm_fallback_alerts`), and the
-     sweep summary raises a red flag at the same rate (`sweep_statistics.FALLBACK_ALERT_RATE`). Still open: nothing
+     sweep summary raises a red flag at the same rate (`run_digest.FALLBACK_ALERT_THRESHOLD`, which `sweep_statistics` imports). Still open: nothing
      stops a run, and while it runs `progress.json` shows only the counts (`fallback_count`, `fallback_by_type`), not a
      rate or an alert.
 3. **`candidacy_considered` fails the C3 contract** — `ambition_score` is sent with no population

@@ -1,0 +1,17 @@
+{
+  "exploration": {
+    "deterministic": "a8fcfba5c0b4cc981b9cf3b8600d4491e4325d17411f0ca95a60aa0160aa5ebd",
+    "llm": "e37cc15e9eadf84497df36474a273d5c120e36cffd06c828287a7f1bb2936001",
+    "version": 8
+  },
+  "flagship": {
+    "deterministic": "7203a072634ac8b024c6687a0b2c39abc93b56115bd9f0cb033cdbfe8999c2e9",
+    "llm": "0fd39897e28be45fc98825c2df0f88c37aea7f398ed11588a61c3709043c14b5",
+    "version": 8
+  },
+  "scenario": {
+    "deterministic": "79365c6069121bc274789817d35f35703ae0ffd5c8dc563db5c3db6201ebca9a",
+    "llm": "3ba6063eae120b9bae32befe27ba9e55ca4d9fc72d59f6fb21c461f294e7d6bf",
+    "version": 12
+  }
+}

@@ -55,6 +55,7 @@ const GLYPHS: Record<string, [TimelineLane, GlyphKind]> = {
   bill_blocked: ['legislature', 'bill'],
   coalition_formed: ['legislature', 'coalition'],
   coalition_failed: ['legislature', 'coalition'],
+  coalition_ruptured: ['legislature', 'coalition'],
   scandal_occurred: ['society', 'scandal'],
   economic_shock_tick: ['society', 'shock'],
   sortition_rotation: ['society', 'rotation'],

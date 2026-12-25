@@ -15,6 +15,7 @@ Usage (from fast_api_voter/):
     python scripts/check_observations.py founders scripts/check_agent_prompt_neutrality_d2_answers/*.jsonl  # OBS-045
     python scripts/check_observations.py recalls ~/Documents/Dev/polity-runs/phase11                # OBS-047
     python scripts/check_observations.py amendments both-off=~/Documents/Dev/polity-runs/phase13/runs  # OBS-048
+    python scripts/check_observations.py president <run_dir>                        # OBS-049, 056, 057
 
 <run_dir> is the directory holding events.jsonl (and llm_calls.jsonl, for calls logged
 since S0.5). A run still in progress can be read; a torn final line is skipped.
@@ -25,6 +26,7 @@ import argparse
 import collections
 import dataclasses
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -539,6 +541,79 @@ def amendments(arms: list[str]) -> None:
               f"a reason naming their own interest {own} ({own / n:.0%})")
 
 
+def president(run_dir: Path) -> None:
+    """Per election: the poll's leader against the winner. Per bill the president proposed: whether the president's party
+    voted for it, and the reason the president gave when drafting it. Per amendment article: each proposal's value, the chamber's tally on it, the reason the proposer gave, and whether it repeats a value already rejected (and, with prompts logged, whether that rejection was in the proposer's prompt)."""
+    events = list(_jsonl(run_dir / "events.jsonl"))
+    census: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)  # citizen -> [(tick, party)], ascending
+    snapshots = run_dir / "snapshots.jsonl"
+    for row in _jsonl(snapshots) if snapshots.exists() else ():
+        census[row["citizen_id"]].append((row["tick"], row["party_affiliation"]))
+
+    def party_of(tick: int, citizen: int) -> int | None:  # the last year-start census at or before the tick
+        return next((party for t, party in reversed(census.get(citizen, [])) if t <= tick), None)
+
+    polls = collections.defaultdict(list)
+    for e in events:
+        if e["event_type"] == "vote_intention_poll":
+            polls[e["tick"]].append(e["payload"]["shares"])
+    print("election: tick winner poll_leader winner_in_poll (n/a: no poll that tick)")
+    for e in (e for e in events if e["event_type"] == "elected" and e["payload"].get("office") == "president"):
+        shares = polls[e["tick"]][-1] if polls[e["tick"]] else []
+        leader = max(shares, key=lambda s: s["share"])["citizen_id"] if shares else "n/a"
+        listed = any(s["citizen_id"] == e["citizen_id"] for s in shares) if shares else "n/a"
+        print(f"  {e['tick']:>3} {e['citizen_id']:>3} {leader} {listed}")
+    own = {e["payload"]["bill_id"]: e["payload"]["proposer"] for e in events
+           if e["event_type"] == "bill_proposed" and e["payload"]["agenda_setter"] == "president"}
+    why = {(e["tick"], e["citizen_id"]): e["payload"].get("rationale") for e in events
+           if e["event_type"] == "agent_turn" and e["payload"].get("bill")}
+    drafted = {e["payload"]["bill_id"]: (e["tick"], e["payload"]["proposer"]) for e in events if e["event_type"] == "bill_proposed"}
+    print("president's bills: id tick proposer census_party passed yes_parties party_voted_yes (n/a: party unknown)")
+    yes_count = known = 0
+    for e in (e for e in events if e["event_type"] == "bill_voted" and e["payload"]["bill_id"] in own):
+        who = own[e["payload"]["bill_id"]]
+        mine = party_of(e["tick"], who)
+        voted = "n/a" if mine is None else mine in e["payload"]["yes_parties"]
+        yes_count, known = yes_count + (voted is True), known + (mine is not None)
+        print(f"  {e['payload']['bill_id']:>3} {e['tick']:>3} {who} {mine} {e['payload']['passed']} {e['payload']['yes_parties']} {voted}")
+        print(f"      reason: {why.get(drafted[e['payload']['bill_id']]) or 'n/a'}")
+    print(f"  the proposer's party voted yes on {yes_count} of {known} votes with a known party")
+    asked: dict[tuple[int, int], str] = {}  # (tick, president) -> the user prompt of their last decision call
+    if (run_dir / "llm_prompts.jsonl").exists():
+        rows = list(_jsonl(run_dir / "llm_prompts.jsonl"))
+        blobs = {r["blob"]: r["text"] for r in rows if "blob" in r}
+        user = {r["call_id"]: r["user"] for r in rows if "call_id" in r}
+        for call in _jsonl(run_dir / "llm_calls.jsonl"):
+            if call["kind"] == "decision" and call["decision_type"] == "president_turn" and call["call_id"] in user:
+                asked.update({(call["tick"], unit): blobs[user[call["call_id"]]] for unit in call["unit_ids"]})
+    repeats: collections.Counter[str] = collections.Counter()  # rejection in the prompt: yes / no / n/a
+    proposals = [e for e in events if e["event_type"] == "amendment_proposed"]
+    answers = [e for e in events if e["event_type"] == "amendment_resolved"]
+    print("amendments: article: each proposal (event_id tick proposer) -> yes/members ratified, in order (pending: none yet)")
+    for article in dict.fromkeys(e["payload"]["article"] for e in proposals):
+        asks = [e for e in proposals if e["payload"]["article"] == article]
+        theirs = [e for e in answers if e["payload"]["article"] == article]
+        pairs = itertools.zip_longest(asks, theirs)
+        print(f"  {article}: " + ", ".join(
+            f"(e{m['event_id']} t{m['tick']} c{m['citizen_id']}) {m['payload']['value']} -> "
+            + (f"{a['payload']['yes']}/{a['payload']['members']} ratified={a['payload']['ratified']}" if a else "pending")
+            for m, a in pairs if m))
+        for m in asks:  # the stated reason, next to the outcome above it
+            print(f"      e{m['event_id']} reason: {m['payload'].get('reason', 'n/a')}")
+            value = m["payload"]["value"]
+            if not any(a["event_id"] < m["event_id"] and not a["payload"]["ratified"] and a["payload"]["value"] == value
+                       for a in theirs):
+                continue
+            prompt = asked.get((m["tick"], m["citizen_id"]))
+            shown = "n/a" if prompt is None else "yes" if any(
+                (r := json.loads(line[line.index("{"):]))["article"] == article and r["value"] == value and not r["ratified"]
+                for line in prompt.splitlines() if " amendment_resolved" in line) else "no"
+            repeats[shown] += 1
+            print(f"      e{m['event_id']} repeats a rejected value; rejection in the prompt: {shown}")
+    print(f"  {repeats.total()} of {len(proposals)} proposals repeat a rejected value; rejection in the prompt: "
+          f"yes {repeats['yes']}, no {repeats['no']}, n/a {repeats['n/a']}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -554,6 +629,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("founders").add_argument("logs", nargs="+", type=Path)
     sub.add_parser("recalls").add_argument("roots", nargs="+", type=Path)
     sub.add_parser("amendments").add_argument("arms", nargs="+", help="label=root[,root...]: the runs of one arm")
+    sub.add_parser("president").add_argument("run_dir", type=Path)
     kernel_run = sub.add_parser("_kernel-run")
     kernel_run.add_argument("seed", type=int)
     kernel_run.add_argument("population", type=int)
@@ -580,6 +656,8 @@ def main(argv: list[str] | None = None) -> int:
         recalls(args.roots)
     elif args.command == "amendments":
         amendments(args.arms)
+    elif args.command == "president":
+        president(args.run_dir)
     else:
         print(json.dumps(_kernel_run(args.seed, args.population, args.engine)))
     return 0

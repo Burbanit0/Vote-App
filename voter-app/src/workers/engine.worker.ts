@@ -5,7 +5,7 @@
 // One request at a time, in order: { id, method, path, query, body } gets { id, started }
 // when it begins, then { id, status, body } (see Reply in api/browserEngine.ts).
 
-const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v314.0.7/full/';
+const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
 
 interface PyResult {
   toJs: () => [number, string];

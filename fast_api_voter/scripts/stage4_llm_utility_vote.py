@@ -90,9 +90,10 @@ def llm_config(seed: int, vote: dict[str, float], output_dir: Path, *, workers: 
         engine="llm", years=YEARS, population=POPULATION, seats=SEATS, seed=seed, output_dir=output_dir,
         max_batch_replays=2, provider=None, workers=WORKERS, reproducibility="relaxed",
     )
+    knobs: dict[str, Any] = dict(vote)  # VoteConfig also has non-float fields, so mypy cannot type **dict[str, float]
     config = dataclasses.replace(
         config,
-        vote=dataclasses.replace(config.vote, **vote),
+        vote=dataclasses.replace(config.vote, **knobs),
         parallel=dataclasses.replace(config.parallel, intra_run_workers=workers),
         journal=dataclasses.replace(config.journal, output_dir=str(output_dir)),
     )

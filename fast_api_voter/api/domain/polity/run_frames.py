@@ -247,12 +247,12 @@ HANDLERS: Mapping[str, Handler] = {
 def _election_opening(events: Sequence[Mapping[str, Any]]) -> int | None:
     """Where this tick's presidential election starts, when it holds one: the outgoing
     president leaves office there, before any candidacy of the election is declared. A
-    rupture candidacy belongs to the earlier phase of the tick."""
+    rupture candidacy, and a stakeholder's independent one (ADR-047), belong to earlier phases of the tick."""
     if not any(e["event_type"] in PRESIDENT_ELECTION_OUTCOMES for e in events):
         return None
     return next(
         i for i, e in enumerate(events)
-        if e["event_type"] in _ELECTION_OPENERS and (e.get("payload") or {}).get("path") != "rupture"
+        if e["event_type"] in _ELECTION_OPENERS and (e.get("payload") or {}).get("path") not in ("rupture", "independent")
     )
 
 

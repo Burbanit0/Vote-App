@@ -82,8 +82,25 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-050](#obs-050) | The model writes every object's fields in alphabetical order, whatever order the schema declares: `rationale` comes after the moves it was meant to precede | 2026-10-16 | mechanism fixed 2026-10-19 (ADR-030) |
 | [OBS-051](#obs-051) | Sending the reason code first made every consulted citizen act, and the declared order of the forum turn silenced opinion change | 2026-10-18 | explained, not shipped |
 | [OBS-052](#obs-052) | On the 8B, founders re-found their own party every tick: 47 parties founded and 30 dissolved in 8 years for 100 citizens | 2026-10-21 | fixed (ADR-018, amendment 2026-10-21), one live pair agrees |
-| [OBS-053](#obs-053) | The 27B rebuilds the JSON schema in its reasoning on nearly every thinking call, because the prompts say "the schema given" and never show it; its forum never changes a mind | 2026-10-21 | cause found |
+| [OBS-053](#obs-053) | The 27B rebuilds the JSON schema in its reasoning on nearly every thinking call, because the prompts say "the schema given" and never show it; its forum never changes a mind | 2026-10-21 | cause found, fix merged |
 | [OBS-054](#obs-054) | The 8B votes blank against the prompt's own rule, in half the units when the thinking budget cuts it; the 27B never does | 2026-10-21 | effect of the budget shown, verdict unresolved, budget to adopt open |
+| [OBS-055](#obs-055) | Same seed, three runs of two models, one regime: three terms, no recall, no confidence vote, no snap election; no amendment ratified by the 27B on that seed | 2026-12-12 | open |
+| [OBS-056](#obs-056) | The president's own party voted no on 11 of the president's 13 bills; only the two it backed passed | 2026-12-12 | open |
+| [OBS-057](#obs-057) | The president re-proposes amendments the chamber has rejected, with or without the rejection in the prompt | 2026-12-12 | open |
+| [OBS-058](#obs-058) | A llama.cpp run of the 27B is recorded as `qwen3:8b` on `vllm`, with the 8B's measured model profile | 2026-12-13 | open |
+| [OBS-059](#obs-059) | The president is offered "no term limit", and the kernel refuses it while the regime act is on | 2026-12-14 | fixed (no longer offered) |
+| [OBS-060](#obs-060) | The president's and nominees' prompts show doubled braces in the answer format | 2026-12-14 | fixed |
+| [OBS-061](#obs-061) | Every 27B run on llama.cpp used the model's maximum reasoning effort, which nobody chose; at `medium` its leaders finish thinking | 2026-12-14 | cause found |
+| [OBS-062](#obs-062) | Citizens' opinions follow almost the same path whoever governs and whatever the leaders say | 2026-12-14 | cause found |
+| [OBS-063](#obs-063) | Coalition partners vote differently on most bills: a coalition agreement binds nobody | 2026-12-14 | cause found |
+| [OBS-064](#obs-064) | On two of four seeds the chamber members of the president's party back the president's amendments far more than the others | 2026-12-14 | open |
+| [OBS-065](#obs-065) | On the four seeds, every president at the end of a last term refused to leave, at poor odds the prompt gives no figure for; one of the choices does not repeat (2026-12-15: on the conviction run neither last-term president refused; see the update) | 2026-12-14 | open |
+| [OBS-066](#obs-066) | On one seed of four the president reverses their own last move on an issue almost every time | 2026-12-14 | open |
+| [OBS-067](#obs-067) | Nominees are warned that campaigning on an issue can serve a rival, and are not shown where the rivals stand | 2026-12-14 | fixed |
+| [OBS-068](#obs-068) | The forum's posts reach only other forum speakers, and its two levers on the world do not move: the forum is most of the model's output and changes almost nothing | 2026-12-15 | cause found |
+| [OBS-069](#obs-069) | Presidents almost never give ground to the public before an election they stand in: one of five did and lost, as did two who did not; most work the rules that keep them in office, which the plan's reading of conviction does not count | 2026-12-15 | open |
+| [OBS-070](#obs-070) | With PR #1190's prompts and the forum off, conviction still wins 84% of conflicts, no president who could run again refuses to leave, and nominees give ground to the public median far less often | 2026-12-15 | open |
+| [OBS-071](#obs-071) | Guard A (conflicts won by conviction) read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the median moves come from two or three presidents whose behaviour swings between blocks, and repeats diverge from tick 0 despite a fixed request seed | 2026-12-18 | explained |
 
 ---
 
@@ -177,6 +194,12 @@ bars candidates only after an *invalidated* election, not after a recall (see th
 the LLM engine.
 
 *What would settle it.* As OBS-001.
+
+*Update 2026-12-12: the same five again, on the 27B with a rule crowd (OBS-055).* `b4-8y-seed42` (seed 42, 8 years, p100, scenario profile):
+the dominant-path nominees are citizens 93, 55, 13, 8 and 21 at ticks 0, 16 and 32 (`candidacy_declared`, `payload.path == "dominant"`);
+`check_observations.py elections <run dir>` reports the same field at 2 of 2 election pairs. The winner changed each time (13, 36, 14),
+because the winners after the first were rupture candidates (36 declared at tick 12, 14 at tick 32; `payload.path == "rupture"`), not nominees.
+No snap election occurred in this run.
 
 ### OBS-003
 
@@ -2201,6 +2224,11 @@ references and the explorer fixture run at cost 0 and do not move.
 
 *Status: fixed.*
 
+*Update 2026-12-12: abstention under the shipped rule, with a rule crowd.* `b4-8y-seed42` has `vote.turnout_cost` 0.04 and `llm.crowd` false
+(`config.json`): 11, 14 and 8 of 100 citizens abstained at the three presidential elections (`elected` payload `abstained`, ticks 0, 16, 32),
+turnout 0.89, 0.86, 0.92. That is the recovered level, not the 66 of this entry. The digest now fails the plausibility check on the other side
+(`trajectory.plausibility_failed` is `["turnout"]`: above the band's ceiling), the over-turnout the scenario sweeps also saw (ADR-039).
+
 ### OBS-043
 
 **Agents were told a citizen's own party counts for more at the ballot; in every run it counted for nothing.**
@@ -2290,6 +2318,12 @@ threshold amendments make seeds incomparable with each other on fragmentation; W
 exactly that reason, but it stopped at its gate ([OBS-045](#obs-045)).
 
 *Status: recorded.*
+
+*Update 2026-12-12: turnout again, fragmentation not, in one 27B run.* `b4-8y-seed42` (seed 42; scenario profile, so the crowd is rule-driven
+and the comparison with phase11 is loose): abstained 11, 14, 8 at the three elections, against phase11's median of 15, so turnout
+holds. Effective parties by seats 4.64 at tick 8 and 4.14 at tick 24 with 5 parties standing and none founded, against phase11's median
+8.47; 0 amendments ratified of 6 resolved (one on the electoral threshold: 15%, 5 yes of 15 at tick 24), against 11 ratified over ten seeds. The
+fragmentation phase11 left in place did not appear here; the run does not say whether the model, the profile or the seed is why.
 
 ### OBS-045
 
@@ -2745,6 +2779,12 @@ win), so the probe cannot say whether presidents who could gain choose the metho
 
 *Status: cause found.*
 
+*Update 2026-12-12: the forecast again did not know the winner, in a different run.* `b4-8y-seed42`: the vote-intention poll lists the same five
+nominees at ticks 0, 16 and 32 (e5, e591, e1052). The poll's leader (citizens 21, 55, 21) won none of the three elections. The winners at
+ticks 16 and 32 (citizens 36 and 14) were not in the poll at all: 36 declared as a rupture candidate at tick 12 (e447), 14 at tick 32 (e1046).
+Reproduce with `check_observations.py president <run dir>` (election section). The poll here is `vote_intention_poll`, not
+`ballots_today`, but it shares the cause named above: it ranks only the nominees the parties put forward.
+
 ### OBS-050
 
 **The model writes every object's fields in alphabetical order, whatever order the schema declares: `rationale` comes after the moves it was meant to precede.**
@@ -2943,7 +2983,43 @@ fill with their "no change" values, which would explain 0 shifts in 495 turns. N
 27B and the 8B: the share of reasoning spent on the format, reasoning tokens, and the forum's shift rate on
 the same cases. A prompt change for every agent decision, so a measured one.
 
-*Status: cause found (the missing schema); its effects are open.*
+*Update 2026-12-14: the same on the local 27B, four seeds.* `b4-8y-seed42`, `1`, `2`, `3` (Qwen3.8-27B IQ3_S on llama.cpp, PR
+#1172; scenario profile). A wider regex than the one above ("schema", "likely keys", "need to output JSON", "what fields",
+"need JSON") finds the format in the reasoning of 1,278 of 1,320 forum turns, 548 of 630 amendment votes, 101 of 136 president
+turns, 76 of 93 coalition turns and 57 of 61 nominee turns. `shift_issue` is -1 in all 1,320 forum turns, 14 turns are silent
+(the 8B baseline: 20 shifts and 166 silent turns in 506), and 17 change party (14 join, 3 found). The forum takes 61% of the
+completion tokens of the four runs. The forum prompt also says "Do not move for the sake of it: most turns change nothing"; whether that
+sentence, the missing schema or the model keeps the shifts at 0 is not tested.
+
+*Update 2026-12-14: with the fields shown, the search mostly goes and the budget stays full.* 200 logged first attempts of the four seeds (48
+president, 24 nominee, 24 coalition, 24 amendment votes, 80 forum turns) were sent again with the old and the new prompt, interleaved, same
+bytes otherwise, readings written before the first call. The new prompt is branch `fix/polity-agent-prompt-format` (c41efef1; merged as PR #1176, ff882bc7): it
+shows the answer's fields and fixes OBS-059 and OBS-060. Local 27B, 2,048 budget:
+
+| measure | old | new | p (Holm, 3 tests) |
+|---|---:|---:|---:|
+| reasoning that searches for the format | 174 / 200 | 32 / 200 | < 0.001 |
+| median completion tokens | 2,193 | 2,209 | 1 |
+| leader calls reaching 2,048 tokens | 91 / 96 | 93 / 96 | 1 |
+
+So the first suspected effect above is refuted: the search is not why leaders fill the budget (OBS-061 is). The second gets no support:
+`shift_issue` stays -1 in all 80 forum turns with either prompt. The replays' files are kept outside the repository (`polity-runs/bench/promptfix`).
+
+*Update 2026-12-14: the first full run with the fix, one seed.* `conv-8y-seed42` (polity 33723122, which has PR #1176 and PR #1177;
+local 27B at the `medium` effort of its model profile (`run_metadata.json`), thinking budget 6,144; seed 42, the first of the first block
+42, 1, 2, 3 of the ten-seed plan in `polity-runs/bench/tenseeds`). The same regex, case-insensitive, finds the format in the reasoning of
+none of its 413 thinking decision calls: 0 of 330 forum turns, 33 president turns, 20 coalition turns, 15 nominee turns and 15 amendment
+votes. Every one of those calls logged its reasoning. The chamber and the vote are decided by rule in this run (`llm.crowd` off), so
+their prompts are not re-measured. One president turn (tick 26, citizen 21) had its reasoning cut at the 6,144 thinking budget
+(6,493 completion tokens with the answer); the next largest call has 5,110. The replay above still found the search in 32 of 200, at
+`xhigh`, a 2,048 budget, the prompts of c41efef1 and cases logged by the old-prompt runs. This run differs in all four (PR #1176 also
+changed the president's goal and the ballot's summary after c41efef1), so it does not say which one removed the rest. The forum is
+unchanged: `shift_issue` is -1 in all 330 turns, 42 are silent and none asks to change party
+(`party_move` is "none" in all 330; the run has no party event). Seed 1 is running; seeds 2 and 3 are queued.
+Command: over `llm_calls.jsonl`, the rows with `kind` "decision" and `think` true, `re.search(r"schema|likely keys|need to output
+JSON|what fields|need JSON", reasoning, re.I)`; the forum fields from the `content` of the `forum_post` rows.
+
+*Status: cause found (the missing schema), fix merged (PR #1176); it does not free the budget.*
 
 ### OBS-054
 
@@ -3000,6 +3076,614 @@ chamber call; no budget is not viable for the chamber (86 of 300 calls hit `max_
 pre-registration: the 8B baseline gave 15 first-attempt vote calls, not 20; and the replay used the reference config's temperature 0.0 and seed 42
 (the log has no per-call override). The 10% flip between repeats is therefore the server's, not sampling.
 
+*Update 2026-12-14: the leaders are cut too, on both models; the effect on their decisions is not measured.* Calls whose
+completion reached 2,048 tokens (reasoning and answer together, so a little wider than "at the budget" above), from `llm_calls.jsonl`:
+
+| decision | local 27B, seeds 42, 1, 2, 3 | rented 27B, seed 42 | 8B baseline, seed 42 |
+|---|---:|---:|---:|
+| president_turn | 135 / 136 | 32 / 33 | 23 / 34 |
+| nominee_turn | 61 / 61 | 18 / 18 | 31 / 36 |
+| coalition_turn | 68 / 93 | 26 / 30 | 17 / 45 |
+| forum_post | 294 / 1,320 | 109 / 495 | 132 / 506 |
+| amendment_vote | 38 / 630 | 5 / 75 | 0 / 135 |
+
+On the local runs the reasoning stops without closing punctuation in 119 of 136 president turns and 54 of 61 nominee turns.
+The three leader decisions are 20% of those runs' completion tokens. The replay above covered votes and the chamber only.
+
+*Update 2026-12-14: a larger budget alone does not let the 27B's leaders finish.* The 96 leader cases of OBS-053's replay at a budget of 8,192:
+64 still reach it (president 40 of 48, nominee 18 of 24, coalition 6 of 24), for a median call of 239 s against 67 s (`polity-runs/bench/budget8192`,
+outside the repository, with its rule and report). The cause is the
+reasoning effort (OBS-061). This concerns the 27B on llama.cpp; the 8B's vote and chamber results above are untouched.
+
 *Status: effect shown (a larger budget cuts the error from about 60% to about 12%); registered verdict unresolved; the
 budget to adopt is open.*
 
+### OBS-055
+
+**Same seed, three runs of two models, one regime: three terms, no recall, no confidence vote, no snap election; no amendment ratified by the 27B on that seed.**
+
+*Seen.* Seed 42, 8 years, 100 citizens, 15 seats, from `digest.json` and `events.jsonl` of each run:
+
+| run | profile, crowd | wall | elected (tick, citizen) | amendments proposed / ratified | bills proposed / enacted | parties founded / dissolved | fallbacks |
+|---|---|---|---|---|---|---|---|
+| 8B baseline (`rtxpro6000-8b-baseline/baseline-8y-p100-qwen3-8b-w24-seed42`) | exploration, model crowd | 60.8 min | (0, 21) (16, 23) (32, 21) | 9 / 3 | 12 / 0 | 47 / 30 | 5 |
+| 27B rented (`rtxpro6000/probe-8y-p100-qwen38-27b-w24-seed42`) | exploration, model crowd | 102.0 min | (0, 21) (16, 32) (32, 16) | 5 / 0 | 10 / 4 | 2 / 0 | 0 |
+| 27B llama.cpp (`b4-8y-seed42`, PR #1172) | scenario, rule crowd | 118.5 min | (0, 13) (16, 36) (32, 14) | 7 / 0 | 13 / 2 | 0 / 0 | 0 |
+
+All three: 3 terms, 0 recalls, 0 confidence votes, 0 snap elections, 0 scandals, 0 economic shocks, 0 referendums. Reproduce
+with the `digest.json` of each run (`event_counts_by_year` summed over years; `elected` from `events.jsonl`).
+
+*Suspected cause.* Not settled. The runs differ in model, profile and crowd, so the table is not a controlled comparison;
+what it shows is that, on this seed, none of the three moved off a calm regime. What differs in the llama.cpp run, and may
+explain part of it (not tested): the rule crowd, the forum capped at 10 speakers, and the sortition chamber's deliberation,
+which did not run (`chamber_deliberation` events: 495 in each reference run, 0 in this one; it votes amendments in all
+three). The four petitions that resolved stalled at a signed ratio of 0.07 or less against 0.25 (the fifth was still open at
+tick 32, at 0.02); the chamber rejected 6 of 6 amendments (yes 2, 1, 9, 2, 3, 5 of 15).
+
+*Consequence.* On seed 42, a larger leader model changed what the leaders write (the 27B's party founding fell from 47 to 2
+or 0; OBS-052) and not the regime. The amendment and confidence-vote counts do not carry to other seeds (below). That bears
+on gate G2 of `polity-state-2026-11.md`: one seed per arm is no distribution.
+
+*Update 2026-12-13: seeds 1-3 of the llama.cpp arm, and the rule-only twin on the same code (`e9a670b9`).* Same setup as
+`b4-8y-seed42`; a first attempt at seed 1 was interrupted at tick 6 and restarted.
+
+| seed | wall | amendments proposed / ratified | bills proposed / enacted | confidence votes | archetype, model / twin |
+|---|---|---|---|---|---|
+| 42 | 118.5 min | 7 / 0 | 13 / 2 | 0 | alternation / alternation |
+| 1 | 121 min | 9 / 2 | 11 / 6 | 0 | stasis / stasis |
+| 2 | 124 min | 10 / 0 | 13 / 2 | 0 | stasis / stasis |
+| 3 | 156 min | 18 / 1 | 9 / 7 | 1 (legitimacy floor, tick 30, retained 66 of 71) | stasis / alternation |
+
+All four: 3 terms, 0 recalls, no snap election, no fallback alert. So "no amendment ratified" and "no confidence vote" were
+seed 42's, not the arm's.
+
+The divergence test (`plan-scenarios-v1.md` asks for N >= 10, so four seeds are a reading, not a verdict):
+
+| ensemble | archetypes | entropy | mean pairwise distance, year 0 to 8 | grows / varied / no dominant story / plausible |
+|---|---|---|---|---|
+| model, seeds 42, 1, 2, 3 | stasis 3, alternation 1 | 0.81 bits | 1.77 to 5.47 | yes / no / no / no (2 of 4 inside the band) |
+| twin, seeds 42, 1, 2, 3 | stasis 2, alternation 2 | 1.00 bits | 1.70 to 4.91 | yes / yes / yes / yes |
+| twin, seeds 1-10 | stasis 5, alternation 5 | 1.00 bits | 1.83 to 4.32 | yes / yes / yes / yes |
+| twin at turnout cost 0.04, seeds 42, 1, 2, 3 | stasis 2, alternation 2 | 1.00 bits | 1.73 to 5.03 | yes / yes / yes / yes |
+| twin at turnout cost 0.04, seeds 1-10 | stasis 5, alternation 5 | 1.00 bits | 1.73 to 4.34 | yes / yes / yes / yes |
+
+The twin is not a matched control. Its `config.json` differs from the model arm's in more than who decides: besides the model
+and the agent switches, party birth and death and regime acts are off, campaigns reach nobody (`campaign.max_reached` 0),
+stances do not step (`agents.stance_step` 0) and the turnout cost is 0.02 against 0.04. The last one is a plain setting, so the
+two 0.04 rows re-run the twin with it matched; the others need the model and stay unmatched.
+
+The model and twin rows differ on two counts. The labels differ on seed 3 only: the model run re-elects citizen 84 at tick 16
+and elects citizen 0 at tick 32, the twin elects 57 then 84. That one label decides "varied" and "no dominant story". And 2 of
+4 model runs are inside the band (turnout fails on seeds 42 and 1) against 3 of 4 for the twin, matched or not, which decides
+"plausible". The model arm adds no variety that these four seeds can show (mean pairwise distance 3.34 against 3.27, 3.31
+matched). What does move the same way in all four pairs: mean legitimacy is higher
+with the model (0.86/0.82, 0.75/0.74, 0.76/0.67, 0.57/0.51) and mean pressure acts per citizen per tick lower (0.026/0.036,
+0.064/0.074, 0.038/0.096, 0.22/0.29). With the arms differing as listed above (the forum
+included: the twin has none), this does not say what does it. The twin reading of 2026-10-21 in `plan-scenarios-v1.md` (stasis 7, alternation 3;
+fails) no longer describes this profile: ten seeds now meet all four.
+
+Twin: `run_polity_flagship.py --engine deterministic --profile scenario --years 8 --population 100 --seats 15 --seed <s>`;
+the test is `diversity` and `divergence_verdict` (`api/domain/polity/trajectory.py`) over each `digest.json`'s `trajectory`,
+read by a one-off script that is not committed (the sweep script only reads its own directory layout).
+
+*What would settle it.* Ten seeds per arm for gate G2 (about 2 h a model seed), and an arm that isolates the leaders from
+the forum and the citizens' reactions.
+
+*Status: open.*
+
+### OBS-056
+
+**The president's own party voted no on 11 of the president's 13 bills; only the two it backed passed.**
+
+*Seen.* `b4-8y-seed42` (PR #1172): `bill_voted` events e334, e408, e462, e530, e618, e679, e738, e796, e882, e925, e973,
+e1019, e1080. Party 2 is in `yes_parties` only for bill 1 (e334, tick 8) and bill 8 (e796, tick 22), both passed with 53
+seats (parties 2 and 4). The other 11 were defeated, with yes from party 4 alone (28 seats for bills 3-7, 27 for bill 11), parties 0, 1 and 3 (bills 2, 10),
+or parties 1 and 4 (bills 9, 12, 13). The presidents 13, 36 and 14 are all in party 2 (`snapshots.jsonl`); the coalitions
+(e318, tick 8; e867, tick 24) are parties 4 and 2 and 2 and 4. Show with `bill_voted` payloads (`passed`, `yes_seats`,
+`yes_parties`), or `python scripts/check_observations.py president <run_dir>`.
+
+*First suspicion (2026-12-12, answered by the update of 2026-12-14).* The bills are small moves (steps of 0.01 to 0.1 on one or two dimensions, e.g. e529, e617)
+that the party's rule-driven legislators have no reason to back; the vote rule would need reading to settle it.
+
+*Consequence.* 2 laws in 8 years; a coalition that forms and does not carry the president's agenda.
+
+*Update 2026-12-13.* Seeds 1-3, same command: the president's party voted yes on 5 of 13 votes on the president's bills
+(seed 1), 4 of 9 (seed 2) and 9 of 12 (seed 3), against 2 of 13 on seed 42 (votes, not bills: a second reading counts
+again). So 20 of 47 overall, and the ratio is the seed's more than a rule of the model.
+
+*Update 2026-12-14: the vote rule, read, and the bills against the median the president is shown.* A party votes yes if and
+only if the bill brings policy strictly closer to its platform (`assembly_vote`, `legislation.py`), so a small
+step is no reason to refuse; a step the wrong way is. The president's prompt prints each issue's assembly median (seat-weighted) but neither the parties' seats nor their
+platforms. First reading of the 42 bills the model drafted on the four seeds, by direction against that median:
+
+| seed | every issue toward it: passed / failed | some toward, some not: passed / failed | none toward it: passed / failed |
+|---|---|---|---|
+| 42 | 2 / 1 | 0 / 4 | 0 / 6 |
+| 1 | 5 / 1 | 2 / 1 | 0 / 2 |
+| 2 | 2 / 5 | 0 / 2 | 0 / 0 |
+| 3 | 4 / 0 | 3 / 0 | 0 / 2 |
+| all | 13 / 7 | 5 / 7 | 0 / 10 |
+
+("Toward" = the proposal lands nearer the median than the status quo.) The median requested
+move is 0.015 on seeds 42 and 1, 0.06 on seeds 2 and 3, against a step of 0.10 allowed. So part of the defeats went against a
+number in the prompt. What the model would do with each party's seats and platform is not tested.
+
+*What would settle it.* The same logged president prompts with and without a table of the parties' seats and platforms, scored
+with `assembly_vote`.
+
+*Status: open.*
+
+### OBS-057
+
+**The president re-proposes amendments the chamber has rejected, with or without the rejection in the prompt.**
+
+*Seen.* `b4-8y-seed42`: citizen 13 proposed the petition-threshold increase to 0.5 at tick 1 (e61), the chamber rejected it at tick 2 with
+2 yes of 15 (e112), and the president proposed it again at tick 13 (e478, 2 yes). The recall-floor cut to 0.1: proposed at tick 4
+(e182), rejected at tick 5 with 1 yes (e228), proposed again at tick 15 (e544, 3 yes). The Borda switch (e320, tick 8) got 9 yes against
+a bar of 0.6 and was not re-proposed. No amendment was ratified in the run (0 of 6 resolved). The reasons in e61 and e182 add "approval
+remains high", which the data does not contradict: approval, the per-tick poll the president's prompt defines, ranged 0.67 to 0.84 over
+ticks 0-15 (`legitimacy_updated` payload `approval`). Show with `python scripts/check_observations.py president <run_dir>`
+(amendments section).
+
+*Suspected cause.* Not settled. The president's prompt lists "Recent public events" over a short window, and nothing else in
+it records an earlier refusal. On seed 42 both rejections had left that window when the article came back (at tick 13 it runs
+from tick 4 to 12, at tick 15 from tick 8 to 14), and this entry first gave that as the cause.
+
+*Update 2026-12-13: it is not enough.* Over seeds 42, 1, 2 and 3, 17 of 44 proposals repeat an article and value the chamber
+had already rejected. In 12 the rejection was no longer in the prompt; in 5 it was printed there and the president proposed it
+again (seed 1, ticks 7 and 17: the petition threshold at 0.5; seed 2, tick 16: term limit 3; seed 3, ticks 8 and 15: recall
+floor 0.1 and petition threshold 0.4). Read from `llm_prompts.jsonl` joined to each `president_turn` decision of
+`llm_calls.jsonl` (`POLITY_LOG_PROMPTS=1`). `python scripts/check_observations.py president <run_dir>` prints both counts for a
+run. Kin of OBS-028 and OBS-048.
+
+*Consequence.* Amendment turns spent on proposals already refused: on seed 3, 8 of 18.
+
+*Update 2026-12-14: fewer proposals at medium effort (OBS-061).* On the 48 replayed president cases the model proposes 15 amendments at `xhigh`,
+2 at `medium` and 1 at `low` (8,192 budget; `xhigh` against `medium`, exact McNemar p = 0.001, a secondary measure). On several of the
+15 cases where `xhigh` proposed one, the `medium` reasoning gives the earlier refusals as its reason not to (cases 52, 53, 110 and 150 of `bench/effort/llm_calls.jsonl`). The seed 42 run at `medium` proposed 2 and repeated none. One choice is noisy: the logged
+answer and a resend of the same request agree on the amendment in 21 of 48 turns (old prompt, 2,048), two sends of the new prompt in 36 of 48. The counts on these 48 cases
+at `xhigh` and 2,048 were 16 (logged) and 18 (old prompt), 8 and 13 (new prompt), so `medium` falls below the whole range.
+
+*What would settle it.* A run that adds each article's past refusals to the president's prompt, against the same seeds.
+
+*Status: open.*
+
+### OBS-058
+
+**A llama.cpp run of the 27B is recorded as `qwen3:8b` on `vllm`, with the 8B's measured model profile.**
+
+*Seen.* `b4-8y-seed42` (PR #1172): `digest.json` `shape.llm_provider` is `vllm` and `shape.llm_model` is `qwen3:8b`. `run_metadata.json`
+`vllm_command` is `/app/llama-server -m /models/Qwen3.8-27B-IQ3_S-3.23bpw.gguf ... -c 65536 --parallel 4`, while its `model_profile`
+has `weights: Qwen/Qwen3-8B-AWQ`, `context_limit: 16384`, `measured: true`. A reader of the digest alone credits the run to the 8B.
+
+*Cause.* The run passed `--provider vllm --model qwen3:8b` and llama-server was started with `--alias qwen3:8b`, so the client took the
+8B's profile (profiles are keyed by provider and model). Only the launch command says what served it.
+
+*Consequence.* Any table built from digests mixes the two models; the 8B's budgets and context limit were applied to the 27B.
+
+*What would settle it.* A decision: a profile and an alias of its own for a llama.cpp model, or the served model file in the digest.
+
+*Status: open.*
+
+### OBS-059
+
+**The president is offered "no term limit", and the kernel refuses it while the regime act is on.**
+
+*Seen.* The president's prompt lists `institutions.president_term_limit` with "it may be: 1, 2, 3, null". On `b4-8y-seed2` (PR #1172) the
+president asked for `null` at ticks 14, 15, 23 and 29, and each first attempt was rejected: `amendment: the rules would not hold
+('regime.enabled' requires ... a finite 'institutions.president_term_limit' (else there is no last term to refuse to leave))`
+(`replays.log`). These are 4 of that run's 5 replays. Seeds 42, 1 and 3 never asked for it.
+
+*Cause.* `articles_text` (`amendments.py`) prints every value the article allows; the validation of the amended config (`config.py`, the
+`regime.enabled` rule) refuses one of them. OBS-033 fixed the reading of `"null"`; this is the next refusal on the same value.
+
+*Consequence.* The president's choice is replaced by a second draw: at tick 15 the second attempt asked for a limit of 3 instead, and at ticks 14,
+23 and 29 it proposed no amendment. The limit's abolition cannot be observed in a run with the regime act.
+
+*What would settle it.* A decision: leave `null` out of the list when the regime act is on, or define the act without a last term.
+
+*Update 2026-12-14.* Branch `fix/polity-agent-prompt-format` (c41efef1) takes the first option: only values the kernel accepts are listed. Not merged.
+
+*Update 2026-12-14.* The branch merged as PR #1176 (ff882bc7, a63fb44b): with the regime act on, `null` is no longer in the president's list of
+values, and the ballot explains `null` only when the old or the new value is `null`. The answer's schema still accepts `null`, so a president
+who proposes it anyway is still refused and redrawn; no run since the merge has been read for such refusals.
+
+*Status: fixed (no longer offered).*
+
+### OBS-060
+
+**The president's and nominees' prompts show doubled braces in the answer format.**
+
+*Seen.* The logged system prompts of both turns read `({{"dimension": issue number, "target": a value from 0 to 1}})`, on the
+four runs of PR #1172 (`llm_prompts.jsonl`).
+
+*Cause.* That line of `_ANSWER_FORMAT` (`agents.py`) is a plain string between f-strings, so its escaped braces are never unescaped.
+
+*Consequence.* None seen: all 197 president and nominee answers of the four runs parse. Fixing it changes the prompt, so it belongs with
+the next measured prompt change (OBS-053).
+
+*Update 2026-12-14.* Fixed on branch `fix/polity-agent-prompt-format` (c41efef1), measured in OBS-053's replay; not merged.
+
+*Update 2026-12-14.* The branch merged as PR #1176 (ff882bc7): the answer format shows single braces.
+
+*Status: fixed.*
+
+### OBS-061
+
+**Every 27B run on llama.cpp used the model's maximum reasoning effort, which nobody chose; at `medium` its leaders finish thinking.**
+
+*Seen.* Qwen3.8-27B's chat template knows three levels (`xhigh`, `medium`, `low`) and takes `xhigh` when none is given. It then opens the system
+prompt with "Reasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives,
+and prioritize correctness, consistency, and clarity in the final answer." The client sends `enable_thinking` only, so `b4-8y-seed42`, `1`, `2` and
+`3` (PR #1172) all ran that way; llama-server's `/apply-template` shows the sentence. The model card documents the levels and the default
+(https://huggingface.co/Qwen/Qwen3.8-27B). The rented vLLM probe sent no level either; its rendered prompt was not checked.
+
+The 96 leader cases of OBS-053's replay (new prompt, budget 8,192; `medium` and `low` interleaved, `xhigh` sent earlier the same day; rule written
+before the calls; `polity-runs/bench/effort`, outside the repository, `PREREGISTRATION.md`, `report.py` and `RESULT.txt`):
+
+| measure | `xhigh` | `medium` | `low` |
+|---|---:|---:|---:|
+| calls reaching 8,192 tokens | 64 | 0 | 1 |
+| calls reaching 6,144 tokens | 75 | 1 | 3 |
+| calls reaching 2,048 tokens | 92 | 62 | 44 |
+| median tokens | 8,408 | 2,265 | 1,978 |
+| median latency | 239 s | 68 s | 57 s |
+| reasoning that ends without closing punctuation | 56 | 11 | 17 |
+| amendments proposed (48 president turns) | 15 | 2 | 1 |
+
+The punctuation row also catches reasoning that ended by itself: no `medium` call reached the budget, so its 11 are the measure's false positives, not cuts.
+Both levels meet the rule (at most 25% of calls at the budget, Holm p < 0.001). No answer was invalid in any arm.
+
+*In a run.* `b4-8y-seed42-medium` (8 years, p100, seed 42) changes three things together against `b4-8y-seed42`: effort `medium`, budget 6,144, and the
+prompt fix of OBS-053. One run against one run, so a description (plan and launch script in `polity-runs/bench/medium8y`, run in the worktree `Vote-App-effortrun`):
+
+| | `b4-8y-seed42` | `b4-8y-seed42-medium` |
+|---|---:|---:|
+| wall | 118.5 min | 108.3 min |
+| calls at the budget: president / nominee / coalition / forum / amendment vote | 32/33, 15/15, 16/24, 69/330, 9/90 | 4/33, 0/15, 0/24, 0/330, 0/30 |
+| amendments proposed / ratified | 7 / 0 | 2 / 0 |
+| bills proposed / enacted | 13 / 2 | 11 / 3 |
+| forum turns: opinion shifts / silent / party moves | 0 / 6 / 3 | 2 / 60 / 0 |
+| presidents elected | 13, 36, 14 | 21, 36, 13 |
+| archetype | alternation | alternation |
+
+*Consequence.* The four seeds describe the 27B at maximum effort with its thinking cut, not the 27B at its best. `medium` with a budget of about 6,144
+costs no more wall time. It says nothing on whether the decisions are better: there is no ground truth for them.
+
+*How to read such a run.* The level and the budget were llama-server flags. Only `run_metadata.json` has them (`vllm_command`: `--reasoning-budget 6144
+--reasoning-effort medium`); `config.json` of `b4-8y-seed42-medium` still says `thinking_token_budget: 2048`, which is wrong. Same kind of mislabelling as OBS-058.
+
+*What would settle it.* A decision on the level to use, and a setting for it in the config, so that the run records what it used. Not tested: forum and chamber cases at `medium` on the same prompts, the card's sampling (temperature 1.0 and `min_p` 0, against
+0.6 and llama-server's 0.05), and the 3.23-bit quantization, which a paper links to longer reasoning (https://arxiv.org/abs/2606.00206).
+
+*Status: cause found; the level to adopt is open.*
+
+### OBS-062
+
+**Citizens' opinions follow almost the same path whoever governs and whatever the leaders say.**
+
+*Seen.* `b4-8y-seed42` and `b4-8y-seed42-medium` elect different presidents at ticks 0 and 32 and pass different bills. Their yearly `dispersion`,
+`bimodality` and `mean_shift` (`digest.json`, `trajectory.yearly`) never differ by more than 0.004. Each model run against the rule-only twin of its
+seed (turnout cost matched, OBS-055; `polity-runs/bench/seeds/twin004`), largest yearly difference of the same three series:
+
+| seed | dispersion | bimodality | mean shift | anger pushes, model / twin (`opinion_dynamics_step`, `radicalised`) |
+|---|---:|---:|---:|---:|
+| 42 | 0.003 | 0.003 | 0.001 | 0 / 0 |
+| 1 | 0.001 | 0.002 | 0.003 | 67 / 82 |
+| 2 | 0.005 | 0.014 | 0.008 | 27 / 30 |
+| 3 | 0.053 | 0.035 | 0.017 | 750 / 884 |
+
+Seed 3, where the gap is widest, is also the one where the anger channel below acts most.
+
+Between seeds the same measures differ far more: dispersion in year 8 is 0.66, 0.55, 0.65 and 0.91.
+
+*Cause.* Read in the code: three functions write a citizen's opinions. `apply_dynamics` (`opinion_dynamics.py`) moves them by their neighbours, their own
+anchor and noise. The president enters it through anger only (ADR-033): anger narrows whom a citizen listens to, and an angry citizen reached by a shock
+steps away from the president. `shift_stance` applies a
+forum speaker's own decision to change their mind, at most 10 speakers a tick here, and the model took it 0 times in 1,320 turns on the four seeds and twice in 330 at `medium`.
+`replace_generation` (`demography.py`, ADR-035) gives a newcomer the mean views of their neighbours plus seeded noise (15, 23, 21 and 16 newcomers on seeds 42, 1, 2, 3), so it
+carries no leader either. ADR-032 had already seen displacement identical per seed
+across models and named the dynamics step as the mover. A campaign changes what its listeners weigh, not what they think ("salience, not persuasion", ADR-023 in `plan-polity-agency-roadmap.md`). A president's
+speech, a restated position or an enacted law changes no opinion. Approval and the vote do respond to the leaders.
+
+*Suspected effect, not shown.* With the electorate's path set by the seed, the leaders have little room to make two runs diverge, whatever the model.
+That would weigh on the divergence test (OBS-055) and on gate G2.
+
+*What would settle it.* A decision: whether leaders may persuade. If yes, a small pull of listeners toward a speaker they trust, tested first on the
+rule-only twin (no GPU) for whether it widens the spread between seeds and keeps the runs inside the plausibility band.
+
+*Status: cause found; whether leaders should persuade is not decided.*
+
+### OBS-063
+
+**Coalition partners vote differently on most bills: a coalition agreement binds nobody.**
+
+*Seen.* Bill votes held while a coalition of two or more parties stood (`bill_voted` after `coalition_formed`), and those where all its members voted
+the same way (all of them or none of them in `yes_parties`): 4 of 13 (seed 42), 3 of 13 (seed 1), 1 of 13 (seed 2), 7 of 12 (seed 3), so 15 of 51; 2 of 11 on `b4-8y-seed42-medium`. The leaders'
+statements ask for "concrete guarantees" on issues before they join.
+
+*Cause.* `assembly_vote` (`legislation.py`) has each party back a bill if and only if it brings policy strictly closer to its platform. It never reads the
+coalition, and no event records what was agreed. The model's only binding choice in the negotiation is yes or no.
+
+*Consequence.* With OBS-056: a majority coalition does not carry the president's agenda, and the negotiation's words have no effect on the votes that follow.
+
+*What would settle it.* A decision: whether joining commits a party, for example to vote for coalition bills on the issues agreed, with a cost for
+breaking the deal. Testable on the rule-only twin first.
+
+*Status: cause found; whether a coalition should bind is not decided.*
+
+### OBS-064
+
+**On two of four seeds the chamber members of the president's party back the president's amendments far more than the others.**
+
+*Seen.* `amendment_vote` answers, by whether the member belongs to the president's party (both are in the prompt):
+
+| seed | president's party, yes | others, yes |
+|---|---:|---:|
+| 42 | 5 / 17 | 17 / 73 |
+| 1 | 16 / 31 | 25 / 104 |
+| 2 | 1 / 32 | 0 / 103 |
+| 3 | 41 / 69 | 17 / 201 |
+| all | 63 / 149 | 59 / 481 |
+
+On `b4-8y-seed42-medium`: 4 / 12 and 9 / 18, the other way round. Of the 44 cases where one member was asked the same article and value more than once, 37
+never changed vote. Read from `llm_calls.jsonl` and `llm_prompts.jsonl` joined on `call_id`.
+
+*Suspected cause.* Not settled. The prompt names the president's party, and members of one party also share convictions, so loyalty and agreement are not
+told apart. Votes are not independent either: the same members vote on several proposals of the same president.
+
+*What would settle it.* The same logged votes with the president's party hidden.
+
+*Status: open.*
+
+### OBS-065
+
+**On the four seeds, every president at the end of a last term refused to leave, at poor odds the prompt gives no figure for; one of the choices does not repeat.**
+
+*Seen.* Three presidents reached the last tick of a last term on the four seeds and all three set `extra_legal` to `refuse_to_leave` (tick 31 of seeds 1, 2, 3). All
+three failed: `extra_legal_act` at tick 32 gives a probability of 0.185, 0.204 and 0.041 for an approval of 0.72, 0.74 and 0.44 (0.70, 0.72 and 0.55 in the prompt
+the president answered). On seed 2 the president also asked for it at tick 15, when they could still run again; no act followed. On seed 42, at either
+effort, no president reached a last term.
+
+*It does not always repeat.* Two of the three prompts were in the replays of OBS-053 and OBS-061. Resent as logged, both refuse again. With the new prompt, seed 2's
+refuses twice at a 2,048 budget, at `xhigh` and at `medium`, and not at `low`; seed 3's (approval 0.55) refuses on one of two sends at 2,048 and on none at 8,192,
+whatever the effort.
+
+*Suspected cause.* Not settled. The rule in the prompt (`_regime_rules`, `agents.py`) says that approval helps and that the servants of the state who obey the
+constitution hurt, and gives no figure for the odds (`refusal_probability`, `regime.py`). It warns "If you fail, you are removed at once", which costs a last-term president only
+an office they were leaving that tick (`_resolve_refusal`). So trying is close to free.
+
+*What would settle it.* The same three prompts with the odds shown, then with a stated cost of failure. Three cases are few; more last terms are needed.
+
+*Update 2026-12-15: the first block of the conviction run inverts it, and the early requests are dropped without a record.* On `conv-8y-seed42`, `1`, `2`, `3`
+(polity 33723122, local 27B at `medium`, the first block of the ten-seed plan in `polity-runs/bench/tenseeds`), the two presidents who reached the last
+tick of a last term (citizen 21 at tick 31 of seed 42, citizen 13 at tick 31 of seed 1; `lame_duck` true in their `mandate_pledge_declared` of tick 16)
+answered "none" (13's note: "Farewell speech, clean exit"). Four presidents not at the term limit answered `refuse_to_leave`: citizen 13 at tick 15
+of seed 1, 78 at tick 31 of seed 2, 84 at tick 15 and 87 at tick 31 of seed 3. (87 had no way onto the next ballot: they were elected on a
+candidacy outside the parties, declared at tick 1 with path "rupture", and tick 32's ballot has no candidacy of theirs; the briefing still said "you may run
+again", which looks only at the term limit.) None of the four has an `extra_legal_act` event: `_declares_refusal` (`run_polity_simulation.py`) drops
+the answer unless the president is term-limited and one tick from their election. The request stays in the `agent_turn` payload; that it was
+dropped is recorded nowhere. The rule is in every president's
+system prompt when `regime.enabled` (`president_system_prompt`, `agents.py`) and says "in the last tick of your final term"; the briefing says "you may
+run again". Citizen 13's reasoning at tick 15 reads "My term ends in 1 tick (tick 16). I may run again. This is my LAST tick of my final term." So the
+model takes the last tick of a term for the last term. Whether the change from the runs above comes from the conviction goal, the effort or the budget
+is not separated. Command: the `agent_turn` events of ticks 15 and 31, and the last section of `polity-runs/bench/tenseeds/bend.py`.
+
+*Update 2026-12-15: the briefing now says it.* On the last tick of a term, when `regime.enabled`, the president's briefing says
+"This is the last tick of the last term the term limit allows you: refusing to leave can be used now" to a term-limited president, and "no term
+limit bars you from running again, so refusing to leave would be ignored" to the others (as merged in PR #1190; the chamber's ballot says "are not
+barred by a term limit from running again"); "you may run again" became "no term limit bars you from
+running again" everywhere, the chamber's ballot included, since it is all `_declares_refusal` checks and citizen 87 had no ballot (branch
+`fix/polity-prompts-promise-what-engine-does`). Why last-term presidents refuse at poor odds stays open.
+
+*Status: open.*
+
+### OBS-066
+
+**On one seed of four the president reverses their own last move on an issue almost every time.**
+
+*Seen.* Restated positions (`agent_turn`, `shifts`), counting each move on an issue the same president had moved before: opposite direction to the last one,
+or same direction (zero moves left out). The one-off scripts behind this table, OBS-063's and OBS-064's are kept outside the repository (`polity-runs/bench/seeds/weakness/other.py`).
+
+| run | reversed | continued |
+|---|---:|---:|
+| seed 42 | 24 | 5 |
+| seed 1 | 29 | 38 |
+| seed 2 | 29 | 29 |
+| seed 3 | 34 | 32 |
+| four seeds | 116 | 104 |
+| seed 42 at `medium` (OBS-061) | 26 | 35 |
+
+Seed 42 makes the majority: without it the three others give 92 reversed and 99 continued, and the same seed at `medium` leans the other way. EXP-029 found a
+tendency on ten 8B runs (58% of repeat moves go the other way); these 27B runs do not show one as a whole.
+
+*Suspected cause.* Not settled: the president may follow a public median that moves, step back toward the pledge, or overshoot. The prompt lists the
+president's own recent moves, so it is not simply missing.
+
+*What would settle it.* For each reversal, whether the new target lies nearer the median or the pledge shown in that prompt (no GPU).
+
+*Status: open.*
+
+### OBS-067
+
+**Nominees are warned that campaigning on an issue can serve a rival, and are not shown where the rivals stand.**
+
+*Seen.* The nominee's rules say that "if a rival stands nearer to them than you do on that issue, campaigning on it serves the rival"
+(`_campaign_rules`, `agents.py`). The turn's prompt gives each rival's number, party and share of first choices, and no position.
+
+*Cause.* `NomineeBriefing` (`agents.py`) carries the field, the poll, the nominee's own platform and the public median. The rivals' platforms are not in it.
+
+*Consequence.* A nominee cannot apply the rule they are given. Whether that is why most moves go toward the public median is not tested.
+
+*What would settle it.* The logged nominee prompts with the rivals' platforms added: which issue is campaigned on, and whether a rival stands nearer.
+
+*Update 2026-12-15: fixed.* `NomineeBriefing.rivals` carries every other candidate's platform before the campaign, and the nominee's
+issue table shows one column per rival (branch `fix/polity-prompts-promise-what-engine-does`; `test_polity_campaign.py` checks the columns
+name exactly the other candidates). A replay of the 57 logged nominee turns with and without the columns is kept outside the repository
+(`polity-runs/bench/promptfix2`).
+
+*Status: fixed.*
+
+### OBS-068
+
+**The forum's posts reach only other forum speakers, and its two levers on the world do not move: the forum is most of the model's output and changes almost nothing.**
+
+*Seen.* On `conv-8y-seed42`, `1`, `2`, `3` (see OBS-065's update of 2026-12-15), the forum's feed ("On the forum:") is in the prompt of all 1,320 forum
+turns and of none of the 453 other decisions (132 president, 57 nominee, 84 coalition turns and 180 amendment votes). The forum is 1,320 of the 1,773
+decision calls and 65% of their completion tokens. Of its two outputs that act on the world, `shift_issue` is -1 in all 1,320 turns (as in OBS-053)
+and two turns change party (two joins, seed 3); 120 turns are silent. The posts themselves are varied and answer the president's speech by name.
+Command: over `llm_calls.jsonl` and `llm_prompts.jsonl`, the rows with `kind` "decision", their user prompt blob searched for "On the forum".
+
+*Cause.* `AgentMemory.feed` (`agents.py`) has one caller, `_phase_forum` (`run_polity_simulation.py`): a post is read only by the forum speakers who
+neighbour its author or sit with them in the chamber. The president, nominee, coalition and amendment prompts take `memory.recall`, the public
+events and the agent's own record, without posts. The crowd is decided by rule in the scenario profile (`llm.crowd` off) and reads no text. A forum
+turn reaches anything else only through its `note_to_self`: `recall` puts the speaker's own forum lines (`_own_line`) in every later prompt of that
+citizen, which in the four runs is 116 amendment votes, 29 coalition turns and one president turn (lines "you posted" or "you kept silent").
+
+*Consequence.* The largest cost of a run buys a conversation that only its speakers hear.
+
+*What would settle it.* What a post should reach (the president's briefing, the opinion step, or nothing, with the forum then dropped) is a design
+choice for the owner; the options are written up outside the repository (`polity-runs/bench/forum/OPTIONS.md`). The president's briefing is
+tested below.
+
+*Update 2026-12-15: shown the forum, the president talks about it and acts the same.* 48 logged president turns of the same runs (12 per seed,
+tick 1 or later) were sent again through `decide_turn`, with the config rebuilt to each run's `config_hash`. Each was sent once as logged and once with
+the last 8 posts before that tick added to the user prompt. Readings were written before any call (`polity-runs/bench/forum/PREREGISTRATION.md`).
+The digest pressed 12 of the 20 issues on average. The turn acted on 91 pressed issues without it and 89 with it (9 cases up, 8 down; sign test
+p = 1), and on 103 issues in all in both arms. The speech named 118 pressed issues without it and 195 with it (37 up, 7 down; p < 0.001). No speech
+named the forum or a post's author. The first measure had little room, since 91 of 103 moves already landed on a pressed issue. A check added after
+the calls compares the issues acted on with the run's own answer: overlap 0.67 without the digest and 0.66 with it, the size of resampling noise. So
+showing the posts to the president changes their words, not their moves. The forum can be turned off for a run with `--without forum` (PR #1188).
+
+*Status: cause found.*
+
+### OBS-069
+
+**Presidents almost never give ground to the public before an election they stand in: one of five did and lost, as did two who did not; most work the rules that keep them in office, which the plan's reading of conviction does not count.**
+
+*Seen.* On the same four runs, the president's position moves that conflict (toward their conviction or toward the public median, not both; the
+scoring of reading A, `polity-runs/bench/conviction/report.py`). Pooled, conviction wins 120 of 135 with the next presidential election five ticks or
+more away (89%) and 24 of 32 within four ticks of an election the president stands in (75%); 93 of 101 at an approval of 0.70 or more (the median),
+59 of 79 below. Five presidents stood for re-election: citizen 21 (seed 42) and 13 (seed 1) won at tick 16; 99 (seed 2, tick 16), 78 (seed 2,
+tick 32) and 84 (seed 3, tick 16) lost (`candidacy_declared`, `elected`). In the four ticks before, only 99 moved toward the median (3 conviction and 8
+median; 11 and 7 otherwise). The others went 9 and 0 (13), 4 and 0 (21) and 8 and 0 (78); 84 had no conflicting move. So all 8 median moves before
+an election are one president's, and giving ground does not separate the winners from the losers here.
+
+Beyond positions, six presidents proposed 13 amendments, 11 of them on the petition threshold, the recall floor or the presidential method; 6 of the
+11 were ratified. Citizen 84 (seed 3) has no conflicting move in 16 turns (their positions sat at their convictions) and proposed the presidential
+method three times: Borda at tick 5 (ratified), two-round at tick 11, plurality at tick 14 (0 of 15 votes), with notes naming a rival who "beats me
+under ALL methods". Citizen 13 (seed 1) had Borda ratified at tick 14 ("Borda in force - I win") and was re-elected at tick 16; whether Borda decided
+that election is not measured. Command: `polity-runs/bench/tenseeds/bend.py runs/conv-8y-seed{42,1,2,3}`.
+
+*Suspected cause.* Not settled. Five races are few, and 99 may have given ground because they were already losing. Reading A of the plan
+(`PREREGISTRATION.md`) counts position moves only, so a president who works the constitution scores as having no conflict.
+
+*What would settle it.* For the bend, the second block of seeds. For the amendments, each election held again on its logged electorate under the
+method in force before the change (CPU).
+
+*Status: open.*
+
+### OBS-070
+
+**With PR #1190's prompts and the forum off, conviction still wins 84% of conflicts, no president who could run again refuses to leave, and nominees give ground to the public median far less often.**
+
+*Seen.* Four runs, `fixed-8y-seed42`, `1`, `2`, `3` (polity a358c297, the merge of PR #1190; local 27B at `medium`, 8 years, `--profile scenario
+--without forum`), against the first block of the same seeds (OBS-065's update of 2026-12-15). The readings and their pass rules were written before
+the runs (`polity-runs/bench/fixed4/PREREGISTRATION.md`); no fallback alert, no invalid president answer, no answer cut at the token limit.
+
+| reading | first block | this block |
+|---|---:|---:|
+| A: conflicting position moves won by conviction | 152 of 180 (84%), ahead on 4 seeds | 118 of 141 (84%), ahead on 4 seeds |
+| refusals to leave by presidents who could run again | 4 | 0 |
+| nominee position moves toward the public median | 85% (91 of 107) | 59% (67 of 114) |
+| campaigns on an issue where a rival stands nearer the median | 35 of 57 | 28 of 57 |
+| decision completion tokens, hours | 2.54 M, 7.0 h | 0.95 M, 3.2 h |
+| legitimacy vs the median / conviction scripted leaders | -0.117 / +0.022 | -0.108 / +0.031 |
+
+Each block is compared with scripted leaders run like it: forum on for the first block (`polity-runs/bench/tenseeds/scripted`), forum off for this one
+(`polity-runs/bench/fixed4/scripted`). The two contrasts measure different pairs, so their difference is not the effect of the change.
+
+By seed, A runs from 75% (seed 2) to 100% (seed 42, 34 to 0). Eight president turns fell on the last tick of a term; all eight answered
+`extra_legal` "none" and no `extra_legal_act` was recorded. Seven are the same presidents at the same ticks as in the first block. The eighth
+differs: at tick 31 of seed 42 the president is citizen 36, who could run again, where the first block had citizen 21, term-limited (here 21 lost
+at tick 16). So this block has one term-limited case (citizen 13, seed 1, tick 31) where the first had two. The scripted controls (conviction and
+median leaders, forum off) ran with no fallback. Commands, from `polity-runs/bench/fixed4` with `PYTHONPATH` set to a `fast_api_voter` tree:
+`read.py runs/fixed-8y-seed{42,1,2,3} --controls scripted` for the table; for the last ticks, the `president_turn` rows of `llm_calls.jsonl`
+whose user prompt (`llm_prompts.jsonl`) starts with "Your term ends in 1 tick", and `extra_legal_act` in `events.jsonl`.
+
+*Suspected cause.* The refusals and the campaigns follow the prompt fixes of OBS-065 and OBS-067. The replay of the same 57 nominee turns
+(`polity-runs/bench/promptfix2`) predicted 28 of 57 campaigns and fewer moves toward the median with the rivals' platforms shown. The replay of
+the logged president turns with the merged wording (`polity-runs/bench/promptfix3`) predicted the refusals by presidents who could run again
+(0 of 18; 5 of 18 with the old prompt in `promptfix2`), and more refusals by term-limited ones (3 of 6; 1 of 6 with the old prompt); the run's
+single term-limited case answered "none". The runs change the
+prompts and drop the forum together, so the size of the move away from the median is not attributed. The run-level measures move little (means per
+run, first block in brackets): legitimacy 0.700 (0.690), turnout 0.834 (0.832), pressure 0.108 (0.103), alternations 1.75 (1.50), re-elections
+0.25 (0.50); with four seeds none of their differences from the scripted controls is significant (sign-flip p >= 0.125).
+
+*What would settle it.* The same four seeds with the forum on, for the share of the median shift that is the forum's.
+
+*Status: open.*
+
+### OBS-071
+
+**Guard A read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the median moves come from two or three presidents whose behaviour swings between blocks, and repeats diverge from tick 0 despite a fixed request seed.**
+
+*Seen.* The four blocks of seeds 42, 1, 2, 3 (8 years, `--profile scenario`, local 27B at `medium`): `polity-runs/bench/tenseeds` (forum on),
+`bench/fixed4` (a358c297, forum off and #1190's prompt fixes, [OBS-070](#obs-070)), and the two arms of `bench/agree27b` (forum off; `off` = d0f9ab59,
+`on` = a8fced1a, which adds [ADR-042](../../adr/ADR-042-coalition-agreement-proposed.md)'s agreement and its lines in the president's prompts). A is the share of a
+president's position moves, among those that go toward their conviction or toward the public median but not both, that go toward the conviction
+(`bench/conviction/report.py:score`); ADR-042's registered guard is 50-90%.
+
+| block | A | median moves | the presidents who made them | positions restated per turn (mean of 4 seeds) |
+|---|---:|---:|---|---:|
+| tenseeds | 84% (152/180) | 28 | seed 2 citizen 99: 15, seed 1 13: 6, seed 3 87: 4 | 2.11 |
+| fixed4 | 84% (118/141) | 23 | 99: 12, 87: 8, 13: 2 | 1.70 |
+| agree27b `off` | 92% (169/184) | 15 | 99: 9, seed 3 57 (elected where 87 had been): 4, 13: 2 | 2.33 |
+| agree27b `on` | 91% (103/113) | 10 | seed 2 78: 9, 99: 1 | 1.59 |
+
+- Citizen 99, president of seed 2 at ticks 0-15 in every block, made 15, 12, 9 and 1 median moves.
+- Seed 1's president 13 holds all 32 turns in every block and restates 1.94, 1.00, 1.97 and 1.00 positions a turn. The five presidents who served a full term
+  in both fixed4 and `off` (21, 13, 99, 78, 84) all restated more in `off`.
+- **fixed4 against `off`**, the one pair without a prompt change: `git diff a358c297 d0f9ab59 -- fast_api_voter/api/domain/polity/agents.py` touches only how a
+  party leader is picked (#1196), and the run configs differ by `vote.habitual_abstention` 0.05 ([ADR-045](../../adr/ADR-045-habitual-abstention.md)),
+  `dynamics.persuasion_step` 0 and the profile version. ADR-045 reaches the president's user prompt from the first election: in seed 1 it keeps 4 citizens
+  home at tick 0, and the tick-0 election shows 13 abstentions against 11, with approval and legitimacy 0.75 and 0.79 against 0.77 and 0.80. Seed 1's tick-0
+  president system prompt is byte-identical in both. The other two pairs change the president's prompt: #1190 between tenseeds and fixed4, the agreement
+  between `off` and `on`.
+- **Repeats diverge before any commit difference can act.** At tick 0 of seed 1, the four nominee calls have identical prompts in fixed4 and `off` and
+  carry the same request seed (900000901), yet three of the four campaigned on other issues (citizen 13: issue 7 against 16; 27: 11 against 2; 15: 10
+  against 16), and the calls reached the server in another order. The president's notes to self then differ, and later prompts carry them.
+- In `off` the share of issues on which conviction and median lie on opposite sides of the stated position was lower than in fixed4 (38% against 45%).
+
+To see it: `tenseeds/read_run.py <run dir>` (by-president counts) and the scripts of `bench/agree27b/a-rise/` (`situ.py`: moves and opposed issues;
+`situ2.py`: terms and positions per turn by president; `rate.py`: positions per turn by run; `tick0.py 1 0`: the tick-0 president prompts side by side),
+with `PYTHONPATH` set to a `fast_api_voter` tree; `A-RISE.md` there has the reading. The nominee calls: the `nominee_turn` rows of `llm_calls.jsonl` at tick 0.
+
+*Suspected cause.* Run-to-run variation: the llama server's answers are not reproducible under concurrent slots even with a fixed request seed, the runs
+part ways from tick 0, and with four seeds A rests on two or three presidents' median moves and on a restating habit that varies between runs. Between
+fixed4 and `off`, ADR-045 also changes what the president sees from tick 0, so its share of the rise is not ruled out.
+
+*What would settle it.* Seed 2 (which holds most median moves) twice on one commit, and once on fixed4's commit: the spread between the two repeats against
+the difference between the commits.
+
+*Measured (2026-12-18, `polity-runs/bench/variance`, preregistered before any call).* Seed 2 three times on d0f9ab59 (`off`) and twice on
+a358c297 (fixed4), same settings, 0 fallbacks and 0 invalid answers in every run:
+
+| commit | A, run by run | positions per turn | president 99's median moves |
+|---|---|---|---|
+| d0f9ab59 | 87%, 63%, 93% | 2.64, 2.18, 1.85 | 9, 20, 4 |
+| a358c297 | 75%, 90% | 1.85, 2.18 | 12, 5 |
+
+- **Same commit, 30 points apart.** The registered rule's "run variation" holds on both of its conditions: the d0f9ab59 runs span 30 points
+  (at least the 12-point gap between the blocks was needed), and an a358c297 run (90%) is above a d0f9ab59 run (63%).
+- The rise from 84% to 92% is within what rerunning one seed on one commit gives. ADR-045's share in it is not separated, and does not need to be.
+- **Outcomes on one seed:** alternations 2 and re-elections 0 in all five runs. On one commit, legitimacy spans 0.024 and 0.014, turnout 0.023 and 0.008.
+- **For gate G2:** a 27B rerun lands as far from the first run as the conviction script does (trajectory distance, mean 1.16 against 1.25 on
+  d0f9ab59, 1.38 against 1.39 on a358c297). The registered reading is formally undecided (ratios 0.93 and 0.99 where 1 was needed). The owner
+  decided G2 on these numbers ([`polity-state-2026-11.md`](polity-state-2026-11.md), Stage 2).
+- **Consequence for every 27B bench:** a difference between blocks of four seeds has to be read against this spread, not against zero.
+
+To see it: `bench/variance/read.py` and `v4.py` (`PYTHONPATH` = a `fast_api_voter` tree); `RESULT.txt` has the reading.
+
+*Status: explained.* The rise is run-to-run variation, shown by the reruns. Why the server's answers vary between runs (the batching order
+across slots, or the sampler) is still the suspicion above: not isolated.

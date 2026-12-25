@@ -76,6 +76,11 @@ def config_hash(config: PolityConfig) -> str:
     payload = dataclasses.asdict(config)
     payload.pop("raw", None)
     payload["journal"].pop("output_dir", None)
+    if payload["run"]["profile"] == "custom" and payload["run"]["profile_version"] == 0:
+        # A config built by hand names no profile, and hashes as it did before profiles were versioned: the hashes
+        # committed beside a fixture stay valid. A run built by the runner is stamped with its profile and version,
+        # so the checkpoint of one begun before the stamp existed no longer matches: finish it on its own commit.
+        del payload["run"]["profile"], payload["run"]["profile_version"]
     canonical = json.dumps(payload, sort_keys=True, default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -108,7 +113,7 @@ def _citizen_to_dict(citizen: Citizen) -> dict[str, Any]:
     return data
 
 
-_UNTRACKED_UNLESS_SET = ("latent_factors", "anchor_factors", "anger", "anxiety", "enthusiasm", "engagement")
+_UNTRACKED_UNLESS_SET = ("latent_factors", "anchor_factors", "anger", "anxiety", "enthusiasm", "engagement", "press_ledger", "press_figure")
 
 
 def _citizen_from_dict(data: dict[str, Any]) -> Citizen:
@@ -127,6 +132,8 @@ def _citizen_from_dict(data: dict[str, Any]) -> Citizen:
     for key in ("latent_factors", "anchor_factors"):
         if data.get(key) is not None:
             data[key] = tuple(data[key])
+    if data.get("press_ledger") is not None:
+        data["press_ledger"] = tuple((tick, event_id, gap) for tick, event_id, gap in data["press_ledger"])
     return Citizen(**data)
 
 
@@ -306,6 +313,8 @@ def _legislature_to_dict(legislature: Legislature) -> dict[str, Any]:
         data["seats"] = {str(k): v for k, v in legislature.seats.items()}
     if legislature.votes is not None:
         data["votes"] = {str(k): v for k, v in legislature.votes.items()}
+    if legislature.agreement is not None:
+        data["agreement"] = {str(k): v for k, v in legislature.agreement.items()}
     return data
 
 
@@ -317,6 +326,8 @@ def _legislature_from_dict(data: Mapping[str, Any]) -> Legislature:
         votes=None if data.get("votes") is None else {int(k): v for k, v in data["votes"].items()},
         votes_tick=data.get("votes_tick"),
         coalition=_optional_tuple(data["coalition"]),
+        agreement=None if data.get("agreement") is None else {int(k): v for k, v in data["agreement"].items()},
+        excluded=tuple(data.get("excluded", ())),
         policy_at_term_start=_optional_tuple(data["policy_at_term_start"]),
         policy_at_assembly_start=_optional_tuple(data["policy_at_assembly_start"]),
         suspended=None if bill is None else Bill(

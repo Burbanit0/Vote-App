@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from api.domain.polity.config import PolityConfig, load_config
+from api.domain.polity.llm_client import structured_output_mode
 from api.domain.polity.model_profiles import PROFILES
 
 _POLITY_DIR = Path(__file__).resolve().parent
@@ -37,8 +38,9 @@ _BACKEND_DIR = _POLITY_DIR.parents[2]
 # llm_client.py: WIRE_ORDER, the order a decision's fields are sent in, is the order the model writes them (ADR-030).
 # events.py: its registry decides which events reach an agent's public memory (agents._PUBLIC_EVENT_TYPES),
 # so registering an event changes the prompts -- as registering party_founded/party_dissolved did.
+# config.py: ARTICLES' text, and the rules that decide which of their values the prompts offer.
 PROMPT_SOURCE_FILES = (
-    "llm_behavior_engine.py", "agents.py", "amendments.py", "codebook.py", "events.py", "llm_schemas.py",
+    "llm_behavior_engine.py", "agents.py", "amendments.py", "codebook.py", "config.py", "events.py", "llm_schemas.py",
     "llm_toon_encoding.py", "llm_client.py", "wire_grammars.json",
 )
 
@@ -211,6 +213,8 @@ def config_overrides(config: PolityConfig) -> dict[str, Any]:
 def run_shape(config: PolityConfig) -> dict[str, Any]:
     return {
         "engine": "llm" if config.llm.enabled else "deterministic",
+        "profile": config.run.profile,
+        "profile_version": config.run.profile_version,
         "seed": config.run.seed,
         "duration_years": config.run.duration_years,
         "ticks_per_year": config.run.ticks_per_year,
@@ -237,5 +241,7 @@ def code_and_server_provenance(config: PolityConfig, *, llm_client: object | Non
         # config, so config.json alone would not say.
         "model_profile": dataclasses.asdict(profile) if profile is not None else None,
         "llm_client_injected": type(llm_client).__name__ if llm and llm_client is not None else None,
+        # How the vLLM client sends its schema (ADR-041): "schema" means a llama-server-style run, not the grammar route.
+        "llm_structured_output": structured_output_mode() if probe_server else None,
         **(vllm_server_provenance(config.llm.base_url) if probe_server else dict.fromkeys(SERVER_FIELDS)),
     }

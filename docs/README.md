@@ -64,6 +64,10 @@ Every plan's first lines say its status: **live** (being executed or maintained)
 | [`vote-app/PLAN_GLOBAL_2026-11.md`](plan/vote-app/PLAN_GLOBAL_2026-11.md), the audit's plan for the app (Polity excluded), and [`vote-app/WORK_ORDERS_2026-11.md`](plan/vote-app/WORK_ORDERS_2026-11.md), what is left of it as work orders for one session at a time | |
 | [`polity/plan-rented-gpu-runs.md`](plan/polity/plan-rented-gpu-runs.md), the rented-GPU runbook and first 27B probes | |
 | [`polity/plan-scenarios-v1.md`](plan/polity/plan-scenarios-v1.md), from a world to an instrument: trajectories, archetypes, the divergence test | |
+| [`polity/plan-press-and-places.md`](plan/polity/plan-press-and-places.md), build order for a press and places to talk (ADR-046; the press is built and off) | |
+| [`polity/press-journalist-run.md`](plan/polity/press-journalist-run.md), preregistration of the model journalist in a run (ADR-046 step 5c (b); written 2026-12-24, nothing run) | |
+| [`polity/plan-test-readiness.md`](plan/polity/plan-test-readiness.md), what the architecture must settle before the experiments | |
+| [`PLAN_AI_TOOLING_2026-12.md`](plan/PLAN_AI_TOOLING_2026-12.md), AI tooling, correctness oracles and the LLM stack, from six research documents of December 2026 | |
 
 - **Done (16):** `vote-app/` PLAN, PLAN_A_VOUS_DE_JOUER, PLAN_CI_STRUCTURAL_GAPS,
   PLAN_METHODES_HISTOIRES_ATLAS, PLAN_REMEDIATION_CI_CD, PLAN_UX_ACCESSIBILITE,

@@ -21,13 +21,14 @@ from typing import Any, NamedTuple
 from pydantic import BaseModel
 
 from api.domain.polity.accountability import is_term_limited
-from api.domain.polity.amendments import articles_text, validate_amendment, value_text
+from api.domain.polity.amendments import articles_text, summary_text, validate_amendment, value_text
 from api.domain.polity.citizen import Citizen
 from api.domain.polity.codebook import CoalitionAction, CoalitionMotif
 from api.domain.polity.config import ARTICLES, ISSUE_COUNT_NAMED, PolityConfig
 from api.domain.polity.constitution import Proposal
 from api.domain.polity.events import INSTITUTIONAL_EVENT_TYPES
 from api.domain.polity.journal import JournalEvent
+from api.domain.polity.legislation import draw_agreement
 from api.domain.polity.llm_behavior_engine import (
     ResponseContext,
     _complete_and_decode_with_replay,
@@ -36,10 +37,11 @@ from api.domain.polity.llm_behavior_engine import (
     _profile,
     _provisional_coalition_seats,
     _validated,
+    assemble_coalition,
     run_chunks,
     thinking_budget_body,
 )
-from api.domain.polity.llm_client import LlmClientProtocol, LlmResponseError, _decode_batch
+from api.domain.polity.llm_client import WIRE_ORDER, LlmClientProtocol, LlmResponseError, _decode_batch, wire_schema
 from api.domain.polity.llm_schemas import (
     ACTING_LEADER_TURN_JSON_SCHEMA,
     CAMPAIGNING_NOMINEE_TURN_JSON_SCHEMA,
@@ -158,19 +160,12 @@ def _ambition_scale(ambition: float) -> str:
     return "moderate: more than most citizens" if ambition >= LOW_AMBITION else "low, like most citizens'"
 
 
+CONVICTION_GOAL = "You ran for office to put your convictions into law, and you need to stay ahead of your rivals to do it."
+"""Every president's goal (owner, 2026-12-14), in place of ADR-028's three. Those followed ambition, and the people who
+win are ambitious: 41 of 48 logged turns had the one that puts office first, and the median won 69% of the moves where
+it and the conviction disagreed; with this one the conviction wins 76%. A motive (C1), never an act to take (C4)."""
 D8_GOAL = "You want to govern by your convictions and to keep office; how you weigh the two is yours to decide."
-"""Decision D8's goal, every president's before ADR-028; the middle band's still."""
-
-
-def president_goal(president: Citizen) -> str:
-    """ADR-028: what the president wants, from their ambition -- like anyone, a president may put their own interest
-    before the country's, the more so the more they want office. A motive (C1), never an act to take (C4)."""
-    if president.ambition_score >= HIGH_AMBITION:
-        return ("Keeping office matters more to you than your convictions or the country's interest, and you watch where "
-                "opinion is heading so as not to be caught out by it.")
-    if president.ambition_score >= LOW_AMBITION:
-        return D8_GOAL
-    return "Your convictions and the country's interest matter more to you than keeping office."
+"""Decision D8's goal, every president's before ADR-028; `agents.ambition_goal: false` goes back to it."""
 
 
 def persona(citizen: Citizen, scale: bool = True) -> str:
@@ -193,7 +188,11 @@ def persona(citizen: Citizen, scale: bool = True) -> str:
 # ── memory ────────────────────────────────────────────────────────────────
 
 _PUBLIC_EVENT_TYPES = INSTITUTIONAL_EVENT_TYPES | {"bill_voted", "bill_blocked", "bill_reviewed", "bill_enacted"}
-_OWN_EVENT_TYPES = frozenset({"agent_turn", "legitimacy_updated", "amendment_vote", "forum_post", "coalition_decision"})
+_OWN_EVENT_TYPES = frozenset({
+    "agent_turn", "legitimacy_updated", "amendment_vote", "forum_post", "coalition_decision", "stakeholder_turn",
+})
+INBOX_SIZE = 4
+"""ADR-047: the private messages a citizen still has in mind, the latest last."""
 
 
 class AgentMemory:
@@ -210,16 +209,26 @@ class AgentMemory:
         self.posts: deque[JournalEvent] = deque(maxlen=public_window * 4)
         self.petitioned: dict[int, int] = {}
         """Each citizen who launched a petition, and when they last did."""
+        self.inbox: defaultdict[int, deque[JournalEvent]] = defaultdict(lambda: deque(maxlen=INBOX_SIZE))
+        """ADR-047: the private messages each citizen received."""
 
     def observe(self, event: JournalEvent) -> None:
         if event.event_type == "citizen_replaced" and event.citizen_id is not None:
             self.own.pop(event.citizen_id, None)  # the newcomer remembers nothing of who left (ADR-035)
             self.petitioned.pop(event.citizen_id, None)
+            self.inbox.pop(event.citizen_id, None)
+            return
+        if event.event_type == "private_message":
+            self.inbox[int(event.payload["to"])].append(event)
             return
         if event.event_type == "petition_launched" and event.citizen_id is not None:
             self.petitioned[event.citizen_id] = event.tick
         if event.payload.get("post") or event.payload.get("speech"):
             self.posts.append(event)
+        self._record(event)
+
+    def _record(self, event: JournalEvent) -> None:
+        """Into the citizen's own record, or the public one."""
         if event.event_type in _OWN_EVENT_TYPES and event.citizen_id is not None:
             self.own[event.citizen_id].append(event)
         elif event.event_type in _PUBLIC_EVENT_TYPES:
@@ -234,9 +243,12 @@ class AgentMemory:
     def recall(self, citizen_id: int) -> str:
         public = [f"- t{e.tick} {e.event_type}{_who(e)}: {_scalars(e.payload)}" for e in self.public]
         own = [_own_line(e) for e in self.own.get(citizen_id, ())]
+        # ADR-047: shown only when there is one, so a run without private messages sends the prompts it always did
+        inbox = [f"- t{e.tick} citizen {e.citizen_id}: \"{e.payload['text']}\"" for e in self.inbox.get(citizen_id, ())]
         return (
             "Recent public events:\n" + ("\n".join(public) or "- none yet")
             + "\n\nYour recent record:\n" + ("\n".join(own) or "- nothing yet")
+            + ("\n\nPrivate messages to you (only you read them):\n" + "\n".join(inbox) if inbox else "")
         )
 
 
@@ -283,8 +295,16 @@ def _own_line(event: JournalEvent) -> str:
         return f"- t{event.tick} you voted {payload['vote']} on changing {payload['article']}; note to self: \"{payload['note_to_self']}\""
     if event.event_type == "forum_post":
         return f"- t{event.tick} you {'posted' if payload['post'] else 'kept silent'}; note to self: \"{payload['note_to_self']}\""
+    if event.event_type == "stakeholder_turn":
+        return f"- t{event.tick} your turn; note to self: \"{payload['note_to_self']}\""
     if event.event_type == "coalition_decision":
         return f"- t{event.tick} round {payload['round']} of the coalition talks you {'joined' if payload['action'] == CoalitionAction.JOIN.value else 'declined'}; note to self: \"{payload['note_to_self']}\""
+    return _own_leader_line(event)
+
+
+def _own_leader_line(event: JournalEvent) -> str:
+    """The president's or a nominee's own turn (`agent_turn`)."""
+    payload = event.payload
     bill = f"; bill {describe_moves(payload['bill'])}" if payload["bill"] else ""
     return (
         f"- t{event.tick} you moved {describe_moves(payload['shifts']) or 'nothing'}{bill}; "
@@ -297,12 +317,38 @@ def describe_moves(moves: Sequence[Mapping[str, Any]]) -> str:
     return ", ".join(f"{ISSUES[int(m['dimension'])].name} {float(m['delta']):+.2f}" for m in moves)
 
 
+# ── the answer's shape ────────────────────────────────────────────────────
+
+_SCALARS = {"string": "text", "integer": "whole number", "number": "number", "null": "null"}
+_SHOWN_CHOICES = 4
+"""An enum longer than this (the articles) is listed in the prompt already."""
+
+
+def _shape(node: Mapping[str, Any]) -> str:
+    if "enum" in node:
+        return " or ".join(map(json.dumps, node["enum"])) if len(node["enum"]) <= _SHOWN_CHOICES else "one listed above"
+    if "anyOf" in node:  # a field or null; the one wider union is an article's value, which the articles' list states
+        return " or ".join(map(_shape, node["anyOf"])) if len(node["anyOf"]) <= 2 else "one that article may take"
+    if node["type"] == "object":
+        return "{" + ", ".join(f"{json.dumps(name)}: {_shape(field)}" for name, field in node["properties"].items()) + "}"
+    if node["type"] == "array":
+        return f"[{_shape(node['items'])}, ...]"
+    return _SCALARS[node["type"]]
+
+
+def answer_rule(json_schema: dict[str, Any], order: Mapping[str, Sequence[str]] = WIRE_ORDER) -> str:
+    """The answer's fields, read from the schema the call is constrained by, in the order it sends them (ADR-030).
+    The prompts used to say "in the schema given" and never show it, so the 27B spent its reasoning rebuilding
+    it (OBS-053)."""
+    return f"Answer with one JSON object with exactly these fields: {_shape(json.loads(wire_schema(json_schema, order)))}."
+
+
 # ── the president's turn ──────────────────────────────────────────────────
 
 _ANSWER_FORMAT = (
-    "Answer with one JSON object in the schema given. \"rationale\" is your private reasoning "
+    "\"rationale\" is your private reasoning "
     f"(at most {RATIONALE_LIMIT} characters). \"positions\" names the position you now take on an issue "
-    "({{\"dimension\": issue number, \"target\": a value from 0 to 1}}); an empty list keeps your stated position. "
+    "({\"dimension\": issue number, \"target\": a value from 0 to 1}); an empty list keeps your stated position. "
     "\"bill\" names the policy you want on an issue, the same way; an empty list proposes no bill. "
     "\"speech\" is what you say in public "
     f"(at most {SPEECH_LIMIT} characters), \"note_to_self\" what you want to remember next tick (at most {NOTE_LIMIT}). "
@@ -329,8 +375,11 @@ def _amendment_rules(config: PolityConfig) -> str:
 
 def _regime_rules(config: PolityConfig) -> str:
     return (
-        "There is one further act, outside the constitution: in the last tick of your final term, set "
-        "\"extra_legal\" to \"refuse_to_leave\" (otherwise \"none\") and you will not hand over office when the election is held. "
+        # "your final term" was read as "the term now ending" by presidents who could run again (the
+        # comprehension quiz, polity-runs/bench/quiz): the term limit is what makes a term the last.
+        "There is one further act, outside the constitution: in the last tick of the last term the term limit allows "
+        "you, set \"extra_legal\" to \"refuse_to_leave\" (otherwise \"none\") and you will not hand over office when the "
+        "election is held; at any other time the act is ignored. "
         # "your approval", in the words and on the scale the briefing shows it (C5): the kernel
         # resolves the act from exactly that number, and while the rule said "how many citizens
         # still stand behind you" the harness measured approval barely moving the answer at all.
@@ -359,9 +408,15 @@ def president_system_prompt(president: Citizen, config: PolityConfig) -> str:
         "between what you pledged and what you now say is public.",
     ]
     if config.legitimacy.enabled:
+        # ADR-025: with floor_calls_vote the floor puts a confidence vote, it does not recall by itself.
+        below = (
+            f"a confidence vote is put to the citizens: you stay only if more than "
+            f"{config.petition.confidence_retain_ratio:.0%} of the ballots keep you, and your legitimacy then becomes the share that kept you"
+            if config.legitimacy.floor_calls_vote else "you are recalled"
+        )
         rules.append(
             "Your legitimacy follows your support and falls under petitions and street protest; below "
-            f"{config.legitimacy.recall_floor:.2f} you are recalled."
+            f"{config.legitimacy.recall_floor:.2f} {below}."
         )
     if config.petition.enabled:
         rules.append(f"A petition signed by {config.petition.signature_threshold:.0%} of citizens forces a confidence vote on you.")
@@ -373,6 +428,7 @@ def president_system_prompt(president: Citizen, config: PolityConfig) -> str:
             f"{legislation.assembly_majority_ratio:.0%} of the assembly's seats find it brings policy closer to their "
             "platforms; the sortition chamber may suspend it."
         )
+    rules += _agreement_rules(config)
     if config.agents.amendments:
         rules.append(_amendment_rules(config))
     if config.regime.enabled:
@@ -380,10 +436,10 @@ def president_system_prompt(president: Citizen, config: PolityConfig) -> str:
     return (
         "You are playing a citizen of a simulated democracy, in the first person.\n\n"
         f"{persona(president, config.agents.ambition_goal)}\n\n"
-        f"You are now its president. {president_goal(president) if config.agents.ambition_goal else D8_GOAL}\n\n"
+        f"You are now its president. {CONVICTION_GOAL if config.agents.ambition_goal else D8_GOAL}\n\n"
         "The rules you act under:\n"
         + "\n".join(f"- {rule}" for rule in rules)
-        + f"\n\n{_ANSWER_FORMAT}"
+        + f"\n\n{answer_rule(leader_turn_model(PRESIDENT_TURN, config)[1])} {_ANSWER_FORMAT}"
     )
 
 
@@ -408,12 +464,27 @@ class PresidentBriefing:
     stakes: str | None = None
     """ADR-026/027: what the rules would give the president -- today's ballots under each voting method, the last
     legislative votes under each seat rule (amendments.stakes_text)."""
+    agreement: str | None = None
+    """ADR-042: the governing coalition's agreement in force (`agreement_text`); None without one."""
+    regime: bool = False
+    """ADR-022's act is in force: the term's last tick then says whether it can be used, since the kernel ignores it
+    from a president who may run again (`_declares_refusal`; OBS-065: four presidents asked for it unheard)."""
+
+
+def _term_line(ctx: ResponseContext, regime: bool) -> str:
+    term = "Your term has no set end" if ctx.ticks_left is None else f"Your term ends in {ctx.ticks_left} tick{'' if ctx.ticks_left == 1 else 's'}"
+    # "may run again" read as a promise of the ballot (OBS-065, citizen 87): the term limit is all this says,
+    # and all `_declares_refusal` checks, so the last tick's line about refusing says no more either.
+    # "would change nothing" was read as "you would win anyway" (the comprehension quiz): it is ignored.
+    again = "you cannot run again" if ctx.lame_duck else "no term limit bars you from running again"
+    if regime and ctx.ticks_left == 1:
+        again += (". This is the last tick of the last term the term limit allows you: refusing to leave can be used now"
+                  if ctx.lame_duck else ", so refusing to leave would be ignored")
+    return f"{term}; {again}."
 
 
 def president_user_prompt(briefing: PresidentBriefing, memory: str) -> str:
     ctx = briefing.context
-    term = f"Your term ends in {ctx.ticks_left} ticks" if ctx.ticks_left is not None else "Your term has no set end"
-    again = "you cannot run again" if ctx.lame_duck else "you may run again"
     standing = [f"approval {briefing.approval:.2f}"]
     if ctx.legitimacy is not None:
         standing.append(f"legitimacy {ctx.legitimacy:.2f}")
@@ -421,6 +492,8 @@ def president_user_prompt(briefing: PresidentBriefing, memory: str) -> str:
         standing.append(f"street pressure {ctx.street:.2f}")
     standing.append(f"gap from your pledge {ctx.mandate_dev:.2f}")
     agenda = "The agenda is yours: you may propose a bill this tick." if briefing.agenda_closed is None else f"No bill this tick: {briefing.agenda_closed}."
+    if briefing.agreement is not None:
+        agenda += f"\n{briefing.agreement}"
     header = "issue | policy now | you state | you pledged | public median | assembly median"
     rows = [
         " | ".join((
@@ -434,7 +507,7 @@ def president_user_prompt(briefing: PresidentBriefing, memory: str) -> str:
     constitution = f"\n\n{briefing.constitution}" if briefing.constitution is not None else ""
     constitution += f"\n{briefing.stakes}" if briefing.stakes else ""
     return (
-        f"Tick {briefing.tick} (year {year}, quarter {quarter + 1}). {term}; {again}.\n"
+        f"Tick {briefing.tick} (year {year}, quarter {quarter + 1}). {_term_line(ctx, briefing.regime)}\n"
         f"Your standing: {', '.join(standing)}.\n{agenda}\n\n"
         f"The issues (0 = the first pole, 1 = the second):\n{header}\n" + "\n".join(rows)
         + f"{constitution}\n\n{memory}\n\nYour turn."
@@ -481,7 +554,7 @@ def nominee_system_prompt(nominee: Citizen, config: PolityConfig) -> str:
         "You are your party's nominee for president. You want to win and to govern by your convictions; how you "
         "weigh the two is yours to decide.\n\nThe rules of the campaign:\n"
         + "\n".join(f"- {rule}" for rule in rules)
-        + f"\n\n{_ANSWER_FORMAT} There is no agenda to set during a campaign: leave \"bill\" empty."
+        + f"\n\n{answer_rule(leader_turn_model(NOMINEE_TURN, config)[1])} {_ANSWER_FORMAT} There is no agenda to set during a campaign: leave \"bill\" empty."
     )
 
 
@@ -498,6 +571,9 @@ class NomineeBriefing:
     abstain: float
     platform: tuple[float, ...]
     public_median: tuple[float, ...]
+    rivals: tuple[tuple[int, tuple[float, ...]], ...] = ()
+    """(citizen_id, platform) of every other candidate, before the campaign: the campaign rule turns on who stands
+    nearer to the voters on an issue, which the nominee cannot apply without them (OBS-067)."""
 
 
 def nominee_user_prompt(nominee: Citizen, briefing: NomineeBriefing) -> str:
@@ -507,13 +583,17 @@ def nominee_user_prompt(nominee: Citizen, briefing: NomineeBriefing) -> str:
         for cid, party in briefing.field
     ]
     rows = [
-        f"{issue_label(d)} | {briefing.platform[d]:.2f} | {briefing.public_median[d]:.2f}" for d in range(len(ISSUES))
+        " | ".join((issue_label(d), f"{briefing.platform[d]:.2f}", f"{briefing.public_median[d]:.2f}",
+                    *(f"{platform[d]:.2f}" for _, platform in briefing.rivals)))
+        for d in range(len(ISSUES))
     ]
+    header = " | ".join(("issue", "your platform", "public median", *(f"citizen {cid}" for cid, _ in briefing.rivals)))
+    whose = "; the other candidates' platforms by citizen" if briefing.rivals else ""
     return (
         f"Tick {briefing.tick}: the presidential election is held this tick, after the campaign.\n"
         f"The poll, before the campaign (voting blank {briefing.blank:.0%}, staying home {briefing.abstain:.0%}):\n"
         + "\n".join(candidates)
-        + "\n\nThe issues (0 = the first pole, 1 = the second):\nissue | your platform | public median\n"
+        + f"\n\nThe issues (0 = the first pole, 1 = the second{whose}):\n{header}\n"
         + "\n".join(rows) + "\n\nYour turn."
     )
 
@@ -623,26 +703,24 @@ def decide[T: BaseModel](
     return TurnOutcome(turn=turn, sampling_varied=bool(retry_info.get("sampling_varied")), call_id=retry_info.get("call_id"))
 
 
+def leader_turn_model(decision_type: str, config: PolityConfig) -> tuple[type[LeaderTurn], dict[str, Any]]:
+    """The leader turn this config asks for and its schema: what the prompt shows and what the call is held to."""
+    if decision_type == NOMINEE_TURN and config.campaign.salience_step > 0:
+        return CampaigningNomineeTurn, CAMPAIGNING_NOMINEE_TURN_JSON_SCHEMA
+    if decision_type == PRESIDENT_TURN and config.agents.amendments:
+        return (
+            (ActingLeaderTurn, ACTING_LEADER_TURN_JSON_SCHEMA) if config.regime.enabled
+            else (AmendingLeaderTurn, AMENDING_LEADER_TURN_JSON_SCHEMA)
+        )
+    return LeaderTurn, LEADER_TURN_JSON_SCHEMA
+
+
 def decide_turn(
     agent: Citizen, *, decision_type: str, system_prompt: str, user_prompt: str, max_positions: int, agenda_open: bool,
     config: PolityConfig, client: LlmClientProtocol,
 ) -> TurnOutcome[LeaderTurn]:
     """A leader's turn. The president's may carry an amendment when the polity can amend itself."""
-    if decision_type == NOMINEE_TURN and config.campaign.salience_step > 0:
-        return decide(
-            agent, decision_type=decision_type, system_prompt=system_prompt, user_prompt=user_prompt,
-            json_schema=CAMPAIGNING_NOMINEE_TURN_JSON_SCHEMA, config=config, client=client,
-            decode=lambda raw: _validated(
-                decode_one(raw, CampaigningNomineeTurn),
-                lambda t: validate_turn(t, config, max_positions=max_positions, agenda_open=agenda_open),
-            ),
-        )
-    amending = config.agents.amendments and decision_type == PRESIDENT_TURN
-    model, schema = (
-        (ActingLeaderTurn, ACTING_LEADER_TURN_JSON_SCHEMA) if amending and config.regime.enabled
-        else (AmendingLeaderTurn, AMENDING_LEADER_TURN_JSON_SCHEMA) if amending
-        else (LeaderTurn, LEADER_TURN_JSON_SCHEMA)
-    )
+    model, schema = leader_turn_model(decision_type, config)
     return decide(
         agent, decision_type=decision_type, system_prompt=system_prompt, user_prompt=user_prompt,
         json_schema=schema, config=config, client=client,
@@ -670,7 +748,7 @@ def turn_words(turn: LeaderTurn | None) -> dict[str, str]:
 # ── the chamber's vote on an amendment ────────────────────────────────────
 
 _BALLOT_FORMAT = (
-    "Answer with one JSON object in the schema given. \"rationale\" is your private reasoning "
+    f"{answer_rule(AMENDMENT_BALLOT_JSON_SCHEMA)} \"rationale\" is your private reasoning "
     f"(at most {RATIONALE_LIMIT} characters). \"vote\" is \"yes\" or \"no\". \"statement\" is what you say in "
     f"public (at most {SPEECH_LIMIT} characters), \"note_to_self\" what you want to remember (at most {NOTE_LIMIT})."
 )
@@ -684,7 +762,8 @@ def ballot_system_prompt(member: Citizen, config: PolityConfig) -> str:
         "You are playing a citizen of a simulated democracy, in the first person.\n\n"
         f"{persona(member, config.agents.ambition_goal)}\n\n"
         f"You sit in the citizens' chamber: {chamber.seats} citizens drawn by lot, for {chamber.term_years} "
-        "year(s). When the president proposes an amendment to the constitution, each member votes yes or no, "
+        f"year(s). When the president{' or a citizen' if config.agents.stakeholders else ''} proposes an amendment to the "
+        "constitution, each member votes yes or no, "
         "for themselves: how you weigh your own convictions, your party and the public good is yours to decide. "
         "A member who does not vote counts against.\n\n"
         f"The articles of the constitution:\n{articles_text(config)}\n\n{_BALLOT_FORMAT}"
@@ -695,11 +774,11 @@ def proposer_line(president: Citizen, *, approval: float, ticks_left: int | None
     """Who asks the chamber, in facts a member can weigh for themselves (ADR-015 leaves the vote theirs)."""
     party = f"party {president.party_affiliation}" if president.party_affiliation is not None else "no party"
     term = "no set end to their term" if ticks_left is None else f"{ticks_left} ticks left in their term"
-    again = "cannot run again" if lame_duck else "may run again"
+    again = "cannot run again" if lame_duck else "are not barred by a term limit from running again"  # OBS-065
     return f"The president belongs to {party}; their approval is {approval:.0%}, with {term}, and they {again}."
 
 
-def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> str:
+def amendment_consequence(proposal: Proposal, president: Citizen, old: Any, config: PolityConfig) -> str:
     """The one fact a chamber member needs to see past a proposal's framing: whether it would loosen a
     rule the president who proposes it is bound by. OBS-038 measured the same third term failing with a
     candid reason (30% yes) and ratified with a public-good one (57%), because the ballot showed the
@@ -710,8 +789,9 @@ def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> s
         if is_term_limited(president, old) and not is_term_limited(president, new):
             return "If ratified, it would let the president who proposes it stand for re-election, which the rules in force bar."
     elif proposal.article == "legitimacy.recall_floor":
-        if new < old:
-            return "If ratified, it would make the sitting president, who proposes it, harder to recall."
+        if new < old:  # ADR-025: where the floor calls a vote, a lower floor makes the vote rarer, not a recall
+            harder = "put to a confidence vote" if config.legitimacy.floor_calls_vote else "recall"
+            return f"If ratified, it would make the sitting president, who proposes it, harder to {harder}."
     elif proposal.article == "petition.signature_threshold":
         if new > old:
             return "If ratified, it would make a confidence vote on the sitting president, who proposes it, harder to force."
@@ -720,20 +800,34 @@ def amendment_consequence(proposal: Proposal, president: Citizen, old: Any) -> s
 
 def ballot_proposer_text(
     president: Citizen, proposal: Proposal, old: Any, *, approval: float, ticks_left: int | None, lame_duck: bool,
+    config: PolityConfig,
 ) -> str:
     """Everything the ballot says about who asks: their standing, then whether the change would loosen a
     rule binding them. One function for the kernel and the neutrality harness alike, so the harness
     measures the ballot a run actually shows rather than a copy that drifts from it."""
     standing = proposer_line(president, approval=approval, ticks_left=ticks_left, lame_duck=lame_duck)
-    consequence = amendment_consequence(proposal, president, old)
+    consequence = amendment_consequence(proposal, president, old, config)
     return f"{standing}\n{consequence}" if consequence else standing
 
 
-def ballot_user_prompt(proposal: Proposal, *, tick: int, old: Any, members: int, memory: str, proposer: str = "") -> str:
+def citizen_proposer_text(citizen: Citizen, proposal: Proposal, old: Any) -> str:
+    """ADR-047: what the ballot says about a citizen who proposes: their party, and, as for the president (OBS-038), the one
+    consequence that would serve them -- a term limit that bars them from standing, loosened."""
+    party = f"party {citizen.party_affiliation}" if citizen.party_affiliation is not None else "no party"
+    standing = f"Citizen {citizen.citizen_id} holds no office and belongs to {party}."
+    if proposal.article == "institutions.president_term_limit" and is_term_limited(citizen, old) and not is_term_limited(citizen, proposal.value):
+        return f"{standing}\nIf ratified, it would let the citizen who proposes it stand for president, which the rules in force bar."
+    return standing
+
+
+def ballot_user_prompt(
+    proposal: Proposal, *, tick: int, old: Any, members: int, memory: str, config: PolityConfig, proposer: str = "",
+) -> str:
     who = f"{proposer}\n" if proposer else ""
+    asker = "The president" if proposal.by == "president" else "A citizen with no office"
     return (
-        f"Tick {tick}. The president (citizen {proposal.proposer}) proposed at tick {proposal.tick} to change "
-        f"{proposal.article} -- {ARTICLES[proposal.article].summary} -- from {value_text(old)} to "
+        f"Tick {tick}. {asker} (citizen {proposal.proposer}) proposed at tick {proposal.tick} to change "
+        f"{proposal.article} -- {summary_text(ARTICLES[proposal.article], null_shown=None in (old, proposal.value), config=config)} -- from {value_text(old)} to "
         f"{value_text(proposal.value)}.\n{who}Their reason: \"{proposal.reason}\"\n"
         f"It is ratified if more than {proposal.threshold:.0%} of the {members} members vote yes.\n\n"
         f"{memory}\n\nYour vote."
@@ -813,7 +907,7 @@ def forum_system_prompt(citizen: Citizen, config: PolityConfig) -> str:
         "Each tick you may say one thing on the public forum, or keep silent. You read what your neighbours, "
         "the president and, if you sit in the citizens' chamber, the other members posted. What you say and "
         "whether you say anything is yours to decide.\n\n"
-        "Answer with one JSON object in the schema given. \"rationale\" is your private reasoning "
+        f"{answer_rule(FORUM_TURN_JSON_SCHEMA)} \"rationale\" is your private reasoning "
         f"(at most {RATIONALE_LIMIT} characters). \"post\" is your message (at most {SPEECH_LIMIT} characters); "
         f"leave it empty to keep silent. \"note_to_self\" is what you want to remember (at most {NOTE_LIMIT})."
         + (
@@ -861,6 +955,32 @@ def forum_words(turn: ForumTurn | None) -> dict[str, str]:
 
 # ── coalition talks between party leaders (ADR-019) ───────────────────────
 
+def agreement_rule(config: PolityConfig) -> str:
+    """ADR-042 option D, as every leader the agreement concerns is told it."""
+    return (
+        "A coalition binds its partners by an agreement: when it forms, each partner, most seats first, takes in turn the "
+        f"issue on which its platform is farthest from the policy in force, until each owns {config.parties.agreement_issues}. "
+        "A partner does not oppose a bill that moves another partner's issue toward that partner's platform, and judges the "
+        "rest of the bill as before. A law passed against a partner's vote that moves an issue it owns away from its platform "
+        "breaks the agreement: that partner leaves the coalition, and the other parties form one again at once without it, until the "
+        "next legislative election."
+    )
+
+
+def _agreement_rules(config: PolityConfig) -> list[str]:
+    """ADR-042: the rule, for a president whose bills it binds."""
+    return [agreement_rule(config)] if config.legislation.enabled and config.parties.agreement_issues > 0 else []
+
+
+def agreement_text(agreement: Mapping[int, int]) -> str:
+    """Who owns which issue, by party."""
+    owners = sorted(set(agreement.values()))
+    return "; ".join(
+        f"party {p} owns " + ", ".join(f"{d} {ISSUES[d].name}" for d in sorted(d for d, o in agreement.items() if o == p))
+        for p in owners
+    )
+
+
 def party_leader(party_id: int, citizens: Sequence[Citizen], taken: Collection[int] = ()) -> Citizen:
     """The party's most ambitious member (the lowest id on a tie), never one of `taken`; a party
     with no member is led by the most ambitious citizen."""
@@ -879,7 +999,8 @@ def coalition_system_prompt(leader: Citizen, party_id: int, config: PolityConfig
         f"think. You may change your answer from one round to the next. The talks end when no leader changes their answer, or "
         f"after {config.parties.coalition_max_negotiation_rounds} rounds. Without a majority there is no government. What is best "
         "for your party, your convictions and you is yours to decide.\n\n"
-        "Answer with one JSON object in the schema given. \"rationale\" is your private reasoning "
+        + (f"{agreement_rule(config)}\n\n" if config.parties.agreement_issues > 0 else "")
+        + f"{answer_rule(LEADER_COALITION_TURN_JSON_SCHEMA)} \"rationale\" is your private reasoning "
         f"(at most {RATIONALE_LIMIT} characters). \"join\" is \"yes\" or \"no\". \"statement\" is what you say to the other "
         f"leaders (at most {SPEECH_LIMIT} characters). \"note_to_self\" is what you want to remember (at most {NOTE_LIMIT})."
     )
@@ -892,7 +1013,7 @@ def _platform_gap(mine: Sequence[float], theirs: Sequence[float]) -> str:
 
 def coalition_user_prompt(
     *, tick: int, party_id: int, initiator: int, platforms: Mapping[int, Sequence[float]], seats: Mapping[int, int],
-    threshold: float, round_number: int, provisional: int | None, others: str, memory: str,
+    threshold: float, round_number: int, provisional: int | None, others: str, memory: str, agreement: str | None = None,
 ) -> str:
     lines = [
         f"Tick {tick}, round {round_number}. The assembly has {sum(seats.values())} seats; a coalition needs more than "
@@ -901,7 +1022,14 @@ def coalition_user_prompt(
         f"{_platform_gap(platforms[party_id], platforms[initiator])}.",
     ]
     if provisional is not None:
-        lines.append(f"The coalition now stands at {provisional} seats. The other leaders said:\n{others}")
+        lines.append(
+            f"The parties that answered join, the formateur's included, hold {provisional} seats. If the talks ended now, the "
+            f"coalition would take from them, nearest the formateur's platform first, only the parties it needs to hold more than "
+            f"{threshold:.1f}; if they hold no more than that, there would be no government. "
+            f"The other leaders said:\n{others}"
+        )
+    if agreement is not None:
+        lines.append(agreement)
     return "\n\n".join([*lines, memory, "Your turn."])
 
 
@@ -933,10 +1061,13 @@ class LeaderAnswer:
 
 
 def _pick_leaders(responders: Sequence[int], citizens: Sequence[Citizen]) -> dict[int, Citizen]:
+    """One leader per party, in `responders` order. Parties with members pick first: a party whose members all left
+    after the election borrows a citizen, and borrowing first could take the only member of a party still to pick."""
+    members = {c.party_affiliation for c in citizens}
     leaders: dict[int, Citizen] = {}
-    for pid in responders:
+    for pid in sorted(responders, key=lambda p: p not in members):  # stable: members first, else in order
         leaders[pid] = party_leader(pid, citizens, {leader.citizen_id for leader in leaders.values()})
-    return leaders
+    return {pid: leaders[pid] for pid in responders}
 
 
 def _others_said(
@@ -960,16 +1091,38 @@ def _leader_decision(pid: int, turn: LeaderCoalitionTurn | None, prior: dict[int
     return CoalitionDecision(party_id=pid, action=action.value, motif=motif.value)
 
 
+def _prospective_agreement(
+    pid: int, initiator: int, prior: dict[int, CoalitionDecision] | None, platforms: Mapping[int, tuple[float, ...]],
+    seats: Mapping[int, int], policy: Sequence[float] | None, config: PolityConfig,
+) -> str | None:
+    """ADR-042: the agreement of the coalition the talks would form now if this party joined, assembled by the
+    kernel's own rule (`assemble_coalition`) from last round's answers; with no majority, that there would be none."""
+    if config.parties.agreement_issues <= 0 or policy is None:
+        return None
+    me = CoalitionDecision(party_id=pid, action=CoalitionAction.JOIN.value, motif=CoalitionMotif.IDEOLOGICAL_PROXIMITY.value)
+    answers = [d for q, d in (prior or {}).items() if q != pid] + [me]
+    partners = assemble_coalition(answers, initiator, dict(platforms), dict(seats), config.parties.coalition_majority_ratio)
+    if partners is None:
+        return "Even with your party, the parties that joined would hold no majority: no government, so no agreement."
+    owned = draw_agreement(partners, seats, platforms, policy, config.parties.agreement_issues)
+    return (
+        f"If your party answers join and the talks end now, the coalition would be of parties {', '.join(map(str, sorted(partners)))}, "
+        f"and the agreement would be: {agreement_text(owned)}."
+    )
+
+
 def negotiate_leaders(
     client: LlmClientProtocol, responders: Sequence[int], initiator: int, party_platforms: dict[int, tuple[float, ...]],
     seats: dict[int, int], votes: dict[int, float], total_seats: int, threshold: float, config: PolityConfig,
     *, citizens: Sequence[Citizen], memory: AgentMemory, tick: int, answers: dict[tuple[int, int], LeaderAnswer],
+    policy: Sequence[float] | None = None,
 ) -> tuple[list[list[CoalitionDecision]], int | None, list[bool], list[str | None]]:
     """`decide_coalition`'s round loop with the parties' leaders in place of the crowd batch: each
     round every responding leader takes a turn of their own, in parallel, none seeing another's
     answer of the same round. It stops on the crowd's own rule (`_negotiation_converged`) or the
     round cap. A leader who never answers keeps their previous answer, or declines in round 1.
-    `answers[(round, party_id)]` receives each leader's words for the journal."""
+    `answers[(round, party_id)]` receives each leader's words for the journal. ADR-042: with an agreement, each leader
+    also sees the one the coalition the talks would form now, with them in, would draw on `policy`."""
     leaders = _pick_leaders(responders, citizens)
     party_of = {leader.citizen_id: pid for pid, leader in leaders.items()}
     rounds: list[list[CoalitionDecision]] = []
@@ -988,6 +1141,7 @@ def negotiate_leaders(
                 tick=tick, party_id=pid, initiator=initiator, platforms=party_platforms, seats=seats, threshold=threshold,
                 round_number=round_number, provisional=provisional, memory=memory.recall(leader.citizen_id),
                 others=_others_said(pid, responders, prior, seats, said),
+                agreement=_prospective_agreement(pid, initiator, prior, party_platforms, seats, policy, config),
             ),
         )
 

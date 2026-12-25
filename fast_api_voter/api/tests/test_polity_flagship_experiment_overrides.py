@@ -62,21 +62,61 @@ def test_freezing_also_drops_scripted_amendments(tmp_path: Path) -> None:
         profiles.experiment_overrides(base, threshold=None, freeze_amendments=False, without=["forward_stakes"])
 
 
+def test_without_the_forum_its_shifts_and_party_moves_go_too_and_the_config_validates(tmp_path: Path) -> None:
+    base = profiles.flagship_config(
+        engine="llm", years=2, population=50, seats=8, seed=1, output_dir=tmp_path,
+        max_batch_replays=0, provider=None, workers=1, profile="scenario",
+    )
+    assert base.agents.forum and base.agents.stance_step > 0 and base.agents.party_moves
+    arm = profiles.experiment_overrides(base, threshold=None, freeze_amendments=False, without=["forum"])
+    assert (arm.agents.forum, arm.agents.stance_step, arm.agents.party_moves) == (False, 0.0, False)
+    assert arm.agents.president and arm.agents.coalition  # OBS-068: only the forum goes
+    validate_config(arm)
+    with pytest.raises(ValueError, match="nothing to turn off -- it needs the forum"):
+        profiles.experiment_overrides(arm, threshold=None, freeze_amendments=False, without=["forum"])
+    import dataclasses
+
+    anchored = dataclasses.replace(base, dynamics=dataclasses.replace(base.dynamics, anchor_follow=0.5, persuasion_step=0.1))
+    validate_config(anchored)
+    kept = profiles.experiment_overrides(anchored, threshold=None, freeze_amendments=False, without=["forum"])
+    assert kept.dynamics.anchor_follow == 0.5  # ADR-043: the anchor follows persuasion too, which the forum ablation keeps
+    validate_config(kept)
+    silent = dataclasses.replace(anchored, dynamics=dataclasses.replace(anchored.dynamics, persuasion_step=0.0))
+    dropped = profiles.experiment_overrides(silent, threshold=None, freeze_amendments=False, without=["forum"])
+    assert dropped.dynamics.anchor_follow == 0.0  # nothing left for it to follow
+    validate_config(dropped)
+
+
+def test_the_sweep_takes_the_forum_arm(seed_sweep: Any) -> None:
+    import argparse
+
+    with pytest.raises(SystemExit) as parsed:  # the choice is checked as it is read, before --help exits cleanly
+        seed_sweep.main(["--without", "forum", "--help"])
+    assert parsed.value.code == 0
+
+    flags = seed_sweep._run_flags(argparse.Namespace(engine="llm", profile="scenario", threshold=None, thinking_token_budget=None,
+                                                     freeze_amendments=False, without=["forum"]))
+    assert flags[-2:] == ["--without", "forum"]
+    arms = seed_sweep._run_flags(argparse.Namespace(engine="llm", profile="scenario", threshold=None, thinking_token_budget=None,
+                                                    freeze_amendments=False, without=[], stakeholders=10, told=True))
+    assert arms[-3:] == ["--stakeholders", "10", "--told"]  # ADR-047's arms
+
+
 def test_the_sweep_passes_the_arms_flags_and_one_directory_holds_one_arm(seed_sweep: Any, tmp_path: Path) -> None:
     import argparse
 
     sweep = seed_sweep
-    args = argparse.Namespace(engine="llm", profile="exploration", threshold=0.03, freeze_amendments=True, without=[])
+    args = argparse.Namespace(engine="llm", profile="exploration", threshold=0.03, thinking_token_budget=None, freeze_amendments=True, without=[])
     flags = sweep._run_flags(args)
     assert flags == ["--engine", "llm", "--profile", "exploration", "--threshold", "0.03", "--freeze-amendments"]
-    arm = sweep._run_flags(argparse.Namespace(engine="llm", profile="exploration", threshold=None, freeze_amendments=False,
+    arm = sweep._run_flags(argparse.Namespace(engine="llm", profile="exploration", threshold=None, thinking_token_budget=6144, freeze_amendments=False,
                                               without=["ambition-goal"]))
-    assert arm == ["--engine", "llm", "--profile", "exploration", "--without", "ambition-goal"]
+    assert arm == ["--engine", "llm", "--profile", "exploration", "--thinking-token-budget", "6144", "--without", "ambition-goal"]
     sweep._claim_output_dir(tmp_path, flags)
     sweep._claim_output_dir(tmp_path, flags)  # the same arm resumes
     with pytest.raises(SystemExit, match="use another --output-dir"):
         sweep._claim_output_dir(tmp_path, sweep._run_flags(argparse.Namespace(
-            engine="llm", profile="exploration", threshold=0.05, freeze_amendments=True, without=[])))
+            engine="llm", profile="exploration", threshold=0.05, thinking_token_budget=None, freeze_amendments=True, without=[])))
 
 
 
@@ -104,6 +144,8 @@ def test_the_scenario_profile_hands_the_crowd_to_the_rules_and_keeps_the_agents(
     validate_config(scenario)
     twin = profiled("scenario", engine="deterministic")
     assert not twin.llm.enabled and not twin.agents.president and twin.dynamics.drift_std == 0.18
+    # ADR-043: persuasion stays off (no step adopted once its fault was fixed)
+    assert scenario.dynamics.persuasion_step == twin.dynamics.persuasion_step == explored.dynamics.persuasion_step == 0.0
     validate_config(twin)
     assert tuple(profiles.PROFILES) == ("flagship", "exploration", "scenario")
     # A flag outranks the profile, and the contradiction is refused rather than rewritten.
