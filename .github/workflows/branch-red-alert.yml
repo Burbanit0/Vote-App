@@ -30,6 +30,7 @@ on: # zizmor: ignore[dangerous-triggers] reads run metadata via the API, never c
       - DAST — ZAP Baseline
       - Workflow Lint
       - zizmor online
+      - Playwright Image Watch
     types: [completed]
   schedule:
     - cron: '23 9 * * *' # daily, distinct from every other cron in this repo

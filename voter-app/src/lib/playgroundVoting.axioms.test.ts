@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { ruleWinnerFromRanks, type Rule } from './playgroundVoting';
 import { METHOD_CRITERIA_ENTRIES, type CriterionKey } from '../data/methodCriteria';
 

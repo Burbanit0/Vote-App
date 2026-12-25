@@ -2,7 +2,8 @@
 
 > Where each part of the project stands and what comes next. One page, updated at
 > the end of each phase of [`PLAN_BEYOND_CI.md`](plan/PLAN_BEYOND_CI.md) and whenever
-> the next steps change. Last update: **2026-12-25** (Polity and the owner's list only): `polity` is
+> the next steps change. Last update: **2026-12-25** (the owner's plan up to 0.4.0, and the list of
+> what waits on them). Before that, 2026-12-24 (Polity and the owner's list only): `polity` is
 > synced into `develop` (#1256), and Polity's simulated society is to be made more realistic before
 > the next release. Earlier that day: Polity's plan
 > ([`polity-state-2026-11.md`](plan/polity/polity-state-2026-11.md)) is down to its close-out. Before that,
@@ -32,19 +33,27 @@ Phase 4, which W6 was the last build item of; what remains of it waits on you (b
 
 ## Next steps
 
+**The plan up to 0.4.0 (the owner's call, 2026-12-25; settled, do not ask again what comes next):**
+implement the new features in Polity and update the UI to match them before releasing 0.4.0. The release
+also waits for every [work order](plan/vote-app/WORK_ORDERS_2026-11.md) (the three Phase 7 features
+included) and for the realism work (item 3 below, put first on 2026-12-24). The Polity feature list is not
+written yet. Built and off by default today: the press (rule press and model journalist, ADR-046),
+citizens with a stake (ADR-047), coalition discipline and the override (ADR-048) and the three
+re-election settings (ADR-049).
+
 1. **Correctness** ([Phase 3](plan/vote-app/PLAN_GLOBAL_2026-11.md#phase-3-correctness)),
    what is left: one stated convention for truncated ballots per rule and one shared
    pairwise-defeat definition; one electorate for both engines; #926's leftovers (what `LISTING_ORDER_TIES.md`'s
    Open list still holds; the apportionment comparison is by design). The first two are high-risk paths.
 2. **Process diet** ([Phase 6](plan/vote-app/PLAN_GLOBAL_2026-11.md#phase-6-process-diet)),
-   starting with a scheduled check of the Playwright image digest (it cost the first sync
-   its red run) and #692. Closing `PLAN_BEYOND_CI`: W3.5 (class mode) waits for the teacher
+   now #692 (the scheduled check of the Playwright image digest is built, work order P6-6). Closing `PLAN_BEYOND_CI`: W3.5 (class mode) waits for the teacher
    outreach, and the preprint for its author line.
 3. **Polity's realism, before the next release** (the owner's call, 2026-12-24): against the
    [targets](plan/polity/realism-targets.md), coalition discipline with an override (ADR-048, #1258) takes
-   bills enacted from 15% to 60%, but both are off in every profile. Then re-election, which neither
-   setting moves much (42% of the presidents who run again win, at most 49% with them on, against a
-   target of 60% to 80%). `develop` has the new `/polity` page and the reference runs since
+   bills enacted from 15% to 60%, but both are off in every profile. Re-election has three settings
+   built, off too (ADR-049, #1260): with all three on, 78% of the presidents who run again win instead
+   of 42%, inside the 60% to 80% target on seeds 1-30 (seeds 31-60 are still unseen). With ADR-048 on as well
+   it is 86%, above the target. `develop` has the new `/polity` page and the reference runs since
    #1256; they reach the live site with the next release, which also waits on every
    [work order](plan/vote-app/WORK_ORDERS_2026-11.md) (the owner's rule).
 4. **Polity's close-out** ([`polity-state-2026-11.md`](plan/polity/polity-state-2026-11.md)):
@@ -55,19 +64,15 @@ Phase 4, which W6 was the last build item of; what remains of it waits on you (b
 
 ## Waiting on the owner
 
-- **Polity, what comes after this plan**: Stage 5 of [`polity-state-2026-11.md`](plan/polity/polity-state-2026-11.md)
-  ends with that decision. Realism comes first (2026-12-24); what follows it is open. The upstream
-  vLLM request drafted in EXP-026 is yours to file.
-- **Turning coalition discipline or the override on in a profile** (ADR-048, #1258): a
-  separate decision, with that profile's version bumped.
+- **The upstream vLLM request** drafted in EXP-026 is yours to file.
+- **Turning coalition discipline, the override (ADR-048, #1258) or the re-election settings
+  (ADR-049, #1260) on in a profile**: a separate decision, with that profile's version bumped.
 - **Work orders**: decisions D4, D5, D7, D8 and D9 block some of them
   ([work orders](plan/vote-app/WORK_ORDERS_2026-11.md)).
 - **Draft PR**: #1202 (the December tech radar).
 - **What to do with the free journalist** (ADR-046 step 5c): left to its own judgement, the 27B always runs the newest
   story ([third replay](plan/polity/press-journalist-replay.md)), as a script would. The 8-year run is not started; the
   CPU stage of its [preregistration](plan/polity/press-journalist-run.md) can still say what the press does.
-- **#1248**, the CI health snapshot on `develop`, is red from before the sync and behind `develop`:
-  update its branch so the checks run again. A snapshot left to go stale fails the CI health check on every PR.
 - **`CI_HEALTH_PAT`** was renewed on 2026-12-23 and probably lasts 90 days: renew it before about
   2027-03-23, or the CI health snapshot goes stale.
 - **#917's e2e path filter**, also in its body: three backend files the static check reads
