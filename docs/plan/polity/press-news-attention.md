@@ -1,6 +1,6 @@
 # What a news story does to its readers
 
-> **status:** proposal, rewritten 2026-12-25 to the owner's design, for approval. Nothing here is built. Follows [ADR-046](../../adr/ADR-046-press-and-places-proposed.md) and the free journalist (#1271).
+> **status:** proposal, rewritten 2026-12-25 to the owner's design, approved by the owner the same day with one change (scandals count). Nothing here is built yet. Follows [ADR-046](../../adr/ADR-046-press-and-places-proposed.md) and the free journalist (#1271).
 
 **The proposal in one line.** A reader judges the story from their own views: it changes what they think of those responsible, and moves
 their own position on that topic a little. Nothing says in advance whether a story is good or bad for the president.
@@ -53,6 +53,11 @@ were blocked or rejected, which today cost their author nothing.
 
 "Less when far" is my reading of "according to their opinions". The studies lean toward everyone moving by about the same amount.
 
+### Effect 3: a scandal
+
+A scandal has no topic, so readers do not judge it from their views: it costs the president, less with their own party's voters (the owner's call,
+2026-12-25). Every scandal in the simulation is about the sitting president, about five in a 30-year run. It lasts until the next story.
+
 ### By story
 
 | Story | Judgement of those responsible | Own position |
@@ -60,7 +65,7 @@ were blocked or rejected, which today cost their author nothing.
 | a bill passed, rejected or blocked | yes, on its issues | toward the bill |
 | the pledge | yes: on the issue where the president moved most, are they now closer to me or further? | none |
 | a party leaving the government, a petition | none, attention only | none |
-| a scandal | none in this version: it has no issue to agree with | none |
+| a scandal | yes, against the president, half as much from their own party's voters; no issue, so no attention | none |
 | a change to the rules | not in this test (see Limits) | none |
 
 The flat cost of the pledge distance, the same for every reader, goes (`press_weight` 0): each reader now judges the move themselves.
@@ -81,27 +86,40 @@ Worked out from the three 30-year reference runs (155 bills, 500 citizens, end-o
 | **0.10** | **about 0.0075** | inside it: 0.007 to 0.011, for opinions that spread by 0.22 |
 | 0.20 | about 0.015 | above it |
 
+| Scandal cost | Change in readers' approval, half for the president's own party |
+|---|---|
+| 0.03 | -3 points |
+| **0.05** | **-6 points** |
+| 0.08 | -11 points |
+
+Published figures for one scandal run from about 3 points (Ostrom and Simon, 1989, cited in a [review](https://journals.shareok.org/arp/article/view/193/888)) to 9 or
+10 (a [Cato commentary](https://www.cato.org/commentary/scandalous-times-bush-could-learn-clinton), an opinion piece); both read as search summaries. A meta-analysis of 78 studies
+finds [mostly negative effects](https://ijoc.org/index.php/ijoc/article/viewFile/7100/2418) (search summary). On own-party voters the evidence is split: they judge
+a scandal less harshly, but [one experiment](https://doaj.org/article/4d8a9c8b895e46f1bee1ba5b5343ec3d) finds their votes fall just as much (search summary).
+
 ## The test (CPU, no model)
 
 Rule-only `scenario` profile, 30 years, seeds 1-30. Scripts play the editor:
 
 - **Law reporter**: the latest bill, else the pledge.
-- **Watchdog**: a petition or a government break-up first, then a blocked bill, then the pledge, then other bills.
+- **Watchdog**: a scandal first, then a petition or a government break-up, then a blocked bill, then the pledge, then other bills.
 - **Placebo**: the Law reporter's story, moved to an issue drawn at random.
 
 | Arms | Runs |
 |---|---|
 | Off | 30 |
-| Effect 1 alone, effect 2 alone, both; each with the three editors, at the middle sizes | 270 |
-| Both, Law reporter, at the low sizes and at the high sizes | 60 |
+| Effect 1 alone, effect 2 alone, all three effects; each with the three editors, at the middle sizes | 270 |
+| The scandal effect alone, Watchdog (the only editor that runs scandals) | 30 |
+| All, Law reporter, at the low sizes and at the high sizes | 60 |
 
 **Main measure: does it change who wins?** At each presidential election the same voters choose among the same candidates again with the
-effect taken out. Comparing two whole runs would not do: any small change sends a run elsewhere, so they would differ anyway. In the "both"
-arms each effect is taken out in turn, which tells them apart. For effect 2, what readers passed on to their neighbours stays in.
+effect taken out. Comparing two whole runs would not do: any small change sends a run elsewhere, so they would differ anyway. In the "all"
+arms each effect is taken out in turn, which tells them apart. The scandal cost is recounted at its three sizes on the same runs. For effect 2, what readers passed on to their neighbours stays in.
 
 | | Measure | Bar |
 |---|---|---|
-| M1 | elections where the winner differs, for effect 1, effect 2 and both, Law reporter | **at least 10%**: the effect matters |
+| M1 | elections where the winner differs, for effect 1, effect 2 and all, Law reporter | **at least 10%**: the effect matters |
+| M1s | the same for a scandal, Watchdog, among elections where a scandal is the standing story | **at least 10%**, with the number of such elections: there may be few |
 | M2 | on the Law reporter's runs, elections where the Watchdog's story would give another winner | **at least 10%**: the choice of story matters |
 | M3 | M1 against the Placebo's | reported: is news different from noise? |
 | M4 | president's approval among readers and non-readers after a story, by subject | reported |
@@ -122,7 +140,7 @@ spread of opinions at year 30 within 10%, and their split into two camps (`bimod
 | misses at the middle sizes, passes at the high ones | | reported as "only when stronger than the studies"; not adopted |
 | misses everywhere | | closed as "built, not adopted" |
 
-The high sizes run only with both effects together; taking each out in turn gives the reading per effect. The bars are my proposals: "one election
+The high sizes run only with the effects together; taking each out in turn gives the reading per effect. The bars are my proposals: "one election
 in ten" is a choice about what is worth a mechanism, not a significance test.
 
 ## What I expect
@@ -130,7 +148,8 @@ in ten" is a choice about what is worth a mechanism, not a significance test.
 - **Effect 1**: visible in approval, uncertain for winners. Readers for and against a bill partly cancel out.
 - **Effect 2**: probably nothing on winners. A president persuading people directly changed nothing readable up to a step of 0.2
   ([ADR-043](../../adr/ADR-043-leaders-persuade-proposed.md)), and one story moves people less.
-- **Both**: close to effect 1 alone.
+- **Scandals**: visible in approval, rarely decisive, since there are so few.
+- **All together**: close to effect 1 alone.
 - M6 should not move: a scripted president does not read the paper.
 
 ## Limits
@@ -143,10 +162,10 @@ in ten" is a choice about what is worth a mechanism, not a significance test.
 - **One paper.** No competition, no owner, no silencing: the press-freedom sign is not covered.
 - **Narrow evidence.** Most of it is American, and some was read only as an abstract or a search summary (see the table).
 
-## To approve
+## Decided by the owner, 2026-12-25
 
-1. **Nobody is pushed away**: a reader far from a bill stays put instead of moving against it.
-2. **The middle sizes**: judgement 4, position 0.10, attention 0.05.
-3. **Blame goes to whoever proposed the bill**, even when it was blocked or rejected.
-4. **Scandals change nothing** in this version.
-5. **The two bars** at 10%.
+1. A reader far from a bill stays put; nobody is pushed away.
+2. The middle sizes: judgement 4, position 0.10, attention 0.05.
+3. Whoever proposed the bill is judged for it, even when it was blocked or rejected.
+4. A scandal hurts the president, less with their own party's voters. **Its size, 0.05, is my proposal and awaits the owner before the test runs.**
+5. The bars stay at 10%.

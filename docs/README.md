@@ -66,7 +66,7 @@ Every plan's first lines say its status: **live** (being executed or maintained)
 | [`polity/plan-scenarios-v1.md`](plan/polity/plan-scenarios-v1.md), from a world to an instrument: trajectories, archetypes, the divergence test | |
 | [`polity/plan-press-and-places.md`](plan/polity/plan-press-and-places.md), build order for a press and places to talk (ADR-046; the press is built and off) | |
 | [`polity/press-journalist-run.md`](plan/polity/press-journalist-run.md), preregistration of the model journalist in a run (ADR-046 step 5c (b); written 2026-12-24, nothing run) | |
-| [`polity/press-news-attention.md`](plan/polity/press-news-attention.md), proposal: readers judge a news story from their own views, and move a little on its topic (written 2026-12-25, awaits the owner, nothing built) | |
+| [`polity/press-news-attention.md`](plan/polity/press-news-attention.md), proposal: readers judge a news story from their own views, and move a little on its topic (written 2026-12-25, approved, nothing built yet) | |
 | [`polity/realism-targets.md`](plan/polity/realism-targets.md), what a realistic run should read, fixed before tuning (written 2026-12-24) | |
 | [`polity/plan-test-readiness.md`](plan/polity/plan-test-readiness.md), what the architecture must settle before the experiments | |
 | [`PLAN_AI_TOOLING_2026-12.md`](plan/PLAN_AI_TOOLING_2026-12.md), AI tooling, correctness oracles and the LLM stack, from six research documents of December 2026 | |
