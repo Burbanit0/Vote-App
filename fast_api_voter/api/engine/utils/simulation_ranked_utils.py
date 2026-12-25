@@ -62,28 +62,9 @@ def get_condorcet_winner(votes: list[Any], blank_candidate_name: str = "") -> Op
     """
     if not votes:
         return None
-    is_dict = _is_dict_format(votes)
-    candidates = set()
-    for vote in votes:
-        candidates.update(_get_ranking(vote, is_dict))
-
-    wins: "defaultdict[Any, int]" = defaultdict(int)
-    for candidate_1, candidate_2 in combinations(candidates, 2):
-        for vote in votes:
-            ranking = _get_ranking(vote, is_dict)
-            rank_1 = ranking.index(candidate_1) if candidate_1 in ranking else float("inf")
-            rank_2 = ranking.index(candidate_2) if candidate_2 in ranking else float("inf")
-            if rank_1 < rank_2:
-                wins[(candidate_1, candidate_2)] += 1
-            elif rank_2 < rank_1:
-                wins[(candidate_2, candidate_1)] += 1
-
-    for candidate in candidates:
-        if all(
-            wins.get((candidate, other), 0) > wins.get((other, candidate), 0)
-            for other in candidates
-            if other != candidate
-        ):
+    pw = _pairwise_wins(votes)
+    for candidate in pw:
+        if all(_beats(pw, candidate, other) for other in pw if other != candidate):
             return str(candidate)
     return None
 
@@ -697,32 +678,17 @@ def get_minimax_winner(
     """
     if not votes:
         return None
-    is_dict = _is_dict_format(votes)
-    candidates = set()
-    for vote in votes:
-        candidates.update(_get_ranking(vote, is_dict))
-
-    opposition: "defaultdict[Any, int]" = defaultdict(int)
-    for c1, c2 in combinations(candidates, 2):
-        for vote in votes:
-            ranking = _get_ranking(vote, is_dict)
-            pos1 = ranking.index(c1) if c1 in ranking else float("inf")
-            pos2 = ranking.index(c2) if c2 in ranking else float("inf")
-            if pos2 < pos1:
-                opposition[(c1, c2)] += 1
-            elif pos1 < pos2:
-                opposition[(c2, c1)] += 1
-
-    if not candidates:
+    pw = _pairwise_wins(votes)
+    if not pw:
         return None
-    max_opposition = {
-        candidate: max(
-            (opposition.get((candidate, other), 0) for other in candidates if other != candidate),
-            default=0,
-        )
-        for candidate in candidates
+    # A defeat weighs its margin, as in the client. Votes against alone would not be
+    # Condorcet-consistent on short ballots, where a duel does not count every voter.
+    worst_margin = {
+        candidate: max((pw[other][candidate] - pw[candidate][other]
+                        for other in pw if other != candidate), default=0)
+        for candidate in pw
     }
-    return str(best(max_opposition, lambda c: -max_opposition[c], seed))
+    return str(best(worst_margin, lambda c: -worst_margin[c], seed))
 
 
 def get_schulze_winner(
@@ -735,28 +701,11 @@ def get_schulze_winner(
     """
     if not votes:
         return None
-    is_dict = _is_dict_format(votes)
-    candidates: list[Any] = []
-    seen: set[Any] = set()
-    for vote in votes:
-        for c in _get_ranking(vote, is_dict):
-            if c not in seen:
-                seen.add(c)
-                candidates.append(c)
+    # d[a][b] = # voters ranking a above b.
+    d = _pairwise_wins(votes)
+    candidates = list(d)
     if not candidates:
         return None
-
-    # Pairwise preference counts d[a][b] = # voters ranking a above b.
-    d = {a: {b: 0 for b in candidates} for a in candidates}
-    for c1, c2 in combinations(candidates, 2):
-        for vote in votes:
-            ranking = _get_ranking(vote, is_dict)
-            pos1 = ranking.index(c1) if c1 in ranking else float("inf")
-            pos2 = ranking.index(c2) if c2 in ranking else float("inf")
-            if pos1 < pos2:
-                d[c1][c2] += 1
-            elif pos2 < pos1:
-                d[c2][c1] += 1
 
     # Strongest paths: keep only the winning direction, then widest-path
     # Floyd–Warshall with the intermediate node `i` as the OUTERMOST loop.
@@ -799,8 +748,10 @@ def get_schulze_winner(
 
 def _pairwise_wins(votes: list[Any]) -> dict[str, dict[str, int]]:
     """
-    Build a pairwise wins matrix from a list of rankings.
-    pw[a][b] = number of ballots where a is ranked above b.
+    The one duel count every pairwise rule reads: pw[a][b] = number of ballots
+    that put a above b. A candidate a ballot leaves out is below every candidate
+    it ranks, and a ballot that ranks neither a nor b has no say between them
+    (docs/spec/truncated-ballots.md). A name listed twice counts at its first place.
     """
     is_dict = _is_dict_format(votes)
     cand_set: set[str] = set()
@@ -810,7 +761,9 @@ def _pairwise_wins(votes: list[Any]) -> dict[str, dict[str, int]]:
     pw: dict[str, dict[str, int]] = {c: {d: 0 for d in cand_set} for c in cand_set}
     for v in votes:
         ranking = _get_ranking(v, is_dict)
-        pos = {c: i for i, c in enumerate(ranking)}
+        pos: dict[str, int] = {}
+        for i, c in enumerate(ranking):
+            pos.setdefault(c, i)
         for a, b in combinations(cand_set, 2):
             pa = pos.get(a, len(ranking))
             pb = pos.get(b, len(ranking))
@@ -819,6 +772,12 @@ def _pairwise_wins(votes: list[Any]) -> dict[str, dict[str, int]]:
             elif pb < pa:
                 pw[b][a] += 1
     return pw
+
+
+def _beats(pw: dict[str, dict[str, int]], a: str, b: str) -> bool:
+    """a defeats b when more ballots put a above b than b above a, however many
+    ballots say nothing about the two."""
+    return pw[a][b] > pw[b][a]
 
 
 def get_copeland_winner(
@@ -837,14 +796,11 @@ def get_copeland_winner(
     if not candidates:
         return None
 
-    n_voters = len(votes)
-    half     = n_voters / 2  # strict majority threshold
-
     copeland: dict[str, int] = {}
     total_wins: dict[str, int] = {}
     for c in candidates:
-        w = sum(1 for d in candidates if d != c and pw[c][d] > half)
-        l = sum(1 for d in candidates if d != c and pw[d][c] > half)
+        w = sum(1 for d in candidates if d != c and _beats(pw, c, d))
+        l = sum(1 for d in candidates if d != c and _beats(pw, d, c))
         copeland[c]    = w - l
         total_wins[c]  = w
 

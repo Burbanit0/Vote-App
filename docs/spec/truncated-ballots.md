@@ -56,17 +56,17 @@ other. The two engines treat them differently.
 | `borda` | positional | B | A | no | 24/60 | no | yes | no |
 | `nanson` | positional | B | A | no | 32/60 | no | yes | no |
 | `baldwin` | positional | B | A | no | 33/60 | no | yes | no |
-| `condorcet` | pairwise | A | A, B, C, D | no | 43/60 | no | yes | no |
-| `minimax` | pairwise | A | A, B, C, D | no | 45/60 | no | yes | no |
-| `schulze` | pairwise | A | A, B, C, D | no | 40/60 | no | yes | no |
-| `ranked_pairs` | pairwise | A | A, B, C, D | no | 40/60 | no | yes | no |
-| `kemeny` | pairwise | A | A, B, C, D | no | 41/60 | no | yes | no |
-| `black` | pairwise | A | A, B, C, D | no | 37/60 | no | yes | no |
-| `raynaud` | pairwise | A | A, B, C, D | no | 38/60 | no | yes | no |
-| `benham` | pairwise | A | A, B, C, D | no | 38/60 | no | yes | no |
-| `river` | pairwise | A | A, B, C, D | no | 40/60 | no | yes | no |
-| `smith_irv` | pairwise | A | A, B, C, D | no | 34/60 | no | yes | no |
-| `split_cycle` | pairwise | A | A, B, C, D | no | 36/60 | no | yes | no |
+| `condorcet` | pairwise | A | A | yes | 0/60 | no | yes | no |
+| `minimax` | pairwise | A | A | yes | 0/60 | no | yes | no |
+| `schulze` | pairwise | A | A | yes | 0/60 | no | yes | no |
+| `ranked_pairs` | pairwise | A | A | yes | 0/60 | no | yes | no |
+| `kemeny` | pairwise | A | A | yes | 0/60 | no | yes | no |
+| `black` | pairwise | A | A | yes | 16/60 | no | yes | no |
+| `raynaud` | pairwise | A | A | yes | 0/60 | no | yes | no |
+| `benham` | pairwise | A | A | yes | 0/60 | no | yes | no |
+| `river` | pairwise | A | A | yes | 0/60 | no | yes | no |
+| `smith_irv` | pairwise | A | A | yes | 0/60 | no | yes | no |
+| `split_cycle` | pairwise | A | A | yes | 12/60 | no | yes | no |
 
 (`condorcet` is the client's name for Copeland's method, `kemeny` for the backend's `kemeny_young`.)
 
@@ -128,19 +128,12 @@ ballot of `n` names gives position `p` the points `n - 1 - p`, so a bullet vote 
 The client scores `m - 1 - rank` on a field of `m`, so the same bullet vote gives A `m - 1`. On the duel
 probe's three bullet votes the backend elects B and the client A.
 
-**Pairwise.** Seven rules call the backend's one duel count, `_pairwise_wins` (Copeland, Kemeny-Young,
-Raynaud, ranked pairs, river, Smith-IRV, split cycle). Minimax and Schulze count duels themselves; Black
-and Benham ask for a Condorcet winner and fall back (Black on Borda by ballot length, Benham on IRV).
-On `[[A, B], [C]]` the shared count is:
-
-- *backend*: an unranked candidate is **below every ranked one**, and a ballot that ranks neither of two
-  candidates casts **no vote** in their duel (A beats B once, A beats C once, C beats A and B once;
-  nothing between A and B from the second ballot);
-- *client*: `pairwise()` gives an unranked candidate position 0, the **top**, and an exact tie in position
-  goes to the later-listed candidate, so the counts are `[[0,1,0],[1,0,0],[2,2,0]]`: the unranked C beats
-  A and B on both ballots, and A against B is decided by the listing. That is `pairwise()` assuming a
-  full ranking, not a reading anyone chose. On the duel probe all eleven pairwise rules elect A on the
-  backend and a different candidate, depending on how the field is listed, on the client.
+**Pairwise.** Both engines read one duel count (backend `_pairwise_wins`, client `pairwise()`): a
+candidate a ballot leaves out is **below every ranked one**, a ballot that ranks neither of two
+candidates casts **no vote** in their duel, and a candidate defeats another when more ballots prefer it,
+however many say nothing. On `[[A, B], [C]]`, A beats B once, A beats C once, and C beats A and B once.
+Minimax weighs a defeat by its margin on both sides. Black and Split Cycle still differ on some
+short-ballot profiles: each falls back on Borda, which the engines score differently.
 
 **The field.** The backend reads the candidates off the ballots: a candidate that no ballot ranks is not
 in the field. The client counts all `m`. On the field probe the backend's anti-plurality and Coombs elect
@@ -159,8 +152,9 @@ These were the disagreements work order P3-6 (one convention) waited on. **Answe
 2, points by the field; 3, the candidates on offer; 4, a client twin of the backend's per-voter lot;
 5, no truncated ballots in the live playground for now. Asked separately the same day: in
 anti-plurality and Coombs, a short ballot's last place goes to one of the unranked candidates, drawn
-by the voter's lot (today both engines give it to the last ranked one). The engines do not follow any
-of this yet: the table above shows them as they are until P3-6 lands.
+by the voter's lot (today both engines give it to the last ranked one). P3-6 lands this in steps:
+duels (1) follow it, points, last place, field, voter ties (2 to 4) do not yet. The tables above show
+the engines as they are.
 
 1. **A candidate a ballot leaves out, in a duel.** Below every ranked candidate and no duel between two
    unranked ones (the backend)? Or abstention for both? The client's reading depends on the listing,

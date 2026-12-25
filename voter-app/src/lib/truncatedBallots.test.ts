@@ -55,17 +55,17 @@ const DISAGREEMENTS: Record<string, number> = {
   borda: 24,
   nanson: 32,
   baldwin: 33,
-  condorcet: 43,
-  minimax: 45,
-  schulze: 40,
-  ranked_pairs: 40,
-  kemeny: 41,
-  black: 37,
-  raynaud: 38,
-  benham: 38,
-  river: 40,
-  smith_irv: 34,
-  split_cycle: 36,
+  condorcet: 0,
+  minimax: 0,
+  schulze: 0,
+  ranked_pairs: 0,
+  kemeny: 0,
+  black: 16,
+  raynaud: 0,
+  benham: 0,
+  river: 0,
+  smith_irv: 0,
+  split_cycle: 12,
 };
 
 /** The rules that read one shared duel count (backend `_pairwise_wins`; client `pairwise()`). */
@@ -173,17 +173,17 @@ describe('the "duel" probe: no rule is decided by a lot on the backend', () => {
   const { ballots, backend } = fixture.probes.duel;
 
   it.each(ORDINAL)('%s: the winners over every listing of the field', (rule) => {
-    const expected = PAIRWISE.includes(rule) ? 'ABCD' : (CLIENT_DUEL_SINGLE[rule] ?? 'A');
+    const expected = CLIENT_DUEL_SINGLE[rule] ?? 'A';
     expect(winnersOverListings(ballots, rule).join('')).toBe(expected);
   });
 
-  it('the pairwise rules: the backend elects A, the client counts a left-out candidate as top', () => {
-    // Position 0 for a candidate a ballot leaves out, and a tie in position goes to the later-listed:
-    // the count depends on the listing, so any of the four wins.
-    expect(pairwise([[0, 1], [2]], 3)).toEqual([
-      [0, 1, 0],
-      [1, 0, 0],
-      [2, 2, 0],
+  it('the pairwise rules: both engines elect A, a left-out candidate being below every ranked one', () => {
+    // [A, B] then [C]: nothing is said between two candidates a ballot leaves out.
+    expect(pairwise([[0, 1], [2]], 4)).toEqual([
+      [0, 1, 1, 1],
+      [0, 0, 1, 1],
+      [1, 1, 0, 1],
+      [0, 0, 0, 0],
     ]);
     for (const rule of PAIRWISE) expect(backend[rule], rule).toBe('A');
   });

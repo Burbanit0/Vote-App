@@ -34,9 +34,7 @@ def test_every_ordinal_rule_elects_a_ranked_candidate_from_short_ballots(rule, s
 
 
 def test_in_a_duel_an_unranked_candidate_is_below_every_ranked_one_and_two_unranked_do_not_duel():
-    """The shared pairwise count `_pairwise_wins` (Copeland, Kemeny-Young, Raynaud, ranked pairs,
-    river, Smith-IRV and split cycle read it; minimax and Schulze count duels themselves, Black
-    and Benham go through `get_condorcet_winner`). Ballot 1 ranks A then B and leaves C out;
+    """The one pairwise count every pairwise rule reads, `_pairwise_wins`. Ballot 1 ranks A then B and leaves C out;
     ballot 2 ranks only C."""
     pw = _pairwise_wins([["A", "B"], ["C"]])
     assert pw == {
@@ -46,6 +44,22 @@ def test_in_a_duel_an_unranked_candidate_is_below_every_ranked_one_and_two_unran
     }
     # A and B in ballot 2 are both unranked: that ballot casts no vote in their duel.
     assert pw["A"]["B"] + pw["B"]["A"] == 1
+
+
+def test_a_duel_is_won_by_more_ballots_not_by_most_of_all_ballots():
+    """Three say A, two B, one C: A is preferred to B and to C, with only three ballots of six.
+    Copeland used to ask for more than half of all ballots and elected C here (seed 0)."""
+    ballots = [["A"], ["A"], ["A"], ["B"], ["B"], ["C"]]
+    for seed in range(12):
+        assert RANKED_RULES["copeland"](ballots, seed=seed) == "A"
+
+
+def test_minimax_weighs_a_defeat_by_its_margin():
+    """A's worst defeat has margin 0 (nobody is preferred to A by more ballots than prefer A), B's
+    margin 1. By votes against alone B would win: 2 against it, 3 against A."""
+    ballots = [["A"], ["D"], ["A", "C", "B"], ["B", "A"], ["D"], ["C", "B", "D"]]
+    for seed in range(12):
+        assert RANKED_RULES["minimax"]([list(b) for b in ballots], seed=seed) == "A"
 
 
 def test_borda_scores_a_ballot_by_its_own_length():

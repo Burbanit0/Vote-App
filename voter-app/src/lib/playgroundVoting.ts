@@ -246,18 +246,20 @@ function winApproval(scores: number[][], m: number, names: readonly string[]): n
   return bestIndex(counts, names);
 }
 
-/** Pairwise tally: beats[i][j] = number of voters ranking i above j. */
+/** Pairwise tally: beats[i][j] = number of voters ranking i above j. A candidate a ballot
+ *  leaves out is below every one it ranks, and a ballot that ranks neither i nor j has no
+ *  say between them (the backend's `_pairwise_wins`, docs/spec/truncated-ballots.md). */
 export function pairwise(ranks: number[][], m: number): number[][] {
   const beats = Array.from({ length: m }, () => new Array(m).fill(0));
   for (const r of ranks) {
-    const pos = new Array(m).fill(0);
+    const pos = new Array(m).fill(m);
     r.forEach((cand, rank) => {
       pos[cand] = rank;
     });
     for (let i = 0; i < m; i++) {
       for (let j = i + 1; j < m; j++) {
         if (pos[i] < pos[j]) beats[i][j] += 1;
-        else beats[j][i] += 1;
+        else if (pos[j] < pos[i]) beats[j][i] += 1;
       }
     }
   }
