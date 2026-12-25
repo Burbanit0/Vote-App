@@ -153,6 +153,10 @@ export default [
       // tree too and the stylish formatter overflows (RangeError: Invalid
       // string length) trying to print the doubled-up results.
       '.stryker-tmp/',
+      // Other gitignored output, absent in CI: a local ratchet measure would count it.
+      '.stryker-diff-tmp/',
+      'playwright-report-visual/',
+      'reports/',
     ],
   },
 ];
