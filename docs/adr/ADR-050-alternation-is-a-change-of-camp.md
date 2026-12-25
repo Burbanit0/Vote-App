@@ -13,7 +13,8 @@ change of government. Found while measuring re-election (ADR-049, OBS-074, PR #1
 - **Camp.** A president's camp is the party that nominated them, or the person alone when no party did. A change needs
   another president and another camp: one who stays, under whatever banner, is none. A party founded on a dissolved
   one's id is another camp. Alternation usually means power passing to another party or group, as in Huntington's
-  two-turnover test.
+  two-turnover test. The owner chose the nominating party over party membership, which would count an outsider
+  who belongs to a party for that party (2026-12-24; 25 / 5 rather than 26 / 4 on 30-year runs).
 - **Every election of the block counts**, its first one included, against whoever held office before it.
 - **A share, not a count.** A block reads `alternation` when the camp changed at half or more of its elections. Blocks
   hold two or three, and a fixed count is easier to meet in some than in others.
