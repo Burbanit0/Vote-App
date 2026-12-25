@@ -1,0 +1,35 @@
+name: Playwright Image Watch
+
+# Advisory: never runs on a PR, so it blocks none. A failed run shows in the
+# `polity-red` issue (branch-red-alert.yml). See the script's header for what
+# it catches that e2e.yml's sync job does not.
+#
+# The schedule runs from develop's copy of this file and reads polity's pin, so
+# this is live only once it is synced to develop.
+
+on:
+  schedule:
+    - cron: '53 6 * * *' # daily, distinct from every other cron in this repo
+  workflow_dispatch: {}
+  # A change to the pin or to the check is judged at once, so a fix clears the alert.
+  push:
+    branches: [develop, polity]
+    paths:
+      - ".github/workflows/e2e.yml"
+      - ".github/workflows/playwright-image-watch.yml"
+      - "scripts/check_playwright_image_digest.sh"
+
+permissions:
+  contents: read
+
+jobs:
+  digest:
+    name: Pinned digest against the registry
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'polity' || '' }}
+          persist-credentials: false
+      - run: ./scripts/check_playwright_image_digest.sh

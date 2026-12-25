@@ -56,8 +56,8 @@ A box is ticked when the change is on `polity`.
   `polity` had. It was red on the image version sync because Microsoft re-pushed the
   `v1.64.1-noble` tag after our pin; #1046 pinned the digest the registry serves now. That
   check only asks the registry when a PR changes the pin, so the next re-pushed tag will
-  again show on a release sync and not before (a scheduled advisory run would catch it early:
-  Phase 6).
+  again show on a release sync and not before (Phase 6: `playwright-image-watch.yml` now asks
+  daily, once it is synced to `develop`).
 - [x] **v0.3.0 released, 2026-11-12** (bump #1049, syncs #1050 and #1054, `main` into `develop`
   #1051, the release PR #1052, `CITATION.cff` #1055; dispatch run 43130911488, the first real
   run of the new gate: Frontend CI, Backend CI and E2E all passed). The static site is live:
