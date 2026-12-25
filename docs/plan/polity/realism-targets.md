@@ -1,6 +1,6 @@
 # Realism targets for the simulated society
 
-> **status:** written 2026-12-24, before any change made to reach them. Proposed: the ranges are the owner's to accept.
+> **status:** written 2026-12-24, before any change made to reach them. The owner accepted the ranges on 2026-12-24.
 
 **Why.** Before the next release the owner wants a more realistic society. The plausibility band
 (`trajectory.PLAUSIBILITY_BAND`) checks effective parties, turnout level, volatility and how stable views are. It says
