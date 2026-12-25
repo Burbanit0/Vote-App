@@ -118,11 +118,16 @@ strict bounds: a journalist that alternates could do something neither does.
 
 | | reading | rule |
 |---|---|---|
-| F1 | ticks with a choice where it ran a story other than the newest | **at least 3** (about 30 such ticks in a run) |
+| F1 | ticks with a choice where the gap it ran differs from the newest story's, at 3 decimals (an equal gap changes nothing) | **at least 3** (about 30 such ticks in a run) |
 | F2 | how often it ran the largest, the smallest and the newest gap, and the reasons in its reasoning | reported |
 
 A2, D1 and D2 stay. The journalist is **fit to keep** (still off by default) if F1 and A2 hold. If F1 fails, it is arm N in
 practice, and stage 1 already says what that does.
 
-**What follows** reads the same, with one change: when the choice can move who holds office and stage 2 misses, the effect
-belongs to the scripts, not to the model, and the owner decides whether a coded editor is worth keeping.
+**What follows.** J against S only says that some editor can move who holds office, not that this model does. So:
+
+| stage 1, J against S | stage 2 | then |
+|---|---|---|
+| moves who holds office | holds | one more CPU arm, **M**, on the stage 1 seeds and scripts: at each tick it runs the largest, the smallest or the newest gap, drawn from the run seed with the shares stage 2 observed (a choice that is none of the three counts as the nearest gap). If M differs from N on at least 3 of 30 seeds, on either script, the owner decides on 5d. If not, the model's choice does not matter at this dose |
+| moves who holds office | a miss | the effect belongs to the scripts, not to the model: the owner decides whether a coded editor is worth keeping |
+| does not move | not run unless the owner asks | as before |

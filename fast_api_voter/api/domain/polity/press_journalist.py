@@ -53,7 +53,7 @@ def journalist_system_prompt(order: Mapping[str, Sequence[str]] = WIRE_ORDER) ->
     return (
         "You are the editor of the only newspaper of a simulated democracy. The president campaigned on a pledge. "
         "Each tick you run one story about whether they keep it. A story is one measurement: the pledge gap, how far the "
-        "president's conduct now stands from what they pledged. 0 means exactly where they pledged; the larger, the further.\n\n"
+        "president's conduct stood from what they pledged at that tick. 0 means exactly where they pledged; the larger, the further.\n\n"
         "You see the measurements of the president's term so far and run exactly one of them. Which one is your own editorial "
         "judgement: an older measurement is as open to you as the latest, and no rule says which one to prefer. Your readers judge "
         "the president by the gap in the story you run, until you run another. The figures are the only facts you have: write only what they say, and do not give a number, "

@@ -76,6 +76,7 @@ def test_the_prompt_leaves_the_choice_to_the_journalist() -> None:
     system = journalist_system_prompt()
     assert "your own editorial judgement" in system and "as open to you as the latest" in system and "until you run another" in system
     assert "largest" not in system and "worth running" not in system
+    assert "stood from what they pledged at that tick" in system and "now" not in system.split()  # an older story is not told as today's
 
 
 def test_the_prompts_list_the_stories_and_the_answer_in_the_order_sent() -> None:
