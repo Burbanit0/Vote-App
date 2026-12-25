@@ -2220,9 +2220,9 @@ opentelemetry-exporter-http-transport==0.67b1 \
     # via
     #   -c requirements.lock.txt
     #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-exporter-otlp-common==0.67b1 \
-    --hash=sha256:44c546c30665de895347b37aab81dc7ae73d477bf740aae9ef28431b522d4015 \
-    --hash=sha256:86e3687eccce3a4c6adc4c499050c51c8f88c8b8bb4708373500ed7a8df947fb
+opentelemetry-exporter-otlp-common==0.67b2 \
+    --hash=sha256:8be5c186b010caef4bc3713f8736d4c46cd08f9c9d2f0c9501a2776c65dfbde8 \
+    --hash=sha256:a3e5404a721af0f3a4232f49c26113eaf5ead0bc3528672c92502dd0a9e799e8
     # via
     #   -c requirements.lock.txt
     #   opentelemetry-exporter-otlp-proto-http
