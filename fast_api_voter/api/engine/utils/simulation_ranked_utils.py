@@ -6,7 +6,7 @@ from collections import defaultdict, Counter
 # Fraction makes the sum exact, so genuine ties stay ties.
 from fractions import Fraction
 from itertools import combinations
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from .tie_lot import best, draw, edge_key
 
@@ -21,9 +21,36 @@ def _get_ranking(vote: Any, is_dict: bool) -> Any:
     return vote["ranking"] if is_dict else vote
 
 
-def _ballots_and_candidates(votes: list[Any]) -> Optional[tuple[list[Any], list[Any]]]:
+def _borda_points(ballots: list[Any], field: "Sequence[Any] | set[Any]") -> dict[Any, int]:
+    """Borda points over `field`: a ranked candidate gets one point per place below it on the
+    whole field (len(field) - 1 for the first), one a ballot leaves out gets none -- not the
+    points of the ballot's own length (docs/spec/truncated-ballots.md). A name outside the
+    field takes no place, which is how Nanson and Baldwin count their survivors."""
+    scores = {c: 0 for c in field}
+    for ranking in ballots:
+        for place, candidate in enumerate(c for c in dict.fromkeys(ranking) if c in scores):
+            scores[candidate] += len(scores) - 1 - place
+    return scores
+
+
+def _on_field(votes: list[Any], candidates: Optional[Sequence[str]]) -> list[Any]:
+    """The rankings, with the names outside `candidates` struck off when the caller names the field:
+    such a name is not on offer, so it wins nothing and takes no place."""
+    is_dict = _is_dict_format(votes)
+    rankings = [_get_ranking(v, is_dict) for v in votes]
+    if candidates is None:
+        return rankings
+    return [[c for c in ranking if c in candidates] for ranking in rankings]
+
+
+def _ballots_and_candidates(
+    votes: list[Any], candidates: Optional[Sequence[str]] = None
+) -> Optional[tuple[list[Any], list[Any]]]:
     """Convert *votes* into per-ballot rankings and the list of every
     candidate that appears anywhere, in first-seen order.
+
+    `candidates`, when the caller names them, are the candidates on offer and
+    replace that list.
 
     Returns None when there is nothing to work with (`votes` is empty, or no
     ballot ranks any candidate) — the two early-return cases every caller of
@@ -36,8 +63,7 @@ def _ballots_and_candidates(votes: list[Any]) -> Optional[tuple[list[Any], list[
     """
     if not votes:
         return None
-    is_dict = _is_dict_format(votes)
-    ballots = [_get_ranking(v, is_dict) for v in votes]
+    ballots = _on_field(votes, candidates)
     all_cands: list[Any] = []
     seen: set[Any] = set()
     for ranking in ballots:
@@ -47,7 +73,7 @@ def _ballots_and_candidates(votes: list[Any]) -> Optional[tuple[list[Any], list[
                 all_cands.append(c)
     if not all_cands:
         return None
-    return ballots, all_cands
+    return ballots, list(candidates) if candidates is not None else all_cands
 
 
 def get_condorcet_winner(votes: list[Any], blank_candidate_name: str = "") -> Optional[str]:
@@ -62,28 +88,9 @@ def get_condorcet_winner(votes: list[Any], blank_candidate_name: str = "") -> Op
     """
     if not votes:
         return None
-    is_dict = _is_dict_format(votes)
-    candidates = set()
-    for vote in votes:
-        candidates.update(_get_ranking(vote, is_dict))
-
-    wins: "defaultdict[Any, int]" = defaultdict(int)
-    for candidate_1, candidate_2 in combinations(candidates, 2):
-        for vote in votes:
-            ranking = _get_ranking(vote, is_dict)
-            rank_1 = ranking.index(candidate_1) if candidate_1 in ranking else float("inf")
-            rank_2 = ranking.index(candidate_2) if candidate_2 in ranking else float("inf")
-            if rank_1 < rank_2:
-                wins[(candidate_1, candidate_2)] += 1
-            elif rank_2 < rank_1:
-                wins[(candidate_2, candidate_1)] += 1
-
-    for candidate in candidates:
-        if all(
-            wins.get((candidate, other), 0) > wins.get((other, candidate), 0)
-            for other in candidates
-            if other != candidate
-        ):
+    pw = _pairwise_wins(votes)
+    for candidate in pw:
+        if all(_beats(pw, candidate, other) for other in pw if other != candidate):
             return str(candidate)
     return None
 
@@ -146,24 +153,19 @@ def get_two_round_winner(
 
 
 def get_borda_winner(
-    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0
+    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0,
+    candidates: Optional[Sequence[str]] = None,
 ) -> Optional[str]:
     """
     Determine the Borda count winner from a set of rankings.
     :param votes: A list of rankings (see get_condorcet_winner for format)
+    :param candidates: The candidates on offer; by default those the ballots name.
     :return: The name of the Borda winner
     """
-    if not votes:
+    parsed = _ballots_and_candidates(votes, candidates)
+    if parsed is None:
         return None
-    is_dict = _is_dict_format(votes)
-    scores: "defaultdict[Any, int]" = defaultdict(int)
-    for vote in votes:
-        ranking = _get_ranking(vote, is_dict)
-        num_candidates = len(ranking)
-        for position, candidate in enumerate(ranking):
-            scores[candidate] += num_candidates - 1 - position
-    if not scores:
-        return None
+    scores = _borda_points(*parsed)
     return str(best(scores, scores.__getitem__, seed))
 
 
@@ -199,19 +201,22 @@ def get_dowdall_winner(
 
 
 def get_black_winner(
-    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0
+    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0,
+    candidates: Optional[Sequence[str]] = None,
 ) -> Optional[str]:
     """
     Determine the winner under Black's method (Duncan Black, 1958): elect the
     Condorcet winner if one exists, otherwise fall back to the Borda winner.
 
     :param votes: A list of rankings (see get_condorcet_winner for format)
+    :param candidates: The field the Borda fallback counts points over (see get_borda_winner)
     :return: The name of the Black winner
     """
-    condorcet = get_condorcet_winner(votes, blank_candidate_name)
+    rankings = _on_field(votes, candidates)
+    condorcet = get_condorcet_winner(rankings, blank_candidate_name)
     if condorcet is not None:
         return condorcet
-    return get_borda_winner(votes, blank_candidate_name, seed=seed)
+    return get_borda_winner(rankings, blank_candidate_name, seed=seed, candidates=candidates)
 
 
 def get_benham_winner(
@@ -697,32 +702,17 @@ def get_minimax_winner(
     """
     if not votes:
         return None
-    is_dict = _is_dict_format(votes)
-    candidates = set()
-    for vote in votes:
-        candidates.update(_get_ranking(vote, is_dict))
-
-    opposition: "defaultdict[Any, int]" = defaultdict(int)
-    for c1, c2 in combinations(candidates, 2):
-        for vote in votes:
-            ranking = _get_ranking(vote, is_dict)
-            pos1 = ranking.index(c1) if c1 in ranking else float("inf")
-            pos2 = ranking.index(c2) if c2 in ranking else float("inf")
-            if pos2 < pos1:
-                opposition[(c1, c2)] += 1
-            elif pos1 < pos2:
-                opposition[(c2, c1)] += 1
-
-    if not candidates:
+    pw = _pairwise_wins(votes)
+    if not pw:
         return None
-    max_opposition = {
-        candidate: max(
-            (opposition.get((candidate, other), 0) for other in candidates if other != candidate),
-            default=0,
-        )
-        for candidate in candidates
+    # A defeat weighs its margin, as in the client. Votes against alone would not be
+    # Condorcet-consistent on short ballots, where a duel does not count every voter.
+    worst_margin = {
+        candidate: max((pw[other][candidate] - pw[candidate][other]
+                        for other in pw if other != candidate), default=0)
+        for candidate in pw
     }
-    return str(best(max_opposition, lambda c: -max_opposition[c], seed))
+    return str(best(worst_margin, lambda c: -worst_margin[c], seed))
 
 
 def get_schulze_winner(
@@ -735,28 +725,11 @@ def get_schulze_winner(
     """
     if not votes:
         return None
-    is_dict = _is_dict_format(votes)
-    candidates: list[Any] = []
-    seen: set[Any] = set()
-    for vote in votes:
-        for c in _get_ranking(vote, is_dict):
-            if c not in seen:
-                seen.add(c)
-                candidates.append(c)
+    # d[a][b] = # voters ranking a above b.
+    d = _pairwise_wins(votes)
+    candidates = list(d)
     if not candidates:
         return None
-
-    # Pairwise preference counts d[a][b] = # voters ranking a above b.
-    d = {a: {b: 0 for b in candidates} for a in candidates}
-    for c1, c2 in combinations(candidates, 2):
-        for vote in votes:
-            ranking = _get_ranking(vote, is_dict)
-            pos1 = ranking.index(c1) if c1 in ranking else float("inf")
-            pos2 = ranking.index(c2) if c2 in ranking else float("inf")
-            if pos1 < pos2:
-                d[c1][c2] += 1
-            elif pos2 < pos1:
-                d[c2][c1] += 1
 
     # Strongest paths: keep only the winning direction, then widest-path
     # Floyd–Warshall with the intermediate node `i` as the OUTERMOST loop.
@@ -799,8 +772,10 @@ def get_schulze_winner(
 
 def _pairwise_wins(votes: list[Any]) -> dict[str, dict[str, int]]:
     """
-    Build a pairwise wins matrix from a list of rankings.
-    pw[a][b] = number of ballots where a is ranked above b.
+    The one duel count every pairwise rule reads: pw[a][b] = number of ballots
+    that put a above b. A candidate a ballot leaves out is below every candidate
+    it ranks, and a ballot that ranks neither a nor b has no say between them
+    (docs/spec/truncated-ballots.md). A name listed twice counts at its first place.
     """
     is_dict = _is_dict_format(votes)
     cand_set: set[str] = set()
@@ -810,7 +785,9 @@ def _pairwise_wins(votes: list[Any]) -> dict[str, dict[str, int]]:
     pw: dict[str, dict[str, int]] = {c: {d: 0 for d in cand_set} for c in cand_set}
     for v in votes:
         ranking = _get_ranking(v, is_dict)
-        pos = {c: i for i, c in enumerate(ranking)}
+        pos: dict[str, int] = {}
+        for i, c in enumerate(ranking):
+            pos.setdefault(c, i)
         for a, b in combinations(cand_set, 2):
             pa = pos.get(a, len(ranking))
             pb = pos.get(b, len(ranking))
@@ -819,6 +796,12 @@ def _pairwise_wins(votes: list[Any]) -> dict[str, dict[str, int]]:
             elif pb < pa:
                 pw[b][a] += 1
     return pw
+
+
+def _beats(pw: dict[str, dict[str, int]], a: str, b: str) -> bool:
+    """a defeats b when more ballots put a above b than b above a, however many
+    ballots say nothing about the two."""
+    return pw[a][b] > pw[b][a]
 
 
 def get_copeland_winner(
@@ -837,14 +820,11 @@ def get_copeland_winner(
     if not candidates:
         return None
 
-    n_voters = len(votes)
-    half     = n_voters / 2  # strict majority threshold
-
     copeland: dict[str, int] = {}
     total_wins: dict[str, int] = {}
     for c in candidates:
-        w = sum(1 for d in candidates if d != c and pw[c][d] > half)
-        l = sum(1 for d in candidates if d != c and pw[d][c] > half)
+        w = sum(1 for d in candidates if d != c and _beats(pw, c, d))
+        l = sum(1 for d in candidates if d != c and _beats(pw, d, c))
         copeland[c]    = w - l
         total_wins[c]  = w
 
@@ -903,12 +883,13 @@ def get_raynaud_winner(
 
 
 def get_nanson_winner(
-    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0
+    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0,
+    candidates: Optional[Sequence[str]] = None,
 ) -> Optional[str]:
     """
     Nanson's method: iteratively eliminate all candidates whose Borda score
     is strictly below the mean Borda score of the remaining candidates.
-    Guaranteed to elect the Condorcet winner when one exists (Nanson, 1882).
+    On complete ballots, guaranteed to elect the Condorcet winner when one exists (Nanson, 1882).
     Tie-break (if multiple remain with no eliminations possible): the highest final Borda
     score, then the seeded lot.
     """
@@ -919,7 +900,7 @@ def get_nanson_winner(
     # function with atheris, Lot 9, PLAN_SOLIDITE_TECHNIQUE.md); folded into
     # the shared `_ballots_and_candidates` helper (CODE_AUDIT.md §4/§7) —
     # same guard, but O(n) seen-set instead of an O(n²) `in all_cands` scan.
-    parsed = _ballots_and_candidates(votes)
+    parsed = _ballots_and_candidates(votes, candidates)
     if parsed is None:
         return None
     all_cands: list[str]
@@ -928,13 +909,7 @@ def get_nanson_winner(
     active = set(all_cands)
 
     while len(active) > 1:
-        # Compute Borda scores restricted to active candidates
-        scores: dict[str, float] = {c: 0.0 for c in active}
-        for r in ballots:
-            ranking = [c for c in r if c in active]
-            n = len(ranking)
-            for pos, c in enumerate(ranking):
-                scores[c] += n - 1 - pos
+        scores = _borda_points(ballots, active)
 
         mean_score = sum(scores.values()) / len(active)
         to_eliminate = {c for c in active if scores[c] < mean_score}
@@ -951,23 +926,17 @@ def get_nanson_winner(
         return next(iter(active))
 
     # Multiple survivors: return the one with highest final Borda score, then the lot
-    scores_final: dict[str, float] = {c: 0.0 for c in active}
-    for r in ballots:
-        ranking = [c for c in r if c in active]
-        n = len(ranking)
-        for pos, c in enumerate(ranking):
-            scores_final[c] += n - 1 - pos
-
-    return str(best(active, scores_final.__getitem__, seed))
+    return str(best(active, _borda_points(ballots, active).__getitem__, seed))
 
 
 def get_baldwin_winner(
-    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0
+    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0,
+    candidates: Optional[Sequence[str]] = None,
 ) -> Optional[str]:
     """
     Baldwin's method: iteratively eliminate EVERY candidate tied for the
     lowest Borda score among the remaining candidates (not just one).
-    Like Nanson, guaranteed to elect the Condorcet winner when one exists.
+    Like Nanson, on complete ballots guaranteed to elect the Condorcet winner when one exists.
 
     Eliminating only the alphabetically-first candidate among those tied
     for lowest (this function's original behaviour) was a bug, not a
@@ -986,7 +955,7 @@ def get_baldwin_winner(
     # function with atheris (Lot 9, PLAN_SOLIDITE_TECHNIQUE.md). Now shared
     # via `_ballots_and_candidates` (CODE_AUDIT.md §4/§7) — same guard as
     # get_nanson_winner just above, O(n) seen-set instead of an O(n²) scan.
-    parsed = _ballots_and_candidates(votes)
+    parsed = _ballots_and_candidates(votes, candidates)
     if parsed is None:
         return None
     all_cands: list[str]
@@ -995,12 +964,7 @@ def get_baldwin_winner(
     active = set(all_cands)
 
     while len(active) > 1:
-        scores: dict[str, float] = {c: 0.0 for c in active}
-        for r in ballots:
-            ranking = [c for c in r if c in active]
-            n = len(ranking)
-            for pos, c in enumerate(ranking):
-                scores[c] += n - 1 - pos
+        scores = _borda_points(ballots, active)
 
         min_score = min(scores.values())
         doomed = {c for c in active if scores[c] == min_score}
@@ -1225,7 +1189,8 @@ def get_smith_irv_winner(
 
 
 def get_split_cycle_winner(
-    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0
+    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0,
+    candidates: Optional[Sequence[str]] = None,
 ) -> Optional[str]:
     """
     Split Cycle (Holliday & Pacuit, 2021): a majority defeat is discarded
@@ -1234,34 +1199,36 @@ def get_split_cycle_winner(
     winner Split-Cycle set. Falls back to the Borda winner outright if the
     set is somehow empty -- Split Cycle's own theorem guarantees a non-empty
     winner set, so this is a defensive fallback that should never trigger.
+    `candidates` is the field the Borda tie-break counts points over (see get_borda_winner).
     """
     if not votes:
         return None
+    votes = _on_field(votes, candidates)
     pw = _pairwise_wins(votes)
-    candidates = sorted(pw.keys())
-    if not candidates:
+    names = sorted(pw.keys())
+    if not names:
         return None
-    if len(candidates) == 1:  # pragma: no mutate — equivalent mutant: with one
+    if len(names) == 1:  # pragma: no mutate — equivalent mutant: with one
         # candidate every loop below is a no-op (i == j always), so the
         # general algorithm already returns this same candidate unaided.
         # Verified empirically: mutating this to `== 2` still passes the
         # full existing test suite, including the single-candidate case.
-        return candidates[0]
+        return names[0]
 
     def margin(i: str, j: str) -> int:
         return pw[i][j] - pw[j][i]
 
     # Strongest ("widest") path using only positive-margin edges.
-    s: dict[str, dict[str, int]] = {i: {j: 0 for j in candidates} for i in candidates}
-    for i in candidates:
-        for j in candidates:
+    s: dict[str, dict[str, int]] = {i: {j: 0 for j in names} for i in names}
+    for i in names:
+        for j in names:
             if i != j and margin(i, j) > 0:
                 s[i][j] = margin(i, j)
-    for k in candidates:
-        for i in candidates:
+    for k in names:
+        for i in names:
             if i == k:
                 continue
-            for j in candidates:
+            for j in names:
                 if j in (i, k):
                     continue
                 s[i][j] = max(s[i][j], min(s[i][k], s[k][j]))
@@ -1270,21 +1237,14 @@ def get_split_cycle_winner(
     # to a -- i.e. that defeat is not the weakest link of an a-b-...-x-a cycle.
     winners = [
         x
-        for x in candidates
-        if not any(a != x and margin(a, x) > 0 and margin(a, x) > s[x][a] for a in candidates)
+        for x in names
+        if not any(a != x and margin(a, x) > 0 and margin(a, x) > s[x][a] for a in names)
     ]
     if len(winners) == 1:
         return winners[0]
     # `winners` is never empty: a Split Cycle winner always exists (Holliday & Pacuit, 2023).
 
-    is_dict = _is_dict_format(votes)
-    borda_scores: dict[str, int] = {c: 0 for c in candidates}
-    for vote in votes:
-        ranking = _get_ranking(vote, is_dict)
-        n = len(ranking)
-        for pos, c in enumerate(ranking):
-            if c in borda_scores:
-                borda_scores[c] += n - 1 - pos
+    borda_scores = _borda_points(votes, candidates if candidates is not None else names)
     return str(best(winners, borda_scores.__getitem__, seed))
 
 

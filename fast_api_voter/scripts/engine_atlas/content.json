@@ -458,9 +458,9 @@
      ],
      "ref": {
       "file": "ballot_and_aggregation.py",
-      "line": 90,
+      "line": 98,
       "label": null,
-      "expect": "def get_presidential_winner(ballots: list[Any], method: str) -> Optional[str]:"
+      "expect": "def get_presidential_winner("
      }
     },
     {
@@ -1402,9 +1402,9 @@
     },
     {
      "file": "ballot_and_aggregation.py",
-     "line": 90,
+     "line": 98,
      "label": "get_presidential_winner",
-     "expect": "def get_presidential_winner(ballots: list[Any], method: str) -> Optional[str]:"
+     "expect": "def get_presidential_winner("
     }
    ],
    "adr": [
@@ -1463,7 +1463,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3193,
+     "line": 3196,
      "label": "_hold_legislative_election",
      "expect": "def _hold_legislative_election("
     },
@@ -1481,7 +1481,7 @@
     },
     {
      "file": "ballot_and_aggregation.py",
-     "line": 111,
+     "line": 126,
      "label": "allocate_seats",
      "expect": "def allocate_seats("
     }
@@ -1616,7 +1616,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3618,
+     "line": 3621,
      "label": "_run_sortition_rotation",
      "expect": "def _run_sortition_rotation("
     },
@@ -1758,7 +1758,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3529,
+     "line": 3532,
      "label": "_run_representative_responses",
      "expect": "def _run_representative_responses("
     },
@@ -2190,7 +2190,7 @@
     },
     {
      "file": "ballot_and_aggregation.py",
-     "line": 161,
+     "line": 176,
      "label": "resolve_confidence_vote",
      "expect": "def resolve_confidence_vote(ballots: list[bool], ballot_format: str = \"binary\", retain_ratio: float = 0.5) -> bool:"
     }

@@ -1,7 +1,7 @@
 // What the CLIENT does with a truncated ballot and with equal ranks, today, set beside the backend's.
 //
-// This pins a state of affairs; it is not a convention (docs/spec/truncated-ballots.md, work order
-// P3-5). The backend's answers are in __fixtures__/truncatedBallots.json, which
+// This pins the readings as they are (docs/spec/truncated-ballots.md): the duels and the Borda
+// points follow the convention decided for D4, the rest does not yet (work order P3-6). The backend's answers are in __fixtures__/truncatedBallots.json, which
 // fast_api_voter/scripts/gen_truncated_ballots.py generates from its own rules (and
 // api/tests/test_truncated_ballots_fixture.py keeps in step); the client's are computed here. The
 // page's tables are parsed at the bottom and checked cell by cell against both, so a number in them
@@ -52,20 +52,20 @@ const DISAGREEMENTS: Record<string, number> = {
   dowdall: 0,
   coombs: 0,
   anti_plurality: 1,
-  borda: 24,
-  nanson: 32,
-  baldwin: 33,
-  condorcet: 43,
-  minimax: 45,
-  schulze: 40,
-  ranked_pairs: 40,
-  kemeny: 41,
-  black: 37,
-  raynaud: 38,
-  benham: 38,
-  river: 40,
-  smith_irv: 34,
-  split_cycle: 36,
+  borda: 0,
+  nanson: 0,
+  baldwin: 0,
+  condorcet: 0,
+  minimax: 0,
+  schulze: 0,
+  ranked_pairs: 0,
+  kemeny: 0,
+  black: 0,
+  raynaud: 0,
+  benham: 0,
+  river: 0,
+  smith_irv: 0,
+  split_cycle: 0,
 };
 
 /** The rules that read one shared duel count (backend `_pairwise_wins`; client `pairwise()`). */
@@ -173,24 +173,24 @@ describe('the "duel" probe: no rule is decided by a lot on the backend', () => {
   const { ballots, backend } = fixture.probes.duel;
 
   it.each(ORDINAL)('%s: the winners over every listing of the field', (rule) => {
-    const expected = PAIRWISE.includes(rule) ? 'ABCD' : (CLIENT_DUEL_SINGLE[rule] ?? 'A');
+    const expected = CLIENT_DUEL_SINGLE[rule] ?? 'A';
     expect(winnersOverListings(ballots, rule).join('')).toBe(expected);
   });
 
-  it('the pairwise rules: the backend elects A, the client counts a left-out candidate as top', () => {
-    // Position 0 for a candidate a ballot leaves out, and a tie in position goes to the later-listed:
-    // the count depends on the listing, so any of the four wins.
-    expect(pairwise([[0, 1], [2]], 3)).toEqual([
-      [0, 1, 0],
-      [1, 0, 0],
-      [2, 2, 0],
+  it('the pairwise rules: both engines elect A, a left-out candidate being below every ranked one', () => {
+    // [A, B] then [C]: nothing is said between two candidates a ballot leaves out.
+    expect(pairwise([[0, 1], [2]], 4)).toEqual([
+      [0, 1, 1, 1],
+      [0, 0, 1, 1],
+      [1, 1, 0, 1],
+      [0, 0, 0, 0],
     ]);
     for (const rule of PAIRWISE) expect(backend[rule], rule).toBe('A');
   });
 
   it('Borda, Nanson and Baldwin give a bullet vote the points of a first place on the whole field', () => {
     for (const rule of POSITIONAL) {
-      expect(backend[rule], rule).toBe('B');
+      expect(backend[rule], rule).toBe('A');
       expect(clientWinner(ballots, rule), rule).toBe('A');
     }
   });
