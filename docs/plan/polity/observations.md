@@ -3772,6 +3772,13 @@ block (`ALTERNATION_COUNT`), which with four-year terms means a new president at
 presidents from opposing parties read as stasis. Re-election lowers the count, so blocks fall under the line: 29 of 90
 were labelled alternation with the settings off, 8 with all three on.
 
+*A second cause, older than these settings.* A block counts changes only among the terms that **start** in it, so the
+change at its first election is not seen. A block holding two presidential elections can then show one change at most and
+can never read `alternation`. In a 30-year run that is the middle block: 0 runs of 30 with the settings off, the one
+exception across four arms being a run with a snap election. In a 32-year run it is three blocks of four (2, 0, 0 and 22
+runs of 30, settings off). Readings of this label on runs of 16 years or more (ADR-035, ADR-048, the divergence test)
+lean toward stasis by that much. Not fixed here.
+
 *The variety itself* (seeds 1-30, a scratch script, one standardisation for all arms):
 
 | | off | all three | ADR-048 | both |
