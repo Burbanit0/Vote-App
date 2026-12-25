@@ -16,7 +16,8 @@ RUN apt-get update \
 
 # Semgrep (multi-language SAST) via pip.
 # Same version as audit.yml's Semgrep SAST job: ci-local mirrors CI.
-RUN pip install --no-cache-dir semgrep==1.179.0
+COPY .github/requirements/semgrep.txt /tmp/semgrep.txt
+RUN pip install --no-cache-dir --require-hashes -r /tmp/semgrep.txt
 
 # Gitleaks (secret scanning) — pinned release tarball, checked against its SHA-256
 # (from the release's gitleaks_<version>_checksums.txt). Bump both ARGs together.
