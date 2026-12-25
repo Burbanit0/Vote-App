@@ -30,6 +30,14 @@ updates:
     # Grouping collapses a week's patch+minor bumps into one PR; majors stay
     # separate since they can need real review.
     groups:
+      # The OpenTelemetry packages pin each other exactly, and the contrib ones
+      # are 0.x betas (0.67b1 -> 0.67b2) that no `update-types` covers, so each
+      # came as its own PR that could not resolve (#1163-#1165, #1266, #1267,
+      # #1269). No `update-types` here, so betas are in; a major lands here too,
+      # since the set only moves together. Must stay above patch-and-minor:
+      # Dependabot takes the first group that matches.
+      opentelemetry:
+        patterns: ["opentelemetry-*"]
       patch-and-minor:
         update-types:
           - "minor"
