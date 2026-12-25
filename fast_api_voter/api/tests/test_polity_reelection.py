@@ -131,6 +131,7 @@ def test_the_shipped_config_leaves_all_three_off() -> None:
     ({"candidacy": {"president_step": 0.05, "incumbent_keeps_record": True}, "agents": {"president": True},
       "llm": {"enabled": True}}, "moves the president"),
     ({"candidacy": {"outsider_president_stands": True}, "llm": {"enabled": True}}, "decides who stands"),
+    ({"candidacy": {"president_step": 0.05, "incumbent_keeps_record": True}, "llm": {"enabled": True}}, "moves the president"),
     ({"vote": {"newcomer_uncertainty": 0.1, "mode": "llm"}, "llm": {"enabled": True}}, "casts the ballots"),
 ])
 def test_settings_that_would_do_nothing_are_refused(tmp_path: Path, changes: dict[str, dict[str, object]], match: str) -> None:

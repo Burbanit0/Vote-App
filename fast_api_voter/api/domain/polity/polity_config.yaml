@@ -268,8 +268,8 @@ candidacy:
   incumbent_keeps_record: false       # true = un ancien président se représente sur la
                                       #   position tenue en fonction, pas sur ses vues
                                       #   sincères : les électeurs jugent son bilan.
-  outsider_president_stands: false    # [ADR-049] un président arrivé en outsider (sous le seuil d'ambition) se
-                                      #   représente, hors investiture de parti, s'il n'est ni limité ni exclu
+  outsider_president_stands: false    # [ADR-049] un président élu hors investiture de parti peut se représenter
+                                      #   seul, quelle que soit son ambition, s'il n'est ni limité ni exclu
   president_step: 0.0                 # [ADR-049] distance parcourue par an par le président vers la position
                                       #   moyenne des citoyens (euclidienne sur les enjeux) ; requiert
                                       #   incumbent_keeps_record ; 0 : il ne bouge pas
