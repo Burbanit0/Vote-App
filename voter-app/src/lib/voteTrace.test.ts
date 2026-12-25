@@ -184,3 +184,23 @@ describe('traces agree with the engine on a tie (tie lot, #667)', () => {
     expect(last.eliminated?.[2]).toBe(false);
   });
 });
+
+describe('a replay of short ballots reads each last place as the engine does (D4)', () => {
+  const abc = ['A', 'B', 'C'].map((name, i) => ({ name, x: i, y: 0 }));
+  // Two bullet votes for A, one for B, one for C.
+  const ranks = [[0], [0], [1], [2]];
+
+  it('anti-plurality: one veto a ballot, never on the only name it ranks', () => {
+    const tr = buildTraceFromBallots(abc, ranks, [], 'anti_plurality');
+    const bars = tr.frames[tr.frames.length - 1].bars;
+    expect(bars.reduce((s, x) => s + x, 0)).toBe(8);
+    expect(bars[tr.winner]).toBe(Math.max(...bars));
+    for (const frame of tr.frames.slice(1, -1)) expect(frame.caption.params?.cand).toBeDefined();
+  });
+
+  it('Coombs: round one eliminates B, not the A that two bullet votes rank alone', () => {
+    const tr = buildTraceFromBallots(abc, ranks, [], 'coombs');
+    expect(tr.frames[0].highlight).toEqual([1]);
+    expect(tr.frames[0].caption.params?.cand).toBe('B');
+  });
+});

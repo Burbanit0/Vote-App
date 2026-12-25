@@ -29,6 +29,8 @@ import {
   type Rule,
   type Pt,
   type NamedPt,
+  lastPlaces,
+  readFromTheBottom,
 } from './playgroundVoting';
 
 export type TraceFamily = 'count' | 'elim' | 'pairwise' | 'twophase' | 'lottery';
@@ -136,18 +138,6 @@ export function sampleVoters(voters: Pt[], n: number, seed: number): Pt[] {
   return idx.slice(0, n).map((i) => voters[i]);
 }
 
-function lastPrefs(ranks: number[][], alive: boolean[], m: number): number[] {
-  const last = new Array(m).fill(0);
-  for (const r of ranks) {
-    for (let k = r.length - 1; k >= 0; k--)
-      if (alive[r[k]]) {
-        last[r[k]] += 1;
-        break;
-      }
-  }
-  return last;
-}
-
 /** Winner index among alive if it holds a strict majority of first prefs, else -1. */
 function fpMajority(bars: number[], alive: boolean[]): number {
   const total = bars.reduce((s, c) => s + c, 0);
@@ -170,6 +160,11 @@ function traceCount(
   // Nash shows the running geometric mean of ratings (product in log-space).
   const nashAcc = new Array(m).fill(0);
   const frames: TraceFrame[] = [{ caption: { key: 'replay.count.start' }, bars: bars.slice() }];
+  const readUp = readFromTheBottom(
+    ranks,
+    m,
+    cands.map((c) => c.name)
+  );
   ranks.forEach((r, vi) => {
     const params: Record<string, string | number> = { n: vi + 1 };
     let key = 'replay.count.plurality';
@@ -190,10 +185,10 @@ function traceCount(
       key = 'replay.count.approval';
       params.cand = approved.join(', ') || '—';
     } else if (rule === 'anti_plurality') {
-      const lastIdx = r[m - 1];
+      const lastIdx = readUp[vi].at(-1);
       for (let i = 0; i < m; i++) if (i !== lastIdx) bars[i] += 1;
       key = 'replay.count.antiPlurality';
-      params.cand = cands[lastIdx].name;
+      params.cand = lastIdx === undefined ? '—' : cands[lastIdx].name;
     } else if (rule === 'dowdall') {
       r.forEach((c, rank) => (bars[c] += 1 / (rank + 1)));
       key = 'replay.count.dowdall';
@@ -235,7 +230,13 @@ function traceCount(
 // ── elim ────────────────────────────────────────────────────────────────────
 interface ElimSpec {
   bars: (ranks: number[][], alive: boolean[], m: number) => number[];
-  doomed: (ranks: number[][], alive: boolean[], m: number, bars: number[]) => number[];
+  doomed: (
+    ranks: number[][],
+    alive: boolean[],
+    m: number,
+    bars: number[],
+    names: readonly string[]
+  ) => number[];
   majority: boolean; // short-circuit when a first-pref majority appears
   roundKey: string;
 }
@@ -257,8 +258,8 @@ const ELIM_SPECS: Partial<Record<Rule, ElimSpec>> = {
     bars: pluralityCounts,
     majority: true,
     roundKey: 'replay.elim.coombsRound',
-    doomed: (ranks, alive, m) => {
-      const last = lastPrefs(ranks, alive, m);
+    doomed: (ranks, alive, m, _bars, names) => {
+      const last = lastPlaces(ranks, alive, m, names);
       let max = -1;
       for (let i = 0; i < m; i++) if (alive[i] && last[i] > max) max = last[i];
       const d: number[] = [];
@@ -318,7 +319,13 @@ function traceElimGeneric(
         return frames;
       }
     }
-    const doomed = spec.doomed(ranks, alive, m, bars);
+    const doomed = spec.doomed(
+      ranks,
+      alive,
+      m,
+      bars,
+      cands.map((c) => c.name)
+    );
     frames.push({
       caption: {
         key: spec.roundKey,

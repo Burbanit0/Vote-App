@@ -1,7 +1,7 @@
 """What the BACKEND does with a truncated ballot, today, one reading at a time.
 
-This pins the readings as they are (docs/spec/truncated-ballots.md): the duels and the Borda points
-follow the convention decided for D4, the rest does not yet (PLAN_GLOBAL_2026-11.md Phase 3, work order P3-6). A rule is handed a ranking that lists only some of the
+This pins the readings as they are (docs/spec/truncated-ballots.md): the duels, the Borda points and the
+last place follow the convention decided for D4, the rest does not yet (PLAN_GLOBAL_2026-11.md Phase 3, work order P3-6). A rule is handed a ranking that lists only some of the
 candidates: nothing in the API forbids it, `project_ballot`'s "rank_truncated" ballot makes them, and
 the rules do not crash. What each one makes of the candidates a ballot leaves out is below.
 
@@ -16,6 +16,7 @@ from api.engine.utils.profile_engine import project_ballot
 from api.engine.utils.simulation_ranked_utils import (
     _borda_points,
     _pairwise_wins,
+    _read_from_the_bottom,
     get_baldwin_winner,
     get_condorcet_winner,
     get_nanson_winner,
@@ -115,10 +116,33 @@ def test_ballots_that_rank_nobody_elect_nobody_whatever_the_field(rule):
     assert RANKED_RULES[rule]([[], []], candidates=["A", "B"]) is None
 
 
-def test_the_last_ranked_candidate_is_the_one_a_ballot_vetoes():
-    """Anti-plurality (and Coombs' round) read `ranking[-1]`: the last RANKED candidate. On
-    these ballots B is vetoed once, C twice, and A never."""
-    assert RANKED_RULES["anti_plurality"]([["A", "B"], ["B", "C"], ["C"]]) == "A"
+def test_a_full_ballot_vetoes_the_candidate_it_ranks_last():
+    """C is ranked last twice, B once and A never."""
+    ballots = [["A", "B", "C"], ["B", "A", "C"], ["A", "C", "B"]]
+    assert RANKED_RULES["anti_plurality"](ballots) == "A"
+
+
+def test_a_short_ballot_is_read_from_the_bottom_in_the_voters_own_lot_order():
+    """D4. The lot orders A, B, C, D as ACBD for voter 0 and BADC for voter 1 (tie_lot, pinned on both
+    engines): what a ballot leaves out follows what it ranks, in that order. An empty ballot stays
+    empty. A voter is their `voter_id` when the ballot has one, else their place in the list."""
+    ballots = [["C"], ["D", "A"], []]
+    assert _read_from_the_bottom(ballots, ballots, list("ABCD")) == [list("CABD"), list("DABC"), []]
+    as_dicts = [{"voter_id": 1, "ranking": ["C"]}]
+    assert _read_from_the_bottom(as_dicts, [["C"]], list("ABCD")) == [list("CBAD")]
+
+
+@pytest.mark.parametrize("rule", ["anti_plurality", "coombs"])
+def test_a_bullet_vote_never_puts_its_own_choice_last(rule):
+    """With B on offer, each [A] voter's last place is B, the one they leave out."""
+    assert RANKED_RULES[rule]([["A"]] * 5, candidates=["A", "B"]) == "A"
+
+
+def test_coombs_eliminates_on_the_last_places_of_the_unranked():
+    """Read from the bottom, C is last twice and leaves first; then B holds two of the three first
+    places. Vetoing each ballot's last ranked name instead eliminated B, and A won."""
+    ballots = [["C", "B"], ["A", "B"], ["B", "A"]]
+    assert RANKED_RULES["coombs"](ballots) == "B"
 
 
 def test_a_candidate_no_ballot_ranks_is_not_in_the_field():

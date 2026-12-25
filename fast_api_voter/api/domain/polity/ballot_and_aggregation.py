@@ -87,11 +87,13 @@ SEAT_ALLOCATIONS: dict[str, _SeatAllocator] = {
 }
 
 
-# The methods that count points over the candidates on offer (D4), so a short ballot needs them named.
-_POINT_METHODS: dict[str, Callable[..., Optional[str]]] = {
+# The methods that read the candidates a ballot leaves out, so need those on offer named (D4):
+# the points of Borda, Nanson and Baldwin, and Coombs' last place.
+_FIELD_METHODS: dict[str, Callable[..., Optional[str]]] = {
     "borda": get_borda_winner,
     "nanson": get_nanson_winner,
     "baldwin": get_baldwin_winner,
+    "coombs": get_coombs_winner,
 }
 
 
@@ -104,9 +106,9 @@ def get_presidential_winner(
     list[dict[str, int | float]].
 
     `candidates` are those on offer. LLM ballots can be short, so without them a candidate
-    nobody ranked would drop out of a points count."""
-    if candidates is not None and method in _POINT_METHODS:
-        return _POINT_METHODS[method](ballots, candidates=candidates)
+    nobody ranked would drop out of the count."""
+    if candidates is not None and method in _FIELD_METHODS:
+        return _FIELD_METHODS[method](ballots, candidates=candidates)
     ranked_fn = RANKED_METHODS.get(method)
     if ranked_fn is not None:
         return ranked_fn(ballots)

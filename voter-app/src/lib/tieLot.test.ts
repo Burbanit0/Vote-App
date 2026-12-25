@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { drawName, bestIndex, drawIndex, edgeKey, isTied } from './tieLot';
+import { drawName, bestIndex, drawIndex, edgeKey, isTied, voterLotOrder } from './tieLot';
 
 // fast_api_voter/api/tests/test_tie_lot.py pins the same values: the two engines must
 // draw the same candidate from the same tie.
@@ -116,5 +116,17 @@ describe('the tie lot', () => {
     expect(bestIndex([1, 3, 3], names)).toBe(names.indexOf(drawName(['Ann', 'Ben'])));
     expect(bestIndex([1, 3, 2], names)).toBe(1);
     expect(drawIndex([0, 2], names)).toBe(names.indexOf(drawName(['Cy', 'Ann'])));
+  });
+
+  // The order a short ballot's unranked candidates take; test_tie_lot.py pins the same.
+  it.each([
+    [0, 'ACBD'],
+    [1, 'BADC'],
+    [2, 'BDCA'],
+    [3, 'CADB'],
+  ])("voter %i's lot order is the backend's", (voter, order) => {
+    const names = ['D', 'C', 'B', 'A'];
+    const drawn = voterLotOrder([0, 1, 2, 3], names, voter as number);
+    expect(drawn.map((i) => names[i]).join('')).toBe(order);
   });
 });

@@ -1,6 +1,7 @@
 # Truncated ballots and equal ranks: what each engine does today
 
-> **status:** measured; the convention was decided on 2026-12-25 and is built for duels and Borda points. Work order P3-5 of
+> **status:** measured; the convention was decided on 2026-12-25 and is built for duels, Borda points and the last
+> place. Work order P3-5 of
 > [`WORK_ORDERS_2026-11.md`](../plan/vote-app/WORK_ORDERS_2026-11.md), Phase 3 of
 > [`PLAN_GLOBAL_2026-11.md`](../plan/vote-app/PLAN_GLOBAL_2026-11.md) (2026-11-15). The page says
 > what the two engines do now. The convention they are to follow (question D4) is at the end. **Every table cell is parsed and compared with a test's
@@ -51,7 +52,7 @@ other. The two engines treat them differently.
 | `bucklin` | rank-reading | A | A | yes | 0/60 | no | yes | no |
 | `dowdall` | rank-reading | A | A | yes | 0/60 | no | yes | no |
 | `coombs` | rank-reading | A | A | yes | 0/60 | no | yes | no |
-| `anti_plurality` | veto | B | D | no | 1/60 | no | yes | no |
+| `anti_plurality` | veto | A | A | yes | 0/60 | no | yes | no |
 | `borda` | positional | A | A | yes | 0/60 | no | yes | no |
 | `nanson` | positional | A | A | yes | 0/60 | no | yes | no |
 | `baldwin` | positional | A | A | yes | 0/60 | no | yes | no |
@@ -71,10 +72,10 @@ other. The two engines treat them differently.
 
 ## The field probe
 
-| Rule | Backend elects (across seeds) | Client elects | Same? |
+| Rule | Backend elects (across seeds) | Client elects | One of them? |
 |---|---|---|---|
-| `anti_plurality` | B, C, D | A | no |
-| `coombs` | B, C, D | A | no |
+| `anti_plurality` | B, D | D | yes |
+| `coombs` | B, C, D | C | yes |
 
 ## The other seven rules
 
@@ -115,12 +116,17 @@ That step is not measured on this page.
 ## The readings, one family at a time
 
 **Rank-reading rules** (plurality, two-round, IRV, Bucklin, Dowdall, Coombs): they read a ballot from its
-top (Coombs, its last ranked candidate), and a short ballot ends where it ends. The engines agree on the
-duel probe and on all 60 profiles. On the field probe Coombs is the exception, below.
+top (Coombs also from its last place, below), and a short ballot ends where it ends. The engines agree on the
+duel probe and on all 60 profiles.
 
-**Veto** (anti-plurality): both engines veto the last *ranked* candidate. On the duel probe the backend
-elects B (A is vetoed three times, C twice, B never) and the client D: with a field of four, D is never
-vetoed either, and the tie between B and D is drawn by lot.
+**The last place** (anti-plurality, Coombs). A ballot that ranks every candidate has its last ranked
+one. A short ballot's last place goes to one of the candidates it leaves out, drawn by the voter's own
+lot: each engine reads the ballot as its ranked candidates, then the others in that voter's lot order
+(backend `_read_from_the_bottom`, client `readFromTheBottom`; `test_tie_lot.py` and `tieLot.test.ts`
+pin the same orders). So a bullet vote never vetoes its own choice. A voter is their `voter_id`, else
+their place in the list of ballots, so reordering short ballots can change the winner. A ballot that
+ranks nobody has no last place. On the duel probe two candidates are vetoed as little as each other,
+and the lot draws A on both sides at the default seed.
 
 **Positional** (Borda, Nanson, Baldwin). Both engines count points over the field: on `m` candidates a
 ranked one gets `m - 1 - p` at place `p`, so a bullet vote `[A]` gives A `m - 1`, and a candidate a
@@ -137,9 +143,11 @@ however many say nothing. On `[[A, B], [C]]`, A beats B once, A beats C once, an
 Minimax weighs a defeat by its margin on both sides. Black and Split Cycle fall back on Borda, counted
 as above.
 
-**The field.** The backend reads the candidates off the ballots: a candidate that no ballot ranks is not
-in the field. The client counts all `m`. On the field probe the backend's anti-plurality and Coombs elect
-B, C or D (a lot decides some seeds) and never A; the client elects A in both, the candidate nobody ranks.
+**The field.** By default the backend reads the candidates off the ballots: a candidate that no ballot
+ranks is not in the field, unless the caller names the candidates. The client counts all `m`. The
+measurements here name all four to the backend, so on the field probe A can be vetoed like any
+candidate a ballot leaves out, and neither engine elects it. The seeds move the backend's winner there:
+the lot also draws ties between candidates.
 
 **Equal ranks.** Neither engine's rules ever see a tie: both turn equal utilities into a strict ranking
 first. The backend orders a voter's own tie by a lot seeded with the voter (#662), so on this
@@ -154,8 +162,8 @@ These were the disagreements work order P3-6 (one convention) waited on. **Answe
 2, points by the field; 3, the candidates on offer; 4, a client twin of the backend's per-voter lot;
 5, no truncated ballots in the live playground for now. Asked separately the same day: in
 anti-plurality and Coombs, a short ballot's last place goes to one of the unranked candidates, drawn
-by the voter's lot (today both engines give it to the last ranked one). P3-6 lands this in steps:
-duels and points (1 and 2) follow it, last place, field and voter ties (3 and 4) do not yet. The tables above show
+by the voter's lot. P3-6 lands this in steps: duels, points (1 and 2) and the last place follow it,
+field and voter ties (3 and 4) do not yet. The tables above show
 the engines as they are. The questions below are as they were asked, before those answers.
 
 1. **A candidate a ballot leaves out, in a duel.** Below every ranked candidate and no duel between two
