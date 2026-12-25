@@ -22,6 +22,9 @@ from api.domain.polity.trajectory import (
     feature_cube,
     legislative_points,
     office_summary,
+    alternated,
+    camp_changes,
+    presidential_winners,
     pairwise_distances,
     pedersen_volatility,
     plausibility,
@@ -133,7 +136,7 @@ def _summary(**overrides: Any) -> dict[str, Any]:
     """A run that satisfies no rule but the last: stasis."""
     base: dict[str, Any] = {
         "office_occupancy": 1.0,
-        "office": {"longest_hold": 1, "recalls": 0, "alternations": 1},
+        "office": {"longest_hold": 1, "recalls": 0, "contests": 3, "camp_changes": 1},
         "legislative": [
             {"tick": 8, "enp_seats": 3.0, "majority": False, "seated": True, "volatility": None},
             {"tick": 24, "enp_seats": 3.5, "majority": False, "seated": True, "volatility": 0.1},
@@ -155,9 +158,9 @@ def _with_legislative(**fields: Any) -> list[dict[str, Any]]:
         ("stasis", {}),
         ("collapse", {"office_occupancy": 0.4}),
         ("collapse", {"legislative": _with_legislative(seated=False)}),
-        ("entrenchment", {"office": {"longest_hold": 3, "recalls": 0, "alternations": 0}}),
+        ("entrenchment", {"office": {"longest_hold": 3, "recalls": 0, "contests": 2, "camp_changes": 0}}),
         ("entrenchment", {"refused_to_leave": True}),
-        ("recall_cycle", {"office": {"longest_hold": 1, "recalls": 2, "alternations": 0}}),
+        ("recall_cycle", {"office": {"longest_hold": 1, "recalls": 2, "contests": 2, "camp_changes": 0}}),
         ("fragmentation", {"legislative": [
             {"tick": 8, "enp_seats": 6.0, "majority": False, "seated": True, "volatility": None},
             {"tick": 24, "enp_seats": 9.0, "majority": False, "seated": True, "volatility": 0.1},
@@ -165,7 +168,7 @@ def _with_legislative(**fields: Any) -> list[dict[str, Any]]:
         ("dominant_party", {"legislative": _with_legislative(majority=True)}),
         ("realignment", {"polarization": [{"year": 0, "mean_shift": 0.0, "dispersion": 0.5}, {"year": 1, "mean_shift": 0.3, "dispersion": 0.5}]}),
         ("churn", {"legislative": _with_legislative(volatility=0.45)}),
-        ("alternation", {"office": {"longest_hold": 1, "recalls": 0, "alternations": 2}}),
+        ("alternation", {"office": {"longest_hold": 1, "recalls": 0, "contests": 2, "camp_changes": 1}}),
     ],
 )
 def test_archetype_rules_in_order_first_match_wins(label: str, overrides: dict[str, Any]) -> None:
@@ -364,7 +367,8 @@ def test_blocks_are_eight_to_sixteen_years_and_a_run_of_up_to_fifteen_is_one() -
 
 
 def test_a_run_takes_its_most_common_block_label_the_earliest_deciding_a_tie_and_a_collapse_wins() -> None:
-    quiet = {"office_occupancy": 1.0, "legislative": [], "polarization": [], "refused_to_leave": False, "office": office_summary([])}
+    quiet = {"office_occupancy": 1.0, "legislative": [], "polarization": [], "refused_to_leave": False,
+             "office": {**office_summary([]), **camp_changes([], 0, 1)}}
     assert run_archetype(quiet, ["churn", "stasis", "stasis"]) == "stasis"
     assert run_archetype(quiet, ["churn", "stasis"]) == "churn"  # a tie: the earliest block
     assert run_archetype(quiet, ["stasis"]) == archetype(quiet) == "stasis"  # one block is the run
@@ -375,7 +379,7 @@ def test_a_long_run_is_not_labelled_by_the_one_election_that_swung_in_thirty_yea
     swing = [_legislative(4, {1: 5, 2: 5}, {1: 60.0, 2: 40.0}), _legislative(8, {3: 5, 4: 5}, {3: 60.0, 4: 40.0})]  # year 1 to 2: all new parties
     summary = trajectory_summary(swing, [], terms=[], population=10, ticks_per_year=4, last_tick=96, office_occupancy=1.0)  # 24 years
     assert summary["archetype_blocks"] == ["churn", "stasis", "stasis"] and summary["archetype"] == "stasis"
-    assert summary["archetype_version"] == 3
+    assert summary["archetype_version"] == 4
     assert archetype(summary) == "churn"  # what "at some point it reached 0.4" would have said of any 24-year run
     short = trajectory_summary(swing, [], terms=[], population=10, ticks_per_year=4, last_tick=60, office_occupancy=1.0)  # 15 years: one block
     assert short["archetype_blocks"] == ["churn"] and short["archetype"] == archetype(short)
@@ -393,6 +397,31 @@ def test_a_block_sees_only_its_own_terms_refusals_and_drift() -> None:
     assert (first["refused_to_leave"], second["refused_to_leave"]) == (False, True)  # tick 40 is year 10
     shifts = [row["mean_shift"] for row in first["polarization"] + second["polarization"]]
     assert shifts == [pytest.approx(x) for x in (0.0, 0.2 * 2**0.5, 0.0, 0.2 * 2**0.5)]  # each block restarts from its first census
+
+
+def test_a_camp_is_the_nominating_party_or_the_person_alone() -> None:
+    def declared(who: int, **payload: Any) -> dict[str, Any]:
+        return {"tick": 0, "event_type": "candidacy_declared", "citizen_id": who, "payload": payload}
+
+    def elected(tick: int, who: int) -> dict[str, Any]:
+        return {"tick": tick, "event_type": "elected", "citizen_id": who, "payload": {"office": "president"}}
+
+    events = [
+        declared(1, path="dominant", party_id=0), elected(0, 1),
+        declared(2, path="dominant", party_id=0), elected(16, 2),  # another person, the same party
+        declared(3, path="rupture"), elected(32, 3),
+        declared(3, path="incumbent"), elected(48, 3),  # the same outsider again
+        declared(4, path="rupture"), elected(64, 4),  # another outsider is another camp
+    ]
+    winners = presidential_winners(events)
+    assert winners == [(0, ("party", 0)), (16, ("party", 0)), (32, ("citizen", 3)), (48, ("citizen", 3)), (64, ("citizen", 4))]
+    assert camp_changes(winners, 0, 80) == {"contests": 4, "camp_changes": 2}  # the first election has no predecessor
+
+
+def test_a_block_counts_the_change_at_its_first_election_and_reads_half_or_more_as_alternation() -> None:
+    winners = [(tick, ("party", camp)) for tick, camp in ((0, 0), (16, 0), (32, 1), (48, 1))]
+    assert camp_changes(winners, 32, 64) == {"contests": 2, "camp_changes": 1}  # tick 32 against the holder before the block
+    assert alternated(2, 1) and alternated(3, 2) and not alternated(3, 1) and not alternated(0, 0)
 
 
 def test_a_realignment_is_a_shift_measured_against_the_populations_own_spread() -> None:

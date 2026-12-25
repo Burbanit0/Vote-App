@@ -133,7 +133,7 @@ def test_the_report_counts_archetypes_and_reads_a_box_only_for_the_frequent_ones
         point = {d.name: (d.levels[0] if d.categorical else d.low) for d in DIMENSIONS} | {"polarization_pressure": high}
         archetype = "realignment" if high > 0.5 else ("churn" if i % 20 == 0 else "stasis")
         rows.append({"index": i, "seed": i, "point": point, "archetype": archetype, "failed": [] if i % 2 else ["turnout"],
-                     "max_rel_shift": 0.6 if archetype == "realignment" else 0.1, "max_volatility": 0.5 if archetype == "churn" else 0.0, "alternations": 0})
+                     "max_rel_shift": 0.6 if archetype == "realignment" else 0.1, "max_volatility": 0.5 if archetype == "churn" else 0.0, "contests": 2, "camp_changes": 0})
     rows.append({"index": 99, "seed": 99, "point": rows[0]["point"], "error": "ValueError: boom"})
     (tmp_path / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     assert runner.report(argparse.Namespace(out=tmp_path)) == 0
@@ -181,8 +181,8 @@ def test_the_runner_wants_a_positive_number_of_workers(runner: Any) -> None:
 
 
 def test_a_row_is_relabelled_by_the_rules_from_realignment_down() -> None:
-    row = {"archetype": "stasis", "max_rel_shift": 0.6, "max_volatility": 0.1, "alternations": 0}
+    row = {"archetype": "stasis", "max_rel_shift": 0.6, "max_volatility": 0.1, "contests": 2, "camp_changes": 0}
     assert relabel(row, 0.5) == "realignment" and relabel(row, 0.75) == "stasis"
     assert relabel(dict(row, max_volatility=0.5), 0.75) == "churn"  # churn comes before alternation
-    assert relabel(dict(row, alternations=2), 0.75) == "alternation"
+    assert relabel(dict(row, camp_changes=1), 0.75) == "alternation"
     assert relabel(dict(row, archetype="collapse"), 0.75) == "collapse"  # a label from before realignment stays

@@ -57,6 +57,7 @@ Area: **app** (Vote Lab), **polity** (the simulator's model), **LLM** (serving a
 | [046](ADR-046-press-and-places-proposed.md) | A press that decides who is informed of what, then a model journalist, before more places to talk; the forum moves nobody and costs half a run's tokens | polity | 2026-12-18 | Proposed (the press and its model journalist, #1244, are built and off) |
 | [047](ADR-047-citizens-with-a-stake-proposed.md) | Ten ordinary citizens with a stake (a goal the engine scores, real levers, a record, costs), in the forum's place; a told arm and a stakes-only arm | polity | 2026-12-22 | Proposed (built, off; run on the 27B on one seed) |
 | [048](ADR-048-coalition-discipline-and-block-override.md) | A coalition partner backs its government's bill unless it harms an issue the partner owns, and a large enough assembly majority overrides the president's cohabitation block | polity | 2026-12-24 | Proposed (built, off) |
+| [050](ADR-050-alternation-is-a-change-of-camp.md) | A run alternates when the presidency changes camp (nominating party, or an outsider) at half or more of a block's elections, not when the person changes twice | polity | 2026-12-24 | Accepted |
 
 Also in this folder, not ADRs:
 
