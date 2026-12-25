@@ -38,7 +38,7 @@ Only readers are touched: the same half of the citizens as today (`press_reach` 
    calculation voters already make about a whole term (`policy_gain`), applied to the one bill in the story.
 2. **Who gets it.** Whoever proposed the bill: the president, or the governing parties. It counts in approval and in the vote, with half of
    it for the president's party's next candidate, as for the rest of the record.
-3. **Attention.** Until the next story, readers also weigh the story's issue more (step 0.05: an average issue goes from 5% to 10% of their attention).
+3. **Attention.** Until the next story, readers also weigh the story's issue more (step 0.05, shared between the story's issues: with one issue, an average issue goes from 5% to 10% of their attention).
 4. **How long.** Until the next story.
 
 Today every citizen already judges the laws passed in a term, at weight 2. The story adds to that, for readers, and it also covers bills that
@@ -65,7 +65,7 @@ A scandal has no topic, so readers do not judge it from their views: it costs th
 | a bill passed, rejected or blocked | yes, on its issues | toward the bill |
 | the pledge | yes: on the issue where the president moved most, are they now closer to me or further? | none |
 | a party leaving the government, a petition | none, attention only | none |
-| a scandal | yes, against the president, half as much from their own party's voters; no issue, so no attention | none |
+| a scandal | yes, against the president, half as much from their own party's voters, and nothing against the party's next candidate; no issue, so no attention | none |
 | a change to the rules | not in this test (see Limits) | none |
 
 The flat cost of the pledge distance, the same for every reader, goes (`press_weight` 0): each reader now judges the move themselves.
@@ -158,6 +158,9 @@ This is the second run of the test. The first (commit `4330eb31`) had two faults
 own issues, and a reader too far on one issue of a bill could be carried along it by the other. No verdict changed; the placebo no longer comes out ahead
 of the real news (all effects: 9.4% then, 5.2% now).
 
+An independent check then found two more. A scandal also cost the president's party's next candidate, against decision 4: corrected, and the two arms it touches, rerun, gave the same
+results to the last digit. And effect 2 moved readers about half as far as approved, so it was run again alone at the step that does (below).
+
 Outside the repo: `polity-runs/bench/press/readers/`. The recount found the engine's own winner at every election.
 
 **Winners changed by an effect**, out of about 212 presidential elections per arm, Law reporter:
@@ -165,19 +168,24 @@ Outside the repo: `polity-runs/bench/press/readers/`. The recount found the engi
 | Effect | Middle sizes | High sizes | Placebo, middle sizes | Verdict |
 |---|---|---|---|---|
 | 1, view of those responsible (with attention) | 6.1% (3 to 10%) | 11.8% (8 to 16%) | 3.8% | misses at the middle, passes only when stronger than the studies: **not adopted** |
-| 2, own position | 5.2% (2 to 8%) | 4.2% (2 to 7%) | 4.2% | misses everywhere: **not adopted** |
+| 2, own position | 5.2% (2 to 8%); at the size approved, 7.5% (4 to 11%) | 4.2% (2 to 7%) | 4.2% | misses everywhere: **not adopted** |
 | 3, scandal (Watchdog) | 0 of 6 | 0 of 6 | | **cannot be judged**: a scandal was the standing story at only 6 votes |
-| All | 7.5% (5 to 11%) | 10.8% | 5.2% (2 to 8%) | misses |
+| All | 7.5% (5 to 11%) | 10.8% | 5.2% (2 to 8%) | misses at the middle, passes only when stronger than the studies: **not adopted** |
 
 Ranges are 95% intervals over seeds. The high-size figures come from the runs with all effects on, each taken out in turn.
 
-- **On people, the effects have the intended size.** After a new bill of the president's, approval rose 2.6 points among readers it suited and fell 6.0 among the
-  others: a gap of 8.6, for 7.5 to 10 intended. A scandal cost 6.3 points. Readers' views stood 0.004 closer to a bill a year later than other citizens'. Non-readers did not change.
+- **On people, effects 1 and 3 have the intended size.** After a new bill of the president's, approval rose 2.6 points among readers it suited and fell 6.0 among the
+  others: a gap of 8.6, for 7.5 to 10 intended. A scandal cost 6.3 points. Non-readers did not change.
+- **Effect 2 moved readers half as far as intended**: 0.004 closer to a bill at step 0.10, where the table above says 0.0075. That table counts each issue on its own; a bill on
+  several issues moves readers less, because their views on those issues are tied together. At step 0.20, alone, readers moved 0.008 and the winner changed at 16 of 212
+  elections (7.5%): still under the bar. A year later readers still stood about as much closer than other citizens (0.004 at step 0.10).
 - **They cancel out at the ballot**, as in the US studies. The president's share of first choices moved by half a point on average, and presidents stood again at under half of the elections.
 - **What the news is about is not shown to matter.** The random issue changed somewhat fewer winners than the real one (all effects: 5.2% against 7.5%), but the ranges overlap.
 - **Attention does more than judgement**: alone, it changed 3.8% of winners, judgement 1.9%.
 - **M2 says little** (0 to 0.9%): with no pledge story, the two editors were running the same bill before about 96% of votes.
-- **Guards pass**: turnout within 0.01, 10 to 14 runs of 30 in the band against 10 without the press, opinions 0 to 4% less spread out, never more. The realism readings do not move clearly.
+- **Guards pass**: turnout within about 0.01, 10 to 14 runs of 30 in the band against 10 without the press, opinions 0 to 4% less spread out, never more. The split into two camps (`bimodality`) stays at
+  0.44 to 0.46 against 0.46. Laws passed go from 12 to 17% of bills against 15%, and presidents re-elected from 39 to 47% against 42%; at the high sizes re-election reaches 53% (51 of 96), which 30 seeds
+  cannot tell from chance.
 
 **What the CPU test does not show.** Whether a president who reads the paper behaves differently, how citizens react to an attack on the rules, or what a journalist with real subjects
 to choose from would do. It says only that readers' reactions alone rarely decide who wins.
@@ -194,7 +202,7 @@ mechanism works and what stands in its way, not a rate. It finished with no fall
 - **Such small gaps make small news.** Approval moved by -0.3 points on average among readers (+3.0 where the change suited them, -2.0 elsewhere), and by 9 points at most. The scandal cost 3.4.
 - **No winner changed**, at two elections. At one the president stood, with 31.5% of first choices, against 32.9% without the press.
 - **The president already watches the gap without the press.** Their briefing gives it, and their reasons cite it often ("pull back to reduce public distrust"). A smaller gap cannot be
-  credited to the news.
+  credited to the news. Nor is there one: a year after the pledge story turned to an issue, the gap on it was smaller 2 times and larger 4 times out of 6.
 
 Two things to settle before another such run: how large a gap is news, and whether a bill voted down counts as a blocked bill for the Watchdog.
 

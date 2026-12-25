@@ -423,7 +423,7 @@
      "calls": [],
      "ref": {
       "file": "simple_rules.py",
-      "line": 249,
+      "line": 251,
       "label": null,
       "expect": "def utility_ballot("
      }
@@ -1084,7 +1084,7 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 368,
+     "line": 370,
      "label": "assign_party_affiliation",
      "expect": "def assign_party_affiliation(citizen: Citizen, parties: list[Party]) -> int:"
     }
@@ -1139,7 +1139,7 @@
    "refs": [
     {
      "file": "simple_rules.py",
-     "line": 646,
+     "line": 648,
      "label": "attempt_rupture_candidacy",
      "expect": "def attempt_rupture_candidacy("
     },
@@ -1214,7 +1214,7 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 592,
+     "line": 594,
      "label": "decide_candidacy",
      "expect": "def decide_candidacy(citizen: Citizen, config: CandidacyConfig) -> bool:"
     }
@@ -1390,7 +1390,7 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 249,
+     "line": 251,
      "label": "utility_ballot",
      "expect": "def utility_ballot("
     },
@@ -1469,13 +1469,13 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 509,
+     "line": 511,
      "label": "choose_party",
      "expect": "def choose_party("
     },
     {
      "file": "simple_rules.py",
-     "line": 578,
+     "line": 580,
      "label": "strategic_choices",
      "expect": "def strategic_choices("
     },
@@ -1542,7 +1542,7 @@
    "refs": [
     {
      "file": "simple_rules.py",
-     "line": 764,
+     "line": 766,
      "label": "form_coalition",
      "expect": "def form_coalition("
     },
@@ -2088,7 +2088,7 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 822,
+     "line": 824,
      "label": "deterministic_pressure_action",
      "expect": "def deterministic_pressure_action("
     },
@@ -2184,7 +2184,7 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 884,
+     "line": 886,
      "label": "build_confidence_ballot",
      "expect": "def build_confidence_ballot(voter: Citizen, holder: Citizen) -> bool:"
     },
@@ -2360,13 +2360,13 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 436,
+     "line": 438,
      "label": "apply_party_move",
      "expect": "def apply_party_move("
     },
     {
      "file": "simple_rules.py",
-     "line": 460,
+     "line": 462,
      "label": "dissolve_small_parties",
      "expect": "def dissolve_small_parties("
     }

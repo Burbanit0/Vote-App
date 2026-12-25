@@ -95,6 +95,16 @@ def test_a_scandal_costs_the_president_half_with_their_own_party(vote: Any) -> N
     assert _retrospective_term(_citizen(_ids(False)[0], (0.5, 0.5)), president, vote, judged) == 0.0
 
 
+def test_the_presidents_party_inherits_their_bill_and_not_their_scandal(vote: Any) -> None:
+    reader = _citizen(_ids(True)[0], (0.9, 0.5), party_affiliation=1)
+    president, heir = _citizen(900, (0.5, 0.5), party_affiliation=2), _citizen(901, (0.5, 0.5), party_affiliation=2)
+    judged = IncumbentRecord(citizen_id=900, party=2, record=0.0, press_seed=7, story=_bill())
+    own = _retrospective_term(reader, president, vote, judged)
+    assert own > 0 and _retrospective_term(reader, heir, vote, judged) == pytest.approx(vote.approval_party_carryover * own)
+    scandal = dataclasses.replace(judged, story=NewsStory(kind=SCANDAL, tick=1, president=900))
+    assert _retrospective_term(reader, president, vote, scandal) == -0.05 and _retrospective_term(reader, heir, vote, scandal) == 0.0
+
+
 def test_the_government_answers_for_its_own_bill_at_the_legislative_vote(vote: Any) -> None:
     parties = [Party(party_id=p, platform=(0.5, 0.5)) for p in (0, 1, 2)]
     governing = GoverningRecord(
@@ -202,12 +212,57 @@ def test_at_zero_the_editor_changes_nothing(tmp_path: Path) -> None:
     assert rest("off") == rest("zero", press_reach=0.5, press_editor="law_reporter")
 
 
+def test_the_standing_story_reaches_the_approval_and_every_vote(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config = _config(tmp_path, press_reach=0.5, press_editor="law_reporter", **SIZES)
+    presidential, legislative, held = sim._presidential_ballots, sim._hold_legislative_election, sim._phase_press
+    election = sim._hold_presidential_election
+    standing: list[Any] = [None]
+    judged: dict[str, list[Any]] = {"president": [], "government": [], "winner": []}
+
+    def press(context: Any, state: Any) -> None:
+        held(context, state)
+        standing[0] = next((c.press_news for c in state.citizens if c.office == sim.Office.PRESIDENT), None)
+
+    def ballots(citizens: Any, nominees: Any, cfg: Any, journal: Any, tick: int, client: Any, incumbent: Any) -> Any:
+        if incumbent is not None:
+            judged["president"].append((incumbent.story, standing[0]))
+        return presidential(citizens, nominees, cfg, journal, tick, client, incumbent)
+
+    def assembly(*args: Any, governing: Any = None, **kwargs: Any) -> Any:
+        if governing is not None:
+            judged["government"].append((governing.story, standing[0]))
+        return legislative(*args, governing=governing, **kwargs)
+
+    def seated(citizens: Any, *args: Any, **kwargs: Any) -> Any:
+        outcome = election(citizens, *args, **kwargs)
+        winner = next((c for c in citizens if c.office == sim.Office.PRESIDENT), None)
+        if winner is not None and standing[0] is not None:
+            judged["winner"].append((winner.press_news, standing[0]))
+        return outcome
+
+    monkeypatch.setattr(sim, "_hold_presidential_election", seated)
+    monkeypatch.setattr(sim, "_presidential_ballots", ballots)
+    monkeypatch.setattr(sim, "_hold_legislative_election", assembly)
+    monkeypatch.setattr(sim, "TICK_PHASES", tuple(press if phase is held else phase for phase in sim.TICK_PHASES))
+    sim.run_simulation(config, run_id="votes")
+    for vote, seen in judged.items():
+        assert any(story is not None for story, _ in seen), vote
+        assert all(story is stands for story, stands in seen), vote  # the story of the last edition, which the winner takes over
+
+    citizens = [_citizen(cid, (0.5, 0.5)) for cid in range(20)]
+    president = _citizen(900, (0.5, 0.5), revealed_position=(0.5, 0.5), press_news=NewsStory(kind=SCANDAL, tick=1, president=900))
+    harsh = dataclasses.replace(config, vote=dataclasses.replace(config.vote, press_scandal=5.0))
+    readers = sum(reads_press(3, c.citizen_id, 0.5) for c in citizens)
+    assert sim._approval(citizens, president, harsh, None) == pytest.approx(1 - readers / 20)
+    assert sim._approval(citizens, dataclasses.replace(president, press_news=None), harsh, None) == 1.0
+
+
 def test_each_tick_a_story_touches_its_readers_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     config = _config(tmp_path, press_reach=0.5, press_editor="law_reporter", **SIZES)
-    real, first_runs = sim._phase_press, 0
+    real, first_runs, closer = sim._phase_press, 0, 0.0
 
     def checked(context: Any, state: Any) -> None:
-        nonlocal first_runs
+        nonlocal first_runs, closer
         own = {c.citizen_id: c.own_priorities or c.issue_priorities for c in state.citizens}
         views = {c.citizen_id: np.array(c.issue_positions) for c in state.citizens}
         told = set(context.newsroom.told)
@@ -228,6 +283,7 @@ def test_each_tick_a_story_touches_its_readers_only(tmp_path: Path, monkeypatch:
             for issue in story.issues:
                 assert citizen.issue_priorities[issue] > citizen.own_priorities[issue]
                 gap, left = story.now[issue] - before[issue], story.now[issue] - now[issue]
+                closer += abs(gap) - abs(left)
                 assert gap * left >= -1e-12 and abs(left) <= abs(gap) + 1e-12  # toward the bill, never past it
             for issue in story.issues:
                 if abs(story.now[issue] - before[issue]) >= sim.OPEN_WITHIN:
@@ -235,7 +291,7 @@ def test_each_tick_a_story_touches_its_readers_only(tmp_path: Path, monkeypatch:
 
     monkeypatch.setattr(sim, "TICK_PHASES", tuple(checked if phase is real else phase for phase in sim.TICK_PHASES))
     sim.run_simulation(config, run_id="readers")
-    assert first_runs > 1
+    assert first_runs > 1 and closer > 0.1
 
 
 def test_a_crashed_run_resumes_to_the_same_journal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

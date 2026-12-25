@@ -190,9 +190,11 @@ def _retrospective_term(voter: Citizen, candidate: Citizen, vote: VoteConfig, in
     if candidate.citizen_id == incumbent.citizen_id:
         return vote.approval * incumbent.record + _policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent) - _press_penalty(voter, vote, incumbent) + _story_term(voter, vote, incumbent)
     if incumbent.party is not None and candidate.party_affiliation == incumbent.party:
+        # A scandal hurts the person it touches (the owner's decision, 2026-12-25), not their party's next candidate
+        story_term = 0.0 if incumbent.story is not None and incumbent.story.kind == SCANDAL else _story_term(voter, vote, incumbent)
         return (
             vote.approval * vote.approval_party_carryover * incumbent.record
-            + vote.approval_party_carryover * (_policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent) - _press_penalty(voter, vote, incumbent) + _story_term(voter, vote, incumbent))
+            + vote.approval_party_carryover * (_policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent) - _press_penalty(voter, vote, incumbent) + story_term)
         )
     return 0.0
 
