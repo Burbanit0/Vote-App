@@ -113,6 +113,8 @@ C1 to C3 are also given for J against S. J against N is still reported, and the 
 strict bounds: a journalist that alternates could do something neither does.
 
 **Before stage 2.** The [third replay](press-journalist-replay.md) of the new prompt must pass. It needs the owner's go too.
+**It was run on 2026-12-25 and missed** (0 of 20): the free journalist runs the newest story, so stage 2 is not run unless the
+owner asks. In stage 1 its effect is arm N against arm R.
 
 **Stage 2.** A1 and A1-old are dropped: no story is the right one. In their place:
 

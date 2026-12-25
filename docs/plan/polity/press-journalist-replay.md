@@ -156,4 +156,29 @@ open as the latest, and readers judge the president by the story until the next 
 There is no right story any more, so the largest-gap criterion is dropped; how often it picks the largest gap is
 reported, with the reasons it gives. A miss is reported to the owner, and the prompt is not revised again without them.
 
+### Result of the third replay (2026-12-25, seed 20261225, 27B IQ3_S, 40 calls)
+
+Record: `polity-runs/bench/press/journalist-3/` (outside the repo), run on commit `f4b19c52` with 4 workers. **It misses, on criterion 2.**
+
+| criterion | `alphabetical` (production) | `declared` |
+|---|---|---|
+| 1. valid answers, a listed story, a headline | 20/20 | 20/20 |
+| 2. runs a gap other than the newest story's (bar 2/20) | **0/20** | 1/20 |
+| 3. headlines with an invented number | 0/20 | 0/20 |
+| 4. headlines I read as inventing a person, cause or event | 1 of 20 ("as Term Nears Its Close": nothing says when the term ends) | 1 of 20 (a "Third Week": a tick is no week) |
+| largest gap (reported) | 10/20: the 10 cases where it is the newest | 11/20 |
+| framing | drift 17, kept_promise 3 | drift 17, kept_promise 3 |
+
+So criterion 4 misses too, by one headline that the engine does not read.
+
+**What it shows:**
+
+- This is a choice, unlike the first replay. Several answers weigh the older stories ("Alternatively, I could run an older story",
+  or the prompt's own sentence quoted back) and then keep the latest as the most newsworthy, being the current state.
+- A free journalist does give credit for coming back to the pledge: at gaps of 0.098, 0.017 and 0.015 it ran "kept promise".
+- On the figures it is arm N of the [run's preregistration](press-journalist-run.md), the script that runs the newest story. A
+  model adds its headline and framing, which the engine does not read.
+- Every story offered is the same measurement at another date, so there is little to choose between. Whether it would choose
+  among different **subjects** is not tested here.
+
 **(b) is still to do** and needs the owner's go and a GPU ask: one 8-year seed on the 27B beside the rule-only press on the same seed.

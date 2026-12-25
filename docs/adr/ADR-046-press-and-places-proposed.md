@@ -161,4 +161,4 @@ not show that voters "respond to information" at a realistic strength.
 2. E stays unbuilt until its plan's first step (the rule-only press in the engine, behind a flag) has passed review; the model journalist comes after, and needs the GPU only for its own preregistered test, asked first.
 3. B (places to talk) and D (posts as features) stay closed.
 4. **The journalist chooses freely (2026-12-25).** Its prompt no longer tells it to run the largest gap: it knows any story of the term is open and that readers judge the president by the one it runs. It still
-   has to run one, and still cannot change a figure. The new prompt is not replayed or run yet (`docs/plan/polity/press-journalist-run.md`, amendment 1).
+   has to run one, and still cannot change a figure. Replayed on the 27B the same day, it ran the newest story in 20 of 20 cases by its own judgement, so on the figures it equals a script (`docs/plan/polity/press-journalist-replay.md`, third replay). Its 8-year run is not started.

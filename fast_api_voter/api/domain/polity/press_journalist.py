@@ -12,8 +12,8 @@ a tick or an event id: a small, disjoint number space, as the ballots' rankings 
 `run_journalist` is the engine's one call into this module (run_polity_simulation._run_accountability_phase):
 each tick of a term it files the tick's story in the holder's ledger, offers the term's last WINDOW stories,
 and returns the choice, which the engine journals as `press_chosen`; its gap is what the vote, the approval and the briefings read.
-No rule tells it which story to run (the owner's decision, 2026-12-25). The two replays on the 27B in
-docs/plan/polity/press-journalist-replay.md used earlier prompts; this one has not been replayed yet.
+No rule tells it which story to run (the owner's decision, 2026-12-25). Replayed on the 27B with this prompt, it runs
+the newest story, by its own judgement (docs/plan/polity/press-journalist-replay.md, third replay).
 """
 from __future__ import annotations
 

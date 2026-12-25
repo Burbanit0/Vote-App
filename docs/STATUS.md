@@ -63,9 +63,9 @@ Phase 4, which W6 was the last build item of; what remains of it waits on you (b
 - **Work orders**: decisions D4, D5, D7, D8 and D9 block some of them
   ([work orders](plan/vote-app/WORK_ORDERS_2026-11.md)).
 - **Draft PR**: #1202 (the December tech radar).
-- **The go for the free journalist's replay** (40 calls on the 27B), then for its 8-year run (ADR-046 step 5c,
-  about 2 hours of the 27B): amendment 1 of its [preregistration](plan/polity/press-journalist-run.md). Stage 1, on
-  the CPU, can start without either.
+- **What to do with the free journalist** (ADR-046 step 5c): left to its own judgement, the 27B always runs the newest
+  story ([third replay](plan/polity/press-journalist-replay.md)), as a script would. The 8-year run is not started; the
+  CPU stage of its [preregistration](plan/polity/press-journalist-run.md) can still say what the press does.
 - **#1248**, the CI health snapshot on `develop`, is red from before the sync and behind `develop`:
   update its branch so the checks run again. A snapshot left to go stale fails the CI health check on every PR.
 - **`CI_HEALTH_PAT`** was renewed on 2026-12-23 and probably lasts 90 days: renew it before about
