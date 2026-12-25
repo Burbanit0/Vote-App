@@ -6,7 +6,7 @@
 #
 # Fidelity choices:
 #  - python:3.14 == actions/setup-python '3.14' (same base as backend.Dockerfile),
-#    plus Node 24 via NodeSource == actions/setup-node '24'. One image, because the
+#    plus Node from the official image at .nvmrc's version. One image, because the
 #    workflow runs backend + frontend + browsers on ONE runner.
 #  - `npx playwright install --with-deps chromium firefox webkit` -- what CI ran until
 #    2026-10-07 (Lot 7, PLAN_SOLIDITE_TECHNIQUE.md added webkit). CI's shards now run

@@ -24,6 +24,7 @@ on:
     branches: [develop, polity]
     paths:
       - ".github/workflows/**"
+      - ".github/requirements/workflow-lint.*" # zizmor's version
   workflow_dispatch:
 
 permissions: {}

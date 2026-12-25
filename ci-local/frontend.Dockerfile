@@ -2,7 +2,7 @@
 #
 # Fidelity choices that matter:
 #  - ubuntu:24.04 == GitHub `ubuntu-latest` (same distro, case-SENSITIVE filesystem).
-#  - Node 24 via NodeSource (== actions/setup-node node-version 24).
+#  - Node from the official image at .nvmrc's version (== actions/setup-node).
 #  - Source is COPYed in (native ext4), NOT bind-mounted from the Windows host —
 #    a Windows bind-mount masked the `@/` coverage-resolve bug we were chasing.
 #  - `npm ci` from the committed lockfile (== the CI install step).
