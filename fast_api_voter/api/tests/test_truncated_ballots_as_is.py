@@ -152,3 +152,9 @@ def test_elimination_by_borda_can_miss_the_condorcet_winner_of_short_ballots(rul
     ballots = [list(ranking) for ranking, count in groups for _ in range(count)]
     assert get_condorcet_winner(ballots) == condorcet
     assert rule(ballots) == winner
+
+
+@pytest.mark.parametrize("rule", ["copeland", "minimax", "schulze"])
+def test_ballots_that_rank_nobody_have_no_duel_winner(rule):
+    """Ballots cast, none ranking anyone: there is no candidate to compare."""
+    assert RANKED_RULES[rule]([[], []]) is None
