@@ -98,3 +98,9 @@ def test_project_ballot_rank_truncated_gives_the_ranked_places_their_share_and_t
     assert project_ballot(utilities, ["A", "B", "C", "D"], "rank_truncated", truncate_at=2) == {
         0: {"A": 1.0, "B": 0.0, "C": 0.5, "D": 0.0}
     }
+
+
+@pytest.mark.parametrize("rule", ["copeland", "minimax", "schulze"])
+def test_ballots_that_rank_nobody_have_no_duel_winner(rule):
+    """Ballots cast, none ranking anyone: there is no candidate to compare."""
+    assert RANKED_RULES[rule]([[], []]) is None
