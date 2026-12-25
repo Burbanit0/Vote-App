@@ -91,7 +91,7 @@ def test_the_pledge_story_is_the_years_furthest_move_dated_when_it_was_made() ->
 
 def test_no_rule_tells_the_journalist_which_story_to_run(tmp_path: Path) -> None:
     prompt = news_system_prompt(_config(tmp_path))
-    assert "your own editorial judgement" in prompt
+    assert "your own editorial judgement" in prompt and "It owes nothing to the president, the parties or the citizens' chamber" in prompt
     assert not re.search(r"largest|newest|latest|most important|must run", prompt)
 
 
@@ -115,6 +115,15 @@ def test_an_answer_off_the_list_is_asked_again_then_the_newest_story_runs(tmp_pa
     assert any(e["payload"].get("retry_sampling_varied") for e in once) and not any(e["payload"].get("llm_fallback") for e in once)
     always = [e["payload"] for e in _news(_config(tmp_path), _Editor("always"), "always") if "llm_call_id" in e["payload"] or e["payload"].get("llm_fallback")]
     assert always and all(p["llm_fallback"] == 1 and p["headline"] == "" and p["kind"] in p["offered"] for p in always)
+
+
+def test_without_an_answer_the_newest_story_runs_wherever_it_is_listed(tmp_path: Path) -> None:
+    config = _config(tmp_path)
+    newsroom = _journal(BILL_EVENT, ("petition_launched", {}), ("scandal_occurred", {"target": 900}))
+    newsroom.happened = [(story, 6 if story.kind == PETITION else at, line) for story, at, line in newsroom.happened]
+    editions = [run_news_journalist(newsroom, HOLDER, POLICY, tick, config, _Editor("always")) for tick in (6, 7, 8)]
+    assert any(e.offered[0] != PETITION for e in editions if e)  # so not simply the first on the list
+    assert [e.story.kind for e in editions if e] == [PETITION] * 3
 
 
 def test_in_a_year_without_news_the_terms_last_story_stands(tmp_path: Path) -> None:

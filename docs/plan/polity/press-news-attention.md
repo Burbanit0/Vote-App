@@ -229,7 +229,7 @@ seed, 54 minutes, no fallback, and a replay gives the same run.
 
 - **It always picks the pledge.** Petitions were offered 23 times and a scandal twice, and never run.
 - **The menu pushes it there**, by our wording. The pledge line alone is dated this quarter every time, and says "their largest gap from the pledge". Its reasoning cites both ("the freshest",
-  "flagged as their largest gap"). That is the flaw that kept approval figures off the menu. It is not the whole cause: of 9 quarters with other news of the same date, it still ran the pledge in 8.
+  "flagged as their largest gap"). That is the flaw that kept approval figures off the menu. It is not the whole cause: of 10 quarters with other news of the same date, it still ran the pledge in 9.
 - **Reported all along, the president did not come back to the pledge**: the largest gap reached 0.34 in the second term. One run, so no conclusion about the press.
 - Readers' approval moved by -5.5 points on average under a pledge story. No winner changed at the one vote where a president's record was judged.
 
@@ -244,7 +244,9 @@ wordings (no unusable answer; plan written before: `polity-runs/bench/press/news
 | K3 | pledge run when it was offered (always) | reported | 79 of 84 (94%) | 61 of 84 (73%); a random draw gives 34% |
 | K4 | the newest date on the list | reported | 84 of 84 | 73 of 84 (87%) |
 
-- **A first reading was withdrawn.** It gave the pledge 63% and bills 35%, but a bug hid the president's recent move on 6 lists when an older gap was larger. Those 6 were asked again.
+- **A first reading was withdrawn.** It gave the pledge 63% and bills 35%, but a bug hid the president's recent move on 6 lists when an older gap was larger. Those 6 were asked again:
+  they now offer a pledge on another issue than the first run did, so more than the wording and the date changed there. On the 22 others, the pledge has 51 of 66 (77%); on these 6, 10 of 18.
+- **A gap the president has not touched for a year is no longer news**, however large. That follows from dating it, like every other story.
 - **The wording and the date were part of the cause, not all of it.** When the pledge is as recent as anything else, it wins 51 times of 57; when something newer is on the list, 10 of 27.
 - **Petitions and confidence votes start a tick late.** They happen after the tick's edition, so the next one lists them as a tick old, beside moves and bills dated that tick. With a
   journalist this drawn to the newest, that counts against them (petitions: 1 of 69). The dates are true, so they stay; not corrected, not tested.
