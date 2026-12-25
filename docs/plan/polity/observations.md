@@ -101,6 +101,7 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-069](#obs-069) | Presidents almost never give ground to the public before an election they stand in: one of five did and lost, as did two who did not; most work the rules that keep them in office, which the plan's reading of conviction does not count | 2026-12-15 | open |
 | [OBS-070](#obs-070) | With PR #1190's prompts and the forum off, conviction still wins 84% of conflicts, no president who could run again refuses to leave, and nominees give ground to the public median far less often | 2026-12-15 | open |
 | [OBS-071](#obs-071) | Guard A (conflicts won by conviction) read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the median moves come from two or three presidents whose behaviour swings between blocks, and repeats diverge from tick 0 despite a fixed request seed | 2026-12-18 | explained |
+| [OBS-072](#obs-072) | 15% of bills become law: coalition partners vote their own platform against their government's bill, the president blocks bills under cohabitation, and a defeated bill is tabled again unchanged | 2026-12-24 | cause found |
 
 ---
 
@@ -3687,3 +3688,32 @@ To see it: `bench/variance/read.py` and `v4.py` (`PYTHONPATH` = a `fast_api_vote
 
 *Status: explained.* The rise is run-to-run variation, shown by the reruns. Why the server's answers vary between runs (the batching order
 across slots, or the sampler) is still the suspicion above: not isolated.
+
+### OBS-072
+
+**15% of bills become law: every coalition holds a majority, yet its own partners vote its bills down, the president blocks under cohabitation, and the same defeated bill comes back two ticks later.**
+
+*Seen.* The rule-only scenario profile (v12), seeds 1-30, 30 years, 100 citizens, 14 seats, `polity` at 3fa5ab3b. 236 of 1600
+bills enacted (reading R1 of [`realism-targets.md`](realism-targets.md)). Every `assembly_vote` was recorded by wrapping
+`_read_bill` in a scratch script.
+
+| agenda setter | bills | enacted | lost the assembly vote | passed, not enacted |
+|---|---:|---:|---:|---:|
+| president (their party in the coalition) | 1021 | 17% | 841 | 6 |
+| government (cohabitation) | 579 | 11% | 82 | 435 |
+
+*Cause.*
+
+1. **No coalition discipline.** A party votes yes only when the bill brings the 20-issue policy strictly closer to its platform
+   (`legislation.assembly_vote`). The coalition held a seat majority on all 1600 bills, and every one of the 923 lost votes had a partner
+   voting no. ADR-042's agreement concedes only on issues another partner owns.
+2. **The president's block is absolute.** Under cohabitation a government bill that moves policy away from the president is dropped
+   (`legislation.cohabitation_block`, ADR-009), with no override and no return.
+3. **Nothing learns from a defeat.** The status quo and the drafter's aim do not change, so the next draft is the same bill: 1164 of
+   1600 (73%) repeat an earlier one exactly. Among the other 436, 47% are enacted.
+
+*Sizing.* Counterfactuals on the same seeds, not proposals: partners forced to vote for their government's bills gives 63%; no
+cohabitation block gives 32%; both give 99%. The forced vote also removes the ruptures a no vote would have caused (ADR-042 D),
+which was not measured; neither were R2, R3 or the plausibility band.
+
+*Status: cause found.* What to change is the owner's call.
