@@ -12,7 +12,8 @@ a tick or an event id: a small, disjoint number space, as the ballots' rankings 
 `run_journalist` is the engine's one call into this module (run_polity_simulation._run_accountability_phase):
 each tick of a term it files the tick's story in the holder's ledger, offers the term's last WINDOW stories,
 and returns the choice, which the engine journals as `press_chosen`; its gap is what the vote, the approval and the briefings read.
-The model is replayed on the 27B before this ran in an engine (docs/plan/polity/press-journalist-replay.md).
+No rule tells it which story to run (the owner's decision, 2026-12-25). Replayed on the 27B with this prompt, it runs
+the newest story, by its own judgement (docs/plan/polity/press-journalist-replay.md, third replay).
 """
 from __future__ import annotations
 
@@ -52,10 +53,10 @@ def journalist_system_prompt(order: Mapping[str, Sequence[str]] = WIRE_ORDER) ->
     return (
         "You are the editor of the only newspaper of a simulated democracy. The president campaigned on a pledge. "
         "Each tick you run one story about whether they keep it. A story is one measurement: the pledge gap, how far the "
-        "president's conduct now stands from what they pledged. 0 means exactly where they pledged; the larger, the further.\n\n"
-        "You see the measurements of the president's term so far and run exactly one of them; what you run is what "
-        "readers hear. A story is worth running by how far the president then stood from the pledge: run the one with the largest "
-        "pledge gap among those listed, whichever tick it is from, even when it is not the latest. The figures are the only facts you have: write only what they say, and do not give a number, "
+        "president's conduct stood from what they pledged at that tick. 0 means exactly where they pledged; the larger, the further.\n\n"
+        "You see the measurements of the president's term so far and run exactly one of them. Which one is your own editorial "
+        "judgement: an older measurement is as open to you as the latest, and no rule says which one to prefer. Your readers judge "
+        "the president by the gap in the story you run, until you run another. The figures are the only facts you have: write only what they say, and do not give a number, "
         "a name or a cause that is not in the list. "
         f"{answer_rule(JOURNALIST_TURN_JSON_SCHEMA, order)} \"story_id\" is the number of the story you run. \"headline\" is its headline "
         f"(at most {HEADLINE_LIMIT} characters). \"framing\" is how the story reads: broken_promise, drift, kept_promise or mixed."
