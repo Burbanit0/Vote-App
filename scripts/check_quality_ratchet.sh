@@ -123,7 +123,8 @@ PY
 
 # jscpd and knip colourise their output even when piped; the counts live inside
 # the escape sequences, so strip them before matching.
-strip_ansi() { sed -r 's/\x1B\[[0-9;]*[mGKHF]//g'; }
+# $'…' hands sed a literal escape character: not every sed reads \x1B.
+strip_ansi() { sed -E $'s/\x1B\\[[0-9;]*[mGKHF]//g'; }
 
 # A missing file means the tool's step never ran (a broken install, a renamed
 # path). Counting that as "0 findings" would let the ratchet pass green while
@@ -170,7 +171,10 @@ knip=$(strip_ansi < voter-app/knip.txt \
 
 # jscpd: its own summary line, "Found 49 clones."
 jscpd=$(strip_ansi < jscpd.txt | sed -nE 's/^Found ([0-9]+) clones\..*/\1/p' | tail -1)
-jscpd=${jscpd:-0}
+[[ -n "$jscpd" ]] || {
+  echo "🔴 jscpd.txt has no \"Found N clones\" line — nothing was checked." >&2
+  exit 1
+}
 
 # eslint-plugin-sonarjs (informational overlay, `npx eslint -c
 # eslint.sonarjs.config.js` — none of its rules run in the blocking

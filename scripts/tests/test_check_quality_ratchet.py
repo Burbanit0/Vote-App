@@ -26,7 +26,7 @@ def reports(vulture: int = 1, sonarjs: int = 4, knip: int = 2) -> dict[str, str]
         "fast_api_voter/radon.txt": "a.py\n    F 1:0 f - C (11)\n",
         "fast_api_voter/deptry.txt": "a.py:1:1: DEP001 x\nFound 1 dependency issue.\n",
         "voter-app/knip.txt": f"Unused exports ({knip})\n" if knip else "",
-        "jscpd.txt": "Found 3 clones.\n",
+        "jscpd.txt": "\x1b[90mFound 3 clones.\x1b[39m\n",  # coloured even when piped
         "voter-app/sonarjs.txt": f"✖ {sonarjs} problems (0 errors)\n",
         "fast_api_voter/mypy-scripts.txt": "Found 5 errors in 1 file (checked 2 source files)\n",
     }
@@ -66,15 +66,16 @@ class Check(Repo):
         self.assertIn("--lower", res.stderr)
         self.assertEqual(self.written(), BASE)
 
-    def test_a_silent_deptry_report_is_not_zero(self):
-        for name, text in reports().items():
-            (self.root / name).write_text(text, encoding="utf-8")
-        (self.root / "fast_api_voter/deptry.txt").write_text("", encoding="utf-8")
-        res = subprocess.run(["bash", str(self.root / "scripts" / SCRIPT.name)],
-                             env={**os.environ, "PYTHON": sys.executable}, capture_output=True,
-                             text=True, encoding="utf-8")
-        self.assertEqual(res.returncode, 1)
-        self.assertIn("deptry summary", res.stderr)
+    def test_a_report_without_its_summary_is_not_zero(self):
+        for name, tool in (("fast_api_voter/deptry.txt", "deptry"), ("jscpd.txt", "jscpd")):
+            for path, text in reports().items():
+                (self.root / path).write_text(text, encoding="utf-8")
+            (self.root / name).write_text("", encoding="utf-8")
+            res = subprocess.run(["bash", str(self.root / "scripts" / SCRIPT.name)],
+                                 env={**os.environ, "PYTHON": sys.executable}, capture_output=True,
+                                 text=True, encoding="utf-8")
+            self.assertEqual(res.returncode, 1, tool)
+            self.assertIn(f"{tool}.txt has no", res.stderr)
 
     def test_a_tool_that_did_not_run_stops_the_measure(self):
         run = re.search(r"^run\(\) \{.*?^\}$", SCRIPT.read_text(encoding="utf-8"), re.M | re.S)[0]

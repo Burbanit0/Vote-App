@@ -131,8 +131,8 @@ the owner's"). Ask the question; do not answer it yourself.
 the side you touched.
 
 Frontend, in `voter-app/`: `npm run lint`, `npx tsc --noEmit`, `npm run type-coverage`,
-`npm run depcruise`, `npx vitest run --coverage` with diff-cover, `npm run build`, the three
-ratchet counts above, and the Playwright specs of the pages you touched, on a production
+`npm run depcruise`, `npx vitest run --coverage` with diff-cover, `npm run build`, the quality
+ratchet (`./scripts/check_quality_ratchet.sh --measure`), and the Playwright specs of the pages you touched, on a production
 build.
 
 Backend, in `fast_api_voter/`: `mypy api/`, `python -m pytest <paths> -o addopts="" -q` for
