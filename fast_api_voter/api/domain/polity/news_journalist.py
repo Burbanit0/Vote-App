@@ -15,7 +15,7 @@ import numpy as np
 from api.domain.polity.agents import ISSUES, answer_rule, decide, decode_one
 from api.domain.polity.citizen import Citizen
 from api.domain.polity.config import PolityConfig
-from api.domain.polity.events import LlmProvenance
+from api.domain.polity.events import OMIT, LlmProvenance
 from api.domain.polity.llm_behavior_engine import _validated
 from api.domain.polity.llm_client import LlmClientProtocol, LlmResponseError
 from api.domain.polity.llm_schemas import NEWS_TURN_JSON_SCHEMA, NewsTurn
@@ -86,12 +86,14 @@ def _on_the_list(turn: NewsTurn, news: Sequence[News]) -> None:
 
 
 class Edition(NamedTuple):
+    """What ran, and for the journalist what the journal says of it (a scripted editor leaves the rest out)."""
+
     story: NewsStory
-    offered: list[str]
+    offered: list[str] = OMIT
     """The kinds on the menu, in its order."""
-    headline: str
-    provenance: LlmProvenance | None
-    """None when there was one story to run, so no call."""
+    headline: str = OMIT
+    provenance: LlmProvenance = OMIT
+    """Absent when there was one story to run, so no call."""
 
 
 def run_news_journalist(
@@ -103,10 +105,10 @@ def run_news_journalist(
     news = menu(newsroom, holder, policy, tick, year=config.run.ticks_per_year, seed=seed)
     if not news:
         last = holder.press_news
-        return Edition(last, [], "", None) if last is not None and last.tick >= newsroom.term_start else None
+        return Edition(last, [], "") if last is not None and last.tick >= newsroom.term_start else None
     offered = [n.story.kind for n in news]
     if len(news) == 1:
-        return Edition(news[0].story, offered, "", None)
+        return Edition(news[0].story, offered, "")
     outcome = decide(
         holder, decision_type=NEWS_JOURNALIST, system_prompt=news_system_prompt(config), user_prompt=news_user_prompt(news, tick),
         json_schema=NEWS_TURN_JSON_SCHEMA, config=config, client=client,

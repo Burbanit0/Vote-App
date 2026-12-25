@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import types
 from pathlib import Path
 from typing import Any
 
@@ -172,6 +173,37 @@ def test_a_partner_that_left_over_a_bill_does_not_answer_for_it() -> None:
     )
     story = newsroom.edition("law_reporter", _citizen(900, (0.5,) * 20), (0.5,) * 20, 6, 7)
     assert story is not None and story.parties == (2,)
+
+
+def test_a_partner_leaving_over_another_bill_still_answers_for_this_one() -> None:
+    kind, payload = BILL_EVENT
+    government = (kind, {**payload, "agenda_setter": "government", "proposer": 2})
+    ruptured = ("coalition_ruptured", {"bill_id": 3, "leavers": [3], "issues": [1]})
+    holder, policy = _citizen(900, (0.5,) * 20), (0.5,) * 20
+    story = _journal(("coalition_formed", {"coalition": [2, 3]}), government, ruptured).edition("law_reporter", holder, policy, 6, 7)
+    assert story is not None and story.parties == (2, 3)
+    assert _journal(ruptured).edition("law_reporter", holder, policy, 6, 7) is None
+    told_nothing = _journal(BILL_EVENT, ("press_news", {"kind": SCANDAL}))
+    told_nothing.observe(JournalEvent(run_id="r", event_id=9, tick=6, event_type="press_news", payload={"kind": BILL, "bill_id": 4}))
+    assert told_nothing.told == {4}
+    # a government that failed to form leaves the proposer alone behind the bill, and a scandal about nobody is no news
+    alone = _journal(("coalition_formed", {"coalition": [2, 3]}), ("coalition_failed", {}), government, ("scandal_occurred", {"target": None}))
+    story = alone.edition("watchdog", holder, policy, 6, 7)
+    assert story is not None and story.kind == BILL and story.parties == (2,)
+
+
+def test_a_run_with_no_journal_yet_has_no_news(tmp_path: Path) -> None:
+    newsroom = Newsroom()
+    newsroom.replay(tmp_path / "events.jsonl")
+    assert newsroom.bill is None and not newsroom.fresh
+
+
+def test_with_no_president_there_is_no_edition(tmp_path: Path) -> None:
+    config = _config(tmp_path, press_reach=0.5, press_editor="law_reporter", **SIZES)
+    reader = _citizen(_ids(True)[0], (0.5, 0.5), issue_priorities=(0.9, 0.1), own_priorities=(0.5, 0.5))
+    context = types.SimpleNamespace(config=config, newsroom=_journal(BILL_EVENT), journal=None)
+    sim._phase_press(context, types.SimpleNamespace(citizens=[reader], legislature=None))  # type: ignore[arg-type]
+    assert reader.issue_priorities == (0.5, 0.5) and reader.own_priorities is None  # the last story's attention ends with it
 
 
 def test_a_placebo_never_draws_an_issue_of_the_bill() -> None:

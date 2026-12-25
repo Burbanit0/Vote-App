@@ -11,6 +11,7 @@ import pytest
 
 from api.domain.polity import run_polity_simulation as sim
 from api.domain.polity.config import PolityConfig, PolityConfigError, validate_config
+from api.domain.polity.events import OMIT
 from api.domain.polity.news_journalist import menu, news_system_prompt, news_user_prompt, run_news_journalist
 from api.domain.polity.newsroom import CONFIDENCE, PETITION, RUPTURE
 from api.domain.polity.press_story import BILL, PLEDGE, SCANDAL, NewsStory
@@ -106,7 +107,7 @@ def test_in_a_year_without_news_the_terms_last_story_stands(tmp_path: Path) -> N
     config = _config(tmp_path)
     quiet = dataclasses.replace(HOLDER, revealed_position=POLICY, press_news=NewsStory(kind=SCANDAL, tick=5, president=900))
     edition = run_news_journalist(_journal(("elected", {})), quiet, POLICY, 12, config, _Editor())
-    assert edition is not None and edition.story is quiet.press_news and edition.offered == [] and edition.provenance is None
+    assert edition is not None and edition.story is quiet.press_news and edition.offered == [] and edition.provenance is OMIT
     stale = dataclasses.replace(quiet, press_news=NewsStory(kind=SCANDAL, tick=4, president=900))  # the last president's term
     assert run_news_journalist(_journal(("elected", {})), stale, POLICY, 12, config, _Editor()) is None
 
