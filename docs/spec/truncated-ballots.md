@@ -19,9 +19,9 @@ two-place ballot `[B, C]`). An **equal rank** is a voter exactly as near to two 
 other. The two engines treat them differently.
 
 1. **The "duel" probe**, on the 21 ordinal rules the engines share: `[[A], [A], [A], [B, C], [B, C]]`,
-   three bullet votes for A and two ballots B then C; nobody ranks D. No rule is
-   decided by a lot on the backend (the generator refuses a profile where one is), so each cell is a
-   reading and not a draw. The client's cell lists every winner it gives over all 24 listings of the
+   three bullet votes for A and two ballots B then C; nobody ranks D. On the backend
+   no winner depends on the seed (the generator refuses one that does), anti-plurality apart, whose
+   tie there is drawn at the default seed. The client's cell lists every winner it gives over all 24 listings of the
    four candidates (`A, B, C, D` means the winner depends on the order the candidates are listed in).
 2. **60 short-ballot profiles** of 5 to 9 ballots over A, B, C, D, each ballot ranking 1 to 4 of them.
    *Disagree on* counts the profiles where the two winners differ. These counts include ties each

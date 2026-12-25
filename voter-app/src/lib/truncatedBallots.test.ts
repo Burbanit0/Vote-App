@@ -166,7 +166,7 @@ describe('short ballots: the client, against the backend, rule by rule', () => {
   });
 });
 
-describe('the "duel" probe: no rule is decided by a lot on the backend', () => {
+describe('the "duel" probe: every rule elects A on both engines', () => {
   // Three bullet votes for A, two ballots B then C: [[A], [A], [A], [B, C], [B, C]].
   const { ballots, backend } = fixture.probes.duel;
 

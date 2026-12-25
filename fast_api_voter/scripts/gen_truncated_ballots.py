@@ -11,9 +11,9 @@ checks this file is in step.
 Six experiments:
   truncated    60 fixed profiles of 5-9 ballots over A-D, each ballot ranking 1 to 4 of them
                (the 21 ordinal rules the two engines share);
-  probes       two small profiles on which no rule is decided by a lot, so each reading is one
-               winner and not a draw: "duel" (a candidate a ballot leaves out, in a duel and in
-               Borda-type points) and "field" (a candidate no ballot ranks);
+  probes       two small profiles: "duel" (a candidate a ballot leaves out, in a duel and in
+               Borda-type points), one winner per rule, not a lot's draw (`TIED_ON_THE_DUEL`
+               apart), and "field" (a candidate no ballot ranks), the winners across seeds;
   equalRanks   voters exactly equidistant from two candidates, run through the backend's own
                profile construction (`rankings_from_utilities`, the per-voter lot of #662),
                with the candidates listed as given and reversed (the 21 ordinal rules);
