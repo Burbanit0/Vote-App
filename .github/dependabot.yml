@@ -30,6 +30,14 @@ updates:
     # Grouping collapses a week's patch+minor bumps into one PR; majors stay
     # separate since they can need real review.
     groups:
+      # The OpenTelemetry packages pin each other exactly, and the contrib ones
+      # are 0.x betas (0.67b1 -> 0.67b2) that no `update-types` covers, so each
+      # came as its own PR that could not resolve (#1163-#1165, #1266, #1267,
+      # #1269). No `update-types` here, so betas are in; a major lands here too,
+      # since the set only moves together. Must stay above patch-and-minor:
+      # Dependabot takes the first group that matches.
+      opentelemetry:
+        patterns: ["opentelemetry-*"]
       patch-and-minor:
         update-types:
           - "minor"
@@ -128,6 +136,11 @@ updates:
       # vitest 5's new `Assertion` generic shape (PR #370). Re-open once
       # jest-dom ships a vitest-5-compatible release; the Node bump alone
       # doesn't fix this one.
+      # 2026-12-25: react-dialog 1.3.5 and 1.3.6 add a third synchronous commit
+      # on the Playground's first paint (PlaygroundPage.perf.test.tsx allows 2;
+      # found by bisecting #1262). Lift when a later release passes that test.
+      - dependency-name: "@radix-ui/react-dialog"
+        versions: [">=1.3.5"]
       - dependency-name: "vitest"
         versions: [">=5.0.0"]
       - dependency-name: "@vitest/coverage-v8"
@@ -224,6 +237,27 @@ updates:
     labels:
       - "security"
       - "dependencies"
+    cooldown:
+      default-days: 7
+    groups:
+      patch-and-minor:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # The CI tools' hash-locked installs (issue #692): each `<name>.in` compiles to
+  # `<name>.txt`, which the workflows install with --require-hashes.
+  - package-ecosystem: "pip"
+    directory: "/.github/requirements"
+    target-branch: "polity"
+    commit-message:
+      prefix: "ci"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "security"
+      - "dependencies"
+      - "ci"
     cooldown:
       default-days: 7
     groups:

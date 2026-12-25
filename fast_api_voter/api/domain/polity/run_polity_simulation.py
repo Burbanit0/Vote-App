@@ -1136,7 +1136,7 @@ def _phase_stakeholders(context: TickContext, state: TickState) -> None:
     outcomes = run_chunks([[state.citizens[cid]] for cid in speakers], take_turn, config.parallel.intra_run_workers)
     for cid, outcome in zip(speakers, outcomes):
         turn = outcome.turn
-        said_and_done = _stakeholder_acts(context, state, book, state.citizens[cid], turn) | stakeholder_words(turn)
+        said_and_done: dict[str, Any] = _stakeholder_acts(context, state, book, state.citizens[cid], turn) | stakeholder_words(turn)
         pressure = _stakeholder_pressure(context, book, cid, turn)
         context.journal.write_event(tick=context.tick, citizen_id=cid, codebook_version=config.llm.codebook_version, event=StakeholderTurnTaken(
             goal=book.goals[cid], goal_met=int(statuses[cid][0]), pressure=pressure, **said_and_done,
