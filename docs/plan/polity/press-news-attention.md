@@ -210,15 +210,16 @@ Two things to settle before another such run: how large a gap is news, and wheth
 
 After that run, the owner chose to let the model journalist pick the story instead of tuning the Watchdog's order. `vote.press_editor: journalist`
 ([news_journalist.py](../../../fast_api_voter/api/domain/polity/news_journalist.py)) offers it the last year's news of the president's term: bills and what became of them, scandals,
-petitions, a party leaving the government, and the president's largest gap from the pledge, with its size. No rule says which to run, and the list is in random order.
+petitions, confidence votes, a party leaving the government, and the president's largest gap from the pledge, with its size. No rule says which to run, and the list is in random order.
 
 - **Its role** is the "independent" one of the 120-call check: the paper belongs to its readers and owes nothing to those in power.
 - **It chooses, it does not measure.** Readers react to the story as in this page; the headline is only journaled.
-- **When it does not answer**, the Watchdog's story runs, counted as a fallback. With one story to run, it is not asked.
+- **When it does not answer**, the newest story runs, counted as a fallback. With one story to run, it is not asked. In a year without news, the last story stands.
 - **Left out**: changes to the constitution, until it is decided how a reader judges one, and approval figures, which were an easy pick at every tick of the check.
-- **No effect on readers yet** from a petition or a party leaving the government, as with the scripted editors: running one costs the story it replaces.
+- **No effect on readers yet** from a petition, a confidence vote or a party leaving the government, as with the scripted editors: running one costs the story it replaces.
 
-A run on the 27B needs its own plan and the owner's go.
+Before it is switched on, two measures are owed: how varied its stories are (kinds run against kinds offered, over a run), and whether runs with it end more or less alike than
+without. A run on the 27B needs its own plan and the owner's go.
 
 ## What I expected
 

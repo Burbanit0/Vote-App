@@ -337,7 +337,7 @@ class PressNews(Event):
 
     EVENT_TYPE = "press_news"
     LLM_DECISION = True
-    kind: str  # press_story.BILL, PLEDGE or SCANDAL, or newsroom.PETITION or RUPTURE
+    kind: str  # press_story.BILL, PLEDGE or SCANDAL, or newsroom.PETITION, RUPTURE or CONFIDENCE
     issues: list[int]
     story_tick: int  # when what it tells happened
     bill_id: int = OMIT

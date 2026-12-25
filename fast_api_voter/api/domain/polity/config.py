@@ -1539,6 +1539,9 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "'vote.press_editor: journalist' requires 'llm.enabled' (ADR-046): the journalist is a model call"
     ) if c.vote.press_editor == NEWS_JOURNALIST_EDITOR and not c.llm.enabled else None,
     lambda c: (
+        f"'vote.press_editor: journalist' requires 'citizens.issue_count' {ISSUE_COUNT_NAMED} (ADR-046): it is told the issues by name"
+    ) if c.vote.press_editor == NEWS_JOURNALIST_EDITOR and c.citizens.issue_count != ISSUE_COUNT_NAMED else None,
+    lambda c: (
         "'vote.press_judgement' and 'vote.press_scandal' must be finite numbers (ADR-046)"
     ) if not (math.isfinite(c.vote.press_judgement) and math.isfinite(c.vote.press_scandal)) else None,
     lambda c: (

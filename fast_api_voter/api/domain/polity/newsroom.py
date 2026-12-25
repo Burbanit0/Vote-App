@@ -28,6 +28,7 @@ from api.domain.polity.press_story import BILL, PLEDGE, SCANDAL, NewsStory
 
 PETITION = "petition"
 RUPTURE = "rupture"
+CONFIDENCE = "confidence_vote"
 DIRECT_DEMOCRACY = 19
 """The issue a petition raises (agents.ISSUES)."""
 
@@ -52,6 +53,7 @@ class Newsroom:
         """What last happened to each of them, and when."""
         self.happened: list[tuple[NewsStory, int, str]] = []
         """The term's other news: the story, its tick and its facts in one line."""
+        self.term_start = 0
         self.fresh: dict[str, tuple[int, ...]] = {}
         """What happened since the last edition: the kind, and the issues it names."""
         self.told: set[int] = set()
@@ -68,7 +70,7 @@ class Newsroom:
         elif event.event_type == "coalition_failed":
             self.coalition = ()
         elif event.event_type == "elected":  # a new term: nothing said about the last president is about this one
-            self.bills, self.outcomes, self.happened, self.fresh = {}, {}, [], {}
+            self.bills, self.outcomes, self.happened, self.fresh, self.term_start = {}, {}, [], {}, event.tick
         elif event.event_type == "bill_proposed":
             by_president = payload["agenda_setter"] == PRESIDENT
             self.bills[payload["bill_id"]] = _BillNews(
@@ -89,6 +91,8 @@ class Newsroom:
             self._note(event, PETITION, (
                 f"The petition against the president ends, signed by {payload['signed_ratio']:.0%} of citizens; {payload['signature_threshold']:.0%} were needed"
             ), issues=(DIRECT_DEMOCRACY,))
+        elif event.event_type == "confidence_vote_result":
+            self._note(event, CONFIDENCE, f"The president {'survives' if payload['retained'] else 'loses'} a confidence vote, with {payload['keep_ratio']:.0%} for keeping them")
         elif event.event_type == "bill_voted" and not payload["passed"]:
             self.outcomes[payload["bill_id"]] = (event.tick, f"the assembly rejects it, {payload['no_seats']} seats to {payload['yes_seats']}")
         elif event.event_type == "bill_reviewed" and payload["veto"]:

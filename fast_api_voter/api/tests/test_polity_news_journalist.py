@@ -11,9 +11,9 @@ import pytest
 
 from api.domain.polity import run_polity_simulation as sim
 from api.domain.polity.config import PolityConfig, PolityConfigError, validate_config
-from api.domain.polity.news_journalist import menu, news_system_prompt, news_user_prompt
-from api.domain.polity.newsroom import PETITION, RUPTURE
-from api.domain.polity.press_story import BILL, PLEDGE, SCANDAL
+from api.domain.polity.news_journalist import menu, news_system_prompt, news_user_prompt, run_news_journalist
+from api.domain.polity.newsroom import CONFIDENCE, PETITION, RUPTURE
+from api.domain.polity.press_story import BILL, PLEDGE, SCANDAL, NewsStory
 from api.tests.test_polity_agents import _agent_run_config, _AgentFakeClient
 from api.tests.test_polity_press_readers import BILL_EVENT, _citizen, _journal
 
@@ -57,22 +57,20 @@ def test_the_menu_holds_the_years_news_and_what_became_of_it() -> None:
         ("bill_proposed", {**BILL_EVENT[1], "bill_id": 6}), ("bill_reviewed", {"bill_id": 6, "veto": 1, "yes": 4, "no": 11}),
         ("bill_proposed", {**BILL_EVENT[1], "bill_id": 7}), ("bill_enacted", {"bill_id": 7}), ("bill_proposed", {**BILL_EVENT[1], "bill_id": 8}),
         ("scandal_occurred", {"target": 900}), ("petition_launched", {}),
-        ("petition_expired", {"signed_ratio": 0.12, "signature_threshold": 0.4}), ("coalition_ruptured", {"bill_id": 5, "leavers": [2, 3], "issues": [1]}),
+        ("petition_expired", {"signed_ratio": 0.12, "signature_threshold": 0.4}), ("confidence_vote_result", {"retained": True, "keep_ratio": 0.52}), ("coalition_ruptured", {"bill_id": 5, "leavers": [2, 3], "issues": [1]}),
     )
     news = menu(newsroom, HOLDER, POLICY, 6, year=4, seed=7)
-    assert sorted(n.story.kind for n in news) == sorted([BILL] * 5 + [SCANDAL, PETITION, PETITION, RUPTURE, PLEDGE])
+    assert sorted(n.story.kind for n in news) == sorted([BILL] * 5 + [SCANDAL, PETITION, PETITION, CONFIDENCE, RUPTURE, PLEDGE])
     text = news_user_prompt(news, 6)
     for fact in (
         "A bill of the president: public spending from 0.50 to 0.70 (0 is a lean state, 1 is large public services); the assembly rejects it, 52 seats to 48",
         "A bill of the government", "the president blocks it", "sends it back, 11 votes to 4", "it becomes law", "it has not been voted yet",
-        "A scandal touches the president", "signed by 12% of citizens; 40% were needed", "Party 2 and party 3 leave the government",
+        "A scandal touches the president", "signed by 12% of citizens; 40% were needed", "The president survives a confidence vote, with 52% for keeping them", "Party 2 and party 3 leave the government",
         "The president stands at 0.90 on taxation (0 is low taxes, 1 is high taxes), against 0.50 pledged",
     ):
         assert fact in text
     assert news == menu(newsroom, HOLDER, POLICY, 6, year=4, seed=7)  # the order is the seed's
     assert [n.story.kind for n in menu(newsroom, HOLDER, POLICY, 9, year=4, seed=7)] == [PLEDGE]  # a year later the rest is old
-    short = _citizen(900, POLICY[:5], pledged_platform=POLICY[:5], revealed_position=POLICY[:5])
-    assert [n.story.issues for n in menu(_journal(("petition_launched", {})), short, POLICY[:5], 6, year=4, seed=7)] == [()]
     assert not menu(_journal(BILL_EVENT, ("elected", {})), dataclasses.replace(HOLDER, revealed_position=POLICY), POLICY, 6, year=4, seed=7)
 
 
@@ -90,18 +88,27 @@ def test_a_run_journals_what_the_journalist_ran_and_was_offered(tmp_path: Path) 
     assert asked and len(asked) == len(client.prompts)
     for event in news:
         payload = event["payload"]
-        assert payload["kind"] in payload["offered"]
+        assert payload["kind"] in payload["offered"] or not payload["offered"]
         assert (event["codebook_version"] != "") == (event in asked) == (len(payload["offered"]) > 1)
         assert len(payload["headline"]) <= 140
     assert all(e["payload"]["kind"] == e["payload"]["offered"][0] for e in asked)  # the fake runs the first one
     assert {BILL, PLEDGE} <= {kind for e in news for kind in e["payload"]["offered"]}
 
 
-def test_an_answer_off_the_list_is_asked_again_then_the_watchdog_runs(tmp_path: Path) -> None:
+def test_an_answer_off_the_list_is_asked_again_then_the_newest_story_runs(tmp_path: Path) -> None:
     once = _news(_config(tmp_path), _Editor("once"), "once")
     assert any(e["payload"].get("retry_sampling_varied") for e in once) and not any(e["payload"].get("llm_fallback") for e in once)
     always = [e["payload"] for e in _news(_config(tmp_path), _Editor("always"), "always") if "llm_call_id" in e["payload"] or e["payload"].get("llm_fallback")]
-    assert always and all(p["llm_fallback"] == 1 and p["headline"] == "" for p in always)
+    assert always and all(p["llm_fallback"] == 1 and p["headline"] == "" and p["kind"] in p["offered"] for p in always)
+
+
+def test_in_a_year_without_news_the_terms_last_story_stands(tmp_path: Path) -> None:
+    config = _config(tmp_path)
+    quiet = dataclasses.replace(HOLDER, revealed_position=POLICY, press_news=NewsStory(kind=SCANDAL, tick=5, president=900))
+    edition = run_news_journalist(_journal(("elected", {})), quiet, POLICY, 12, config, _Editor())
+    assert edition is not None and edition.story is quiet.press_news and edition.offered == [] and edition.provenance is None
+    stale = dataclasses.replace(quiet, press_news=NewsStory(kind=SCANDAL, tick=4, president=900))  # the last president's term
+    assert run_news_journalist(_journal(("elected", {})), stale, POLICY, 12, config, _Editor()) is None
 
 
 def test_a_resumed_run_offers_the_same_news(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -122,7 +129,11 @@ def test_a_resumed_run_offers_the_same_news(tmp_path: Path, monkeypatch: pytest.
     assert [(e["tick"], e["payload"]) for e in again] == [(e["tick"], e["payload"]) for e in whole]
 
 
-def test_the_journalist_needs_a_model(tmp_path: Path) -> None:
+def test_the_journalist_needs_a_model_and_named_issues(tmp_path: Path) -> None:
     config = _config(tmp_path)
+    with pytest.raises(PolityConfigError, match="journalist.*issue_count"):
+        validate_config(dataclasses.replace(
+            config, citizens=dataclasses.replace(config.citizens, issue_count=30), agents=dataclasses.replace(config.agents, president=False, nominees=False),
+        ))
     with pytest.raises(PolityConfigError, match="journalist.*llm.enabled"):
         validate_config(dataclasses.replace(config, llm=dataclasses.replace(config.llm, enabled=False), agents=dataclasses.replace(config.agents, president=False, nominees=False)))

@@ -1,14 +1,13 @@
 """ADR-046: the model journalist of `vote.press_editor: journalist`. It picks the tick's story among the year's real news.
 
 The scripted editors of newsroom.py follow a fixed order; this one is offered what happened in the president's term over the
-last year (bills and what became of them, scandals, petitions, a party leaving the government) and how far the president
+last year (bills and what became of them, scandals, petitions, confidence votes, a party leaving the government) and how far the president
 stands from the pledge, and runs what it judges best. No rule says which. It chooses, it does not measure: what a story does to its
 readers comes from the story (`NewsStory`), never from the headline, which only the journal keeps. A change to the constitution
 is not on the menu: how a reader judges one is not decided (docs/plan/polity/press-news-attention.md)."""
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import replace
 from typing import NamedTuple
 
 import numpy as np
@@ -20,11 +19,13 @@ from api.domain.polity.events import LlmProvenance
 from api.domain.polity.llm_behavior_engine import _validated
 from api.domain.polity.llm_client import LlmClientProtocol, LlmResponseError
 from api.domain.polity.llm_schemas import NEWS_TURN_JSON_SCHEMA, NewsTurn
-from api.domain.polity.newsroom import Newsroom, pledge_story
-from api.domain.polity.press_story import NewsStory
+from api.domain.polity.newsroom import CONFIDENCE, PETITION, RUPTURE, Newsroom, pledge_story
+from api.domain.polity.press_story import BILL, PLEDGE, SCANDAL, NewsStory
 
 NEWS_JOURNALIST = "news_journalist"
 HEADLINE_LIMIT = 140
+FALLBACK_ORDER = (SCANDAL, CONFIDENCE, PETITION, RUPTURE, PLEDGE, BILL)
+"""Which of the newest stories runs when the journalist does not answer."""
 
 
 class News(NamedTuple):
@@ -44,10 +45,7 @@ def _moves(story: NewsStory) -> str:
 def menu(newsroom: Newsroom, holder: Citizen, policy: tuple[float, ...] | None, tick: int, *, year: int, seed: int) -> list[News]:
     """The term's news of the last `year` ticks, in an order drawn from (seed, tick) so that no place on the list means anything."""
     since = tick - year + 1
-    issues = len(holder.issue_positions)  # a run may have fewer issues than a petition's, as in Newsroom.edition
-    news = [
-        News(replace(story, issues=tuple(i for i in story.issues if i < issues)), at, line) for story, at, line in newsroom.happened if at >= since
-    ]
+    news = [News(story, at, line) for story, at, line in newsroom.happened if at >= since]
     for bill in newsroom.bills.values():
         at, outcome = newsroom.outcomes.get(bill.bill_id, (bill.tick, "it has not been voted yet"))
         story = newsroom.bill_story(bill, policy)
@@ -99,12 +97,13 @@ class Edition(NamedTuple):
 def run_news_journalist(
     newsroom: Newsroom, holder: Citizen, policy: tuple[float, ...] | None, tick: int, config: PolityConfig, client: LlmClientProtocol,
 ) -> Edition | None:
-    """The journalist's story at `tick`, None with no news at all. The call is journaled under the president's id: the journalist is no
-    citizen. When every attempt failed, the Watchdog's story runs."""
+    """The journalist's story at `tick`. The call is journaled under the president's id: the journalist is no citizen. When every
+    attempt failed, the newest story runs. In a year without news the term's last story stands; None when there is none."""
     seed = config.run.seed
     news = menu(newsroom, holder, policy, tick, year=config.run.ticks_per_year, seed=seed)
     if not news:
-        return None
+        last = holder.press_news
+        return Edition(last, [], "", None) if last is not None and last.tick >= newsroom.term_start else None
     offered = [n.story.kind for n in news]
     if len(news) == 1:
         return Edition(news[0].story, offered, "", None)
@@ -116,5 +115,6 @@ def run_news_journalist(
     turn = outcome.turn
     provenance = LlmProvenance(llm_fallback=int(turn is None), retry_sampling_varied=int(outcome.sampling_varied), llm_call_id=outcome.call_id)
     if turn is None:
-        return Edition(newsroom.edition("watchdog", holder, policy, tick, seed) or news[0].story, offered, "", provenance)
+        newest = max(news, key=lambda n: (n.tick, -FALLBACK_ORDER.index(n.story.kind)))
+        return Edition(newest.story, offered, "", provenance)
     return Edition(news[turn.story_id - 1].story, offered, turn.headline[:HEADLINE_LIMIT], provenance)
