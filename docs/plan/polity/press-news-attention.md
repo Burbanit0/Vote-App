@@ -1,6 +1,6 @@
 # What a news story does to its readers
 
-> **status:** proposal, rewritten 2026-12-25 to the owner's design, approved by the owner the same day with one change (scandals count). Built, off by default (`vote.press_editor` and four sizes); tested the same day on 390 CPU runs: **no effect passes its bar at the approved sizes** (Results). Follows [ADR-046](../../adr/ADR-046-press-and-places-proposed.md) and the free journalist (#1271).
+> **status:** proposal, rewritten 2026-12-25 to the owner's design, approved by the owner the same day with one change (scandals count). Built, off by default (`vote.press_editor` and four sizes), **on in the scenario profile with a model president** since profile 16; tested the same day on 390 CPU runs: **no effect passes its bar at the approved sizes** (Results). Follows [ADR-046](../../adr/ADR-046-press-and-places-proposed.md) and the free journalist (#1271).
 
 **The proposal in one line.** A reader judges the story from their own views: it changes what they think of those responsible, and moves
 their own position on that topic a little. Nothing says in advance whether a story is good or bad for the president.
@@ -206,7 +206,7 @@ mechanism works and what stands in its way, not a rate. It finished with no fall
 
 Two things to settle before another such run: how large a gap is news, and whether a bill voted down counts as a blocked bill for the Watchdog.
 
-## The model journalist with real news (built 2026-12-25, off by default; first run and recheck missed)
+## The model journalist with real news (built 2026-12-25; first run and recheck missed; on in the scenario profile by the owner's call)
 
 After that run, the owner chose to let the model journalist pick the story instead of tuning the Watchdog's order. `vote.press_editor: journalist`
 ([news_journalist.py](../../../fast_api_voter/api/domain/polity/news_journalist.py)) offers it the last year's news of the president's term: bills and what became of them, scandals,
@@ -253,7 +253,11 @@ wordings (no unusable answer; plan written before: `polity-runs/bench/press/news
 - 84 answers, but from 28 lists of one society: they are not 84 independent cases.
 - The list is not adjusted again to these answers: it would then be fitted to them.
 
-Before it is switched on, two measures are owed: how varied its stories are (kinds run against kinds offered, over a run), and whether runs with it end more or less alike than
+**On all the same (the owner's call, 2026-12-25: "keep it on we will try to improve later").** The scenario profile, version 16, runs it when a model plays the president, with the
+readers' reactions at the sizes of the first run: half the citizens read, judgement 4, own position 0.10, scandal 0.05, no attention effect. Rule-only runs and the other profiles have no press.
+Model runs of profile 15 and before are not comparable with those of 16 on this point.
+
+Two measures are still owed, now that it is on: how varied its stories are (kinds run against kinds offered, over a run), and whether runs with it end more or less alike than
 without. A run on the 27B needs its own plan and the owner's go.
 
 ## What I expected
@@ -281,3 +285,4 @@ without. A run on the 27B needs its own plan and the owner's go.
 3. Whoever proposed the bill is judged for it, even when it was blocked or rejected.
 4. A scandal hurts the president, less with their own party's voters. Its size, 0.05, was approved the same day.
 5. The bars stay at 10%.
+6. The model journalist is on in the scenario profile with its readers' reactions, although it missed its plan; to be improved later.
