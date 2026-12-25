@@ -337,6 +337,41 @@
   },
   {
    "branches": [
+    "claude/project-thread-3lr4rw",
+    "dependabot/npm_and_yarn/voter-app/polity/fast-check-5.0.1",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-b96dc1eafa",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-ca14ba5fbc",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-f59da1f3ef",
+    "feat/polity-live-map-zoom",
+    "feat/polity-record"
+   ],
+   "category": "code",
+   "count": 9,
+   "example": {
+    "job": "Frontend: Tests + Coverage + Security",
+    "lines": [
+     "     \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  463ms",
+     "     \u00d7 first paint settles in a small, bounded number of synchronous commits 218ms",
+     " FAIL  src/pages/__tests__/PlaygroundPage.perf.test.tsx > PlaygroundPage form-lock \u2014 React Profiler invariant > first paint settles in a small, bounded number of synchronous commits",
+     "AssertionError: expected 3 to be less than or equal to 2",
+     "##[error]AssertionError: expected 3 to be less than or equal to 2",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1277
+    ],
+    "sha": "87da8aa7cabc3fab14f264f872b48fcf93a3e947",
+    "step": "Tests with coverage",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51845437251"
+   },
+   "last_seen": "2026-12-25T20:44:13Z",
+   "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
+   "workflows": [
+    "Frontend CI"
+   ]
+  },
+  {
+   "branches": [
     "develop"
    ],
    "category": "test-flaky",
@@ -358,38 +393,6 @@
    "signature": "test-flaky: ##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled",
    "workflows": [
     "CI Health Watchdog"
-   ]
-  },
-  {
-   "branches": [
-    "claude/project-thread-3lr4rw",
-    "dependabot/npm_and_yarn/voter-app/polity/fast-check-5.0.1",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-b96dc1eafa",
-    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-f59da1f3ef",
-    "feat/polity-live-map-zoom",
-    "feat/polity-record"
-   ],
-   "category": "code",
-   "count": 8,
-   "example": {
-    "job": "Frontend: Tests + Coverage + Security",
-    "lines": [
-     "     \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  733ms",
-     " FAIL  src/lib/playgroundVoting.axioms.test.ts [ src/lib/playgroundVoting.axioms.test.ts ]",
-     "##[error]TypeError: Cannot read properties of undefined (reading 'integer')",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1263
-    ],
-    "sha": "85c7fc1e510407efd83a39cc18fd765dd57e3c04",
-    "step": "Tests with coverage",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51743305334"
-   },
-   "last_seen": "2026-12-25T06:56:16Z",
-   "signature": "code: \u2713 switching to the criteria lens renders the empirical methods \u00d7 criteria matrix  #",
-   "workflows": [
-    "Frontend CI"
    ]
   },
   {
@@ -574,6 +577,38 @@
   },
   {
    "branches": [
+    "claude/project-thread-3lr4rw",
+    "feat/polity-press-journalist-engine",
+    "feat/polity-press-readers",
+    "feat/polity-record"
+   ],
+   "category": "code",
+   "count": 4,
+   "example": {
+    "job": "Backend: Tests + Coverage + Security",
+    "lines": [
+     "-------------",
+     "Total:   245 lines",
+     "Missing: 6 lines",
+     "Coverage: 97%",
+     "-------------",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1276
+    ],
+    "sha": "d18e2d881421815cedd46eb8098676fdf6708688",
+    "step": "diff-cover \u2014 100% coverage on changed lines and branches",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51845219456"
+   },
+   "last_seen": "2026-12-25T20:42:19Z",
+   "signature": "code: Missing: # lines",
+   "workflows": [
+    "Backend CI"
+   ]
+  },
+  {
+   "branches": [
     "chore/ci-health-snapshot",
     "feat/polity-retain-055",
     "polity"
@@ -661,37 +696,6 @@
    "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and opentelemetry-instrumentation==#b# because these package versions have conflictin",
    "workflows": [
     "Security Audit"
-   ]
-  },
-  {
-   "branches": [
-    "claude/project-thread-3lr4rw",
-    "feat/polity-press-journalist-engine",
-    "feat/polity-record"
-   ],
-   "category": "code",
-   "count": 3,
-   "example": {
-    "job": "Backend: Tests + Coverage + Security",
-    "lines": [
-     "-------------",
-     "Total:   412 lines",
-     "Missing: 16 lines",
-     "Coverage: 96%",
-     "-------------",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1247
-    ],
-    "sha": "e94e6bdc6eb2767cd425669bd872e4a4e55a61f7",
-    "step": "diff-cover \u2014 100% coverage on changed lines and branches",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51607429496"
-   },
-   "last_seen": "2026-12-24T14:44:20Z",
-   "signature": "code: Missing: # lines",
-   "workflows": [
-    "Backend CI"
    ]
   },
   {
@@ -1389,10 +1393,10 @@
  ],
  "failures_by_category": {
   "advisory": 27,
-  "code": 154,
+  "code": 156,
   "test-flaky": 47
  },
- "generated_at": "2026-12-25T20:46:02Z",
+ "generated_at": "2026-12-25T20:49:18Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1534,7 +1538,7 @@
     "success": 9
    },
    "2026-12-25": {
-    "success": 5
+    "success": 6
    }
   },
   "CI Dashboard": {
@@ -1631,7 +1635,7 @@
     "success": 91
    },
    "2026-12-25": {
-    "success": 47
+    "success": 48
    }
   },
   "CI Health Watchdog": {
@@ -1892,7 +1896,7 @@
     "success": 49
    },
    "2026-12-25": {
-    "success": 35
+    "success": 36
    }
   },
   "E2E Tests": {
@@ -2036,7 +2040,7 @@
     "success": 18
    },
    "2026-12-25": {
-    "success": 12
+    "success": 13
    }
   },
   "Human review attestation": {
@@ -2120,7 +2124,7 @@
     "success": 8
    },
    "2026-12-25": {
-    "skipped": 56,
+    "skipped": 57,
     "success": 8
    }
   },
@@ -2262,7 +2266,7 @@
     "success": 17
    },
    "2026-12-25": {
-    "success": 12
+    "success": 13
    }
   },
   "Workflow Lint": {
@@ -2432,9 +2436,9 @@
     "success": 141
    },
    "2026-12-25": {
-    "cancelled": 27,
-    "skipped": 216,
-    "success": 79
+    "cancelled": 28,
+    "skipped": 220,
+    "success": 81
    }
   },
   "zizmor online": {
@@ -2475,16 +2479,16 @@
   "Backend Flaky Test Hunt": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-25T16:38:31Z",
+   "created_at": "2026-12-25T20:28:55Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51815849093"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51843634083"
   },
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-25T20:40:26Z",
+   "created_at": "2026-12-25T20:43:04Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51844996586"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51845306068"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2517,9 +2521,9 @@
   "Diff Mutation comment": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-25T20:45:35Z",
+   "created_at": "2026-12-25T20:49:37Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51845600777"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51846067187"
   },
   "E2E Tests": {
    "branch": "polity",
@@ -2538,16 +2542,16 @@
   "Generated Artifacts Contract": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-25T20:40:17Z",
+   "created_at": "2026-12-25T20:46:21Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51844977264"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51845691657"
   },
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-25T20:44:53Z",
+   "created_at": "2026-12-25T20:49:56Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51845511635"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51846101364"
   },
   "Mutation Testing": {
    "branch": "develop",
@@ -2573,9 +2577,9 @@
   "Security Audit": {
    "branch": "polity",
    "conclusion": "success",
-   "created_at": "2026-12-25T20:40:17Z",
+   "created_at": "2026-12-25T20:46:21Z",
    "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51844977309"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51845691678"
   },
   "Workflow Lint": {
    "branch": "polity",
@@ -2587,9 +2591,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-25T20:47:37Z",
+   "created_at": "2026-12-25T20:51:01Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51845838634"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51846233221"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2599,7 +2603,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51844977319"
   }
  },
- "runs": 8569,
+ "runs": 8592,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2628,12 +2632,12 @@
     "2026-12-19": 18,
     "2026-12-23": 360,
     "2026-12-24": 415.0,
-    "2026-12-25": 365.0
+    "2026-12-25": 361
    },
    "p50_s": 369,
    "p95_s": 552,
    "queue_p50_s": 0,
-   "runs": 340
+   "runs": 341
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2665,12 +2669,12 @@
     "2026-12-22": 1009,
     "2026-12-23": 915.0,
     "2026-12-24": 794,
-    "2026-12-25": 1102
+    "2026-12-25": 1115.0
    },
    "p50_s": 1027,
-   "p95_s": 1161,
+   "p95_s": 1165,
    "queue_p50_s": 0,
-   "runs": 69
+   "runs": 70
   },
   "Branch Policy": {
    "daily_p50_s": {
@@ -2697,12 +2701,12 @@
     "2026-12-19": 19.5,
     "2026-12-23": 20,
     "2026-12-24": 21,
-    "2026-12-25": 25
+    "2026-12-25": 24.5
    },
    "p50_s": 19,
    "p95_s": 80,
    "queue_p50_s": 0,
-   "runs": 345
+   "runs": 346
   },
   "CI Dashboard": {
    "daily_p50_s": {
@@ -2736,12 +2740,12 @@
     "2026-12-22": 160.5,
     "2026-12-23": 157.0,
     "2026-12-24": 190,
-    "2026-12-25": 197
+    "2026-12-25": 198.0
    },
    "p50_s": 184,
-   "p95_s": 309,
+   "p95_s": 311,
    "queue_p50_s": 0,
-   "runs": 618
+   "runs": 619
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2768,12 +2772,12 @@
     "2026-12-19": 13.5,
     "2026-12-23": 15,
     "2026-12-24": 16,
-    "2026-12-25": 15.5
+    "2026-12-25": 15
    },
    "p50_s": 14,
    "p95_s": 48,
    "queue_p50_s": 0,
-   "runs": 278
+   "runs": 279
   },
   "Citation Check": {
    "daily_p50_s": {
@@ -2866,12 +2870,12 @@
     "2026-12-19": 14.0,
     "2026-12-23": 14,
     "2026-12-24": 16.0,
-    "2026-12-25": 16.0
+    "2026-12-25": 16
    },
    "p50_s": 14,
    "p95_s": 51,
    "queue_p50_s": 0,
-   "runs": 287
+   "runs": 288
   },
   "Diff Mutation": {
    "daily_p50_s": {
@@ -2888,12 +2892,12 @@
     "2026-12-19": 12.5,
     "2026-12-23": 13.0,
     "2026-12-24": 14.5,
-    "2026-12-25": 15
+    "2026-12-25": 14.5
    },
    "p50_s": 14,
    "p95_s": 81,
    "queue_p50_s": 0,
-   "runs": 261
+   "runs": 262
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
@@ -2910,12 +2914,12 @@
     "2026-12-19": 16.5,
     "2026-12-23": 16.5,
     "2026-12-24": 16,
-    "2026-12-25": 18
+    "2026-12-25": 22.0
    },
    "p50_s": 17,
    "p95_s": 87,
    "queue_p50_s": 0,
-   "runs": 264
+   "runs": 265
   },
   "E2E Tests": {
    "daily_p50_s": {
@@ -3012,12 +3016,12 @@
     "2026-12-19": 82,
     "2026-12-23": 57.5,
     "2026-12-24": 101.0,
-    "2026-12-25": 97
+    "2026-12-25": 98.5
    },
    "p50_s": 91,
    "p95_s": 151,
    "queue_p50_s": 0,
-   "runs": 362
+   "runs": 363
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -3039,12 +3043,12 @@
     "2026-12-19": 29,
     "2026-12-23": 30.0,
     "2026-12-24": 29,
-    "2026-12-25": 32
+    "2026-12-25": 32.5
    },
    "p50_s": 28,
    "p95_s": 108,
    "queue_p50_s": 0,
-   "runs": 422
+   "runs": 423
   },
   "Mutation Testing": {
    "daily_p50_s": {
@@ -3100,12 +3104,12 @@
     "2026-12-19": 36.5,
     "2026-12-23": 53,
     "2026-12-24": 58,
-    "2026-12-25": 58.5
+    "2026-12-25": 60
    },
    "p50_s": 49,
    "p95_s": 147,
    "queue_p50_s": 0,
-   "runs": 284
+   "runs": 285
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -3150,12 +3154,12 @@
     "2026-12-21": 182,
     "2026-12-23": 144,
     "2026-12-24": 152,
-    "2026-12-25": 153
+    "2026-12-25": 153.5
    },
    "p50_s": 153,
-   "p95_s": 234,
+   "p95_s": 240,
    "queue_p50_s": 0,
-   "runs": 328
+   "runs": 329
   },
   "Workflow Lint": {
    "daily_p50_s": {
@@ -3184,12 +3188,12 @@
     "2026-12-19": 15,
     "2026-12-23": 15,
     "2026-12-24": 15.5,
-    "2026-12-25": 22
+    "2026-12-25": 20.5
    },
    "p50_s": 17,
    "p95_s": 75,
    "queue_p50_s": 0,
-   "runs": 386
+   "runs": 387
   },
   "polity red alert": {
    "daily_p50_s": {
@@ -3222,12 +3226,12 @@
     "2026-12-22": 29.0,
     "2026-12-23": 29,
     "2026-12-24": 30,
-    "2026-12-25": 31
+    "2026-12-25": 30
    },
    "p50_s": 28,
    "p95_s": 56,
    "queue_p50_s": 0,
-   "runs": 856
+   "runs": 858
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -3347,9 +3351,9 @@
     },
     "Backend Flaky Test Hunt": {
      "conclusion": "success",
-     "created_at": "2026-12-25T16:38:31Z",
-     "sha": "0cc8b6835518ec190bf429ba71269c9a27c6b70b",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51815849093"
+     "created_at": "2026-12-25T20:28:55Z",
+     "sha": "b440821dea8c3f44811c16ba1f7cad37d7c69056",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51843634083"
     },
     "Citation Check": {
      "conclusion": "success",
@@ -3383,9 +3387,9 @@
     },
     "Generated Artifacts Contract": {
      "conclusion": "success",
-     "created_at": "2026-12-25T20:40:17Z",
-     "sha": "45ca3ccfefeeae993e2ee003c1d051555e6633cc",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51844977264"
+     "created_at": "2026-12-25T20:46:21Z",
+     "sha": "b9692fe50f4de225408360a8fd39121604dda04c",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51845691657"
     },
     "Mutation Testing": {
      "conclusion": "success",
@@ -3401,9 +3405,9 @@
     },
     "Security Audit": {
      "conclusion": "success",
-     "created_at": "2026-12-25T20:40:17Z",
-     "sha": "45ca3ccfefeeae993e2ee003c1d051555e6633cc",
-     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51844977309"
+     "created_at": "2026-12-25T20:46:21Z",
+     "sha": "b9692fe50f4de225408360a8fd39121604dda04c",
+     "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51845691678"
     },
     "Workflow Lint": {
      "conclusion": "success",
