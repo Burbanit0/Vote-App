@@ -8,6 +8,7 @@ is not on the menu: how a reader judges one is not decided (docs/plan/polity/pre
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import NamedTuple
 
 import numpy as np
@@ -51,14 +52,14 @@ def menu(newsroom: Newsroom, holder: Citizen, policy: tuple[float, ...] | None, 
         story = newsroom.bill_story(bill, policy)
         if at >= since and story is not None:
             news.append(News(story, at, f"A bill of the {'president' if bill.president is not None else 'government'}: {_moves(story)}; {outcome}"))
-    pledge = pledge_story(holder, tick)
+    moved = [i for i, at in sorted(newsroom.moved.items()) if at >= since]  # news when the president moved, not every tick since
+    pledge = pledge_story(holder, tick, moved) if moved else None
     if pledge is not None:
         issue = pledge.issues[0]
-        at = newsroom.moved.get(issue, newsroom.term_start)  # news when the president moved, not every tick since
-        if at >= since:
-            news.append(News(pledge, at, (
-                f"The president now stands at {pledge.now[issue]:.2f} on {ISSUES[issue].name} (0 is {ISSUES[issue].low}, 1 is {ISSUES[issue].high}); "
-                f"the pledge was {pledge.then[issue]:.2f}"
+        now, then, at = f"{pledge.now[issue]:.2f}", f"{pledge.then[issue]:.2f}", newsroom.moved[issue]
+        if now != then:  # back at the pledge, to the precision the president is shown
+            news.append(News(replace(pledge, tick=at), at, (
+                f"The president now stands at {now} on {ISSUES[issue].name} (0 is {ISSUES[issue].low}, 1 is {ISSUES[issue].high}); the pledge was {then}"
             )))
     order = np.random.default_rng(np.random.SeedSequence([seed, 46, 2, tick])).permutation(len(news))
     return [news[i] for i in order]

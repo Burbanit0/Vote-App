@@ -15,7 +15,7 @@ weights and the views (`run_polity_simulation._phase_press`)."""
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -88,7 +88,7 @@ class Newsroom:
         self.term_start, self.moved = event.tick, {}
 
     def _president_moved(self, event: JournalEvent) -> None:
-        if event.payload.get("role", PRESIDENT) == PRESIDENT:  # agent_turn is anyone's, representative_response the president's
+        if event.payload["role"] == PRESIDENT:
             self.moved |= {move["dimension"]: event.tick for move in event.payload["shifts"] if move["delta"]}
 
     def _bill_proposed(self, event: JournalEvent) -> None:
@@ -183,7 +183,6 @@ _HANDLERS: dict[str, Callable[[Newsroom, JournalEvent], None]] = {
     "coalition_ruptured": Newsroom._coalition_ruptured,
     "elected": Newsroom._elected,
     "agent_turn": Newsroom._president_moved,
-    "representative_response": Newsroom._president_moved,
     "bill_proposed": Newsroom._bill_proposed,
     "bill_blocked": Newsroom._bill_blocked,
     "bill_voted": Newsroom._bill_voted,
@@ -204,12 +203,12 @@ def _with(vector: tuple[float, ...], issues: Sequence[int], values: Sequence[flo
     return tuple(changed)
 
 
-def pledge_story(holder: Citizen, tick: int) -> NewsStory | None:
-    """The issue on which the president moved furthest from the pledge; None while they have not moved."""
+def pledge_story(holder: Citizen, tick: int, among: Collection[int] | None = None) -> NewsStory | None:
+    """The issue (of `among`, when given) on which the president moved furthest from the pledge; None while they have not moved."""
     pledged, stands = holder.pledged_platform, holder.revealed_position
     if pledged is None or stands is None or pledged == stands:
         return None
-    issue = max(range(len(pledged)), key=lambda i: abs(pledged[i] - stands[i]))
+    issue = max(range(len(pledged)) if among is None else among, key=lambda i: abs(pledged[i] - stands[i]))
     return NewsStory(
         kind=PLEDGE, tick=tick, issues=(issue,), then=_with(stands, (issue,), (pledged[issue],)), now=stands, president=holder.citizen_id,
     )

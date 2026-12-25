@@ -313,7 +313,7 @@ vote:
   press_weight: 0.0             # [ADR-046] ce qu'un lecteur retire au sortant par unité d'écart ; 0 : sans effet
   press_journalist: false       # [ADR-046, 5c] un journaliste (modèle) choisit chaque tick, parmi les récits du mandat, celui
                                 #   dont l'écart est lu partout où la presse compte (vote, approbation, briefings) jusqu'au suivant ; requiert press_reach > 0 et llm.enabled
-  press_editor: ""              # [ADR-046] script qui choisit le récit du tick : law_reporter, watchdog, placebo, ou journalist (le modèle choisit parmi l'actualité de l'année, requiert llm.enabled) ; "" : aucun ;
+  press_editor: ""              # [ADR-046] script qui choisit le récit du tick : law_reporter, watchdog, placebo, ou journalist (le modèle choisit parmi l'actualité de l'année, requiert agents.president) ; "" : aucun ;
                                 #   requiert press_reach > 0, exclut press_journalist
   press_judgement: 0.0          # [ADR-046] poids du jugement d'un lecteur sur l'auteur du projet de loi du récit (gain de distance)
   press_attention: 0.0          # [ADR-046] part d'attention que prennent les enjeux du récit, jusqu'au récit suivant

@@ -75,8 +75,18 @@ def test_the_menu_holds_the_years_news_and_what_became_of_it() -> None:
     assert not menu(newsroom, HOLDER, POLICY, 9, year=4, seed=7)  # a year later it is all old, the gap from the pledge included
     nominee = ("agent_turn", {"role": "nominee", "shifts": [{"dimension": 0, "delta": 0.4}]})
     assert _journal(nominee).moved == {} and _journal(moved, ("elected", {})).moved == {}
-    assert _journal(("representative_response", {"shifts": [{"dimension": 3, "delta": 0.1}, {"dimension": 4, "delta": 0.0}]})).moved == {3: 5}
     assert not menu(_journal(BILL_EVENT, ("elected", {})), dataclasses.replace(HOLDER, revealed_position=POLICY), POLICY, 6, year=4, seed=7)
+
+
+def test_the_pledge_story_is_the_years_furthest_move_dated_when_it_was_made() -> None:
+    newsroom = _journal(("elected", {}))
+    newsroom.moved = {0: 5, 1: 9}
+    both = dataclasses.replace(HOLDER, revealed_position=(0.9, 0.78, *POLICY[2:]))
+    (first,), (later,) = (menu(newsroom, both, POLICY, tick, year=4, seed=7) for tick in (8, 10))
+    assert (first.story.issues, first.story.tick, first.tick) == ((0,), 5, 5)
+    assert (later.story.issues, later.story.tick, later.tick) == ((1,), 9, 9)  # the larger gap is a year old, it hides no newer one
+    back = dataclasses.replace(HOLDER, revealed_position=(0.503, *POLICY[1:]))
+    assert not menu(newsroom, back, POLICY, 8, year=4, seed=7)  # shown as 0.50 against 0.50: no news
 
 
 def test_no_rule_tells_the_journalist_which_story_to_run(tmp_path: Path) -> None:
@@ -134,11 +144,7 @@ def test_a_resumed_run_offers_the_same_news(tmp_path: Path, monkeypatch: pytest.
     assert [(e["tick"], e["payload"]) for e in again] == [(e["tick"], e["payload"]) for e in whole]
 
 
-def test_the_journalist_needs_a_model_and_named_issues(tmp_path: Path) -> None:
+def test_the_journalist_needs_a_model_president(tmp_path: Path) -> None:
     config = _config(tmp_path)
-    with pytest.raises(PolityConfigError, match="journalist.*issue_count"):
-        validate_config(dataclasses.replace(
-            config, citizens=dataclasses.replace(config.citizens, issue_count=30), agents=dataclasses.replace(config.agents, president=False, nominees=False),
-        ))
-    with pytest.raises(PolityConfigError, match="journalist.*llm.enabled"):
-        validate_config(dataclasses.replace(config, llm=dataclasses.replace(config.llm, enabled=False), agents=dataclasses.replace(config.agents, president=False, nominees=False)))
+    with pytest.raises(PolityConfigError, match="journalist.*agents.president"):
+        validate_config(dataclasses.replace(config, agents=dataclasses.replace(config.agents, president=False, nominees=False)))

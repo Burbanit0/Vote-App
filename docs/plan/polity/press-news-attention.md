@@ -206,7 +206,7 @@ mechanism works and what stands in its way, not a rate. It finished with no fall
 
 Two things to settle before another such run: how large a gap is news, and whether a bill voted down counts as a blocked bill for the Watchdog.
 
-## The model journalist with real news (built 2026-12-25, off by default; first run missed, list reworded, one of two rules met)
+## The model journalist with real news (built 2026-12-25, off by default; first run and recheck missed)
 
 After that run, the owner chose to let the model journalist pick the story instead of tuning the Watchdog's order. `vote.press_editor: journalist`
 ([news_journalist.py](../../../fast_api_voter/api/domain/polity/news_journalist.py)) offers it the last year's news of the president's term: bills and what became of them, scandals,
@@ -233,21 +233,23 @@ seed, 54 minutes, no fallback, and a replay gives the same run.
 - **Reported all along, the president did not come back to the pledge**: the largest gap reached 0.34 in the second term. One run, so no conclusion about the press.
 - Readers' approval moved by -5.5 points on average under a pledge story. No winner changed at the one vote where a president's record was judged.
 
-**The list reworded, then asked again (2026-12-25): in between.** The pledge line now reads "The president now stands at 0.85 on social mores; the pledge was 0.60", and carries the
-date of the president's last move on that issue. The 27B chose three times from each of the run's lists, in both wordings (165 answers, none unusable; plan written before:
-`polity-runs/bench/press/news-menu-check/`). One of the 28 lists had a single story left once the pledge was dated, so it was not asked again.
+**The list corrected, then asked again (2026-12-25): better, still missed.** The pledge line now reads "The president now stands at 0.85 on social mores; the pledge was 0.60". It carries
+the date of the president's last move, on the issue furthest from the pledge among those moved in the past year. The 27B chose three times from each of the run's 28 lists, in both
+wordings (no unusable answer; plan written before: `polity-runs/bench/press/news-menu-check/`).
 
-| | Reading | Rule | Old wording | New wording |
+| | Reading | Rule | Old list | Corrected list |
 |---|---|---|---|---|
-| K1 | kinds chosen, and the largest share | at least 3, none over 60% | 2 kinds; pledge 94% | 4 kinds; pledge 63% (51 of 81): **misses, narrowly** |
-| K2 | bills run when one was offered | at least 1 in 4 | 5 of 69 (7%) | 23 of 66 (35%): holds |
-| K3 | pledge run when it was offered | reported | 79 of 84 (94%) | 51 of 66 (77%); a random draw over all the lists gives 29% |
-| K4 | the newest date on the list | reported | 84 of 84 | 72 of 81 (89%) |
+| K1 | kinds chosen, and the largest share | at least 3, none over 60% | 2 kinds; pledge 94% | 4 kinds; pledge 73% (61 of 84): **misses** |
+| K2 | bills run when one was offered | at least 1 in 4 | 5 of 69 (7%) | 17 of 69 (24.6%): **misses, by one answer** |
+| K3 | pledge run when it was offered (always) | reported | 79 of 84 (94%) | 61 of 84 (73%); a random draw gives 34% |
+| K4 | the newest date on the list | reported | 84 of 84 | 73 of 84 (87%) |
 
-- **The wording and the date were part of the cause, not all of it.** When the pledge is as recent as anything else, it still wins 43 times of 45. When something newer is on the list, 8 of 21.
-- **So its taste is: the newest, and the pledge among the newest.** Scandals ran 5 times of 6, petitions 2 of 69.
-- 81 answers, but from 27 lists of one society: they are not 81 independent cases.
-- The wording is not adjusted again on these lists: it would then be fitted to them.
+- **A first reading was withdrawn.** It gave the pledge 63% and bills 35%, but a bug hid the president's recent move on 6 lists when an older gap was larger. Those 6 were asked again.
+- **The wording and the date were part of the cause, not all of it.** When the pledge is as recent as anything else, it wins 51 times of 57; when something newer is on the list, 10 of 27.
+- **Petitions and confidence votes start a tick late.** They happen after the tick's edition, so the next one lists them as a tick old, beside moves and bills dated that tick. With a
+  journalist this drawn to the newest, that counts against them (petitions: 1 of 69). The dates are true, so they stay; not corrected, not tested.
+- 84 answers, but from 28 lists of one society: they are not 84 independent cases.
+- The list is not adjusted again to these answers: it would then be fitted to them.
 
 Before it is switched on, two measures are owed: how varied its stories are (kinds run against kinds offered, over a run), and whether runs with it end more or less alike than
 without. A run on the 27B needs its own plan and the owner's go.
