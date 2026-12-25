@@ -152,7 +152,11 @@ spread of opinions at year 30 within 10%, and their split into two camps (`bimod
 The high sizes run only with the effects together; taking each out in turn gives the reading per effect. The bars are my proposals: "one election
 in ten" is a choice about what is worth a mechanism, not a significance test.
 
-## Results (2026-12-25, 390 runs, commit `4330eb31`)
+## Results (2026-12-25, 390 runs, commit `63380969`)
+
+This is the second run of the test. The first (commit `4330eb31`) had two faults found in review: about a fifth of the placebo's stories used one of the bill's
+own issues, and a reader too far on one issue of a bill could be carried along it by the other. No verdict changed; the placebo no longer comes out ahead
+of the real news (all effects: 9.4% then, 5.2% now).
 
 Outside the repo: `polity-runs/bench/press/readers/`. The recount found the engine's own winner at every election.
 
@@ -160,19 +164,19 @@ Outside the repo: `polity-runs/bench/press/readers/`. The recount found the engi
 
 | Effect | Middle sizes | High sizes | Placebo, middle sizes | Verdict |
 |---|---|---|---|---|
-| 1, view of those responsible (with attention) | 6.1% (3 to 10%) | 13.7% (9 to 19%) | 5.2% | misses at the middle, passes only when stronger than the studies: **not adopted** |
-| 2, own position | 5.2% (3 to 8%) | 7.5% (4 to 11%) | 1.9% | misses everywhere: **not adopted** |
+| 1, view of those responsible (with attention) | 6.1% (3 to 10%) | 11.8% (8 to 16%) | 3.8% | misses at the middle, passes only when stronger than the studies: **not adopted** |
+| 2, own position | 5.2% (2 to 8%) | 4.2% (2 to 7%) | 4.2% | misses everywhere: **not adopted** |
 | 3, scandal (Watchdog) | 0 of 6 | 0 of 6 | | **cannot be judged**: a scandal was the standing story at only 6 votes |
-| All | 6.6% (4 to 10%) | 12.7% | 9.4% | misses |
+| All | 7.5% (5 to 11%) | 10.8% | 5.2% (2 to 8%) | misses |
 
 Ranges are 95% intervals over seeds. The high-size figures come from the runs with all effects on, each taken out in turn.
 
 - **On people, the effects have the intended size.** After a new bill of the president's, approval rose 2.6 points among readers it suited and fell 6.0 among the
   others: a gap of 8.6, for 7.5 to 10 intended. A scandal cost 6.3 points. Readers' views stood 0.004 closer to a bill a year later than other citizens'. Non-readers did not change.
 - **They cancel out at the ballot**, as in the US studies. The president's share of first choices moved by half a point on average, and presidents stood again at under half of the elections.
-- **What the news is about hardly matters.** In the "all" runs the random issue changed as many winners as the real one (9.4% against 6.6%).
+- **What the news is about is not shown to matter.** The random issue changed somewhat fewer winners than the real one (all effects: 5.2% against 7.5%), but the ranges overlap.
 - **Attention does more than judgement**: alone, it changed 3.8% of winners, judgement 1.9%.
-- **M2 says little** (0 to 0.9%): with no pledge story, the two editors were running the same bill before about 97% of votes.
+- **M2 says little** (0 to 0.9%): with no pledge story, the two editors were running the same bill before about 96% of votes.
 - **Guards pass**: turnout within 0.01, 10 to 14 runs of 30 in the band against 10 without the press, opinions 0 to 4% less spread out, never more. The realism readings do not move clearly.
 
 **What this does not show.** Whether a president who reads the paper behaves differently, how citizens react to an attack on the rules, or what a journalist with real subjects
