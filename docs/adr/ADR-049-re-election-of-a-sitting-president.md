@@ -63,9 +63,11 @@ judged against, not a control arm kept for later runs.
 
 What it says:
 
-- **Almost every run is now labelled stasis, though the runs differ about as much as before**
-  ([OBS-074](../plan/polity/observations.md#obs-074)). The entropy the divergence test reads falls with the label, so the
-  twin, which already fails that test, fails it by more.
+- **The "bits" and "stasis runs" columns are read under a label that has since been replaced**
+  ([OBS-074](../plan/polity/observations.md#obs-074), [ADR-050](ADR-050-alternation-is-a-change-of-camp.md)). It showed
+  re-election emptying the variety between runs, which was the label. Under ADR-050's (30 years, seeds 1-30), alternation /
+  stasis and bits: all off 26 / 4, 0.57; all three 22 / 8, 0.84; ADR-048 both on 25 / 4 (one churn), 0.77; all three +
+  ADR-048 19 / 11, 0.95. Re-election now widens the variety; every arm is still under the divergence test's 1.0 bit.
 - **The size of the uncertainty decides R2**: with outsiders and a step of 0.05, it goes from 52% with none to 78% at
   0.13 and 96% at 0.21.
 - **Readings are noisy**: 0.12 alone gave 63% and 0.13 alone 57%, on about 95 elections each. A few points either way

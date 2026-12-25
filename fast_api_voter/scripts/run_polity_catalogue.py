@@ -82,6 +82,8 @@ def read_trajectory(trajectory: dict[str, Any]) -> dict[str, Any]:
         "panel_stability": trajectory["panel_stability"],
         "holders": office["distinct_holders"],
         "alternations": office["alternations"],
+        "contests": office["contests"],
+        "camp_changes": office["camp_changes"],
         "recalls": office["recalls"],
         "turnout": statistics.mean(e["turnout"] for e in trajectory["elections"]) if trajectory["elections"] else None,
         "enp": statistics.mean(enp) if enp else None,
@@ -178,6 +180,8 @@ def boxes_for(rows: list[dict[str, Any]], label: str) -> list[str]:
 def sensitivity(rows: list[dict[str, Any]]) -> list[str]:
     """The runs relabelled at other realignment thresholds: how many archetypes reach NON_TRIVIAL of the runs, and each count.
     The row is a run made under ARCHETYPE_VERSION's rules, so the shipped threshold's line equals the run's own labels."""
+    if any("contests" not in r for r in rows):
+        return ["### Other realignment thresholds: not shown, these runs were labelled under an older rule", ""]
     lines = ["### Other realignment thresholds (the same runs, relabelled)", "", "| spreads | realignment | churn | alternation | stasis | archetypes at 5% or more |", "|---:|---:|---:|---:|---:|---:|"]
     for threshold in sorted({0.25, REALIGNMENT_SPREADS, 0.75, 1.0}):
         counts = collections.Counter(relabel(r, threshold) for r in rows)

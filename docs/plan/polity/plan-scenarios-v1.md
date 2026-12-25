@@ -147,7 +147,7 @@ and will be re-cut once the catalogue shows what runs do):
 | dominant_party | one party held a majority of the seats at every legislative election (at least two) |
 | realignment | the population's mean moved 0.1 or more from the first census |
 | churn | a legislative volatility of 0.4 or more: parties come and go, opinion need not move |
-| alternation | 2 or more alternations in office |
+| alternation | the presidency changed camp (the nominating party, or an outsider themself) at half or more of the elections ([ADR-050](../../adr/ADR-050-alternation-is-a-change-of-camp.md)) |
 | stasis | none of the above |
 
 **The plausibility band** (`PLAUSIBILITY_BAND`): ENP by seats at the last legislative election in
