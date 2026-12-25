@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-24T15:37:49Z",
+  "generated_at": "2026-12-25T15:38:05Z",
   "workflows": {
     "mutation-testing.yml": {
       "display_name": "Mutation Testing",
       "expected_cadence_hours": 168,
-      "last_run_at": "2026-12-21T11:50:05Z",
+      "last_run_at": "2026-12-25T00:39:38Z",
       "recent_conclusions": [
         "success",
         "success",
@@ -19,7 +19,7 @@
     "schemathesis.yml": {
       "display_name": "Schemathesis Contract Fuzzing",
       "expected_cadence_hours": 168,
-      "last_run_at": "2026-12-24T14:35:16Z",
+      "last_run_at": "2026-12-25T02:10:49Z",
       "recent_conclusions": [
         "success",
         "success",
@@ -34,7 +34,7 @@
     "atheris-fuzzing.yml": {
       "display_name": "Coverage-Guided Fuzzing (atheris)",
       "expected_cadence_hours": 168,
-      "last_run_at": "2026-12-24T11:57:19Z",
+      "last_run_at": "2026-12-25T00:39:38Z",
       "recent_conclusions": [
         "success",
         "success",
@@ -49,11 +49,11 @@
     "flaky-check-backend.yml": {
       "display_name": "Backend Flaky Test Hunt",
       "expected_cadence_hours": 24,
-      "last_run_at": "2026-12-24T14:35:16Z",
+      "last_run_at": "2026-12-25T10:18:43Z",
       "recent_conclusions": [
         "success",
-        "failure",
-        "failure",
+        "success",
+        "success",
         "success",
         "success"
       ],
@@ -64,7 +64,7 @@
     "dast.yml": {
       "display_name": "DAST \u2014 ZAP Baseline",
       "expected_cadence_hours": 24,
-      "last_run_at": "2026-12-24T14:35:16Z",
+      "last_run_at": "2026-12-25T09:28:29Z",
       "recent_conclusions": [
         "success",
         "success",
@@ -79,7 +79,7 @@
     "scorecard.yml": {
       "display_name": "OpenSSF Scorecard",
       "expected_cadence_hours": 168,
-      "last_run_at": "2026-12-23T00:22:35Z",
+      "last_run_at": "2026-12-25T02:36:07Z",
       "recent_conclusions": [
         "success",
         "success",
