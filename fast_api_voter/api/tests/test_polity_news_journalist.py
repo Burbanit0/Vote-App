@@ -1,0 +1,126 @@
+"""ADR-046: the model journalist that picks among the year's real news (`vote.press_editor: journalist`)."""
+from __future__ import annotations
+
+import dataclasses
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from api.domain.polity import run_polity_simulation as sim
+from api.domain.polity.config import PolityConfig, PolityConfigError, validate_config
+from api.domain.polity.news_journalist import menu, news_system_prompt, news_user_prompt
+from api.domain.polity.newsroom import PETITION, RUPTURE
+from api.domain.polity.press_story import BILL, PLEDGE, SCANDAL
+from api.tests.test_polity_agents import _agent_run_config, _AgentFakeClient
+from api.tests.test_polity_press_readers import BILL_EVENT, _citizen, _journal
+
+POLICY = (0.5,) * 20
+HOLDER = _citizen(900, POLICY, pledged_platform=POLICY, revealed_position=(0.9, *POLICY[1:]))
+
+
+def _config(out: Path, **vote: Any) -> PolityConfig:
+    config = _agent_run_config(out)
+    config = dataclasses.replace(
+        config, vote=dataclasses.replace(config.vote, press_reach=0.5, press_editor="journalist", press_judgement=4.0, press_scandal=0.05, **vote),
+    )
+    validate_config(config)
+    return config
+
+
+class _Editor(_AgentFakeClient):
+    """Runs the first story on the list; `ghost` names one that is not there: once ("once") or always ("always")."""
+
+    def __init__(self, ghost: str = "") -> None:
+        super().__init__()
+        self.ghost, self.prompts = ghost, []
+
+    def complete_json(self, **kwargs: Any) -> str:
+        if kwargs["json_schema"].get("title") != "NewsTurn":
+            return str(super().complete_json(**kwargs))
+        self.prompts.append(kwargs["user_prompt"])
+        ghost = self.ghost == "always" or (self.ghost == "once" and "temperature" not in kwargs)
+        return json.dumps({"story_id": 999 if ghost else 1, "headline": "What happened " + "x" * 200})
+
+
+def _news(config: PolityConfig, client: Any, run_id: str = "r") -> list[dict[str, Any]]:
+    path = sim.run_simulation(config, run_id=run_id, llm_client=client)
+    return [e for e in map(json.loads, path.read_text().splitlines()) if e["event_type"] == "press_news"]
+
+
+def test_the_menu_holds_the_years_news_and_what_became_of_it() -> None:
+    newsroom = _journal(
+        BILL_EVENT, ("bill_voted", {"bill_id": 4, "passed": 0, "yes_seats": 48, "no_seats": 52}),
+        ("bill_proposed", {**BILL_EVENT[1], "bill_id": 5, "agenda_setter": "government", "proposer": 2}), ("bill_blocked", {"bill_id": 5}),
+        ("bill_proposed", {**BILL_EVENT[1], "bill_id": 6}), ("bill_reviewed", {"bill_id": 6, "veto": 1, "yes": 4, "no": 11}),
+        ("bill_proposed", {**BILL_EVENT[1], "bill_id": 7}), ("bill_enacted", {"bill_id": 7}), ("bill_proposed", {**BILL_EVENT[1], "bill_id": 8}),
+        ("scandal_occurred", {"target": 900}), ("petition_launched", {}),
+        ("petition_expired", {"signed_ratio": 0.12, "signature_threshold": 0.4}), ("coalition_ruptured", {"bill_id": 5, "leavers": [2, 3], "issues": [1]}),
+    )
+    news = menu(newsroom, HOLDER, POLICY, 6, year=4, seed=7)
+    assert sorted(n.story.kind for n in news) == sorted([BILL] * 5 + [SCANDAL, PETITION, PETITION, RUPTURE, PLEDGE])
+    text = news_user_prompt(news, 6)
+    for fact in (
+        "A bill of the president: public spending from 0.50 to 0.70 (0 is a lean state, 1 is large public services); the assembly rejects it, 52 seats to 48",
+        "A bill of the government", "the president blocks it", "sends it back, 11 votes to 4", "it becomes law", "it has not been voted yet",
+        "A scandal touches the president", "signed by 12% of citizens; 40% were needed", "Party 2 and party 3 leave the government",
+        "The president stands at 0.90 on taxation (0 is low taxes, 1 is high taxes), against 0.50 pledged",
+    ):
+        assert fact in text
+    assert news == menu(newsroom, HOLDER, POLICY, 6, year=4, seed=7)  # the order is the seed's
+    assert [n.story.kind for n in menu(newsroom, HOLDER, POLICY, 9, year=4, seed=7)] == [PLEDGE]  # a year later the rest is old
+    assert not menu(_journal(BILL_EVENT, ("elected", {})), dataclasses.replace(HOLDER, revealed_position=POLICY), POLICY, 6, year=4, seed=7)
+
+
+def test_no_rule_tells_the_journalist_which_story_to_run(tmp_path: Path) -> None:
+    prompt = news_system_prompt(_config(tmp_path))
+    assert "your own editorial judgement" in prompt
+    assert not re.search(r"largest|newest|latest|most important|must run", prompt)
+
+
+def test_a_run_journals_what_the_journalist_ran_and_was_offered(tmp_path: Path) -> None:
+    client = _Editor()
+    config = _config(tmp_path)
+    news = _news(config, client)
+    asked = [e for e in news if "llm_call_id" in e["payload"]]
+    assert asked and len(asked) == len(client.prompts)
+    for event in news:
+        payload = event["payload"]
+        assert payload["kind"] in payload["offered"]
+        assert (event["codebook_version"] != "") == (event in asked) == (len(payload["offered"]) > 1)
+        assert len(payload["headline"]) <= 140
+    assert all(e["payload"]["kind"] == e["payload"]["offered"][0] for e in asked)  # the fake runs the first one
+    assert {BILL, PLEDGE} <= {kind for e in news for kind in e["payload"]["offered"]}
+
+
+def test_an_answer_off_the_list_is_asked_again_then_the_watchdog_runs(tmp_path: Path) -> None:
+    once = _news(_config(tmp_path), _Editor("once"), "once")
+    assert any(e["payload"].get("retry_sampling_varied") for e in once) and not any(e["payload"].get("llm_fallback") for e in once)
+    always = [e["payload"] for e in _news(_config(tmp_path), _Editor("always"), "always") if "llm_call_id" in e["payload"] or e["payload"].get("llm_fallback")]
+    assert always and all(p["llm_fallback"] == 1 and p["headline"] == "" for p in always)
+
+
+def test_a_resumed_run_offers_the_same_news(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    whole = _news(_config(tmp_path), _Editor(), "whole")
+    real = sim._run_accountability_phase
+
+    def crash(citizens: Any, config: Any, journal: Any, tick: int, *args: Any, **kwargs: Any) -> Any:
+        if tick == 9:
+            raise RuntimeError("crash")
+        return real(citizens, config, journal, tick, *args, **kwargs)
+
+    monkeypatch.setattr(sim, "_run_accountability_phase", crash)
+    with pytest.raises(RuntimeError, match="crash"):
+        sim.run_simulation(_config(tmp_path), run_id="crashed", llm_client=_Editor())
+    monkeypatch.setattr(sim, "_run_accountability_phase", real)
+    path = sim.run_simulation(_config(tmp_path), run_id="crashed", llm_client=_Editor(), resume=True)
+    again = [e for e in map(json.loads, path.read_text().splitlines()) if e["event_type"] == "press_news"]
+    assert [(e["tick"], e["payload"]) for e in again] == [(e["tick"], e["payload"]) for e in whole]
+
+
+def test_the_journalist_needs_a_model(tmp_path: Path) -> None:
+    config = _config(tmp_path)
+    with pytest.raises(PolityConfigError, match="journalist.*llm.enabled"):
+        validate_config(dataclasses.replace(config, llm=dataclasses.replace(config.llm, enabled=False), agents=dataclasses.replace(config.agents, president=False, nominees=False)))

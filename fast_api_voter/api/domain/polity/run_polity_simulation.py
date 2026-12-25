@@ -128,7 +128,9 @@ from api.domain.polity.snapshots import expected_snapshot_rows, is_snapshot_tick
 from api.domain.polity.citizen import EXITED, Citizen, LatentStructure, Office, Role, generate_population, latent_structure
 from api.domain.polity.codebook import BallotFormat, EventType, PressureAct, ReactionMotif
 from api.domain.polity.compaction import compact_run
-from api.domain.polity.config import EventsConfig, LegislationConfig, PolityConfig, PolityConfigError, amended, broken_rule, validate_config
+from api.domain.polity.config import (
+    NEWS_JOURNALIST_EDITOR, EventsConfig, LegislationConfig, PolityConfig, PolityConfigError, amended, broken_rule, validate_config,
+)
 from api.domain.polity.constitution import (
     Proposal,
     amend,
@@ -211,6 +213,7 @@ from api.domain.polity.leaders import reposition, toward
 from api.domain.polity.emotions import appraise, feel, mean_emotions, tolerance_scale, update_engagement
 from api.domain.polity.institutional_clock import ElectionType, InstitutionalClock
 from api.domain.polity.journal import Journal, JournalEvent, truncate_journal
+from api.domain.polity.news_journalist import run_news_journalist
 from api.domain.polity.newsroom import Newsroom
 from api.domain.polity.press_story import NewsStory
 from api.domain.polity.press_journalist import HEADLINE_LIMIT, run_journalist
@@ -1859,7 +1862,14 @@ def _phase_press(context: TickContext, state: TickState) -> None:
         return
     seed = context.config.run.seed
     policy = state.legislature.policy if state.legislature is not None else None
-    story = holder.press_news = newsroom.edition(vote.press_editor, holder, policy, context.tick, seed)
+    edition = None
+    if vote.press_editor == NEWS_JOURNALIST_EDITOR:
+        assert context.client is not None  # validate_config: the journalist needs llm.enabled
+        edition = run_news_journalist(newsroom, holder, policy, context.tick, context.config, context.client)
+        story = edition.story if edition is not None else None
+    else:
+        story = newsroom.edition(vote.press_editor, holder, policy, context.tick, seed)
+    holder.press_news = story
     if story is None:
         return
     readers = [c for c in state.citizens if c is not holder and reads_press(seed, c.citizen_id, vote.press_reach)]
@@ -1878,9 +1888,12 @@ def _phase_press(context: TickContext, state: TickState) -> None:
         )
     context.journal.write_event(
         tick=context.tick, citizen_id=holder.citizen_id,
+        codebook_version=context.config.llm.codebook_version if edition is not None and edition.provenance is not None else "",
         event=PressNews(
             kind=story.kind, issues=list(story.issues), story_tick=story.tick,
             bill_id=OMIT if story.bill_id is None else story.bill_id, moved=moved,
+            offered=OMIT if edition is None else edition.offered, headline=OMIT if edition is None else edition.headline,
+            provenance=OMIT if edition is None or edition.provenance is None else edition.provenance,
         ),
     )
 

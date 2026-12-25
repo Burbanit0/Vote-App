@@ -8,6 +8,8 @@ president seated, `edition` picks the story one of three scripts would run (`vot
 - `watchdog`: a scandal, a petition, a rupture or a blocked bill since the last edition, else the pledge, else the latest bill;
 - `placebo`: the law reporter's story moved to issues drawn at random, the size and direction of the change kept.
 
+The model journalist (news_journalist.py) picks instead from everything noted here over the last year.
+
 What the story then does to a reader lives where each effect acts: the vote and approval (`simple_rules._story_term`), the
 weights and the views (`run_polity_simulation._phase_press`)."""
 from __future__ import annotations
@@ -44,12 +46,20 @@ class _BillNews:
 class Newsroom:
     def __init__(self) -> None:
         self.coalition: tuple[int, ...] = ()
-        self.bill: _BillNews | None = None
-        """The latest bill of the sitting president's term."""
+        self.bills: dict[int, _BillNews] = {}
+        """The bills of the sitting president's term, oldest first."""
+        self.outcomes: dict[int, tuple[int, str]] = {}
+        """What last happened to each of them, and when."""
+        self.happened: list[tuple[NewsStory, int, str]] = []
+        """The term's other news: the story, its tick and its facts in one line."""
         self.fresh: dict[str, tuple[int, ...]] = {}
         """What happened since the last edition: the kind, and the issues it names."""
         self.told: set[int] = set()
         """The bills whose readers have already moved: a story run again moves nobody twice."""
+
+    @property
+    def bill(self) -> _BillNews | None:
+        return next(reversed(self.bills.values()), None)
 
     def observe(self, event: JournalEvent) -> None:
         payload = event.payload
@@ -58,28 +68,47 @@ class Newsroom:
         elif event.event_type == "coalition_failed":
             self.coalition = ()
         elif event.event_type == "elected":  # a new term: nothing said about the last president is about this one
-            self.bill, self.fresh = None, {}
+            self.bills, self.outcomes, self.happened, self.fresh = {}, {}, [], {}
         elif event.event_type == "bill_proposed":
             by_president = payload["agenda_setter"] == PRESIDENT
-            self.bill = _BillNews(
+            self.bills[payload["bill_id"]] = _BillNews(
                 bill_id=payload["bill_id"], tick=event.tick, issues=tuple(payload["dimensions"]),
                 old=tuple(payload["status_quo"]), new=tuple(payload["proposal"]), president=payload["proposer"] if by_president else None,
                 parties=() if by_president else tuple(sorted({payload["proposer"], *self.coalition})),
             )
         elif event.event_type == "bill_blocked":
             self.fresh[BILL] = ()
+            self.outcomes[payload["bill_id"]] = (event.tick, "the assembly passes it and the president blocks it")
         elif event.event_type == "scandal_occurred" and payload["target"] is not None:
             self.fresh[SCANDAL] = ()
+            self._note(event, SCANDAL, "A scandal touches the president", president=payload["target"])
         elif event.event_type == "petition_launched":
             self.fresh[PETITION] = (DIRECT_DEMOCRACY,)
+            self._note(event, PETITION, "Citizens launch a petition against the president", issues=(DIRECT_DEMOCRACY,))
+        elif event.event_type == "petition_expired":
+            self._note(event, PETITION, (
+                f"The petition against the president ends, signed by {payload['signed_ratio']:.0%} of citizens; {payload['signature_threshold']:.0%} were needed"
+            ), issues=(DIRECT_DEMOCRACY,))
+        elif event.event_type == "bill_voted" and not payload["passed"]:
+            self.outcomes[payload["bill_id"]] = (event.tick, f"the assembly rejects it, {payload['no_seats']} seats to {payload['yes_seats']}")
+        elif event.event_type == "bill_reviewed" and payload["veto"]:
+            self.outcomes[payload["bill_id"]] = (event.tick, f"the citizens' chamber sends it back, {payload['no']} votes to {payload['yes']}")
+        elif event.event_type == "bill_enacted":
+            self.outcomes[payload["bill_id"]] = (event.tick, "it becomes law")
         elif event.event_type == "coalition_ruptured":
             self.fresh[RUPTURE] = tuple(payload["issues"])
-            if self.bill is not None and self.bill.bill_id == payload["bill_id"]:  # the partner that left over the bill does not answer for it
-                self.bill = replace(self.bill, parties=tuple(p for p in self.bill.parties if p not in payload["leavers"]))
+            leavers = payload["leavers"]
+            self._note(event, RUPTURE, f"Party {' and party '.join(map(str, leavers))} {'leaves' if len(leavers) == 1 else 'leave'} the government over a law", issues=tuple(payload["issues"]))
+            bill = self.bills.get(payload["bill_id"])
+            if bill is not None:  # the partner that left over the bill does not answer for it
+                self.bills[bill.bill_id] = replace(bill, parties=tuple(p for p in bill.parties if p not in leavers))
         elif event.event_type == "press_news":
             self.fresh = {}
             if payload.get("bill_id") is not None:
                 self.told.add(payload["bill_id"])
+
+    def _note(self, event: JournalEvent, kind: str, line: str, *, issues: tuple[int, ...] = (), president: int | None = None) -> None:
+        self.happened.append((NewsStory(kind=kind, tick=event.tick, issues=issues, president=president), event.tick, line))
 
     def replay(self, journal_path: Path) -> None:
         if journal_path.exists():
@@ -93,13 +122,12 @@ class Newsroom:
             for kind in (SCANDAL, PETITION, RUPTURE):
                 if kind in self.fresh:
                     return NewsStory(kind=kind, tick=tick, issues=tuple(i for i in self.fresh[kind] if i < len(holder.issue_positions)), president=holder.citizen_id if kind == SCANDAL else None)
-            bill = self._bill_story(policy)
-            return bill if BILL in self.fresh and bill is not None else _pledge_story(holder, tick) or bill
-        story = self._bill_story(policy) or _pledge_story(holder, tick)
+            bill = self.bill_story(self.bill, policy)
+            return bill if BILL in self.fresh and bill is not None else pledge_story(holder, tick) or bill
+        story = self.bill_story(self.bill, policy) or pledge_story(holder, tick)
         return _moved_at_random(story, seed) if editor == "placebo" and story is not None else story
 
-    def _bill_story(self, policy: tuple[float, ...] | None) -> NewsStory | None:
-        bill = self.bill
+    def bill_story(self, bill: _BillNews | None, policy: tuple[float, ...] | None) -> NewsStory | None:
         if bill is None or policy is None:
             return None
         return NewsStory(
@@ -115,7 +143,7 @@ def _with(vector: tuple[float, ...], issues: Sequence[int], values: Sequence[flo
     return tuple(changed)
 
 
-def _pledge_story(holder: Citizen, tick: int) -> NewsStory | None:
+def pledge_story(holder: Citizen, tick: int) -> NewsStory | None:
     """The issue on which the president moved furthest from the pledge; None while they have not moved."""
     pledged, stands = holder.pledged_platform, holder.revealed_position
     if pledged is None or stands is None or pledged == stands:

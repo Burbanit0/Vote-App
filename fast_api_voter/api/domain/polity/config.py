@@ -240,7 +240,8 @@ class CandidacyConfig:
     issues like `parties.leader_step`. It needs `incumbent_keeps_record`, so that they are judged and run on it."""
 
 
-PRESS_EDITORS = ("", "law_reporter", "watchdog", "placebo")
+NEWS_JOURNALIST_EDITOR = "journalist"
+PRESS_EDITORS = ("", "law_reporter", "watchdog", "placebo", NEWS_JOURNALIST_EDITOR)
 
 
 @dataclass(frozen=True)
@@ -299,7 +300,8 @@ class VoteConfig:
     and `llm.enabled`. A call that fails runs this tick's own story."""
     press_editor: str = ""
     """ADR-046 (press-news-attention.md): the script that picks the tick's story ("law_reporter", "watchdog" or "placebo",
-    newsroom.py), for the four effects below. "" is off. Needs `vote.press_reach` > 0, and replaces the journalist."""
+    newsroom.py), for the four effects below, or "journalist", the model picking among the year's news (news_journalist.py; needs
+    `llm.enabled`). "" is off. Needs `vote.press_reach` > 0, and replaces `press_journalist`."""
     press_judgement: float = 0.0
     """What a reader's view of whoever is behind the story's bill (or of the president, for a pledge) gains per unit of distance
     the move brings policy closer to the reader, and loses when it takes it farther."""
@@ -1533,6 +1535,9 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
     lambda c: (
         f"'vote.press_editor' must be one of {PRESS_EDITORS} (ADR-046)"
     ) if c.vote.press_editor not in PRESS_EDITORS else None,
+    lambda c: (
+        "'vote.press_editor: journalist' requires 'llm.enabled' (ADR-046): the journalist is a model call"
+    ) if c.vote.press_editor == NEWS_JOURNALIST_EDITOR and not c.llm.enabled else None,
     lambda c: (
         "'vote.press_judgement' and 'vote.press_scandal' must be finite numbers (ADR-046)"
     ) if not (math.isfinite(c.vote.press_judgement) and math.isfinite(c.vote.press_scandal)) else None,
