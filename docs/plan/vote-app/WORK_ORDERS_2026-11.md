@@ -208,7 +208,7 @@ promise: read the "Decide whether the PR is held for review" job on your own PR.
 | P6-3 | Group Dependabot's updates | no (`dependabot.yml` is not on the list) | done: PR #1275 (merged) |
 | P6-4 | The ratchet lowers its own baseline and runs locally | yes (`scripts/check_*`) | todo |
 | P6-5 | Polity's own CI job and requirements file | yes (workflows) | blocked: D8 |
-| P6-6 | A scheduled advisory check of the Playwright image digest | yes (workflows) | todo |
+| P6-6 | A scheduled advisory check of the Playwright image digest | yes (workflows) | open: `ci/playwright-digest-watch` |
 | P7-1 | Bring your own ballots (paste, CSV, PrefLib) and export | no | blocked: D9 |
 | P7-2 | Predict-then-reveal and challenges | no | blocked: D9 |
 | P7-3 | Class mode | no | blocked: D9 |
