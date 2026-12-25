@@ -11,7 +11,7 @@ no-run check that comes first (the plan's 5c (a)); the 8-year run (b) is not sta
   One case per run, across both kinds. At the tick, the journalist is offered the pledge-gap stories of the president's term so far
   (the newest 8 at most, at least 3) and the largest gap leads the second by at least 0.02.
   - 10 cases where the largest gap is the newest story (5 per script) and 10 where it is an older one (all
-    `conviction`: the `median` script's gap only grows, so its largest is always the newest).
+    `conviction`: the `median` script's gap only grows, so its largest is always the newest). (Corrected 2026-12-24: that reason is wrong. In the gate's `median` journals an older story is larger than the tick's gap on 616 of 926 ticks with a choice.)
 - **Prompt and answer:** `press_journalist.py`. The model must run exactly one story (the choice set the owner
   chose on 2026-12-22: the term's stories, must run one) and answers `{story_id, headline, framing}`, `framing`
   one of `broken_promise`, `drift`, `kept_promise`, `mixed`. `story_id` is the position in the list shown.
