@@ -1,6 +1,6 @@
 # What a news story does to its readers
 
-> **status:** proposal, rewritten 2026-12-25 to the owner's design, approved by the owner the same day with one change (scandals count). Built, off by default (`vote.press_editor` and four sizes); the test is registered below as amended before any run. Follows [ADR-046](../../adr/ADR-046-press-and-places-proposed.md) and the free journalist (#1271).
+> **status:** proposal, rewritten 2026-12-25 to the owner's design, approved by the owner the same day with one change (scandals count). Built, off by default (`vote.press_editor` and four sizes); tested the same day on 390 CPU runs: **no effect passes its bar at the approved sizes** (Results). Follows [ADR-046](../../adr/ADR-046-press-and-places-proposed.md) and the free journalist (#1271).
 
 **The proposal in one line.** A reader judges the story from their own views: it changes what they think of those responsible, and moves
 their own position on that topic a little. Nothing says in advance whether a story is good or bad for the president.
@@ -152,7 +152,33 @@ spread of opinions at year 30 within 10%, and their split into two camps (`bimod
 The high sizes run only with the effects together; taking each out in turn gives the reading per effect. The bars are my proposals: "one election
 in ten" is a choice about what is worth a mechanism, not a significance test.
 
-## What I expect
+## Results (2026-12-25, 390 runs, commit `4330eb31`)
+
+Outside the repo: `polity-runs/bench/press/readers/`. The recount found the engine's own winner at every election.
+
+**Winners changed by an effect**, out of about 212 presidential elections per arm, Law reporter:
+
+| Effect | Middle sizes | High sizes | Placebo, middle sizes | Verdict |
+|---|---|---|---|---|
+| 1, view of those responsible (with attention) | 6.1% (3 to 10%) | 13.7% (9 to 19%) | 5.2% | misses at the middle, passes only when stronger than the studies: **not adopted** |
+| 2, own position | 5.2% (3 to 8%) | 7.5% (4 to 11%) | 1.9% | misses everywhere: **not adopted** |
+| 3, scandal (Watchdog) | 0 of 6 | 0 of 6 | | **cannot be judged**: a scandal was the standing story at only 6 votes |
+| All | 6.6% (4 to 10%) | 12.7% | 9.4% | misses |
+
+Ranges are 95% intervals over seeds. The high-size figures come from the runs with all effects on, each taken out in turn.
+
+- **On people, the effects have the intended size.** After a new bill of the president's, approval rose 2.6 points among readers it suited and fell 6.0 among the
+  others: a gap of 8.6, for 7.5 to 10 intended. A scandal cost 6.3 points. Readers' views stood 0.004 closer to a bill a year later than other citizens'. Non-readers did not change.
+- **They cancel out at the ballot**, as in the US studies. The president's share of first choices moved by half a point on average, and presidents stood again at under half of the elections.
+- **What the news is about hardly matters.** In the "all" runs the random issue changed as many winners as the real one (9.4% against 6.6%).
+- **Attention does more than judgement**: alone, it changed 3.8% of winners, judgement 1.9%.
+- **M2 says little** (0 to 0.9%): with no pledge story, the two editors were running the same bill before about 97% of votes.
+- **Guards pass**: turnout within 0.01, 10 to 14 runs of 30 in the band against 10 without the press, opinions 0 to 4% less spread out, never more. The realism readings do not move clearly.
+
+**What this does not show.** Whether a president who reads the paper behaves differently, how citizens react to an attack on the rules, or what a journalist with real subjects
+to choose from would do. It says only that readers' reactions alone rarely decide who wins.
+
+## What I expected
 
 - **Effect 1**: visible in approval, uncertain for winners. Readers for and against a bill partly cancel out.
 - **Effect 2**: probably nothing on winners. A president persuading people directly changed nothing readable up to a step of 0.2
@@ -175,5 +201,5 @@ in ten" is a choice about what is worth a mechanism, not a significance test.
 1. A reader far from a bill stays put; nobody is pushed away.
 2. The middle sizes: judgement 4, position 0.10, attention 0.05.
 3. Whoever proposed the bill is judged for it, even when it was blocked or rejected.
-4. A scandal hurts the president, less with their own party's voters. **Its size, 0.05, is my proposal and awaits the owner before the test runs.**
+4. A scandal hurts the president, less with their own party's voters. Its size, 0.05, was approved the same day.
 5. The bars stay at 10%.
