@@ -52,8 +52,9 @@ def _news(config: PolityConfig, client: Any, run_id: str = "r") -> list[dict[str
 
 
 def test_the_menu_holds_the_years_news_and_what_became_of_it() -> None:
+    moved = ("agent_turn", {"role": "president", "shifts": [{"dimension": 0, "delta": 0.4}]})
     newsroom = _journal(
-        BILL_EVENT, ("bill_voted", {"bill_id": 4, "passed": 0, "yes_seats": 48, "no_seats": 52}),
+        moved, BILL_EVENT, ("bill_voted", {"bill_id": 4, "passed": 0, "yes_seats": 48, "no_seats": 52}),
         ("bill_proposed", {**BILL_EVENT[1], "bill_id": 5, "agenda_setter": "government", "proposer": 2}), ("bill_blocked", {"bill_id": 5}),
         ("bill_proposed", {**BILL_EVENT[1], "bill_id": 6}), ("bill_reviewed", {"bill_id": 6, "veto": 1, "yes": 4, "no": 11}),
         ("bill_proposed", {**BILL_EVENT[1], "bill_id": 7}), ("bill_enacted", {"bill_id": 7}), ("bill_proposed", {**BILL_EVENT[1], "bill_id": 8}),
@@ -67,11 +68,14 @@ def test_the_menu_holds_the_years_news_and_what_became_of_it() -> None:
         "A bill of the president: public spending from 0.50 to 0.70 (0 is a lean state, 1 is large public services); the assembly rejects it, 52 seats to 48",
         "A bill of the government", "the president blocks it", "sends it back, 11 votes to 4", "it becomes law", "it has not been voted yet",
         "A scandal touches the president", "signed by 12% of citizens; 40% were needed", "The president survives a confidence vote, with 52% for keeping them", "Party 2 and party 3 leave the government",
-        "The president stands at 0.90 on taxation (0 is low taxes, 1 is high taxes), against 0.50 pledged",
+        "tick 5: The president now stands at 0.90 on taxation (0 is low taxes, 1 is high taxes); the pledge was 0.50",
     ):
         assert fact in text
     assert news == menu(newsroom, HOLDER, POLICY, 6, year=4, seed=7)  # the order is the seed's
-    assert [n.story.kind for n in menu(newsroom, HOLDER, POLICY, 9, year=4, seed=7)] == [PLEDGE]  # a year later the rest is old
+    assert not menu(newsroom, HOLDER, POLICY, 9, year=4, seed=7)  # a year later it is all old, the gap from the pledge included
+    nominee = ("agent_turn", {"role": "nominee", "shifts": [{"dimension": 0, "delta": 0.4}]})
+    assert _journal(nominee).moved == {} and _journal(moved, ("elected", {})).moved == {}
+    assert _journal(("representative_response", {"shifts": [{"dimension": 3, "delta": 0.1}, {"dimension": 4, "delta": 0.0}]})).moved == {3: 5}
     assert not menu(_journal(BILL_EVENT, ("elected", {})), dataclasses.replace(HOLDER, revealed_position=POLICY), POLICY, 6, year=4, seed=7)
 
 

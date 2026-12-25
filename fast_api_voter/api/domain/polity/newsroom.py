@@ -54,6 +54,8 @@ class Newsroom:
         self.happened: list[tuple[NewsStory, int, str]] = []
         """The term's other news: the story, its tick and its facts in one line."""
         self.term_start = 0
+        self.moved: dict[int, int] = {}
+        """When the president last moved their stated position on each issue, this term."""
         self.fresh: dict[str, tuple[int, ...]] = {}
         """What happened since the last edition: the kind, and the issues it names."""
         self.told: set[int] = set()
@@ -82,7 +84,12 @@ class Newsroom:
 
     def _elected(self, event: JournalEvent) -> None:
         """A new term: nothing said about the last president is about this one."""
-        self.bills, self.outcomes, self.happened, self.fresh, self.term_start = {}, {}, [], {}, event.tick
+        self.bills, self.outcomes, self.happened, self.fresh = {}, {}, [], {}
+        self.term_start, self.moved = event.tick, {}
+
+    def _president_moved(self, event: JournalEvent) -> None:
+        if event.payload.get("role", PRESIDENT) == PRESIDENT:  # agent_turn is anyone's, representative_response the president's
+            self.moved |= {move["dimension"]: event.tick for move in event.payload["shifts"] if move["delta"]}
 
     def _bill_proposed(self, event: JournalEvent) -> None:
         payload = event.payload
@@ -175,6 +182,8 @@ _HANDLERS: dict[str, Callable[[Newsroom, JournalEvent], None]] = {
     "coalition_failed": Newsroom._coalition_failed,
     "coalition_ruptured": Newsroom._coalition_ruptured,
     "elected": Newsroom._elected,
+    "agent_turn": Newsroom._president_moved,
+    "representative_response": Newsroom._president_moved,
     "bill_proposed": Newsroom._bill_proposed,
     "bill_blocked": Newsroom._bill_blocked,
     "bill_voted": Newsroom._bill_voted,

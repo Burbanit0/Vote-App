@@ -54,10 +54,12 @@ def menu(newsroom: Newsroom, holder: Citizen, policy: tuple[float, ...] | None, 
     pledge = pledge_story(holder, tick)
     if pledge is not None:
         issue = pledge.issues[0]
-        news.append(News(pledge, tick, (
-            f"The president stands at {pledge.now[issue]:.2f} on {ISSUES[issue].name} (0 is {ISSUES[issue].low}, 1 is {ISSUES[issue].high}), "
-            f"against {pledge.then[issue]:.2f} pledged: their largest gap from the pledge"
-        )))
+        at = newsroom.moved.get(issue, newsroom.term_start)  # news when the president moved, not every tick since
+        if at >= since:
+            news.append(News(pledge, at, (
+                f"The president now stands at {pledge.now[issue]:.2f} on {ISSUES[issue].name} (0 is {ISSUES[issue].low}, 1 is {ISSUES[issue].high}); "
+                f"the pledge was {pledge.then[issue]:.2f}"
+            )))
     order = np.random.default_rng(np.random.SeedSequence([seed, 46, 2, tick])).permutation(len(news))
     return [news[i] for i in order]
 
