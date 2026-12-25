@@ -2223,16 +2223,16 @@ def _sitting_outsider(
     citizens: list[Citizen], nominees: list[Citizen], incumbent_id: int, barred_ids: frozenset[int],
     config: PolityConfig, journal: Journal, tick: int,
 ) -> list[Citizen]:
-    """ADR-049: the sitting president, when the party path would never field them again: below the ambition threshold,
-    so they came in as an outsider. They stand on their own, unless term-limited or barred."""
+    """ADR-049: a sitting president who came in from outside a party nomination stands again on their own, unless a
+    party nominates them this time, or they are term-limited or barred."""
     holder = next(c for c in citizens if c.citizen_id == incumbent_id)
     if (
-        any(n.citizen_id == incumbent_id for n in nominees) or incumbent_id in barred_ids
-        or decide_candidacy(holder, config.candidacy) or is_term_limited(holder, config.institutions.president_term_limit)
+        not holder.won_as_outsider or any(n.citizen_id == incumbent_id for n in nominees) or incumbent_id in barred_ids
+        or is_term_limited(holder, config.institutions.president_term_limit)
     ):
         return []
     declare_candidacy(holder, keep_record=config.candidacy.incumbent_keeps_record)
-    journal.write_event(tick=tick, citizen_id=incumbent_id, event=CandidacyDeclared(path="rupture"))
+    journal.write_event(tick=tick, citizen_id=incumbent_id, event=CandidacyDeclared(path="incumbent"))
     return [holder]
 
 
@@ -2901,6 +2901,7 @@ def _hold_presidential_election(
     # candidate after an interrupted campaign suppressed party nominations entirely,
     # and a campaign that produced no candidate re-ran declaration and nomination here,
     # the decision spike staggering exists to remove.
+    outsider_ids: set[int] = set()  # ADR-049: who is in the field without a party's nomination
     if staggered:
         # Declaration, nomination and positioning already ran during the campaign
         # (_consider_candidacies_llm / _nominate_and_position_llm, from run_simulation's
@@ -2920,9 +2921,12 @@ def _hold_presidential_election(
             key=lambda c: c.citizen_id,
         )
         nominees = nominees + standing_rupture_candidates
+        outsider_ids = {c.citizen_id for c in standing_rupture_candidates}
 
     if config.candidacy.outsider_president_stands and incumbent_id is not None:
-        nominees = nominees + _sitting_outsider(citizens, nominees, incumbent_id, barred_ids, config, journal, tick)
+        again = _sitting_outsider(citizens, nominees, incumbent_id, barred_ids, config, journal, tick)
+        nominees = nominees + again
+        outsider_ids |= {c.citizen_id for c in again}
 
     winner: Citizen | None = None
     invalidated = False
@@ -2962,6 +2966,7 @@ def _hold_presidential_election(
                 clock = InstitutionalClock.from_config(config.institutions, config.run, config.sortition_chamber)
                 winner.term_end_tick = clock.next_presidential_election(tick)
                 winner.mandates_served += 1
+                winner.won_as_outsider = winner_id in outsider_ids
                 # Won with less than half a term left: a short term, which the limit does not count (OBS-041).
                 winner.short_terms += int(2 * (winner.term_end_tick - tick) < clock.president_term_ticks)
                 if config.legitimacy.enabled:

@@ -69,6 +69,8 @@ class Citizen:
     # rule for a successor). mandates_served itself stays every presidency won, which is what "a former
     # officeholder" reads (declare_candidacy's keep_record).
     short_terms: int = 0
+    # ADR-049: whether their last presidential win came from outside a party nomination.
+    won_as_outsider: bool = False
     pledged_platform: tuple[float, ...] | None = None
     revealed_position: tuple[float, ...] | None = None
     # v4 Lot 2: same "add now to avoid a schema migration later" precedent as the

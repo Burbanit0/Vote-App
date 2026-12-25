@@ -233,8 +233,8 @@ class CandidacyConfig:
     incumbent_keeps_record: bool = False
     """A former president runs on the position they held in office, not their sincere views."""
     outsider_president_stands: bool = False
-    """ADR-049: a sitting president who is below `ambition_threshold` (they came in as an outsider) stands again, outside
-    the party nomination, unless term-limited or barred."""
+    """ADR-049: a sitting president who came in from outside a party nomination stands again on their own, unless
+    term-limited or barred."""
     president_step: float = 0.0
     """ADR-049: how far the sitting president moves once a year toward the citizens' mean position, Euclidean over the
     issues like `parties.leader_step`. It needs `incumbent_keeps_record`, so that they are judged and run on it."""
@@ -1573,8 +1573,9 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "runs on their sincere views again and the move never reaches the vote"
     ) if c.candidacy.president_step and not c.candidacy.incumbent_keeps_record else None,
     lambda c: (
-        "'candidacy.president_step' > 0 cannot be on with 'agents.president' (ADR-049): the model president moves itself"
-    ) if c.candidacy.president_step and c.agents.president else None,
+        "'candidacy.president_step' > 0 cannot be on with 'agents.president' or 'llm.crowd' (ADR-049): the model moves "
+        "the president"
+    ) if c.candidacy.president_step and (c.agents.president or (c.llm.enabled and c.llm.crowd)) else None,
     lambda c: (
         "'candidacy.outsider_president_stands' cannot be on with 'llm.crowd' (ADR-049): the model decides who stands"
     ) if c.candidacy.outsider_president_stands and c.llm.enabled and c.llm.crowd else None,

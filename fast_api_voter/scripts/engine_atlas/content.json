@@ -1449,7 +1449,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3090,
+     "line": 3095,
      "label": "_hold_legislative_election",
      "expect": "def _hold_legislative_election("
     },
@@ -1602,7 +1602,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3515,
+     "line": 3520,
      "label": "_run_sortition_rotation",
      "expect": "def _run_sortition_rotation("
     },
@@ -1744,7 +1744,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3426,
+     "line": 3431,
      "label": "_run_representative_responses",
      "expect": "def _run_representative_responses("
     },
@@ -2849,7 +2849,8 @@
     ]
    ],
    "events": [
-    "party_repositioned"
+    "party_repositioned",
+    "president_repositioned"
    ],
    "fallback": "-",
    "feeds": [
@@ -3016,7 +3017,14 @@
    "mech": "president_turn",
    "name": "President's turn",
    "types": [
-    "agent_turn:president",
+    "agent_turn:president"
+   ]
+  },
+  {
+   "id": "president_moves",
+   "mech": "leaders",
+   "name": "President courts voters",
+   "types": [
     "president_repositioned"
    ]
   },
