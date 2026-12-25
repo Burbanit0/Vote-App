@@ -374,7 +374,7 @@ Types valides : `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `ci`, `secur
 | Couches `routes → domain → engine` | bloquant, 0 import remontant | `fast_api_voter/pyproject.toml` (`[tool.importlinter]`) |
 | `src/lib` pur (pas de dépendance vers `components`/`pages`) | bloquant, 0 violation | `voter-app/.dependency-cruiser.json` |
 | Tests e2e instables | 0 — un test qui ne passe qu'au *retry* fait échouer la PR | `voter-app/scripts/check-flaky.mjs` |
-| Dette qualité (vulture/radon/deptry/knip/jscpd/sonarjs, et `mypy_scripts` : erreurs mypy strict sur `fast_api_voter/scripts/*.py`, sans ses sous-dossiers) | ne doit jamais augmenter (ni baisser sans `--update`) | `.github/quality-baseline.json` via `scripts/check_quality_ratchet.sh` |
+| Dette qualité (vulture/radon/deptry/knip/jscpd/sonarjs, et `mypy_scripts` : erreurs mypy strict sur `fast_api_voter/scripts/*.py`, sans ses sous-dossiers) | ne doit jamais augmenter (ni baisser sans `--lower`) | `.github/quality-baseline.json` via `scripts/check_quality_ratchet.sh` |
 | Complexité moyenne (radon) | rang A, bloquant | `xenon -a A` dans `audit.yml` |
 | Couverture des lignes et branches modifiées | 100 %, bloquant (backend et frontend) : une ligne modifiée qui est une branche (`if`/`else`, ternaire, `&&`/`||`, `??`) doit avoir été prise dans tous les sens ; une branche inatteignable par construction prend `# pragma: no branch` ou `/* v8 ignore else */`, avec sa raison | `diff-cover --branch-coverage` dans les workflows Backend/Frontend CI |
 | Score de mutation backend | ne baisse pas au-delà du bruit (hors PR) | `.github/mutation-baseline.json` via `scripts/check_mutation_score.sh` |
@@ -490,8 +490,15 @@ baseline que seul un humain pense à resserrer ne se resserre jamais :
 
 ```bash
 git merge origin/polity                       # ← indispensable, voir ci-dessous
-./scripts/check_quality_ratchet.sh --update   # puis committez .github/quality-baseline.json
+./scripts/check_quality_ratchet.sh --lower    # puis committez .github/quality-baseline.json
 ```
+
+`--lower` lance les outils puis réécrit la baseline ; si un seul compte a
+augmenté, il n'écrit rien. `--measure` fait la même mesure sans rien écrire
+(c'est ce que fait la CI). Il faut Python 3.14 avec
+`fast_api_voter/requirements-dev.lock.txt` installé (`PYTHON=<son python>`) et
+`npm ci` dans `voter-app/` ; le script s'arrête si la version de Python ou d'un
+outil diffère, ou si un outil n'a pas tourné.
 
 **Mesurez toujours sur une branche à jour.** La CI lance ces outils sur le
 résultat de merge de la PR : une branche coupée avant le merge de quelqu'un
