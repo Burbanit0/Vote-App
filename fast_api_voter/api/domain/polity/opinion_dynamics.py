@@ -20,7 +20,7 @@ writes the moved factors and positions back.
 """
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -162,19 +162,29 @@ def persuade(
     citizens moved by a counted amount: a logit move on some restated issue reaching PUSH_COUNTED of the step, the share
     `radicalised` counts by."""
     assert speaker.revealed_position is not None
+    listeners = [(citizen, np.full(len(issues), feeling)) for citizen, feeling in zip(citizens, enthusiasm) if citizen is not speaker]
+    return move_toward(listeners, structure, issues, [speaker.revealed_position[i] for i in issues], step, anchor_follow)
+
+
+def move_toward(
+    listeners: Iterable[tuple[Citizen, np.ndarray]], structure: LatentStructure, issues: Sequence[int], stated: Sequence[float],
+    step: float, anchor_follow: float = 0.0,
+) -> int:
+    """`persuade`'s move, toward the `stated` position on each of `issues`: each listener comes with the share of `step` they
+    take on each issue. Returns the listeners moved by a counted amount."""
     loadings = structure.loadings[list(issues)]
     weight = np.einsum("ij,ij->i", loadings, loadings)
     weight = np.divide(1.0, weight, out=np.zeros_like(weight), where=weight > 0)  # an issue no factor loads on cannot be moved
-    said = np.array([speaker.revealed_position[i] for i in issues])
+    said = np.array(stated)
     target = _logits(said, STATED_EDGE)
     moved = 0
-    for citizen, feeling in zip(citizens, enthusiasm):
-        if citizen is speaker or feeling <= 0.0:
+    for citizen, share in listeners:
+        if not (share > 0.0).any():
             continue
         view = np.array([citizen.issue_positions[i] for i in issues])
         gap = target - _logits(view)
         gap = np.where(gap * (said - view) > 0, gap, 0.0)  # a citizen beyond STATED_EDGE, on the side stated, is already there
-        want = step * feeling * gap
+        want = step * share * gap
         if not want.any():
             continue
         factor_step = _held_still((want * weight) @ loadings, loadings, np.sign(said - view))

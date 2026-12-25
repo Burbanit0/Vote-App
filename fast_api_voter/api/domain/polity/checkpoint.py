@@ -42,6 +42,7 @@ from api.domain.polity.config import PolityConfig
 from api.domain.polity.constitution import Constitution, Proposal
 from api.domain.polity.legislation import Bill, Legislature
 from api.domain.polity.parties import Party
+from api.domain.polity.press_story import NewsStory
 from api.domain.polity.social_graph import SocialGraph, graph_edges, graph_from_edges
 from api.domain.polity.tick_state import PendingRerun, TickState
 
@@ -110,10 +111,12 @@ def _citizen_to_dict(citizen: Citizen) -> dict[str, Any]:
     for key in _UNTRACKED_UNLESS_SET:  # S4.3: absent while untracked, as before they existed
         if data[key] is None:
             del data[key]
+    if citizen.press_news is not None:
+        data["press_news"] = vars(citizen.press_news)
     return data
 
 
-_UNTRACKED_UNLESS_SET = ("latent_factors", "anchor_factors", "anger", "anxiety", "enthusiasm", "engagement", "press_ledger", "press_figure")
+_UNTRACKED_UNLESS_SET = ("latent_factors", "anchor_factors", "anger", "anxiety", "enthusiasm", "engagement", "press_ledger", "press_figure", "press_news", "own_priorities")
 
 
 def _citizen_from_dict(data: dict[str, Any]) -> Citizen:
@@ -129,7 +132,10 @@ def _citizen_from_dict(data: dict[str, Any]) -> Citizen:
         data["revealed_position"] = tuple(data["revealed_position"])
     if data["chamber_position"] is not None:
         data["chamber_position"] = tuple(data["chamber_position"])
-    for key in ("latent_factors", "anchor_factors"):
+    if data.get("press_news") is not None:
+        story: dict[str, Any] = {k: tuple(v) if isinstance(v, list) else v for k, v in data["press_news"].items()}
+        data["press_news"] = NewsStory(**story)
+    for key in ("latent_factors", "anchor_factors", "own_priorities"):
         if data.get(key) is not None:
             data[key] = tuple(data[key])
     if data.get("press_ledger") is not None:

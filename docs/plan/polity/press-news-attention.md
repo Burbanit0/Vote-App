@@ -1,6 +1,6 @@
 # What a news story does to its readers
 
-> **status:** proposal, rewritten 2026-12-25 to the owner's design, approved by the owner the same day with one change (scandals count). Nothing here is built yet. Follows [ADR-046](../../adr/ADR-046-press-and-places-proposed.md) and the free journalist (#1271).
+> **status:** proposal, rewritten 2026-12-25 to the owner's design, approved by the owner the same day with one change (scandals count). Built, off by default (`vote.press_editor` and four sizes); the test is registered below as amended before any run. Follows [ADR-046](../../adr/ADR-046-press-and-places-proposed.md) and the free journalist (#1271).
 
 **The proposal in one line.** A reader judges the story from their own views: it changes what they think of those responsible, and moves
 their own position on that topic a little. Nothing says in advance whether a story is good or bad for the president.
@@ -99,6 +99,16 @@ a scandal less harshly, but [one experiment](https://doaj.org/article/4d8a9c8b89
 
 ## The test (CPU, no model)
 
+**Amended 2026-12-25, after building and before any test run** (seeds 3 and 101 were used to check that the code works):
+
+- **No pledge story exists here.** A rule-engine president never moves from the pledge, so "else the pledge" never applies and M6 is dropped: the
+  project's central question needs a model president.
+- **100 citizens**, the setting of the [realism readings](realism-targets.md) and the plausibility band. The sizes above come from 500-citizen runs.
+- A scandal, a petition, a break-up or a block is news for one quarter. The latest bill of the term runs again every quarter with nothing newer; its readers' own
+  positions move only the first time.
+- Readers judge with their usual weights: the attention a story draws is not counted twice.
+- M2 swaps the standing story and what readers think of it, not the position shifts of earlier stories.
+
 Rule-only `scenario` profile, 30 years, seeds 1-30. Scripts play the editor:
 
 - **Law reporter**: the latest bill, else the pledge.
@@ -124,7 +134,6 @@ arms each effect is taken out in turn, which tells them apart. The scandal cost 
 | M3 | M1 against the Placebo's | reported: is news different from noise? |
 | M4 | president's approval among readers and non-readers after a story, by subject | reported |
 | M5 | opinions on the story's issue a year later, readers against non-readers | reported |
-| M6 | how often a president's pledge distance shrinks the year after a pledge story, against the Placebo | reported: the project's central question |
 
 **Check first.** Non-readers must not change at all from a story alone, no reader may pass the bill's position, and all sizes at 0 must reproduce the Off arm.
 
@@ -150,7 +159,6 @@ in ten" is a choice about what is worth a mechanism, not a significance test.
   ([ADR-043](../../adr/ADR-043-leaders-persuade-proposed.md)), and one story moves people less.
 - **Scandals**: visible in approval, rarely decisive, since there are so few.
 - **All together**: close to effect 1 alone.
-- M6 should not move: a scripted president does not read the paper.
 
 ## Limits
 
