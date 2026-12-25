@@ -187,7 +187,7 @@ def move_toward(
         want = step * share * gap
         if not want.any():
             continue
-        factor_step = _held_still((want * weight) @ loadings, loadings, np.sign(said - view))
+        factor_step = _held_still((want * weight) @ loadings, loadings, np.sign(said - view), share <= 0.0)
         got = loadings @ factor_step
         past = (got * want > 0) & (np.abs(got) > np.abs(want))
         scale = float(np.min(want[past] / got[past])) if past.any() else 1.0
@@ -197,21 +197,23 @@ def move_toward(
     return moved
 
 
-def _held_still(factor_step: np.ndarray, loadings: np.ndarray, toward: np.ndarray) -> np.ndarray:
+def _held_still(factor_step: np.ndarray, loadings: np.ndarray, toward: np.ndarray, closed: np.ndarray) -> np.ndarray:
     """The summed step with the loading of every restated issue it would move away from the stated position (`toward`:
     the side it lies on, per issue) projected out, until it moves none that way: a listener pulled two ways on issues
     their views tie together holds still on the one the other pull would drag back, and so does one already at or past
     a stated position. A projection never lengthens the step, and the result does not depend on order; an issue nobody
-    restated can move further than the sum would have moved it."""
+    restated can move further than the sum would have moved it. An issue the listener is `closed` on (a share of 0) is held
+    from the start, so a neighbouring issue cannot carry them on it."""
     held = np.zeros(len(toward), dtype=bool)
+    wrong = closed | (toward * (loadings @ factor_step) < 0)
     while True:
-        wrong = ~held & (toward * (loadings @ factor_step) < 0)
         if not wrong.any():
             return factor_step
-        held |= wrong
+        held = held | wrong
         basis, size, _ = np.linalg.svd(loadings[held].T, full_matrices=False)
         basis = basis[:, size > size[0] * 1e-12]  # the span of the held loadings
         factor_step = factor_step - basis @ (basis.T @ factor_step)
+        wrong = ~held & (toward * (loadings @ factor_step) < 0)
 
 
 def _anchors(citizens: Sequence[Citizen], structure: LatentStructure) -> np.ndarray:

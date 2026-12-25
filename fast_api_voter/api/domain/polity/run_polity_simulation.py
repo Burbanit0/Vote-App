@@ -212,6 +212,7 @@ from api.domain.polity.emotions import appraise, feel, mean_emotions, tolerance_
 from api.domain.polity.institutional_clock import ElectionType, InstitutionalClock
 from api.domain.polity.journal import Journal, JournalEvent, truncate_journal
 from api.domain.polity.newsroom import Newsroom
+from api.domain.polity.press_story import NewsStory
 from api.domain.polity.press_journalist import HEADLINE_LIMIT, run_journalist
 from api.domain.polity.legislation import (
     GOVERNMENT,
@@ -1408,7 +1409,10 @@ def _phase_legislative_election(context: TickContext, state: TickState) -> None:
         legislature = state.legislature
         seats, votes = _hold_legislative_election(
             state.citizens, state.parties, context.config, context.journal, context.tick,
-            governing=_governing_record(state.citizens, legislature, state.economy_x, context.config),
+            governing=_governing_record(
+                state.citizens, legislature, state.economy_x, context.config,
+                state.pending_rerun.incumbent_id if state.pending_rerun is not None else None,
+            ),
         )
         answers: dict[tuple[int, int], LeaderAnswer] = {}
         talks: Callable[..., Any] = _run_coalition_negotiation
@@ -1449,8 +1453,17 @@ def _term_record(state: TickState, config: PolityConfig) -> PolicyRecord | None:
     return dataclasses.replace(record, economy=state.economy_x)
 
 
+def _standing_story(citizens: list[Citizen], last_president: int | None) -> NewsStory | None:
+    """The story readers have in mind: the sitting president's, or while the office is vacant the one the last president left."""
+    holders = current_office_holders(citizens, Office.PRESIDENT)
+    if holders:
+        return holders[0].press_news
+    return next((c.press_news for c in citizens if c.citizen_id == last_president), None)
+
+
 def _governing_record(
     citizens: list[Citizen], legislature: Legislature | None, economy: float = 0.0, config: PolityConfig | None = None,
+    last_president: int | None = None,
 ) -> GoverningRecord | None:
     """S4.2: the parties a legislative election judges -- the coalition the last one formed,
     or the president's party when none did -- the policy since that election and (ADR-034) the economy."""
@@ -1462,7 +1475,7 @@ def _governing_record(
         return None
     return GoverningRecord(
         parties=parties, policy=PolicyRecord(then=legislature.policy_at_assembly_start, now=legislature.policy, economy=economy),
-        story=next((h.press_news for h in current_office_holders(citizens, Office.PRESIDENT)), None),
+        story=_standing_story(citizens, last_president),
         vote=None if config is None else config.vote, press_seed=0 if config is None else config.run.seed,
     )
 
@@ -3029,7 +3042,7 @@ def _hold_presidential_election(
                 winner.office = Office.PRESIDENT
                 _drop_attention(winner)  # the president's own weights draft the bills
                 # The standing story outlives the term it was run in: a government's bill is judged at this tick's legislative vote
-                winner.press_news = holder.press_news if holder is not None else None
+                winner.press_news = next((c.press_news for c in citizens if c.citizen_id == incumbent_id), None)
                 winner.press_ledger = winner.press_figure = None  # a new holding: the press's term starts here (step 5c)
                 # Not tick + term: the calendar resumes after a rerun, so a winner off it serves only
                 # until the calendar's next election (OBS-041).

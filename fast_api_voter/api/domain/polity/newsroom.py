@@ -74,6 +74,8 @@ class Newsroom:
             self.fresh[PETITION] = (DIRECT_DEMOCRACY,)
         elif event.event_type == "coalition_ruptured":
             self.fresh[RUPTURE] = tuple(payload["issues"])
+            if self.bill is not None and self.bill.bill_id == payload["bill_id"]:  # the partner that left over the bill does not answer for it
+                self.bill = replace(self.bill, parties=tuple(p for p in self.bill.parties if p not in payload["leavers"]))
         elif event.event_type == "press_news":
             self.fresh = {}
             if payload.get("bill_id") is not None:
@@ -127,7 +129,8 @@ def _pledge_story(holder: Citizen, tick: int) -> NewsStory | None:
 def _moved_at_random(story: NewsStory, seed: int) -> NewsStory:
     """The same change on other issues, drawn from (seed, the story's tick): a bill run for a year keeps the issues it drew."""
     rng = np.random.default_rng(np.random.SeedSequence([seed, 46, 1, story.tick]))
-    issues = tuple(int(i) for i in rng.choice(len(story.then), size=len(story.issues), replace=False))
+    others = [i for i in range(len(story.then)) if i not in story.issues]
+    issues = tuple(int(i) for i in rng.choice(others, size=min(len(story.issues), len(others)), replace=False))
     deltas = [story.now[i] - story.then[i] for i in story.issues]
     new = [min(1.0, max(0.0, story.then[j] + delta)) for j, delta in zip(issues, deltas)]
     return replace(story, issues=issues, now=_with(story.then, issues, new))

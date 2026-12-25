@@ -154,6 +154,44 @@ def test_the_government_s_bill_names_the_parties_that_governed() -> None:
     assert story is not None and story.president is None and story.parties == (2, 3)
 
 
+def test_a_partner_that_left_over_a_bill_does_not_answer_for_it() -> None:
+    kind, payload = BILL_EVENT
+    newsroom = _journal(
+        ("coalition_formed", {"coalition": [2, 3]}), (kind, {**payload, "agenda_setter": "government", "proposer": 2}),
+        ("coalition_ruptured", {"bill_id": 4, "leavers": [3], "issues": [1]}),
+    )
+    story = newsroom.edition("law_reporter", _citizen(900, (0.5,) * 20), (0.5,) * 20, 6, 7)
+    assert story is not None and story.parties == (2,)
+
+
+def test_a_placebo_never_draws_an_issue_of_the_bill() -> None:
+    two = ("bill_proposed", {**BILL_EVENT[1], "dimensions": [1, 2], "status_quo": [0.5, 0.5], "proposal": [0.7, 0.3]})
+    for seed in range(60):
+        story = _journal(two).edition("placebo", _citizen(900, (0.5,) * 20), (0.5,) * 20, 6, seed)
+        assert story is not None and not {1, 2} & set(story.issues)
+
+
+def test_the_standing_story_outlives_a_president_who_was_recalled() -> None:
+    story = _bill(president=None, parties=(1,))
+    gone = _citizen(5, (0.5, 0.5), press_news=story)
+    stale = _citizen(4, (0.5, 0.5), press_news=_bill(president=4))
+    assert sim._standing_story([stale, gone], 5) is story
+    assert sim._standing_story([stale, gone], None) is None
+    seated = _citizen(6, (0.5, 0.5), office=sim.Office.PRESIDENT)
+    assert sim._standing_story([stale, gone, seated], 5) is None
+
+
+def test_an_issue_the_reader_is_too_far_on_does_not_move_with_its_neighbour(tmp_path: Path) -> None:
+    config = _config(tmp_path)
+    structure = sim.latent_structure(config.citizens, 60, 3)
+    citizen = sim.generate_population(config.citizens, 60, 3)[0]
+    before = citizen.issue_positions
+    stated = [min(1.0, before[i] + 0.1) for i in (0, 1)]
+    sim.move_toward([(citizen, np.array([1.0, 0.0]))], structure, [0, 1], stated, 0.5)
+    assert citizen.issue_positions[1] == pytest.approx(before[1])
+    assert before[0] < citizen.issue_positions[0] <= stated[0]
+
+
 def test_at_zero_the_editor_changes_nothing(tmp_path: Path) -> None:
     def rest(name: str, **vote: Any) -> list[tuple[Any, ...]]:
         events = _events(sim.run_simulation(_config(tmp_path, **vote), run_id=name))
@@ -191,8 +229,9 @@ def test_each_tick_a_story_touches_its_readers_only(tmp_path: Path, monkeypatch:
                 assert citizen.issue_priorities[issue] > citizen.own_priorities[issue]
                 gap, left = story.now[issue] - before[issue], story.now[issue] - now[issue]
                 assert gap * left >= -1e-12 and abs(left) <= abs(gap) + 1e-12  # toward the bill, never past it
-            if all(abs(story.now[i] - before[i]) >= sim.OPEN_WITHIN for i in story.issues):
-                assert (now == before).all()
+            for issue in story.issues:
+                if abs(story.now[issue] - before[issue]) >= sim.OPEN_WITHIN:
+                    assert now[issue] == pytest.approx(before[issue])
 
     monkeypatch.setattr(sim, "TICK_PHASES", tuple(checked if phase is real else phase for phase in sim.TICK_PHASES))
     sim.run_simulation(config, run_id="readers")
