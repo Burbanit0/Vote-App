@@ -279,7 +279,7 @@ def _borda_steps(
     steps: list[dict[str, Any]] = []
 
     for rank_idx in range(n):
-        points = n - 1 - rank_idx
+        points = len(all_candidates) - 1 - rank_idx  # by the field, as get_borda_winner
         for r in rankings:
             if rank_idx < len(r):
                 cumulative[r[rank_idx]] += points

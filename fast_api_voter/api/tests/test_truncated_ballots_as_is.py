@@ -1,7 +1,7 @@
 """What the BACKEND does with a truncated ballot, today, one reading at a time.
 
-This pins the readings as they are (docs/spec/truncated-ballots.md): the duels follow the convention
-decided for D4, the rest does not yet (PLAN_GLOBAL_2026-11.md Phase 3, work order P3-6). A rule is handed a ranking that lists only some of the
+This pins the readings as they are (docs/spec/truncated-ballots.md): the duels and the Borda points
+follow the convention decided for D4, the rest does not yet (PLAN_GLOBAL_2026-11.md Phase 3, work order P3-6). A rule is handed a ranking that lists only some of the
 candidates: nothing in the API forbids it, `project_ballot`'s "rank_truncated" ballot makes them, and
 the rules do not crash. What each one makes of the candidates a ballot leaves out is below.
 
@@ -13,7 +13,12 @@ import pytest
 
 from api.engine.utils.method_registry import RANKED_RULES
 from api.engine.utils.profile_engine import project_ballot
-from api.engine.utils.simulation_ranked_utils import _pairwise_wins
+from api.engine.utils.simulation_ranked_utils import (
+    _pairwise_wins,
+    get_baldwin_winner,
+    get_condorcet_winner,
+    get_nanson_winner,
+)
 
 #: The 21 ordinal rules the engines share, by the registry's key.
 ORDINAL = tuple(sorted(set(RANKED_RULES) - {"approval"}))
@@ -66,14 +71,33 @@ def test_a_name_listed_twice_on_a_ballot_counts_at_its_first_place():
     assert _pairwise_wins([["A", "B", "A"]]) == {"A": {"A": 0, "B": 1}, "B": {"A": 0, "B": 0}}
 
 
-def test_borda_scores_a_ballot_by_its_own_length():
-    """The points are length - 1 - position: a bullet vote [A] gives A zero points, where on a
-    four-candidate field the same ballot, ranked in full, would give A three."""
-    ballots = [["A"], ["A"], ["B", "C"]]  # A: 0 + 0 + 0, B: 1, C: 0
+def test_borda_points_count_the_field_not_the_ballots_own_length():
+    """A ranked candidate gets the places below it on the whole field, a left-out one nothing: on
+    A, B, C a bullet vote [A] is worth 2 to A, so A: 4, B: 2, C: 0. By the ballot's length it was 0."""
+    ballots = [["A"], ["A"], ["B", "C"]]
     for seed in range(12):
-        assert RANKED_RULES["borda"](ballots, seed=seed) == "B"
-        assert RANKED_RULES["plurality"](ballots, seed=seed) == "A"
+        for rule in ("borda", "nanson", "baldwin", "black", "split_cycle", "plurality"):
+            assert RANKED_RULES[rule]([list(b) for b in ballots], seed=seed) == "A", rule
     assert RANKED_RULES["dowdall"]([["A"], ["B", "C"], ["A"]]) == "A"  # 1/(k+1): A is first twice
+
+
+@pytest.mark.parametrize("rule", ["borda", "nanson", "baldwin", "black", "split_cycle"])
+def test_the_field_is_the_one_the_caller_names_when_it_names_one(rule):
+    """D is on offer and nobody ranks it: it takes a point-bearing place under each ranked
+    candidate. A is ranked first twice (3 points each on A-D), B and C once each: 6, 3 + 2, 2."""
+    ballots = [["A"], ["A"], ["B", "C"]]
+    assert RANKED_RULES[rule](ballots, candidates=["A", "B", "C", "D"]) == "A"
+
+
+@pytest.mark.parametrize("rule", ["borda", "nanson", "baldwin"])
+def test_a_name_outside_the_field_gets_no_points_and_takes_no_place(rule):
+    """X is not on offer: A is first among those that are."""
+    assert RANKED_RULES[rule]([["X", "A"], ["X", "A"], ["B"]], candidates=["A", "B"]) == "A"
+
+
+@pytest.mark.parametrize("rule", ["borda", "nanson", "baldwin", "black", "split_cycle"])
+def test_ballots_that_rank_nobody_elect_nobody_whatever_the_field(rule):
+    assert RANKED_RULES[rule]([[], []], candidates=["A", "B"]) is None
 
 
 def test_the_last_ranked_candidate_is_the_one_a_ballot_vetoes():
@@ -98,3 +122,18 @@ def test_project_ballot_rank_truncated_gives_the_ranked_places_their_share_and_t
     assert project_ballot(utilities, ["A", "B", "C", "D"], "rank_truncated", truncate_at=2) == {
         0: {"A": 1.0, "B": 0.0, "C": 0.5, "D": 0.0}
     }
+
+
+@pytest.mark.parametrize(
+    "rule, groups, condorcet, winner",
+    [
+        (get_nanson_winner, [("CBEAD", 4), ("EB", 3), ("AD", 3)], "C", "B"),
+        (get_baldwin_winner, [("CADB", 4), ("CA", 1), ("B", 8), ("DC", 6)], "D", "C"),
+    ],
+)
+def test_elimination_by_borda_can_miss_the_condorcet_winner_of_short_ballots(rule, groups, condorcet, winner):
+    """On full ballots neither can: a Borda score is the sum of the duel margins. A candidate a
+    short ballot leaves out gets no points there, while the duels still count it below the ranked."""
+    ballots = [list(ranking) for ranking, count in groups for _ in range(count)]
+    assert get_condorcet_winner(ballots) == condorcet
+    assert rule(ballots) == winner

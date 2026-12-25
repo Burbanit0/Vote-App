@@ -1,6 +1,6 @@
 # Truncated ballots and equal ranks: what each engine does today
 
-> **status:** measured; the convention was decided on 2026-12-25 and is built for duels only. Work order P3-5 of
+> **status:** measured; the convention was decided on 2026-12-25 and is built for duels and Borda points. Work order P3-5 of
 > [`WORK_ORDERS_2026-11.md`](../plan/vote-app/WORK_ORDERS_2026-11.md), Phase 3 of
 > [`PLAN_GLOBAL_2026-11.md`](../plan/vote-app/PLAN_GLOBAL_2026-11.md) (2026-11-15). The page says
 > what the two engines do now. The convention they are to follow (question D4) is at the end. **Every table cell is parsed and compared with a test's
@@ -52,20 +52,20 @@ other. The two engines treat them differently.
 | `dowdall` | rank-reading | A | A | yes | 0/60 | no | yes | no |
 | `coombs` | rank-reading | A | A | yes | 0/60 | no | yes | no |
 | `anti_plurality` | veto | B | D | no | 1/60 | no | yes | no |
-| `borda` | positional | B | A | no | 24/60 | no | yes | no |
-| `nanson` | positional | B | A | no | 32/60 | no | yes | no |
-| `baldwin` | positional | B | A | no | 33/60 | no | yes | no |
+| `borda` | positional | A | A | yes | 0/60 | no | yes | no |
+| `nanson` | positional | A | A | yes | 0/60 | no | yes | no |
+| `baldwin` | positional | A | A | yes | 0/60 | no | yes | no |
 | `condorcet` | pairwise | A | A | yes | 0/60 | no | yes | no |
 | `minimax` | pairwise | A | A | yes | 0/60 | no | yes | no |
 | `schulze` | pairwise | A | A | yes | 0/60 | no | yes | no |
 | `ranked_pairs` | pairwise | A | A | yes | 0/60 | no | yes | no |
 | `kemeny` | pairwise | A | A | yes | 0/60 | no | yes | no |
-| `black` | pairwise | A | A | yes | 16/60 | no | yes | no |
+| `black` | pairwise | A | A | yes | 0/60 | no | yes | no |
 | `raynaud` | pairwise | A | A | yes | 0/60 | no | yes | no |
 | `benham` | pairwise | A | A | yes | 0/60 | no | yes | no |
 | `river` | pairwise | A | A | yes | 0/60 | no | yes | no |
 | `smith_irv` | pairwise | A | A | yes | 0/60 | no | yes | no |
-| `split_cycle` | pairwise | A | A | yes | 12/60 | no | yes | no |
+| `split_cycle` | pairwise | A | A | yes | 0/60 | no | yes | no |
 
 (`condorcet` is the client's name for Copeland's method, `kemeny` for the backend's `kemeny_young`.)
 
@@ -122,17 +122,19 @@ duel probe and on all 60 profiles. On the field probe Coombs is the exception, b
 elects B (A is vetoed three times, C twice, B never) and the client D: with a field of four, D is never
 vetoed either, and the tie between B and D is drawn by lot.
 
-**Positional by length** (Borda, Nanson, Baldwin). The backend scores a ballot by its own length: a
-ballot of `n` names gives position `p` the points `n - 1 - p`, so a bullet vote `[A]` gives A **zero**.
-The client scores `m - 1 - rank` on a field of `m`, so the same bullet vote gives A `m - 1`. On the duel
-probe's three bullet votes the backend elects B and the client A.
+**Positional** (Borda, Nanson, Baldwin). Both engines count points over the field: on `m` candidates a
+ranked one gets `m - 1 - p` at place `p`, so a bullet vote `[A]` gives A `m - 1`, and a candidate a
+ballot leaves out gets nothing. In Nanson and Baldwin, `m` is the candidates still standing. The
+backend's field is the candidates its caller names, else those the ballots name. Nanson and Baldwin
+can then miss the Condorcet winner of short ballots, which they cannot on full ones: a left-out
+candidate's points no longer follow from its duels.
 
 **Pairwise.** Both engines read one duel count (backend `_pairwise_wins`, client `pairwise()`): a
 candidate a ballot leaves out is **below every ranked one**, a ballot that ranks neither of two
 candidates casts **no vote** in their duel, and a candidate defeats another when more ballots prefer it,
 however many say nothing. On `[[A, B], [C]]`, A beats B once, A beats C once, and C beats A and B once.
-Minimax weighs a defeat by its margin on both sides. Black and Split Cycle still differ on some
-short-ballot profiles: each falls back on Borda, which the engines score differently.
+Minimax weighs a defeat by its margin on both sides. Black and Split Cycle fall back on Borda, counted
+as above.
 
 **The field.** The backend reads the candidates off the ballots: a candidate that no ballot ranks is not
 in the field. The client counts all `m`. On the field probe the backend's anti-plurality and Coombs elect
@@ -152,7 +154,7 @@ These were the disagreements work order P3-6 (one convention) waited on. **Answe
 5, no truncated ballots in the live playground for now. Asked separately the same day: in
 anti-plurality and Coombs, a short ballot's last place goes to one of the unranked candidates, drawn
 by the voter's lot (today both engines give it to the last ranked one). P3-6 lands this in steps:
-duels (1) follow it, points, last place, field, voter ties (2 to 4) do not yet. The tables above show
+duels and points (1 and 2) follow it, last place, field and voter ties (3 and 4) do not yet. The tables above show
 the engines as they are. The questions below are as they were asked, before those answers.
 
 1. **A candidate a ballot leaves out, in a duel.** Below every ranked candidate and no duel between two

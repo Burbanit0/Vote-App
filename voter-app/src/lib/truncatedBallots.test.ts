@@ -1,7 +1,7 @@
 // What the CLIENT does with a truncated ballot and with equal ranks, today, set beside the backend's.
 //
-// This pins the readings as they are (docs/spec/truncated-ballots.md): the duels follow the
-// convention decided for D4, the rest does not yet (work order P3-6). The backend's answers are in __fixtures__/truncatedBallots.json, which
+// This pins the readings as they are (docs/spec/truncated-ballots.md): the duels and the Borda
+// points follow the convention decided for D4, the rest does not yet (work order P3-6). The backend's answers are in __fixtures__/truncatedBallots.json, which
 // fast_api_voter/scripts/gen_truncated_ballots.py generates from its own rules (and
 // api/tests/test_truncated_ballots_fixture.py keeps in step); the client's are computed here. The
 // page's tables are parsed at the bottom and checked cell by cell against both, so a number in them
@@ -52,20 +52,20 @@ const DISAGREEMENTS: Record<string, number> = {
   dowdall: 0,
   coombs: 0,
   anti_plurality: 1,
-  borda: 24,
-  nanson: 32,
-  baldwin: 33,
+  borda: 0,
+  nanson: 0,
+  baldwin: 0,
   condorcet: 0,
   minimax: 0,
   schulze: 0,
   ranked_pairs: 0,
   kemeny: 0,
-  black: 16,
+  black: 0,
   raynaud: 0,
   benham: 0,
   river: 0,
   smith_irv: 0,
-  split_cycle: 12,
+  split_cycle: 0,
 };
 
 /** The rules that read one shared duel count (backend `_pairwise_wins`; client `pairwise()`). */
@@ -190,7 +190,7 @@ describe('the "duel" probe: no rule is decided by a lot on the backend', () => {
 
   it('Borda, Nanson and Baldwin give a bullet vote the points of a first place on the whole field', () => {
     for (const rule of POSITIONAL) {
-      expect(backend[rule], rule).toBe('B');
+      expect(backend[rule], rule).toBe('A');
       expect(clientWinner(ballots, rule), rule).toBe('A');
     }
   });
