@@ -6,6 +6,7 @@ import dataclasses
 import json
 import math
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 import pytest
@@ -56,12 +57,24 @@ def test_an_outsider_president_stands_again_unless_limited_or_barred(tmp_path: P
     assert _stands(BASE, _citizen(7, (0.5,), ambition=0.9, mandates=1), tmp_path) == []  # the party path decides
 
 
-def _run(tmp_path: Path, **candidacy: object) -> list[dict[str, object]]:
-    config = flagship_config(engine="deterministic", years=12, population=60, seats=9, seed=2, output_dir=tmp_path,
+def _run(tmp_path: Path, seed: int = 2, **candidacy: object) -> list[dict[str, object]]:
+    config = flagship_config(engine="deterministic", years=12, population=60, seats=9, seed=seed, output_dir=tmp_path,
                              max_batch_replays=0, provider=None, workers=1, profile="scenario")
     config = dataclasses.replace(config, candidacy=dataclasses.replace(config.candidacy, **candidacy))
     journal = engine.run_simulation(config, run_id="r")
     return [json.loads(line) for line in journal.read_text().splitlines()]
+
+
+def test_a_run_puts_the_outsider_president_back_in_the_field(tmp_path: Path) -> None:
+    holder, stood_again = None, []
+    for event in _run(tmp_path, seed=5, outsider_president_stands=True):
+        payload = cast("dict[str, object]", event["payload"])
+        if event["event_type"] == "elected" and payload.get("office") == "president":
+            holder = event["citizen_id"]
+        elif event["event_type"] == "candidacy_declared" and event["citizen_id"] == holder:
+            stood_again.append(payload["path"])
+
+    assert "rupture" in stood_again
 
 
 def test_the_president_moves_toward_the_citizens_once_a_year(tmp_path: Path) -> None:
