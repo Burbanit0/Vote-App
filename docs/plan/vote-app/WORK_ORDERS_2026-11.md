@@ -165,7 +165,7 @@ A session asks these; it does not settle them. Each is tied to the work order it
 | D1 | PR #1080 holds a regenerated visual baseline: review of head `ac51c001`. And: should the visitor's previous scenario survive a reload after a link replaced it (today it is kept in memory only, and the notice says so)? Are the two analytics events wanted? **Answered 2026-11-15: keep it in memory only; keep both events.** | nothing: a follow-up to P2-1 (#1080 is merged), closed |
 | D2 | Adding an entrant on the map (#1078) is a double-click, in the Électorat moment only, with no touch equivalent. Keep, or an armed single-click mode, other moments, touch? | nothing; a follow-up if changed |
 | D3 | Hotelling moves its candidates in list order, and identity voting binds its default groups to the first and second listed candidates. Neither is a tie. Change them, or record them as by design? **Answered 2026-11-15: Hotelling's order is drawn by lot; identity voting's default groups back the candidate nearest their centre (the owner chose over drawing the pairing by lot, which would make the default arbitrary against ideology); the apportionment comparison is by design.** | P3-4, decided |
-| D4 | Where the two engines, or two rules, treat a truncated ballot differently (P3-5 produced the table, `docs/spec/truncated-ballots.md`, whose last section lists the questions): which reading wins, rule by rule? **Answered 2026-12-25, one convention for both engines: an unranked candidate sits below every ranked one, with no duel between two unranked; Borda-type points count all candidates on offer; the field is all candidates on offer, so an unranked one can win; a voter's own tie on the client is drawn by a twin of the backend's per-voter lot; the live playground gets no truncated ballots for now.** | P3-6, decided |
+| D4 | Where the two engines, or two rules, treat a truncated ballot differently (P3-5 produced the table, `docs/spec/truncated-ballots.md`, whose last section lists the questions): which reading wins, rule by rule? **Answered 2026-12-25, one convention for both engines: an unranked candidate sits below every ranked one, with no duel between two unranked; Borda-type points count all candidates on offer; the field is all candidates on offer, so an unranked one can win; a voter's own tie on the client is drawn by a twin of the backend's per-voter lot; the live playground gets no truncated ballots for now. In anti-plurality and Coombs, a short ballot's last place goes to one of the unranked candidates, drawn by the voter's lot, not to the last ranked one.** | P3-6, decided |
 | D5 | One electorate for both engines: send the client's voters to the backend, or lock the sampler, turnout, scores and scorecard axes with a second golden fixture? **Answered 2026-12-25: send the client's voters to the backend, so there is one sampler; no second fixture. Which endpoints sample their own voters is still to be checked.** | P3-7, decided |
 | D6 | Phase 4 is "not urgent while only the static site is public". Is it still part of what 0.4.0 waits for? | the order of Phase 4 |
 | D7 | Which paths leave the human-review hold list? And "CI health check" is a required status: making it advisory means changing branch protection, which only the owner can do. | P6-1, P6-2 |
@@ -341,11 +341,10 @@ change.
 - Branch: `feat/one-electorate`.
 - Start at: `sampleVoters`, `applyTurnout`, `computeScores` in `playgroundVoting.ts`; the
   backend's own sampling behind `/api` (start from `api/sockets/__init__.py` and the profile
-  endpoint the playground's diagnostics call); `gen_engine_parity.py` as the model for a
-  second generator. `CLAUDE.md`'s note on approval ("locked at the tally only") is the same
+  endpoint the playground's diagnostics call). `CLAUDE.md`'s note on approval ("locked at the tally only") is the same
   gap seen from one rule.
-- Done when: the same seed and settings give the same voters, turnout and scores on both
-  sides, proven by a fixture test or by the request carrying the voters; `CLAUDE.md`'s
+- Done when: the request carries the client's voters, so the backend reads the same voters,
+  turnout and scores instead of sampling its own, and a test proves it; `CLAUDE.md`'s
   dual-engine section updated (held).
 
 **P3-8. Validate the three one-string UI keys.**

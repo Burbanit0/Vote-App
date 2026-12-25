@@ -157,8 +157,10 @@ the candidates are listed the other way, in all 21 rules. The fix of #662 was th
 These were the disagreements work order P3-6 (one convention) waited on. **Answered by the owner on
 2026-12-25**: 1, the backend's reading (below every ranked candidate, no duel between two unranked);
 2, points by the field; 3, the candidates on offer; 4, a client twin of the backend's per-voter lot;
-5, no truncated ballots in the live playground for now. The engines do not follow it yet: the table
-above shows them as they are until P3-6 lands.
+5, no truncated ballots in the live playground for now. Asked separately the same day: in
+anti-plurality and Coombs, a short ballot's last place goes to one of the unranked candidates, drawn
+by the voter's lot (today both engines give it to the last ranked one). The engines do not follow any
+of this yet: the table above shows them as they are until P3-6 lands.
 
 1. **A candidate a ballot leaves out, in a duel.** Below every ranked candidate and no duel between two
    unranked ones (the backend)? Or abstention for both? The client's reading depends on the listing,
