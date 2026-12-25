@@ -179,6 +179,9 @@ not a separate `codeql.yml`.
 - `zizmor-online.yml` — not a PR check: zizmor's online audits (impostor
   commits, ref confusion, known-vulnerable actions) weekly and on polity
   workflow pushes; findings live in one `zizmor-online` issue, closed when clean.
+- `playwright-image-watch.yml` — not a PR check: asks the registry daily whether
+  polity's pinned Playwright digest is still the served one; a red run shows in the
+  `polity-red` issue (`scripts/check_playwright_image_digest.sh`).
 - `mutation-diff.yml` — advisory, PRs to `polity`: Stryker/mutmut on the changed
   lines/functions only (`scripts/mutation_diff.py`), read-only token; it keeps
   each summary as an artifact, and `mutation-diff-comment.yml` (`workflow_run`,

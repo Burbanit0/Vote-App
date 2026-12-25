@@ -18,7 +18,7 @@ fi
 tag=${BASH_REMATCH[1]}
 digest=${BASH_REMATCH[2]}
 
-served=$(curl -fsSI --retry 3 --max-time 30 \
+served=$(curl -fsSI --retry 3 --retry-all-errors --max-time 30 \
   -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' \
   "https://mcr.microsoft.com/v2/playwright/manifests/$tag" \
   | tr -d '\r' | awk -F': ' 'tolower($1) == "docker-content-digest" { print $2 }' || true)
