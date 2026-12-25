@@ -13,7 +13,6 @@ functions (return `(body, status)`) so the FastAPI sibling
 delegates kept as a rollback target.
 """
 import random
-from contextlib import suppress
 from itertools import chain
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -30,7 +29,11 @@ from api.domain.simulations.helpers import (
 from api.engine.constants import DEFAULT_ISSUES, ECONOMY_ISSUES, ENV_ISSUES, SOCIAL_ISSUES
 from api.engine.utils.error_handling import log_and_error_response
 from api.engine.utils.logger import get_logger
-from api.engine.utils.simulation_ranked_utils import get_plurality_winner, get_schulze_winner
+from api.engine.utils.simulation_ranked_utils import (
+    _pairwise_wins,
+    get_plurality_winner,
+    get_schulze_winner,
+)
 
 log = get_logger(__name__)
 
@@ -298,20 +301,15 @@ def _schulze_matrices(
     seed: object = 0,
 ) -> tuple[dict[str, dict[str, float]], dict[str, dict[str, float]], Optional[str]]:
     """Return (duel_pct, path_pct, winner) for Schulze animation."""
-    from itertools import combinations, permutations
+    from itertools import permutations
 
     n       = len(rankings) or 1
     cands   = candidate_names
 
-    pref: dict[str, dict[str, int]] = {c1: {c2: 0 for c2 in cands if c2 != c1} for c1 in cands}
-    for c1, c2 in combinations(cands, 2):
-        for r in rankings:
-            with suppress(ValueError):
-                p1, p2 = r.index(c1), r.index(c2)
-                if p1 < p2:
-                    pref[c1][c2] += 1
-                else:
-                    pref[c2][c1] += 1
+    wins = _pairwise_wins(rankings)  # the engine's own duel count
+    pref: dict[str, dict[str, int]] = {
+        c1: {c2: wins.get(c1, {}).get(c2, 0) for c2 in cands if c2 != c1} for c1 in cands
+    }
 
     duel_pct = {c1: {c2: round(pref[c1][c2] / n, 4) for c2 in cands if c2 != c1} for c1 in cands}
 

@@ -1,7 +1,7 @@
 """What the BACKEND does with a truncated ballot, today, one reading at a time.
 
-This pins a state of affairs; it is not a convention (docs/spec/truncated-ballots.md, PLAN_GLOBAL_
-2026-11.md Phase 3, work order P3-5). A rule is handed a ranking that lists only some of the
+This pins the readings as they are (docs/spec/truncated-ballots.md): the duels follow the convention
+decided for D4, the rest does not yet (PLAN_GLOBAL_2026-11.md Phase 3, work order P3-6). A rule is handed a ranking that lists only some of the
 candidates: nothing in the API forbids it, `project_ballot`'s "rank_truncated" ballot makes them, and
 the rules do not crash. What each one makes of the candidates a ballot leaves out is below.
 
@@ -60,6 +60,10 @@ def test_minimax_weighs_a_defeat_by_its_margin():
     ballots = [["A"], ["D"], ["A", "C", "B"], ["B", "A"], ["D"], ["C", "B", "D"]]
     for seed in range(12):
         assert RANKED_RULES["minimax"]([list(b) for b in ballots], seed=seed) == "A"
+
+
+def test_a_name_listed_twice_on_a_ballot_counts_at_its_first_place():
+    assert _pairwise_wins([["A", "B", "A"]]) == {"A": {"A": 0, "B": 1}, "B": {"A": 0, "B": 0}}
 
 
 def test_borda_scores_a_ballot_by_its_own_length():

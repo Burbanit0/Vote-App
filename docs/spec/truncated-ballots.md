@@ -1,10 +1,9 @@
 # Truncated ballots and equal ranks: what each engine does today
 
-> **status:** measured; the convention was decided on 2026-12-25 and is not built yet. Work order P3-5 of
+> **status:** measured; the convention was decided on 2026-12-25 and is built for duels only. Work order P3-5 of
 > [`WORK_ORDERS_2026-11.md`](../plan/vote-app/WORK_ORDERS_2026-11.md), Phase 3 of
-> [`PLAN_GLOBAL_2026-11.md`](../plan/vote-app/PLAN_GLOBAL_2026-11.md) (2026-11-15). No behaviour
-> changed with this page: it is what the two engines do now. The convention they are to follow (question
-> D4) is at the end. **Every table cell is parsed and compared with a test's
+> [`PLAN_GLOBAL_2026-11.md`](../plan/vote-app/PLAN_GLOBAL_2026-11.md) (2026-11-15). The page says
+> what the two engines do now. The convention they are to follow (question D4) is at the end. **Every table cell is parsed and compared with a test's
 > measurement**: `voter-app/src/lib/truncatedBallots.test.ts` (the client's side, and this page) against
 > the fixture `voter-app/src/lib/__fixtures__/truncatedBallots.json`, which
 > `fast_api_voter/scripts/gen_truncated_ballots.py` generates from the backend's own rules and
@@ -154,7 +153,7 @@ These were the disagreements work order P3-6 (one convention) waited on. **Answe
 anti-plurality and Coombs, a short ballot's last place goes to one of the unranked candidates, drawn
 by the voter's lot (today both engines give it to the last ranked one). P3-6 lands this in steps:
 duels (1) follow it, points, last place, field, voter ties (2 to 4) do not yet. The tables above show
-the engines as they are.
+the engines as they are. The questions below are as they were asked, before those answers.
 
 1. **A candidate a ballot leaves out, in a duel.** Below every ranked candidate and no duel between two
    unranked ones (the backend)? Or abstention for both? The client's reading depends on the listing,

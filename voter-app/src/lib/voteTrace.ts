@@ -591,14 +591,11 @@ function traceRaynaud(cands: NamedPt[], ranks: number[][], m: number): TraceFram
 function tracePairwise(cands: NamedPt[], ranks: number[][], m: number, rule: Rule): TraceFrame[] {
   const wins = new Array(m).fill(0);
   const frames: TraceFrame[] = [{ caption: { key: 'replay.pairwise.start' }, bars: wins.slice() }];
+  const beats = pairwise(ranks, m); // the engine's own duel count
   for (let i = 0; i < m; i++)
     for (let j = i + 1; j < m; j++) {
-      let av = 0;
-      let bv = 0;
-      for (const r of ranks) {
-        if (r.indexOf(i) < r.indexOf(j)) av++;
-        else bv++;
-      }
+      const av = beats[i][j];
+      const bv = beats[j][i];
       // A tied duel is a win for neither: the bars count duels won outright, which is
       // what explainWinner reads to say whether the winner beat everyone.
       let w = -1;
