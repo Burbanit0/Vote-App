@@ -19,13 +19,13 @@ BASE = {"vulture": 1, "radon_c_plus": 1, "deptry": 1, "knip": 2, "jscpd_clones":
         "sonarjs": 4, "mypy_scripts": 5}
 
 
-def reports(vulture: int = 1, sonarjs: int = 4) -> dict[str, str]:
+def reports(vulture: int = 1, sonarjs: int = 4, knip: int = 2) -> dict[str, str]:
     """Each tool's report, at BASE's counts unless said otherwise."""
     return {
         "fast_api_voter/vulture.txt": "unused thing\n" * vulture,
         "fast_api_voter/radon.txt": "a.py\n    F 1:0 f - C (11)\n",
         "fast_api_voter/deptry.txt": "a.py:1:1: DEP001 x\nFound 1 dependency issue.\n",
-        "voter-app/knip.txt": "Unused exports (2)\n",
+        "voter-app/knip.txt": f"Unused exports ({knip})\n" if knip else "",
         "jscpd.txt": "Found 3 clones.\n",
         "voter-app/sonarjs.txt": f"✖ {sonarjs} problems (0 errors)\n",
         "fast_api_voter/mypy-scripts.txt": "Found 5 errors in 1 file (checked 2 source files)\n",
@@ -78,14 +78,24 @@ class Check(Repo):
 
     def test_a_tool_that_did_not_run_stops_the_measure(self):
         run = re.search(r"^run\(\) \{.*?^\}$", SCRIPT.read_text(encoding="utf-8"), re.M | re.S)[0]
-        for code, ok, stops in ((3, "0 3", False), (127, "0 1", True)):
+        for command, ok, stops in (
+            ("echo finding; exit 3", "0 3", False),
+            ("exit 0", "0", False),
+            ("echo oops; exit 127", "0 1", True),
+            ("echo crash >&2; exit 1", "0 1", True),  # an uncaught Node error
+        ):
             res = subprocess.run(
                 ["bash", "-c", f"set -euo pipefail; REPO_ROOT=$PWD; {run}\n"
-                 f"run r.txt . '{ok}' sh -c 'exit {code}'; echo reached"],
+                 f"run r.txt . '{ok}' sh -c '{command}'; echo reached"],
                 cwd=self.root, capture_output=True, text=True, encoding="utf-8",
             )
-            self.assertEqual("reached" not in res.stdout, stops, code)
-            self.assertEqual("did not measure" in res.stderr, stops, code)
+            self.assertEqual("reached" not in res.stdout, stops, command)
+            self.assertEqual("did not measure" in res.stderr, stops, command)
+
+    def test_no_knip_finding_left_is_a_fall_not_a_silent_stop(self):
+        res = self.run_ratchet(knip=0)
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("knip (TS dead code / unused deps): 2 → 0", res.stderr)
 
     def test_update_accepts_a_rise(self):
         self.assertEqual(self.run_ratchet("--update", vulture=2).returncode, 0)

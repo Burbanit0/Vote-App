@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # scripts/check_quality_ratchet.sh — the code-quality debt may shrink, never grow.
 #
-# audit.yml's `code-quality` job runs vulture, radon, knip and jscpd, all with
-# `continue-on-error: true`. That was the right call when they were added (the
-# repo had never done a cleanup pass), but a signal that can never fail is a
-# signal nobody reads — it decays into decoration, which is how the e2e suite
-# rotted for two months.
+# vulture, radon, knip, jscpd and the others never fail on their own findings.
+# That was the right call when they were added (the repo had never done a cleanup
+# pass), but a signal that can never fail is a signal nobody reads — it decays
+# into decoration, which is how the e2e suite rotted for two months.
 #
 # The middle ground is a ratchet: record today's counts, then fail only when a
 # count INCREASES. Existing debt is grandfathered, new debt is not. The tools are
@@ -30,7 +29,7 @@
 # PR's merge result, so a branch cut before someone else's merge produces
 # counts CI will not reproduce. The first version of this file was measured on a
 # branch one merge behind and disagreed with CI by exactly one finding — the new
-# file the missing merge had added. Rebase on develop before --update.
+# file the missing merge had added. Merge polity before --lower.
 #
 # Reads, relative to the repo root (written by --measure):
 #   fast_api_voter/vulture.txt  fast_api_voter/radon.txt  fast_api_voter/deptry.txt
@@ -62,22 +61,25 @@ esac
 
 # run <report> <dir> <exit codes meaning "it ran"> <command...>
 # A tool that did not run leaves an empty report, which counts as 0: a fall in debt that
-# --lower would write down. So any other exit code stops here.
+# --lower would write down. So stop on any other exit code, and on a non-zero one with
+# nothing on stdout (Node's uncaught errors exit 1, like findings do).
 run() {
   local report="$REPO_ROOT/$1" dir="$2" ok="$3" rc=0
   shift 3
   echo "── $(basename "$report")"
   (cd "$dir" && "$@") | tee "$report" || rc=${PIPESTATUS[0]}
-  [[ " $ok " == *" $rc "* ]] || {
+  [[ " $ok " == *" $rc "* && ($rc -eq 0 || -s $report) ]] || {
     echo "🔴 '$*' exited $rc: it did not measure anything. Nothing was compared or written." >&2
     exit 1
   }
 }
 
 measure() {
+  # run() changes directory: a relative PYTHON would stop resolving.
+  PYTHON=$("$PYTHON" -c 'import sys; print(sys.executable)')
   # Another Python or another tool version gives other counts than CI's.
   "$PYTHON" - <<'PY'
-import importlib.metadata as md, re, sys
+import importlib.metadata as md, json, re, sys
 
 lock = open("fast_api_voter/requirements-dev.lock.txt", encoding="utf-8").read()
 wrong = [] if sys.version_info[:2] == (3, 14) else [f"Python {sys.version.split()[0]} (CI: 3.14)"]
@@ -89,9 +91,19 @@ for name in ("vulture", "radon", "deptry", "mypy"):
         have = "not installed"
     if have != want:
         wrong.append(f"{name} {have} (lock: {want})")
+npm = json.load(open("voter-app/package-lock.json", encoding="utf-8"))["packages"]
+for name in ("knip", "eslint", "eslint-plugin-sonarjs"):
+    want = npm[f"node_modules/{name}"]["version"]
+    try:
+        with open(f"voter-app/node_modules/{name}/package.json", encoding="utf-8") as f:
+            have = json.load(f)["version"]
+    except FileNotFoundError:
+        have = "not installed"
+    if have != want:
+        wrong.append(f"{name} {have} (lock: {want})")
 if wrong:
     sys.exit("🔴 Not CI's tools: " + ", ".join(wrong) + ".\n   Install fast_api_voter/requirements-dev.lock.txt "
-             "in a Python 3.14 environment and pass PYTHON=<its python>.")
+             "in a Python 3.14 environment, pass PYTHON=<its python>, and run `npm ci` in voter-app/.")
 PY
   run fast_api_voter/vulture.txt fast_api_voter "0 3" "$PYTHON" -m vulture api/ .vulture_whitelist.py --config pyproject.toml
   run fast_api_voter/radon.txt fast_api_voter "0" "$PYTHON" -m radon cc api/ -e "api/tests/*" -n C -s
@@ -152,7 +164,7 @@ grep -qE 'No dependency issues found|Found [0-9]+ dependency issue' fast_api_vot
 # knip: sum its own section counts ("Unused exports (47)") rather than counting
 # entry lines — the entry format changes between knip versions, the headers don't.
 knip=$(strip_ansi < voter-app/knip.txt \
-  | grep -oE '^[A-Za-z].*\(([0-9]+)\)$' \
+  | { grep -oE '^[A-Za-z].*\(([0-9]+)\)$' || true; } \
   | sed -E 's/.*\(([0-9]+)\)$/\1/' \
   | awk '{s+=$1} END {print s+0}')
 
