@@ -71,6 +71,9 @@ def test_an_answer_is_scored_on_the_largest_gap_invented_numbers_and_the_ledger(
     assert good["answered"] and good["picked_top"] and good["invented"] == [] and good["ledger_ok"]
     wrong = replay.score(case, _answer(3, "Gap at 0.9", "mixed"), journal)
     assert wrong["answered"] and not wrong["picked_top"] and wrong["invented"] == ["0.9"] and wrong["ledger_ok"]
+    assert good["other_gap"] and not wrong["other_gap"]  # story 3 is the newest
+    flat, flat_journal = _case([0.0801, 0.0804, 0.0802])
+    assert not replay.score(flat, _answer(1, "x"), flat_journal)["other_gap"]  # older, but the same gap at the decimals shown
     fenced = replay.score(case, "```json\n" + _answer(2, "ok") + "\n```", journal)
     assert fenced["answered"]
     for bad in (None, "not json", _answer(4, "no such story"), json.dumps({"story_id": 1})):
