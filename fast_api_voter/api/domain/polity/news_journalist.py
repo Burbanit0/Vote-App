@@ -30,7 +30,7 @@ FALLBACK_ORDER = (SCANDAL, CONFIDENCE, PETITION, RUPTURE, PLEDGE, BILL)
 
 
 class News(NamedTuple):
-    """One line of the menu: the story it runs, when it happened, and the only facts the journalist is given about it."""
+    """One line of the menu: the story it runs, the first edition that could carry it, and the only facts the journalist is given about it."""
 
     story: NewsStory
     tick: int
@@ -86,7 +86,7 @@ def news_system_prompt(config: PolityConfig) -> str:
 
 def news_user_prompt(news: Sequence[News], tick: int) -> str:
     rows = "\n".join(f"{i}. tick {n.tick}: {n.line}." for i, n in enumerate(news, start=1))
-    return f"Tick {tick}.\n\nThe news you can run:\n{rows}\n\nYour turn."
+    return f"Tick {tick}.\n\nThe news you can run, each with the tick of the first edition that could carry it:\n{rows}\n\nYour turn."
 
 
 def _on_the_list(turn: NewsTurn, news: Sequence[News]) -> None:

@@ -72,10 +72,28 @@ def test_the_menu_holds_the_years_news_and_what_became_of_it() -> None:
     ):
         assert fact in text
     assert news == menu(newsroom, HOLDER, POLICY, 6, year=4, seed=7)  # the order is the seed's
-    assert not menu(newsroom, HOLDER, POLICY, 9, year=4, seed=7)  # a year later it is all old, the gap from the pledge included
+    assert {n.story.kind for n in menu(newsroom, HOLDER, POLICY, 9, year=4, seed=7)} == {PETITION, CONFIDENCE}  # out an edition later, gone an edition later
+    assert not menu(newsroom, HOLDER, POLICY, 10, year=4, seed=7)  # a year later it is all old, the gap from the pledge included
     nominee = ("agent_turn", {"role": "nominee", "shifts": [{"dimension": 0, "delta": 0.4}]})
     assert _journal(nominee).moved == {} and _journal(moved, ("elected", {})).moved == {}
     assert not menu(_journal(BILL_EVENT, ("elected", {})), dataclasses.replace(HOLDER, revealed_position=POLICY), POLICY, 6, year=4, seed=7)
+
+
+def test_what_happens_after_the_edition_is_new_to_the_next_one(tmp_path: Path) -> None:
+    newsroom = _journal(("scandal_occurred", {"target": 900}), ("petition_launched", {}), ("confidence_vote_result", {"retained": True, "keep_ratio": 0.52}))
+    dates = {n.story.kind: (n.story.tick, n.tick) for n in menu(newsroom, HOLDER, POLICY, 6, year=4, seed=7)}
+    assert dates == {SCANDAL: (5, 5), PETITION: (5, 6), CONFIDENCE: (5, 6)}  # the journal keeps the day it happened
+    assert {n.story.kind for n in menu(newsroom, HOLDER, POLICY, 9, year=4, seed=7)} == {PETITION, CONFIDENCE}  # as many editions as any other news
+    path = sim.run_simulation(_config(tmp_path), run_id="r", llm_client=_Editor())
+    late: dict[str, set[bool]] = {}
+    out: set[int] = set()
+    for event in map(json.loads, path.read_text().splitlines()):
+        if event["event_type"] == "press_news":
+            out.add(event["tick"])
+        elif event["event_type"] in ("petition_launched", "petition_expired", "confidence_vote_result", "bill_proposed", "bill_voted", "bill_enacted", "agent_turn"):
+            late.setdefault(event["event_type"], set()).add(event["tick"] in out)
+    assert late.pop("petition_launched") == {True} and late.pop("petition_expired", {True}) == late.pop("confidence_vote_result", {True}) == {True}
+    assert late and all(after == {False} for after in late.values())  # the order of the tick's phases that the date relies on
 
 
 def test_the_pledge_story_is_the_years_furthest_move_dated_when_it_was_made() -> None:
