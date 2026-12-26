@@ -6,6 +6,7 @@ import dataclasses
 import re
 from typing import Any
 
+import numpy as np
 import pydantic
 import pytest
 
@@ -19,6 +20,9 @@ from api.domain.polity.legislation import Legislature
 from api.domain.polity.llm_behavior_engine import ResponseContext
 from api.domain.polity.llm_schemas import AMENDING_LEADER_TURN_JSON_SCHEMA, AmendingLeaderTurn
 from api.domain.polity import profiles
+from api.domain.polity import run_polity_simulation as engine
+from api.domain.polity.simple_rules import BLANK_LABEL
+from api.domain.polity.tick_state import TickState
 
 PRESIDENT = Citizen(citizen_id=1, issue_positions=(0.5,), issue_priorities=(1.0,), blank_threshold=0.5,
                     ambition_score=0.5, party_affiliation=2)
@@ -271,3 +275,30 @@ def test_with_opinion_unchanged_todays_ballots_are_the_elections_own(tmp_path: A
                       sortition_rng=np.random.default_rng(0), last_ballots=held)
     assert engine.ballots_today(state, president, config) == held
 
+
+def _after_a_short_ballot_election(**fields: Any) -> TickState:
+    """Five short ballots over four candidates; nobody ranks citizen 4. Over all four Borda elects 1, over the names alone 2."""
+    ballots = [[B, C, A], [A], [A], [B], [C]]
+    assert get_presidential_winner(ballots, "borda") == B
+    assert get_presidential_winner(ballots, "borda", candidates=[A, B, C, "citizen_4"]) == A
+    citizens = [dataclasses.replace(PRESIDENT, citizen_id=cid, pledged_platform=(0.5,), revealed_position=(0.5,)) for cid in range(1, 5)]
+    return TickState(citizens=citizens, parties=[], rupture_rng=np.random.default_rng(0), events_rng=np.random.default_rng(0),
+                     sortition_rng=np.random.default_rng(0), last_ballots=ballots, **fields)
+
+
+def test_the_last_election_is_recounted_over_everyone_who_was_on_offer() -> None:
+    config = load_config()
+    config = dataclasses.replace(config, agents=dataclasses.replace(config.agents, forward_stakes=False))
+    offered = [A, B, C, "citizen_4", BLANK_LABEL]
+    state = _after_a_short_ballot_election(last_candidates=offered)
+    text = stakes_text(config, PRESIDENT, engine.stakes_ballots(state, PRESIDENT, config), None, forward=False, candidates=offered)
+    assert text is not None
+    yours = text.split("you under ", 1)[1].split(";")[0].rstrip(".").split(", ")
+    assert "borda" in yours
+
+
+def test_a_candidate_nobody_ranked_still_stands_in_todays_forecast() -> None:
+    known = _after_a_short_ballot_election(last_candidates=[A, B, C, "citizen_4", BLANK_LABEL])
+    assert [c.citizen_id for c in engine._last_candidates(known, False)] == [1, 2, 3, 4]
+    older = _after_a_short_ballot_election()  # a checkpoint from before the field was kept
+    assert [c.citizen_id for c in engine._last_candidates(older, False)] == [1, 2, 3]

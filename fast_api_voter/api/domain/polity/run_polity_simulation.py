@@ -982,11 +982,11 @@ def _resolve_amendment(context: TickContext, state: TickState, proposal: Proposa
     ))
 
 
-def _keep_ballots(state: TickState, config: PolityConfig, counted: list[list[str]]) -> None:
-    """ADR-020: the last election's ballots, kept only where a voting-method change may be referred to the citizens:
+def _keep_ballots(state: TickState, config: PolityConfig, counted: list[list[str]], offered: list[str]) -> None:
+    """ADR-020: the last election's ballots and who was on offer, kept only where a voting-method change may be referred to the citizens:
     their candidates are the ones a referendum (ADR-029) and the president's stakes (ADR-027) rank today."""
     if config.agents.amendments and counted:
-        state.last_ballots = counted
+        state.last_ballots, state.last_candidates = counted, offered
 
 
 def _referendum(context: TickContext, state: TickState, proposal: Proposal) -> bool:
@@ -1385,12 +1385,13 @@ def _phase_presidential_election(context: TickContext, state: TickState) -> None
         staggered = state.pending_rerun is None and state.staggered_declared_cids is not None
         legislature = state.legislature
         counted: list[list[str]] = []
+        offered: list[str] = []
         state.pending_rerun = _hold_presidential_election(
             state.citizens, state.parties, config, context.journal, tick, client, state.pending_rerun, staggered=staggered,
             policy=_term_record(state, config), ballots_out=counted, campaign_rng=state.campaign_rng,
-            agent_client=context.client,
+            agent_client=context.client, offered_out=offered,
         )
-        _keep_ballots(state, config, counted)
+        _keep_ballots(state, config, counted, offered)
         state.staggered_declared_cids = None
         if legislature is not None and current_office_holders(state.citizens, Office.PRESIDENT):
             legislature.policy_at_term_start = legislature.policy  # a president was elected this tick
@@ -1553,6 +1554,14 @@ def _in_cohabitation(legislature: Legislature, president: Citizen) -> bool:
     return is_cohabitation(president.party_affiliation, list(legislature.coalition) if legislature.coalition else None)
 
 
+def _is_governments(bill: Bill, legislature: Legislature, president: Citizen) -> bool:
+    """ADR-048: whether the coalition in office is the bill's government, so discipline binds it. Always so on a first
+    reading; a suspended bill can return after an election has changed the coalition or the president."""
+    if bill.agenda_setter == PRESIDENT:
+        return bill.proposer == president.citizen_id and not _in_cohabitation(legislature, president)
+    return bill.proposer in (legislature.coalition or ())[:1]
+
+
 def _draft_bill(parties: list[Party], legislature: Legislature, president: Citizen, config: PolityConfig) -> Bill | None:
     """The president sets the agenda, or under cohabitation the government: its initiating
     party, aiming at that party's platform with every issue weighted alike."""
@@ -1577,7 +1586,8 @@ def _read_bill(
     rules = config.legislation
     vote = assembly_vote(
         state.parties, legislature.seats, legislature.policy, bill, rules.assembly_majority_ratio,
-        legislature.agreement, legislature.coalition or (), discipline=rules.coalition_discipline,
+        legislature.agreement, legislature.coalition or (),
+        discipline=rules.coalition_discipline and _is_governments(bill, legislature, president),
     )
     journal.write_event(tick=tick, citizen_id=None, event=_bill_voted(bill, reading, vote, bound=bool(legislature.agreement)))
     if not vote.passed:
@@ -1806,6 +1816,7 @@ def _president_briefing(
         stakes=stakes_text(
             config, president, stakes_ballots(state, president, config), legislature,
             barred=is_term_limited(president, config.institutions.president_term_limit), forward=config.agents.forward_stakes,
+            candidates=state.last_candidates,
         ) if stakes_open else None,
         agreement=(
             f"The governing coalition (parties {', '.join(map(str, legislature.coalition or ()))}) is bound by its agreement: "
@@ -2084,6 +2095,8 @@ def _phase_snap_election(context: TickContext, state: TickState) -> None:
         return
     before = context.president_before_accountability
     recalled = before[0].citizen_id if before else None
+    if before:
+        before[0].won_as_outsider = False  # ADR-049's right to stand again is a sitting president's
     state.pending_rerun = PendingRerun(
         attempt=1, next_tick=context.tick + config.institutions.reelection_delay_ticks,
         # barred_from_immediate_rerun does NOT apply here -- see
@@ -2811,7 +2824,8 @@ def _counted(ballots: list[list[str]], config: PolityConfig) -> list[list[str]]:
 def stakes_ballots(state: TickState, president: Citizen, config: PolityConfig) -> list[list[str]] | None:
     """The ballots the president's voting-method stakes count: today's (ADR-027), or with `agents.forward_stakes`
     off the last election's as cast (ADR-026, OBS-048's arm)."""
-    return ballots_today(state, president, config) if config.agents.forward_stakes else state.last_ballots
+    return ballots_today(state, president, config) if config.agents.forward_stakes else (
+        _counted(state.last_ballots or [], config) or None)
 
 
 def ballots_today(
@@ -2839,7 +2853,8 @@ def ballots_today(
 def _last_candidates(state: TickState, keep_record: bool) -> list[Citizen]:
     """The last election's candidates who still take part (ADR-021), as copies standing where declare_candidacy
     would stand them -- no citizen's own state is touched. Who would actually be nominated is not forecast."""
-    labels = {label for ballot in state.last_ballots or [] for label in ballot}
+    # A checkpoint from before `last_candidates` knows only the names its ballots carry.
+    labels = set(state.last_candidates or (label for ballot in state.last_ballots or [] for label in ballot))
     return [dataclasses.replace(c, pledged_platform=_standing(c, keep_record))
             for c in state.citizens if candidate_label(c) in labels and c.engaged]
 
@@ -2977,10 +2992,12 @@ def _hold_presidential_election(
     ballots_out: list[list[str]] | None = None,
     campaign_rng: np.random.Generator | None = None,
     agent_client: LlmClientProtocol | None = None,
+    offered_out: list[str] | None = None,
 ) -> PendingRerun | None:
     # `agent_client`: the nominees' campaign turns when the crowd's `llm_client` is off (llm.crowd).
     # `ballots_out` (ADR-020): when given, receives the ballots this election cast (as cast: the Blank
-    # still on them when `blank_vote_enabled` is false, which only the tally drops).
+    # still on them when `blank_vote_enabled` is false, which only the tally drops). `offered_out`: those on
+    # offer, whom a short LLM ballot can leave out.
     # `staggered` (S4.4): this election's campaign already declared, nominated and
     # positioned (_run_staggered_campaign), so its field is every citizen holding
     # Role.CANDIDATE and nothing is decided again here.
@@ -3050,6 +3067,11 @@ def _hold_presidential_election(
         )
         if ballots_out is not None:
             ballots_out[:] = ballots
+        offered = [candidate_label(c) for c in nominees]
+        if config.institutions.blank_vote_enabled:
+            offered.append(BLANK_LABEL)
+        if offered_out is not None:
+            offered_out[:] = offered
 
         # v4 Lot 9 (§6bis.2): the deterministic-enclave threshold check --
         # no LLM, no RNG, just the ballots already built above. A forced
@@ -3064,9 +3086,6 @@ def _hold_presidential_election(
         if not invalidated:
             counted = _counted(ballots, config)
             abstained += len(ballots) - len(counted)  # a ballot that held only the Blank counts for no one
-            offered = [candidate_label(c) for c in nominees]
-            if config.institutions.blank_vote_enabled:
-                offered.append(BLANK_LABEL)
             winner_label = get_presidential_winner(counted, config.institutions.presidential_method, candidates=offered)
             if winner_label is not None and winner_label != BLANK_LABEL:
                 winner_id = citizen_id_from_label(winner_label)

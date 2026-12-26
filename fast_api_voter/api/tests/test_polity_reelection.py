@@ -15,11 +15,13 @@ import yaml
 import api.domain.polity.run_polity_simulation as engine
 from api.domain.polity.citizen import Citizen, Office
 from api.domain.polity.config import PolityConfig, PolityConfigError, load_config
+from api.domain.polity.institutional_clock import InstitutionalClock
 from api.domain.polity.journal import Journal
 from api.domain.polity.profiles import flagship_config
 from api.domain.polity.simple_rules import candidate_utility
 from api.domain.polity.run_frames import read_census, replay
 from api.domain.polity.run_projection import build_projection
+from api.domain.polity.tick_state import TickState
 
 BASE = load_config()
 
@@ -60,6 +62,24 @@ def test_an_outsider_president_stands_again_unless_limited_or_barred(tmp_path: P
     assert _stands(BASE, president(mandates=2), tmp_path) == []  # term limit
     assert _stands(BASE, president(), tmp_path, barred=frozenset({7})) == []
     assert _stands(BASE, president(), tmp_path, nominees=(president(),)) == []
+
+
+def test_a_recalled_outsider_is_not_put_back_on_the_ballot(tmp_path: Path) -> None:
+    """ADR-049 is for a sitting president: once recalled, one stands at the snap election only if they declare."""
+    config = dataclasses.replace(BASE, institutions=dataclasses.replace(
+        BASE.institutions, snap_election_on_recall=True, recalled_barred_from_snap_election=False))
+    recalled = _citizen(7, (0.5,), mandates=1)
+    recalled.won_as_outsider = True
+    state = TickState(citizens=[recalled], parties=[], rupture_rng=np.random.default_rng(0), events_rng=np.random.default_rng(0),
+                      sortition_rng=np.random.default_rng(0))
+    clock = InstitutionalClock.from_config(config.institutions, config.run, config.sortition_chamber)
+    with Journal(tmp_path / "snap.jsonl", "r") as journal:
+        context = engine.TickContext(tick=16, config=config, journal=journal, client=None, clock=clock, graph=None,
+                                     snapshots_path=tmp_path / "snapshots.jsonl", election=None)
+        context.president_before_accountability = [recalled]  # in office before the vote, vacated by it
+        engine._phase_snap_election(context, state)
+    assert state.pending_rerun is not None and state.pending_rerun.incumbent_id == 7
+    assert _stands(config, recalled, tmp_path, barred=state.pending_rerun.barred_candidate_ids) == []
 
 
 def test_a_run_puts_the_outsider_president_back_in_the_field(tmp_path: Path) -> None:

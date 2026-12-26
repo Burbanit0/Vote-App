@@ -186,6 +186,7 @@ STATE_PAYLOAD_KEYS: dict[str, str] = {
     "legislature": "legislature",
     "constitution": "constitution",
     "last_ballots": "last_ballots",
+    "last_candidates": "last_candidates",
 }
 """TickState field -> checkpoint JSON key."""
 
@@ -229,7 +230,7 @@ def _state_to_payload(state: TickState) -> dict[str, Any]:
         # ADR-015: likewise only once the constitution was amended or an amendment proposed.
         **({"constitution": _constitution_to_dict(state.constitution)} if state.constitution is not None else {}),
         # ADR-020: likewise only once an election left ballots to keep.
-        **_set_only(last_ballots=state.last_ballots),
+        **_set_only(last_ballots=state.last_ballots, last_candidates=state.last_candidates),
     }
 
 
@@ -299,6 +300,7 @@ def _state_from_payload(payload: Mapping[str, Any]) -> TickState:
         legislature=_legislature_from_dict(payload["legislature"]) if "legislature" in payload else None,
         constitution=_constitution_from_dict(payload["constitution"]) if "constitution" in payload else None,
         last_ballots=payload.get("last_ballots"),
+        last_candidates=payload.get("last_candidates"),
     )
 
 

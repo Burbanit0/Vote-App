@@ -14,6 +14,8 @@ by its own platform, so its government's bills fail; under cohabitation the pres
   It only ever adds yes votes. The exit is ADR-042's rupture, unchanged: a partner leaves when a law **passes** against its
   own issue without its vote. A no vote that sinks the bill has no consequence (the owner's choice, 2026-12-24, after the
   measurement below).
+  It binds a coalition to **its own government's** bill only: a bill the chamber suspended that returns once an election has
+  changed the coalition or the president is voted on freely (corrected 2026-12-26, see Measured).
   A vote turned by discipline alone is not marked in the journal: it shows in `yes_parties`; `conceded` keeps ADR-042's meaning.
 - **Override.** A bill carried by more than `block_override_ratio` of the seats cannot be blocked under cohabitation. It
   uses the same vote; there is no second reading. The measured value is 2/3, the United States' override share.
@@ -42,6 +44,11 @@ the reading they are judged against, not a control arm kept for later runs.
 - With both on, 391 bills are still blocked and 140 voted down.
 - The override alone changes little: a government rarely holds two thirds of the seats. A lower share would pass more
   bills; it was not tried, since choosing the share by the result is what the targets' rules forbid.
+
+**Correction (2026-12-26).** The table was measured while a suspended bill returning after an election still bound the new
+coalition to the old government's bill. Same seeds with that fixed: bills enacted 53% with discipline (720 of 1354; 55%
+above) and 59% with both (791 of 1333; 60% above), ruptures 62 and 59 (68 and 67 above). 33 of the 60 runs change. The other
+rows were not measured again.
 
 **The stricter exit, not built.** A partner also leaving when a bill against its own issue is put and fails, simulated
 from outside the engine (so approximate), with both settings on: 61% of bills enacted (60% as built), 139 ruptures (67),

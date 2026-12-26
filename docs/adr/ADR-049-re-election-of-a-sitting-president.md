@@ -12,7 +12,8 @@ rules out a plain bonus to incumbents.
 
 - **Outsiders may run again.** A sitting president who last won from outside a party nomination is a candidate again
   on their own, as long as the term limit allows, whatever their ambition; a party may still nominate them. It is
-  journaled as `candidacy_declared` with path `incumbent`.
+  journaled as `candidacy_declared` with path `incumbent`. A president recalled into a snap election is no longer sitting:
+  where `recalled_barred_from_snap_election` lets them run, they stand only by declaring like anyone else.
 - **The president courts voters.** At the end of each year the president's position moves up to `president_step` (a distance
   over the issues, the unit of ADR-040's party leaders) toward the mean citizen, journaled as `president_repositioned`.
 - **Unknown challengers.** A voter is unsure where a candidate who never held the presidency stands. With a quadratic
