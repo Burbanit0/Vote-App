@@ -11,9 +11,9 @@ checks this file is in step.
 Six experiments:
   truncated    60 fixed profiles of 5-9 ballots over A-D, each ballot ranking 1 to 4 of them
                (the 21 ordinal rules the two engines share);
-  probes       two small profiles on which no rule is decided by a lot, so each reading is one
-               winner and not a draw: "duel" (a candidate a ballot leaves out, in a duel and in
-               Borda-type points) and "field" (a candidate no ballot ranks);
+  probes       two small profiles: "duel" (a candidate a ballot leaves out, in a duel and in
+               Borda-type points), one winner per rule, not a lot's draw (`TIED_ON_THE_DUEL`
+               apart), and "field" (a candidate no ballot ranks), the winners across seeds;
   equalRanks   voters exactly equidistant from two candidates, run through the backend's own
                profile construction (`rankings_from_utilities`, the per-voter lot of #662),
                with the candidates listed as given and reversed (the 21 ordinal rules);
@@ -146,6 +146,9 @@ PROBES: Dict[str, List[List[str]]] = {
     "field": [["D", "B"], ["C", "D"], ["B", "C"]],
 }
 SEEDS = range(12)
+#: On the duel probe this rule ends in an exact tie that only the lot settles (its short ballots'
+#: last places are drawn, and two candidates get as few): the default seed, which the client draws at.
+TIED_ON_THE_DUEL = frozenset({"anti_plurality"})
 
 
 def short_profiles() -> List[List[List[str]]]:
@@ -160,12 +163,13 @@ def short_profiles() -> List[List[List[str]]]:
     return profiles
 
 
-#: The rules that count Borda points, so must be told the field (the client always knows it).
-BORDA_POINTS = frozenset({"borda", "nanson", "baldwin", "black", "split_cycle"})
+#: The rules that read the candidates a ballot leaves out (Borda points, the last place), so must be
+#: told the field (the client always knows it).
+NEEDS_FIELD = frozenset({"borda", "nanson", "baldwin", "black", "split_cycle", "anti_plurality", "coombs"})
 
 
 def ordinal_winner(rule: str, ballots: List[List[str]], seed: int = 0) -> Optional[str]:
-    field = {"candidates": NAMES} if rule in BORDA_POINTS else {}
+    field = {"candidates": NAMES} if rule in NEEDS_FIELD else {}
     return RANKED_RULES[ORDINAL[rule]]([list(b) for b in ballots], seed=seed, **field)
 
 
@@ -249,13 +253,14 @@ def score_ties() -> Dict[str, Any]:
 
 
 def probes() -> Dict[str, Any]:
-    """`duel`: one winner per rule, the same under every seed. `field`: the set of winners a rule
+    """`duel`: one winner per rule, the same under every seed (`TIED_ON_THE_DUEL` apart). `field`: the set of winners a rule
     gives across the seeds (a lot decides some, which is why it is a set)."""
     out: Dict[str, Any] = {}
     for label, ballots in PROBES.items():
         if label == "duel":
             backend: Dict[str, Any] = {
-                rule: _stable(rule, lambda seed, rule=rule: ordinal_winner(rule, ballots, seed))
+                rule: ordinal_winner(rule, ballots) if rule in TIED_ON_THE_DUEL
+                else _stable(rule, lambda seed, rule=rule: ordinal_winner(rule, ballots, seed))
                 for rule in ORDINAL
             }
         else:
