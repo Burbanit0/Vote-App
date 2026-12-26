@@ -62,6 +62,17 @@ export function edgeKey(winner: string, loser: string, seed = 0): number {
   return key;
 }
 
+/** `pool` (indices into `names`) in one voter's own lot order: tie_lot.py's `ranking` of names that
+ * all tie, seeded with the voter. */
+export function voterLotOrder(
+  pool: readonly number[],
+  names: readonly string[],
+  voter: number
+): number[] {
+  const key = (i: number) => fmix32(fnv1a(ENCODER.encode([String(voter), names[i]].join(SEP))));
+  return [...pool].sort((a, b) => key(a) - key(b) || byCodePoint(names[a], names[b]));
+}
+
 /** The index among `pool` drawn by lot over their names, mapped back within `pool` (so
  * a name two candidates share cannot pick one outside it). */
 export function drawIndex(pool: readonly number[], names: readonly string[], seed = 0): number {

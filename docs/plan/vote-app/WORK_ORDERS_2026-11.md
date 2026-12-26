@@ -177,7 +177,7 @@ promise: read the "Decide whether the PR is held for review" job on your own PR.
 | P3-3 | Theory tally, multiwinner fallback, runners-up by lot | yes (engine file) | done: PR #1090 (merged) |
 | P3-4 | Hotelling, identity voting, apportionment comparison; close #926 | no, unless D3 changes an engine file | done: PR #1092 (merged) |
 | P3-5 | Truncated ballots: write down and pin what each rule does today | yes (`docs/spec/`) | done: PR #1095 (merged) |
-| P3-6 | Truncated ballots: one convention, one pairwise-defeat definition, Hypothesis strategies | yes (engine) | open: `fix/truncated-ballot-convention` (duels), `fix/borda-points-by-field` (points) |
+| P3-6 | Truncated ballots: one convention, one pairwise-defeat definition, Hypothesis strategies | yes (engine) | open: `fix/truncated-ballot-convention` (duels), `fix/borda-points-by-field` (points), `fix/short-ballot-last-place` (last place) |
 | P3-7 | One electorate for both engines | yes | todo |
 | P3-8 | Validate the three one-string UI keys | no | done: PR #1097 (merged) |
 | P4-1 | Throttle the Socket.IO Monte-Carlo | yes if it edits `ratelimit.py` | done: PR #1098 (merged) |
