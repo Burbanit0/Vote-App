@@ -4,8 +4,8 @@
 > [corrected editor](#stage-1-again-with-a-corrected-editor-2026-12-26)). **The journalist passes the variety limits, at the very edge**: 59.8% pledges for a limit of 60%
 > ([stage 2](#stage-2-results-2026-12-26)). Both owed measures are closed and the journalist stays on. Stage 3 is not needed.
 
-The model journalist is on in the `scenario` profile since version 16, by the owner's call. [Its page](press-news-attention.md) says two measures are
-still owed:
+The model journalist is on in the `scenario` profile since version 16, by the owner's call. When this plan was written, [its page](press-news-attention.md) said two measures
+were still owed:
 
 1. **Variety.** Over a run, does it tell different stories, or always the same one?
 2. **Alikeness.** Do societies with this press end up more alike than societies without it?
@@ -145,7 +145,7 @@ chance. The 95% now holds for all of them together. The rest is unchanged. A **c
 
 ### Stage 2, results (2026-12-26)
 
-Four runs, 49 to 65 minutes each, code at `e95e512d`, same settings and same server image. The owner paused between seeds 12 and 13
+Four runs, 49 to 65 minutes each, code at `e95e512d`, same settings and same server image (`run_metadata.json`). The owner paused between seeds 12 and 13
 to use the GPU for something else. 122 choices. All figures come from `stage2/READINGS.txt`.
 
 | | Seed 11 | Seed 12 | Seed 13 | Seed 14 | Verdict |
@@ -161,7 +161,7 @@ to use the GPU for something else. 122 choices. All figures come from `stage2/RE
 - **It depends on the society.** Pledges are 50 to 59% of the choices in three runs and 81% in seed 13.
 - **It is less varied than an even draw.** Entropy 1.37 bits, against 1.66 to 1.88 for even draws from the same lists; the most told kind of an even draw has 32 to 42%.
 - **It covers as many issues as an even draw.** Its **streaks on one subject look a little longer**: each run is inside its own range, but all four are above the median. Added up they make 19, against a
-  median of 14, and 3.5% of even draws reach that. This sum was computed after seeing the results: a hint, not a finding.
+  median of 14, and about 4% of even draws reach that. This sum was computed after seeing the results, and is not in `READINGS.txt`: a hint, not a finding.
 - **V5, told out of the lists that offered it**: pledge 73 of 121, law 38 of 94, petition 7 of 119, scandal 4 of 22, coalition split 0 of 1. The newest story: 114 of 122.
 - **Petitions miss an older rule.** V1 and V2 are the two limits this plan kept. [The journalist's page](press-news-attention.md) also asks for two others: petitions at least 1 time in 10 when offered, and
   laws 1 in 4. Petitions make 7 of 119 (5.9%): **a miss**, where the 84 answers had 10.7%. Laws make 38 of 94 (40%): held, where the 84 answers had 24.6%.
@@ -193,6 +193,7 @@ Same seeds, 3,200 runs, no fallback, simulation code unchanged. The 2,400 runs o
 - **The answer does not change.** With `conviction` leaders the interval now just excludes zero: societies may end up about 1% more alike, for a bar of 10%.
 - Citizens of one society end up about 1% closer to each other: slightly more than first measured, still far from the bar of 5%.
 - The list of presidents differs from the same society without a press in 83 and 65 of 400 seeds (82 and 69 the first time).
+- The labels, their entropy (0.78 against 0.75 bits, 0.99 against 0.96) and the share of plausible runs (83% against 81%, 72% against 74%) barely move. D3 is unchanged, and D1 over all years stays under 1%.
 - Scandals are now 4% and 5% of the stories (8% before). The weakest part of the first copy, its taste for scandals, did not carry the result.
 
 **By the table below**: alikeness does not matter and variety passes, so both measures are closed and the journalist stays on.
@@ -227,7 +228,7 @@ If D2 matters, whatever D1 says, it is reported to the owner as a separate findi
 
 - Leaders never read the story, in either stage: it is not in their briefing. They feel it only through approval, legitimacy and votes. The model's leaders see those figures and may
   react, the scripted ones do not. An effect through the leaders would be missed by stage 1.
-- The first scripted editor copies a taste measured on **one society**, the corrected one on four. Confidence votes and coalition splits were on none of its lists: they get a neutral weight.
+- The first scripted editor copies a taste measured on **one society**, the corrected one on four. Confidence votes were on no list of either, and a coalition split on one list of the four runs: both get a neutral weight.
 - **The first editor's taste for scandals is its weakest part**: the largest weight of any kind of story, from 6 answers on 2 lists. In the trial it told scandals 13% of the time, against 6% in the 84 answers, because those
   runs had more of them. A scandal costs the president approval, so an effect may come from there: the kinds told are printed beside each result.
 - One model, 100 citizens, 8 years, half the citizens reading, one size of reaction.
