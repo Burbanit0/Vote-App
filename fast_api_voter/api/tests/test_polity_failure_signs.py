@@ -6,7 +6,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from polity_failure_signs import alarm_rule, read_signs  # noqa: E402
+from polity_failure_signs import SIGNS, alarm_rule, read_signs  # noqa: E402
+
+from api.domain.polity.profiles import flagship_config  # noqa: E402
 
 
 def _row(citizen: int, position: float, **extra: str) -> dict[str, object]:
@@ -34,3 +36,23 @@ def test_turnover_alarms_on_its_own_threshold_and_the_others_on_the_healthy_tail
     assert alarm_rule("camp_changes", [5.0, 6.0])(1) and not alarm_rule("camp_changes", [5.0, 6.0])(2)
     above = alarm_rule("ignored", [i / 100 for i in range(101)])
     assert above(0.96) and not above(0.95)
+
+
+def test_turnover_counts_a_change_of_camp_and_the_longest_hold() -> None:
+    def elected(tick: int, who: int) -> dict[str, object]:
+        return {"tick": tick, "event_type": "elected", "citizen_id": who, "payload": {"office": "president"}}
+
+    law = [{"tick": year * 4, "event_type": "policy_status", "citizen_id": None, "payload": {"policy": [0.9, 0.5]}} for year in (14, 22)]
+    signs = read_signs([elected(0, 1), elected(20, 1), elected(40, 2), *law], [_row(0, 0.5)], ticks_per_year=4)
+
+    assert (signs["camp_changes"], signs["longest_hold"]) == (1, 2)
+
+
+def test_each_damage_changes_the_one_setting_the_document_names() -> None:
+    config = flagship_config(engine="deterministic", years=30, population=100, seats=14, seed=1, output_dir=Path("unused"),
+                             max_batch_replays=0, provider=None, workers=1, profile="scenario")
+    radical, no_law, no_limit = (damage(config) for _, damage in SIGNS.values())
+
+    assert (config.dynamics.radical_step, radical.dynamics.radical_step) == (0.5, 1.5)
+    assert no_law.legislation.assembly_majority_ratio == 1.0
+    assert (config.institutions.president_term_limit, no_limit.institutions.president_term_limit) == (2, None)
