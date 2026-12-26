@@ -49,7 +49,8 @@ question here. So both are measured, and only a guess is given for the second.
 
 "Distance" is the project's own measure ([divergence test](plan-scenarios-v1.md)): how far apart two runs are, year by year, on eight readings (legitimacy,
 number of parties, turnout, spread of opinions and so on). It is read here over the **last third of the years**, where the societies end up: two runs of one seed
-start nearly the same, and the first years would hide a difference. For scale, two different leader scripts differ by 18%.
+start nearly the same, and the first years would hide a difference. For scale: societies led by
+`conviction` leaders are 18% further from each other than societies led by `median` ones.
 
 ## Stage 1: alikeness (CPU, about 11 minutes)
 
@@ -61,7 +62,7 @@ on their own views) and `median` (follows the public). Four editors, 3,200 runs:
 | none | no press at all | the comparison |
 | like27b | picks as the 27B did on its 84 answers: a weight per kind of story, and one for the newest | **the owed measure** |
 | random | any story of the list, evenly | the most varied editor |
-| pledge | the pledge whenever it is listed | the most repetitive editor |
+| pledge | the pledge whenever it is listed, otherwise the newest story | the most repetitive editor |
 
 **Readings.** Each comparison is paired by seed. Distances are standardised over the four editors together. The 95% interval comes from redrawing the seeds 1,000 times.
 
@@ -78,15 +79,17 @@ on their own views) and `median` (follows the public). Four editors, 3,200 runs:
 - **too small to matter**: the whole interval is inside the bar;
 - **unclear**: anything else.
 
-D1 and D2 under two scripts make **four verdicts**. They combine so:
+**D1 alone answers "do societies end up more alike?"** Its two verdicts, one per script, combine so:
 
-- one or more "matters": **the press matters**, and the page says on which reading, under which script, and in which direction;
-- all four "too small to matter": **the press does not matter**;
+- one or both "matters": **the press matters**, and the page says under which script and in which direction;
+- both "too small to matter": **the press does not matter**;
 - otherwise: **unclear**. No seeds are added afterwards.
 
-The bars are choices, not findings: 10% is a bit over half the gap between two leader scripts. With 400 seeds, chance alone should stay near 5% on D1.
+D2 answers another question, whether the citizens **inside** a society end up closer to each other. It has its own verdict, combined the same way, and never changes D1's.
 
-**Check first.** No fallback in any run, and 3,200 runs present. Otherwise stop.
+The bars are choices, not findings: 10% is a bit over half of what changing the leader script does. With 400 seeds, chance alone should stay near 5% on D1.
+
+**Check first.** No fallback in any run, and 3,200 runs present. Otherwise the reading script stops before any result. The commit the runs were made from is written beside them.
 
 **Why compare with "no press" at all.** The project's rule is to compare runs with each other, never with a control arm. That holds for judging what one run does. Here the
 question itself is "than without", so each group is measured for its own diversity, and the two diversities are compared. **This is an exception to the rule, and it is the
@@ -111,12 +114,12 @@ With 112 choices the share is known to about 9 points either way, and the page s
 
 **These four runs say nothing on alikeness**: chance alone moves four against four by more than half. Their winners, recalls and labels are listed without conclusion.
 
-**Back to stage 1.** The scripted editor is drawn 2,000 times on **the lists the four runs really offered**. If the 27B's share of any kind falls outside what 95% of those draws give,
+**Back to stage 1.** The scripted editor is drawn 2,000 times on **the lists the four runs really offered**. If the 27B's share of any kind, or of the newest story, falls outside what 95% of those draws give,
 it was not a good copy. Its weights are then refitted on the four runs and stage 1 is run again on the same seeds. Both results are reported.
 
 ## Stage 3, not recommended: alikeness on the model
 
-Ten seeds with the press and ten without: about 18 hours. It would only see a difference of about 30 to 34% (table above), nearly twice what separates two leader scripts. It is worth asking
+Ten seeds with the press and ten without: about 18 hours. It would only see a difference of about 30 to 34% (table above), nearly twice what changing the leader script does. It is worth asking
 only if stage 1 says "matters" and the owner wants to know whether model leaders, who see their approval, soften or strengthen it.
 
 ## What follows
@@ -130,6 +133,8 @@ only if stage 1 says "matters" and the owner wants to know whether model leaders
 | matters, in opposite directions | either | reported as it is; the owner decides |
 | unclear | either | reported as unclear; the owner decides whether it is worth more runs |
 
+If D2 matters, whatever D1 says, it is reported to the owner as a separate finding: "the press brings the citizens of one society closer" (or further apart).
+
 ## What I expect
 
 - **D1**: too small to matter, slightly more alike if anything. **D2**: 0 to 4% less spread, as in the 390 runs of the reader test, so under the bar.
@@ -141,7 +146,7 @@ only if stage 1 says "matters" and the owner wants to know whether model leaders
 - Leaders never read the story, in either stage: it is not in their briefing. They feel it only through approval, legitimacy and votes. The model's leaders see those figures and may
   react, the scripted ones do not. An effect through the leaders would be missed by stage 1.
 - The scripted editor copies a taste measured on **one society**. Confidence votes and coalition splits were on none of its lists: they get a neutral weight.
-- **Its taste for scandals is the weakest part**: the largest weight of all, from 6 answers on 2 lists. In the trial it told scandals 13% of the time, against 6% in the 84 answers, because those
+- **Its taste for scandals is the weakest part**: the largest weight of any kind of story, from 6 answers on 2 lists. In the trial it told scandals 13% of the time, against 6% in the 84 answers, because those
   runs had more of them. A scandal costs the president approval, so an effect may come from there: the kinds told are printed beside each result.
 - One model, 100 citizens, 8 years, half the citizens reading, one size of reaction.
 - Variety counts kinds and issues, not wording. Headlines are written and logged, but nobody reads them in the simulation.
@@ -157,4 +162,5 @@ Outside the repo, in `polity-runs/bench/press/diversity/`: `pilot.py` and `size.
 `run.py` and `read.py` (stage 1, **ready**). They were tried on 5 pilot seeds (401-405) for time and errors: 40 runs, no fallback, about 2.4 seconds each.
 That trial's comparisons were not looked at. Stage 2's reading script is not written.
 
-SHA-256, first 12 characters: `run.py` aaa28baa0fe3, `fit.py` c1e8e7832f44, `read.py` d7aba5fcb34e, `scripted_tip.py` b35557b50429.
+SHA-256, first 12 characters: `run.py` aaa28baa0fe3, `fit.py` c1e8e7832f44, `read.py` 0ea2f1afd646, `scripted_tip.py` b35557b50429, the 84 answers
+(`news-late-check/answers.jsonl`) 901bd9098dab.
