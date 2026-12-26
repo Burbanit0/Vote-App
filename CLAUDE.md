@@ -11,10 +11,12 @@ working in this repo keeps it up to date: it is how parallel sessions coordinate
 title (`list_artifacts` with `query`) and read and edit it with the Claude Docs tools, not a web
 fetch. Its link is not written here, because this repo is public.
 
-- **Before starting an item**, read the doc. An item that already names a branch or PR is taken.
-- **When you start one**, add your branch to its line.
+- **Before starting work**, read the doc. An item that names a branch or an open PR for what is
+  left is taken.
+- **When you start**, add your branch to the item's line, or add a line if the work has none.
 - **When a PR opens, merges or closes**, or the owner decides something, update the line then.
-  Tick an item only once it is merged.
+  Take your branch off a line you drop or whose PR closed unmerged. Tick a code item once it is
+  merged, a decision or a manual task once it is done.
 - **Change only the lines your work touches.** Other sessions write to it too: if a write is
   refused because the text moved, read it again first.
 - If you cannot reach the doc, say so in your reply and list what should change.
@@ -26,8 +28,9 @@ fetch. Its link is not written here, because this repo is public.
 - `fast_api_voter/` — backend: FastAPI (strangler-fig migration off Flask, now
   complete). The authoritative voting engine lives here.
 - Polity — an agent-based simulator of a political society (a rule engine, with a language model
-  for some decisions), separate from the voting engine: `fast_api_voter/api/domain/polity/`, and
-  the `/polity` pages in `voter-app/`. Start from `docs/plan/polity/polity-state-2026-11.md`;
+  for some decisions): `fast_api_voter/api/domain/polity/`, and the `/polity` pages in
+  `voter-app/`. It runs its elections on the voting engine, so a rule change can change its
+  results. Start from `docs/plan/polity/polity-state-2026-11.md`;
   `docs/STATUS.md` says what is next. **Model runs use the owner's GPU: ask before starting one,
   or before stopping or restarting a model server.**
 
@@ -77,10 +80,11 @@ mypy api/                                    # strict, must stay clean
 changed files (the push guard runs it before every `git push`). A `SKIPPED` section is not a
 pass: it means the tool could not run here (missing deps, or a `python3`/`python` older than
 `mypy.ini`'s `python_version`), and CI is then the only check, so say so under **Not verified**.
-`fast-gate.sh` does not run the quality ratchet (dead code, duplication, complexity), which the
-required `Code Quality` check enforces. `./scripts/check_quality_ratchet.sh --measure` runs it,
-and `--lower` lowers the baseline when you removed debt. Both need Python 3.14 with
-`requirements-dev.lock.txt` and `voter-app/node_modules`; merge `polity` first.
+`fast-gate.sh` does not run the quality ratchet (dead code, duplication, complexity, unused
+dependencies, sonarjs, strict mypy over `fast_api_voter/scripts/`), which the required
+`Code Quality` check enforces. From the repo root, `./scripts/check_quality_ratchet.sh --measure`
+runs it, and `--lower` lowers the baseline when you removed debt. Both need Python 3.14 with
+`fast_api_voter/requirements-dev.lock.txt` and `voter-app/node_modules`; merge `polity` first.
 
 A PR touching `.github/workflows/` or `.claude/hooks/` must also pass the required
 `Workflow lint` (actionlint + `zizmor --offline` + `python3 -m unittest discover -s
@@ -130,11 +134,13 @@ This is enforced, not just written down: `.claude/settings.json`'s `PreToolUse`
 hook blocks any Edit/Write/MultiEdit targeting the file, and a `PostToolUse`
 hook reminds to regenerate parity whenever either side of the engine changes.
 
-`truncatedBallots.json` (same folder) is a second generated fixture: what each engine does with
-short ballots and equal ranks. When a rule change moves it, run `PYTHONHASHSEED=0 python
-fast_api_voter/scripts/gen_truncated_ballots.py` and keep the tables of
-`docs/spec/truncated-ballots.md` in step. Never hand-edit it either: no hook blocks that,
-`test_truncated_ballots_fixture.py` catches the drift.
+`truncatedBallots.json` (same folder) is a second generated fixture: the **backend's** answers
+on short ballots and equal ranks. After a backend rule change, run `PYTHONHASHSEED=0 python
+fast_api_voter/scripts/gen_truncated_ballots.py`. The client's side is computed in
+`truncatedBallots.test.ts`, which also checks the tables of `docs/spec/truncated-ballots.md`, so
+run it after a client change too. Never hand-edit the fixture either: no hook blocks that, and
+`test_truncated_ballots_fixture.py`, which would catch it, does not run in CI for a PR that only
+touches `voter-app/`.
 
 ## Playground architecture
 
