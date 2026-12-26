@@ -35,11 +35,12 @@ The live suite and the determinism steps run on the new tag only.
 
 Validity is the same (171 of 174: two `response_sweep` rows and one `chamber_poles` call on each side), as are the
 thinking gate (341 reasoning tokens on, 0 off) and the logprob gate (16 of 16 aligned, separation +0.996 against
-+0.997). 14 cases give another answer text, 12 of them another answer:
++0.997). On the first pass over the 174 cases (the bank re-runs 17 of them), 13 give another answer text, 11 of them
+another answer:
 
 | family | cases with another text | with another answer |
 |---|---:|---:|
-| `positioning_poles` | 8 of 10 | 8 |
+| `positioning_poles` | 7 of 10 | 7 |
 | `chamber_poles` | 3 of 10 | 3 |
 | `coalition_diagonal` | 2 of 25 | 0 |
 | `reaction_scandal` | 1 of 10 | 1 |
@@ -48,6 +49,10 @@ thinking gate (341 reasoning tokens on, 0 off) and the logprob gate (16 of 16 al
 `positioning_poles` has no ground truth to score. In `chamber_poles` each server has exactly one call that reasons
 to the length limit (about 14,000 tokens, no answer), on a different case; the bank runs it uncapped. On 0.36.0 it
 lands on a level-1 case, which is why the scorecard shows no level 1 for that family.
+
+The scorecard's agreement with the control variants also moves in two families: `chamber_poles` (`codes` and
+`rendering:indented`, 10/10 to 5/10) and `reaction_scandal` (`codes`, 50/50 to 25/50). Each comes with a changed
+base answer or a runaway in that family; whether that is the whole cause was not examined.
 
 The scorecard's "acceptance" lines read `False` for `candidacy` and `representative_response`: they are read on the
 control and compare it with fixed 0.28.0 expectations, so they say nothing about the new server.
