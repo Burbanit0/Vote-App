@@ -1,7 +1,7 @@
 # Does the journalist tell varied stories, and does it make societies alike?
 
-> **status:** plan, written 2026-12-26, before any of its runs. Stage 1 needs only the CPU (about 11 minutes). Stage 2 needs the GPU (about 3 h 30).
-> Both wait for the owner's go. Stage 3 is described and not recommended.
+> **status:** plan written 2026-12-26, before any of its runs. **Stage 1 was run the same day on the owner's go: the press does not make societies end up more
+> alike** ([results](#stage-1-results-2026-12-26)). Stage 2 needs the GPU (about 3 h 30) and waits for the owner's go. Stage 3 is described and not recommended.
 
 The model journalist is on in the `scenario` profile since version 16, by the owner's call. [Its page](press-news-attention.md) says two measures are
 still owed:
@@ -94,6 +94,27 @@ The bars are choices, not findings: 10% is a bit over half of what changing the 
 **Why compare with "no press" at all.** The project's rule is to compare runs with each other, never with a control arm. That holds for judging what one run does. Here the
 question itself is "than without", so each group is measured for its own diversity, and the two diversities are compared. **This is an exception to the rule, and it is the
 owner's to grant**: a go on stage 1 grants it for this plan only. Without it, D3 (two editors, both with a press) is what remains.
+
+### Stage 1, results (2026-12-26)
+
+3,200 runs in 11 minutes, no fallback, code at `a4e829c3`. The owner's go covered the comparison with "no press". All figures come from `stage1/READINGS.txt`.
+
+| | `conviction` leaders | `median` leaders | Verdict |
+|---|---|---|---|
+| **D1**, distance between societies, like27b against none | -1.1% [-2.2, +0.1] | -0.2% [-1.7, +1.1] | too small to matter, twice: **the press does not matter** |
+| **D2**, spread of opinions inside a society, like27b against none | -0.7% [-0.8, -0.6] | -0.8% [-0.9, -0.7] | too small to matter |
+| D3, distance, pledge against random | +0.1% [-1.0, +1.2] | -0.6% [-1.7, +0.6] | too small to matter |
+| D3, spread, pledge against random | +0.7% [+0.6, +0.8] | +1.0% [+0.9, +1.1] | too small to matter |
+
+- **Societies do not end up more alike.** The bar was 10%. The whole interval stays within about 2%.
+- **Citizens of one society end up a little closer to each other.** The effect is real, since the interval excludes zero, and tiny: under 1%, for a bar of 5%.
+- **The editor's variety does not change this.** One that always tells the pledge and one that picks evenly give the same distances. So the variety measured in stage 2 is a
+  question of realism, not of results.
+- **The press still changes some elections.** The list of presidents differs from the same society without a press in 82 of 400 seeds (`conviction`) and 69 of 400 (`median`). It changes
+  who wins in some societies without pushing them all the same way.
+- The labels, their entropy (0.75 against 0.75 bits, 0.97 against 0.96) and the share of plausible runs (82% against 81%, 72% against 74%) barely move.
+
+All three predictions held. The limits below apply in full: scripted leaders, and a scripted editor that copies the 27B on one society. It told scandals 8% of the time, against 6% in the 84 answers.
 
 ## Stage 2: variety (GPU, four runs, about 3 h 30)
 

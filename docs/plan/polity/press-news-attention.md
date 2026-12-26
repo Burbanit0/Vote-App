@@ -272,7 +272,7 @@ readers' reactions at the sizes of the first run: half the citizens read, judgem
 Model runs of profile 15 and before are not comparable with those of 16 on this point.
 
 Two measures are still owed, now that it is on: how varied its stories are (kinds run against kinds offered, over a run), and whether runs with it end more or less alike than
-without. [The plan for both](press-diversity-plan.md) is written (2026-12-26). Its runs wait for the owner's go.
+without. [The plan for both](press-diversity-plan.md) is written (2026-12-26). The second is answered on the CPU: the press does not make societies end up more alike. The first needs the 27B and the owner's go.
 
 ## What I expected
 
