@@ -195,7 +195,11 @@ describe('a replay of short ballots reads each last place as the engine does (D4
     const bars = tr.frames[tr.frames.length - 1].bars;
     expect(bars.reduce((s, x) => s + x, 0)).toBe(8);
     expect(bars[tr.winner]).toBe(Math.max(...bars));
-    for (const frame of tr.frames.slice(1, -1)) expect(frame.caption.params?.cand).toBeDefined();
+    const vetoed = tr.frames.flatMap((f) =>
+      f.caption.key === 'replay.count.antiPlurality' ? [f.caption.params?.cand] : []
+    );
+    expect(vetoed).toHaveLength(ranks.length);
+    ranks.forEach(([only], i) => expect(vetoed[i]).not.toBe(abc[only].name));
   });
 
   it('Coombs: round one eliminates B, not the A that two bullet votes rank alone', () => {
