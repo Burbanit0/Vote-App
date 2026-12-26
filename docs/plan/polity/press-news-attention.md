@@ -248,8 +248,9 @@ wordings (no unusable answer; plan written before: `polity-runs/bench/press/news
   they now offer a pledge on another issue than the first run did, so more than the wording and the date changed there. On the 22 others, the pledge has 51 of 66 (77%); on these 6, 10 of 18.
 - **A gap the president has not touched for a year is no longer news**, however large. That follows from dating it, like every other story.
 - **The wording and the date were part of the cause, not all of it.** When the pledge is as recent as anything else, it wins 51 times of 57; when something newer is on the list, 10 of 27.
-- **Petitions and confidence votes start a tick late.** They happen after the tick's edition, so the next one lists them as a tick old, beside moves and bills dated that tick. With a
-  journalist this drawn to the newest, that counts against them (petitions: 1 of 69). The dates are true, so they stay; not corrected, not tested.
+- **Petitions and confidence votes started a tick late.** They happen after the tick's edition, so the next one listed them as a tick old, beside moves and bills dated that tick. With a
+  journalist this drawn to the newest, that counted against them (petitions: 1 of 69). Corrected after this check: every line now carries the tick of the first edition that could run it, and the prompt
+  says so. On the 28 lists, a petition is offered in 28 instead of 23 and among the newest in 8 instead of 5. **The 27B has not been asked with these lists**, so the table above is the list before.
 - 84 answers, but from 28 lists of one society: they are not 84 independent cases.
 - The list is not adjusted again to these answers: it would then be fitted to them.
 
