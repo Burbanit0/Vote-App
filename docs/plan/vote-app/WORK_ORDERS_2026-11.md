@@ -192,9 +192,9 @@ promise: read the "Decide whether the PR is held for review" job on your own PR.
 | P6-1 | Observer workflows into one daily job; "CI health check" advisory | yes (workflows) | blocked: D7 |
 | P6-2 | Narrow the human-review hold list | yes (`.mergify.yml`) | blocked: D7 |
 | P6-3 | Group Dependabot's updates | no (`dependabot.yml` is not on the list) | done: PR #1275 (merged) |
-| P6-4 | The ratchet lowers its own baseline and runs locally | yes (`scripts/check_*`) | open: `ci/ratchet-self-lowering` |
+| P6-4 | The ratchet lowers its own baseline and runs locally | yes (`scripts/check_*`) | done: PR #1283 (merged) |
 | P6-5 | Polity's own CI job and requirements file | yes (workflows) | blocked: D8 |
-| P6-6 | A scheduled advisory check of the Playwright image digest | yes (workflows) | open: `ci/playwright-digest-watch` |
+| P6-6 | A scheduled advisory check of the Playwright image digest | yes (workflows) | done: PR #1281 (merged); the daily run starts once `develop` has it |
 | P7-1 | Bring your own ballots (paste, CSV, PrefLib) and export | no | blocked: D9 |
 | P7-2 | Predict-then-reveal and challenges | no | blocked: D9 |
 | P7-3 | Class mode | no | blocked: D9 |
