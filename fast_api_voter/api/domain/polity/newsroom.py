@@ -52,7 +52,7 @@ class Newsroom:
         self.outcomes: dict[int, tuple[int, str]] = {}
         """What last happened to each of them, and when."""
         self.happened: list[tuple[NewsStory, int, str]] = []
-        """The term's other news: the story, its tick and its facts in one line."""
+        """The term's other news: the story, the first edition that can carry it and its facts in one line."""
         self.term_start = 0
         self.moved: dict[int, int] = {}
         """When the president last moved their stated position on each issue, this term."""
@@ -66,7 +66,9 @@ class Newsroom:
         return next(reversed(self.bills.values()), None)
 
     def _note(self, event: JournalEvent, kind: str, line: str, *, issues: tuple[int, ...] = (), president: int | None = None) -> None:
-        self.happened.append((NewsStory(kind=kind, tick=event.tick, issues=issues, president=president), event.tick, line))
+        # accountability runs after the press phase (TICK_PHASES): what it brings is news to the next edition, not to one already out
+        edition = event.tick + (kind in (PETITION, CONFIDENCE))
+        self.happened.append((NewsStory(kind=kind, tick=event.tick, issues=issues, president=president), edition, line))
 
     def _outcome(self, event: JournalEvent, line: str) -> None:
         self.outcomes[event.payload["bill_id"]] = (event.tick, line)
