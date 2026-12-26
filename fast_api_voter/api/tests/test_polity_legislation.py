@@ -300,6 +300,34 @@ def test_under_discipline_a_law_passed_against_a_partners_own_issue_still_makes_
     assert events[1]["yes_parties"] == [0] and events[3]["leavers"] == [1]
 
 
+@pytest.mark.parametrize(("coalition", "president_party", "yes"), [
+    ((0, 1), 0, [0, 1]),  # the same government: party 1 is still held to the bill
+    ((1, 2), 0, [0]),  # an election seated a coalition opposed to the president: it is not its bill
+    ((0, 1), None, [0]),  # another president took office: nor is it theirs
+])
+def test_discipline_binds_a_second_reading_only_to_the_government_the_bill_came_from(
+    tmp_path: Path, coalition: tuple[int, ...], president_party: int | None, yes: list[int],
+) -> None:
+    config = _config()
+    config = dataclasses.replace(config, legislation=dataclasses.replace(RULES, coalition_discipline=True))
+    bill = Bill(bill_id=1, agenda_setter=PRESIDENT, proposer=0, dimensions=(0, 1), proposal=(0.6, 0.6), returns_at_tick=2)
+    legislature = Legislature(policy=(0.5, 0.5), seats={0: 40, 1: 40, 2: 20}, coalition=coalition, suspended=bill)
+    sitting = _president(9, (0.9, 0.9), party=0) if president_party is None else _president(0, (0.9, 0.9), party=president_party)
+    events = _legislate(tmp_path, config, _state([sitting], legislature), range(2, 3))
+    assert (events[0]["reading"], events[0]["yes_parties"]) == (2, yes)
+
+
+def test_discipline_binds_a_governments_own_suspended_bill_and_not_its_successors(tmp_path: Path) -> None:
+    """Under cohabitation the initiating party proposes: party 0's bill, returning under a government led by party 1."""
+    config = _config()
+    config = dataclasses.replace(config, legislation=dataclasses.replace(RULES, coalition_discipline=True, cohabitation_block=False))
+    bill = Bill(bill_id=1, agenda_setter=GOVERNMENT, proposer=0, dimensions=(0, 1), proposal=(0.6, 0.6), returns_at_tick=2)
+    for coalition, yes in (((0, 1), [0, 1]), ((1, 0), [0])):
+        legislature = Legislature(policy=(0.5, 0.5), seats={0: 60, 1: 40}, coalition=coalition, suspended=bill)
+        events = _legislate(tmp_path / str(coalition[0]), config, _state([_president(0, (0.9, 0.9), party=2)], legislature), range(2, 3))
+        assert events[0]["yes_parties"] == yes
+
+
 @pytest.mark.behavior("LEG-03")
 def test_nothing_is_read_without_an_assembly_or_a_president_or_off_the_interval(tmp_path: Path) -> None:
     config = _config()

@@ -106,5 +106,7 @@ class TickState:
     last_ballots: list[list[str]] | None = None
     """ADR-020: the last presidential election's ballots, kept while agents.amendments is on so a
     voting-method change can be re-counted for a referendum."""
+    last_candidates: list[str] | None = None
+    """Those on offer in that election (the Blank too when it is a choice): a short LLM ballot can leave one out."""
     """S4.2: policy, the assembly's seats and coalition, and any suspended bill; None unless
     legislation.enabled."""
