@@ -80,6 +80,9 @@ def _citizen_snapshot(citizen: Citizen, *, year: int, tick: int) -> dict[str, An
         # S4.3: present only once tracked, so a static run's snapshots are unchanged.
         **({"latent_factors": list(citizen.latent_factors)} if citizen.latent_factors is not None else {}),
         **({"anger": citizen.anger, "anxiety": citizen.anxiety, "enthusiasm": citizen.enthusiasm} if citizen.anger is not None else {}),
+        # The failure signs (docs/plan/polity/failure-signs.md): each citizen's own main issue, and who has stopped.
+        "issue_priorities": list(citizen.issue_priorities),
+        **({"engagement": citizen.engagement} if citizen.engagement is not None else {}),
     }
 
 

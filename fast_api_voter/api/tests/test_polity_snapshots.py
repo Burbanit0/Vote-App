@@ -90,6 +90,7 @@ def test_write_snapshot_captures_every_documented_field(tmp_path):
         event_salience=0.35,
         pledged_platform=(0.25, 0.45, 0.6),
         revealed_position=(0.3, 0.5, 0.65),
+        engagement="disengaged",
     )
     write_snapshot(path, [citizen], tick=0, ticks_per_year=4)
 
@@ -105,6 +106,8 @@ def test_write_snapshot_captures_every_documented_field(tmp_path):
         "event_salience": 0.35,
         "pledged_platform": [0.25, 0.45, 0.6],
         "revealed_position": [0.3, 0.5, 0.65],
+        "issue_priorities": [1.0, 1.0, 1.0],
+        "engagement": "disengaged",
     }
 
 
