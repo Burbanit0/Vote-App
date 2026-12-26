@@ -72,6 +72,7 @@ def test_the_menu_holds_the_years_news_and_what_became_of_it() -> None:
     ):
         assert fact in text
     assert news == menu(newsroom, HOLDER, POLICY, 6, year=4, seed=7)  # the order is the seed's
+    assert {n.story.kind for n in menu(newsroom, HOLDER, POLICY, 9, year=4, seed=7)} == {PETITION, CONFIDENCE}  # out an edition later, gone an edition later
     assert not menu(newsroom, HOLDER, POLICY, 10, year=4, seed=7)  # a year later it is all old, the gap from the pledge included
     nominee = ("agent_turn", {"role": "nominee", "shifts": [{"dimension": 0, "delta": 0.4}]})
     assert _journal(nominee).moved == {} and _journal(moved, ("elected", {})).moved == {}
