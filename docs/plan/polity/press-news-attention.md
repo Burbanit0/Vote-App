@@ -271,8 +271,9 @@ wordings (no unusable answer; plan written before: `polity-runs/bench/press/news
 readers' reactions at the sizes of the first run: half the citizens read, judgement 4, own position 0.10, scandal 0.05, no attention effect. Rule-only runs and the other profiles have no press.
 Model runs of profile 15 and before are not comparable with those of 16 on this point.
 
-Two measures are still owed, now that it is on: how varied its stories are (kinds run against kinds offered, over a run), and whether runs with it end more or less alike than
-without. [The plan for both](press-diversity-plan.md) is written (2026-12-26). The second is answered on the CPU: the press does not make societies end up more alike. The first needs the 27B and the owner's go.
+Two measures were owed, now that it is on: how varied its stories are, and whether runs with it end more or less alike than without.
+[Both are done](press-diversity-plan.md) (2026-12-26). The press does not make societies end up more alike (3,200 CPU runs, done twice). Over four runs on the 27B the journalist passes
+its limits at the very edge: 59.8% pledges for a limit of 60%, and at least three kinds of story in each run.
 
 ## What I expected
 

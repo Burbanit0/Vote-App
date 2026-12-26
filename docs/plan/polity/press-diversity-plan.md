@@ -1,7 +1,8 @@
 # Does the journalist tell varied stories, and does it make societies alike?
 
-> **status:** plan written 2026-12-26, before any of its runs. **Stage 1 was run the same day on the owner's go: the press does not make societies end up more
-> alike** ([results](#stage-1-results-2026-12-26)). Stage 2 needs the GPU (about 3 h 30) and waits for the owner's go. Stage 3 is described and not recommended.
+> **status:** done, 2026-12-26. **The press does not make societies end up more alike** ([stage 1](#stage-1-results-2026-12-26), confirmed with a
+> [corrected editor](#stage-1-again-with-a-corrected-editor-2026-12-26)). **The journalist passes the variety limits, at the very edge**: 59.8% pledges for a limit of 60%
+> ([stage 2](#stage-2-results-2026-12-26)). Both owed measures are closed and the journalist stays on. Stage 3 is not needed.
 
 The model journalist is on in the `scenario` profile since version 16, by the owner's call. [Its page](press-news-attention.md) says two measures are
 still owed:
@@ -142,6 +143,57 @@ it was not a good copy. Its weights are then refitted on the four runs and stage
 **Note of 2026-12-26, before any of these runs.** The plan first said "95%" for each share taken alone. With seven shares, a perfect copy would then fail about one time in four by
 chance. The 95% now holds for all of them together. The rest is unchanged. A **choice** is an edition with at least two stories to pick from; a run cut short is continued from its last checkpoint.
 
+### Stage 2, results (2026-12-26)
+
+Four runs, 49 to 65 minutes each, code at `e95e512d`, same settings and same server image. The owner paused between seeds 12 and 13
+to use the GPU for something else. 122 choices. All figures come from `stage2/READINGS.txt`.
+
+| | Seed 11 | Seed 12 | Seed 13 | Seed 14 | Verdict |
+|---|---|---|---|---|---|
+| **V0**, fallbacks | 0 | 0 | 0 | 0 | pass |
+| **V1**, kinds told | 4 | 3 | 3 | 4 | pass |
+| Pledges, of the choices | 15 of 30 | 16 of 32 | 25 of 31 | 17 of 29 | |
+| **V2**, pledges, four runs together | | | | | **59.8%** (73 of 122), known to about 9 points either way: pass, limit 60% |
+| V4, issues covered (even draw) | 7 (6 to 9) | 9 (5 to 9) | 6 (5 to 6) | 7 (6 to 10) | reported |
+| V4, longest streak (even draw) | 5 (2 to 7) | 4 (2 to 6) | 6 (2 to 6) | 4 (2 to 6) | reported |
+
+- **V2 passes by one story.** 74 pledges would have been a miss. Read it as "at the limit", not as "varied".
+- **It depends on the society.** Pledges are 50 to 59% of the choices in three runs and 81% in seed 13.
+- **It is less varied than an even draw.** Entropy 1.37 bits, against 1.66 to 1.88 for even draws from the same lists; the most told kind of an even draw has 32 to 42%.
+- **But not on issues, nor in streaks**: both stay inside what even draws give, in all four runs.
+- **V5, told out of the lists that offered it**: pledge 73 of 121, law 38 of 94, petition 7 of 119, scandal 4 of 22, coalition split 0 of 1. The newest story: 114 of 122.
+
+Listed without conclusion, as planned: all four runs are labelled `alternation` and in the plausible band, and none had a recall. Presidents elected: 73, 20, 43 (seed 11); 85, 54, 96 (seed 12); 66, 66, 22
+(seed 13); 44, 30, 30 (seed 14).
+
+**Stage 1's scripted editor was not a good copy.** On the same lists, the 27B told laws 38 times (copy: 13 to 32) and the newest story 114 times (copy: 93 to 111). The other kinds were inside.
+So stage 1 was run again.
+
+### Stage 1 again, with a corrected editor (2026-12-26)
+
+The weights were refitted on the 122 choices, by the same method. Against an even draw:
+
+| | pledge | petition | law | scandal | newest |
+|---|---|---|---|---|---|
+| First copy (84 answers, one society) | 1.67 | 0.29 | 0.53 | 3.97 | 5.88 |
+| Corrected copy (122 choices, four societies) | 1.76 | 0.29 | 1.71 | 1.79 | 17.21 |
+
+The corrected copy matches the four runs on every line. That is a check of the fit, not a test: they are the runs it was fitted on.
+
+Same seeds, 3,200 runs, no fallback, simulation code unchanged. The 2,400 runs of the other three editors came out identical to the first time, as they should. like27b against none:
+
+| | `conviction`, first | `conviction`, corrected | `median`, first | `median`, corrected | Verdict |
+|---|---|---|---|---|---|
+| **D1**, distance between societies | -1.1% [-2.2, +0.1] | -1.3% [-2.4, -0.1] | -0.2% [-1.7, +1.1] | +0.2% [-1.2, +1.7] | too small to matter: **the press does not matter** |
+| **D2**, spread of opinions inside a society | -0.7% [-0.8, -0.6] | -0.9% [-1.1, -0.8] | -0.8% [-0.9, -0.7] | -1.2% [-1.3, -1.2] | too small to matter |
+
+- **The answer does not change.** With `conviction` leaders the interval now just excludes zero: societies may end up about 1% more alike, for a bar of 10%.
+- Citizens of one society end up about 1% closer to each other: slightly more than first measured, still far from the bar of 5%.
+- The list of presidents differs from the same society without a press in 83 and 65 of 400 seeds (82 and 69 the first time).
+- Scandals are now 4% and 5% of the stories (8% before). The weakest part of the first copy, its taste for scandals, did not carry the result.
+
+**By the table below**: alikeness does not matter and variety passes, so both measures are closed and the journalist stays on.
+
 ## Stage 3, not recommended: alikeness on the model
 
 Ten seeds with the press and ten without: about 18 hours. It would only see a difference of about 30 to 34% (table above), nearly twice what changing the leader script does. It is worth asking
@@ -166,12 +218,14 @@ If D2 matters, whatever D1 says, it is reported to the owner as a separate findi
 - **D3**: too small to matter. If so, the variety of the stories is a question of realism, not of results.
 - **V1** passes. **V2** a narrow miss. Entropy below the even draw, about 1.3 to 1.6 bits.
 
+**What came out.** D1, D2 and D3 as expected. V1 passed, and V2 was a narrow pass where I expected a narrow miss. Entropy was at the low end (1.37).
+
 ## Limits
 
 - Leaders never read the story, in either stage: it is not in their briefing. They feel it only through approval, legitimacy and votes. The model's leaders see those figures and may
   react, the scripted ones do not. An effect through the leaders would be missed by stage 1.
-- The scripted editor copies a taste measured on **one society**. Confidence votes and coalition splits were on none of its lists: they get a neutral weight.
-- **Its taste for scandals is the weakest part**: the largest weight of any kind of story, from 6 answers on 2 lists. In the trial it told scandals 13% of the time, against 6% in the 84 answers, because those
+- The first scripted editor copies a taste measured on **one society**, the corrected one on four. Confidence votes and coalition splits were on none of its lists: they get a neutral weight.
+- **The first editor's taste for scandals is its weakest part**: the largest weight of any kind of story, from 6 answers on 2 lists. In the trial it told scandals 13% of the time, against 6% in the 84 answers, because those
   runs had more of them. A scandal costs the president approval, so an effect may come from there: the kinds told are printed beside each result.
 - One model, 100 citizens, 8 years, half the citizens reading, one size of reaction.
 - Variety counts kinds and issues, not wording. Headlines are written and logged, but nobody reads them in the simulation.
@@ -187,9 +241,11 @@ Outside the repo, in `polity-runs/bench/press/diversity/`: `pilot.py` and `size.
 `run.py` and `read.py` (stage 1, **ready**). They were tried on 5 pilot seeds (401-405) for time and errors: 40 runs, no fallback, about 2.4 seconds each.
 That trial's comparisons were not looked at.
 
-`stage2.sh` and `read2.py` (stage 2, **ready, not run**). The launcher was rehearsed with stand-ins for the server, the GPU and the runs: it stops on a second fallback or a crash, then continues where
+`stage1b.sh` and `stage1b.py` (stage 1 again, `stage1b/`).
+
+`stage2.sh` and `read2.py` (stage 2, `stage2/`). The launcher was rehearsed with stand-ins for the server, the GPU and the runs: it stops on a second fallback or a crash, then continues where
 it stopped. The reading script was tried on the run of 2026-12-25 and gives back its known figures (pledge 27 of 28). `check2.py` compares its reading of the lists with the journal on three scripted runs,
 for all six kinds of story.
 
-SHA-256, first 12 characters: `run.py` aaa28baa0fe3, `fit.py` c1e8e7832f44, `stage2.sh` 6c0b367adc01, `read2.py` 4df22ea20929, `read.py` 0ea2f1afd646, `scripted_tip.py` b35557b50429, the 84 answers
+SHA-256, first 12 characters: `run.py` aaa28baa0fe3, `fit.py` c1e8e7832f44, `stage2.sh` 6c0b367adc01, `read2.py` 4df22ea20929, `read.py` 0ea2f1afd646, `stage1b.py` 952b70b06f35, `stage1b.sh` 9d6f7fe87899, `scripted_tip.py` b35557b50429, the 84 answers
 (`news-late-check/answers.jsonl`) 901bd9098dab.
