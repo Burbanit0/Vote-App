@@ -119,7 +119,7 @@ only if stage 1 says "matters" and there is a reason to think that model leaders
 | too small to matter | misses | the repetition is dull but harmless: improve it when there is time |
 | matters, more alike | either | the owner decides: keep, lower the readers' reactions, or turn off |
 | matters, less alike | either | reported; nothing to fix |
-| unclear | either | 400 more seeds (701-1100) once, about 15 minutes, then report whatever comes out |
+| unclear | either | 400 more seeds (701-1100) once, about 11 minutes, then report whatever comes out |
 
 ## What I expect
 
