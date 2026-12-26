@@ -128,7 +128,9 @@ from api.domain.polity.snapshots import expected_snapshot_rows, is_snapshot_tick
 from api.domain.polity.citizen import EXITED, Citizen, LatentStructure, Office, Role, generate_population, latent_structure
 from api.domain.polity.codebook import BallotFormat, EventType, PressureAct, ReactionMotif
 from api.domain.polity.compaction import compact_run
-from api.domain.polity.config import EventsConfig, LegislationConfig, PolityConfig, PolityConfigError, amended, broken_rule, validate_config
+from api.domain.polity.config import (
+    NEWS_JOURNALIST_EDITOR, EventsConfig, LegislationConfig, PolityConfig, PolityConfigError, amended, broken_rule, validate_config,
+)
 from api.domain.polity.constitution import (
     Proposal,
     amend,
@@ -211,6 +213,7 @@ from api.domain.polity.leaders import reposition, toward
 from api.domain.polity.emotions import appraise, feel, mean_emotions, tolerance_scale, update_engagement
 from api.domain.polity.institutional_clock import ElectionType, InstitutionalClock
 from api.domain.polity.journal import Journal, JournalEvent, truncate_journal
+from api.domain.polity.news_journalist import Edition, run_news_journalist
 from api.domain.polity.newsroom import Newsroom
 from api.domain.polity.press_story import NewsStory
 from api.domain.polity.press_journalist import HEADLINE_LIMIT, run_journalist
@@ -1845,6 +1848,16 @@ def _agenda_closed(context: TickContext, state: TickState, president: Citizen) -
     return None
 
 
+def _edition(context: TickContext, newsroom: Newsroom, holder: Citizen, policy: tuple[float, ...] | None) -> Edition | None:
+    """The tick's story, from the model journalist or from a scripted editor."""
+    editor = context.config.vote.press_editor
+    if editor == NEWS_JOURNALIST_EDITOR:
+        assert context.client is not None  # validate_config: the journalist needs llm.enabled
+        return run_news_journalist(newsroom, holder, policy, context.tick, context.config, context.client)
+    story = newsroom.edition(editor, holder, policy, context.tick, context.config.run.seed)
+    return None if story is None else Edition(story)
+
+
 def _phase_press(context: TickContext, state: TickState) -> None:
     """ADR-046 (press-news-attention.md): the editor's story of the tick and what it does to its readers, before anyone is
     judged. Readers go back to their own weights, then give the new story's issues more of their attention; a bill they had not
@@ -1857,19 +1870,21 @@ def _phase_press(context: TickContext, state: TickState) -> None:
     holder = next((h for h in current_office_holders(state.citizens, Office.PRESIDENT) if h.revealed_position is not None), None)
     if holder is None:
         return
-    seed = context.config.run.seed
-    policy = state.legislature.policy if state.legislature is not None else None
-    story = holder.press_news = newsroom.edition(vote.press_editor, holder, policy, context.tick, seed)
-    if story is None:
+    edition = _edition(context, newsroom, holder, state.legislature.policy if state.legislature is not None else None)
+    if edition is None:
+        holder.press_news = None
         return
+    story = holder.press_news = edition.story
     readers = _press_readers(state.citizens, holder, context.config)
     _draw_attention(readers, story, vote.press_attention)
-    moved = _move_readers(readers, story, vote.press_opinion, context.latent) if story.bill_id not in newsroom.told else OMIT
+    moved = _move_readers(readers, story, vote.press_opinion, newsroom.told, context.latent)
     context.journal.write_event(
         tick=context.tick, citizen_id=holder.citizen_id,
+        codebook_version="" if edition.provenance is OMIT else context.config.llm.codebook_version,
         event=PressNews(
             kind=story.kind, issues=list(story.issues), story_tick=story.tick,
             bill_id=OMIT if story.bill_id is None else story.bill_id, moved=moved,
+            offered=edition.offered, headline=edition.headline, provenance=edition.provenance,
         ),
     )
 
@@ -1897,10 +1912,10 @@ def _draw_attention(readers: list[Citizen], story: NewsStory, attention: float) 
             reader.issue_priorities = raise_salience(reader.issue_priorities, issue, attention / len(story.issues))
 
 
-def _move_readers(readers: list[Citizen], story: NewsStory, step: float, latent: LatentStructure | None) -> int:
-    """Each reader's step toward the bill, less the farther they stand; the readers moved, OMIT without a bill or a step."""
+def _move_readers(readers: list[Citizen], story: NewsStory, step: float, told: set[int], latent: LatentStructure | None) -> int:
+    """Each reader's step toward the bill, less the farther they stand; the readers moved, OMIT without a step or a bill they had not read about yet."""
     omitted: int = OMIT
-    if not step or story.bill_id is None:
+    if not step or story.bill_id is None or story.bill_id in told:
         return omitted
     assert latent is not None  # validate_config: press_opinion needs dynamics.enabled
     stated = np.array([story.now[i] for i in story.issues])

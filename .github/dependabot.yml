@@ -136,11 +136,6 @@ updates:
       # vitest 5's new `Assertion` generic shape (PR #370). Re-open once
       # jest-dom ships a vitest-5-compatible release; the Node bump alone
       # doesn't fix this one.
-      # 2026-12-25: react-dialog 1.3.5 and 1.3.6 add a third synchronous commit
-      # on the Playground's first paint (PlaygroundPage.perf.test.tsx allows 2;
-      # found by bisecting #1262). Lift when a later release passes that test.
-      - dependency-name: "@radix-ui/react-dialog"
-        versions: [">=1.3.5"]
       - dependency-name: "vitest"
         versions: [">=5.0.0"]
       - dependency-name: "@vitest/coverage-v8"

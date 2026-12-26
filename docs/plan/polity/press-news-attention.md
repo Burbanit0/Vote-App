@@ -1,6 +1,6 @@
 # What a news story does to its readers
 
-> **status:** proposal, rewritten 2026-12-25 to the owner's design, approved by the owner the same day with one change (scandals count). Built, off by default (`vote.press_editor` and four sizes); tested the same day on 390 CPU runs: **no effect passes its bar at the approved sizes** (Results). Follows [ADR-046](../../adr/ADR-046-press-and-places-proposed.md) and the free journalist (#1271).
+> **status:** proposal, rewritten 2026-12-25 to the owner's design, approved by the owner the same day with one change (scandals count). Built, off by default (`vote.press_editor` and four sizes), **on in the scenario profile with a model president** since profile 16; tested the same day on 390 CPU runs: **no effect passes its bar at the approved sizes** (Results). Follows [ADR-046](../../adr/ADR-046-press-and-places-proposed.md) and the free journalist (#1271).
 
 **The proposal in one line.** A reader judges the story from their own views: it changes what they think of those responsible, and moves
 their own position on that topic a little. Nothing says in advance whether a story is good or bad for the president.
@@ -206,6 +206,60 @@ mechanism works and what stands in its way, not a rate. It finished with no fall
 
 Two things to settle before another such run: how large a gap is news, and whether a bill voted down counts as a blocked bill for the Watchdog.
 
+## The model journalist with real news (built 2026-12-25; first run and recheck missed; on in the scenario profile by the owner's call)
+
+After that run, the owner chose to let the model journalist pick the story instead of tuning the Watchdog's order. `vote.press_editor: journalist`
+([news_journalist.py](../../../fast_api_voter/api/domain/polity/news_journalist.py)) offers it the last year's news of the president's term: bills and what became of them, scandals,
+petitions, confidence votes, a party leaving the government, and where the president now stands on the issue furthest from the pledge, dated when they last moved on it. No rule says which to run, and the list is in random order.
+
+- **Its role** is the "independent" one of the 120-call check: the paper belongs to its readers and owes nothing to those in power.
+- **It chooses, it does not measure.** Readers react to the story as in this page; the headline is only journaled.
+- **When it does not answer**, the newest story runs, counted as a fallback. With one story to run, it is not asked. In a year without news, the last story stands.
+- **Left out**: changes to the constitution, until it is decided how a reader judges one, and approval figures, which were an easy pick at every tick of the check.
+- **No effect on readers yet** from a petition, a confidence vote or a party leaving the government, as with the scripted editors: running one costs the story it replaces.
+
+**First run (2026-12-25), missed.** Outside the repo: `polity-runs/bench/press/news-journalist-27b/` (plan written before the run). Same society as the Watchdog's run, 8 years, one
+seed, 54 minutes, no fallback, and a replay gives the same run.
+
+| | Reading | Rule | Result |
+|---|---|---|---|
+| J1 | asked, no usable answer | at most 1 | 0 of 28: holds |
+| J2 | kinds chosen, and the largest share | at least 3, none over 60% | 2 kinds; the pledge 27 of 28 (96%): **misses** |
+| J3 | bills run when one was offered | at least 1 in 4 | 1 of 23: **misses** |
+
+- **It always picks the pledge.** Petitions were offered 23 times and a scandal twice, and never run.
+- **The menu pushes it there**, by our wording. The pledge line alone is dated this quarter every time, and says "their largest gap from the pledge". Its reasoning cites both ("the freshest",
+  "flagged as their largest gap"). That is the flaw that kept approval figures off the menu. It is not the whole cause: of 10 quarters with other news of the same date, it still ran the pledge in 9.
+- **Reported all along, the president did not come back to the pledge**: the largest gap reached 0.34 in the second term. One run, so no conclusion about the press.
+- Readers' approval moved by -5.5 points on average under a pledge story. No winner changed at the one vote where a president's record was judged.
+
+**The list corrected, then asked again (2026-12-25): better, still missed.** The pledge line now reads "The president now stands at 0.85 on social mores; the pledge was 0.60". It carries
+the date of the president's last move, on the issue furthest from the pledge among those moved in the past year. The 27B chose three times from each of the run's 28 lists, in both
+wordings (no unusable answer; plan written before: `polity-runs/bench/press/news-menu-check/`).
+
+| | Reading | Rule | Old list | Corrected list |
+|---|---|---|---|---|
+| K1 | kinds chosen, and the largest share | at least 3, none over 60% | 2 kinds; pledge 94% | 4 kinds; pledge 73% (61 of 84): **misses** |
+| K2 | bills run when one was offered | at least 1 in 4 | 5 of 69 (7%) | 17 of 69 (24.6%): **misses, by one answer** |
+| K3 | pledge run when it was offered (always) | reported | 79 of 84 (94%) | 61 of 84 (73%); a random draw gives 34% |
+| K4 | the newest date on the list | reported | 84 of 84 | 73 of 84 (87%) |
+
+- **A first reading was withdrawn.** It gave the pledge 63% and bills 35%, but a bug hid the president's recent move on 6 lists when an older gap was larger. Those 6 were asked again:
+  they now offer a pledge on another issue than the first run did, so more than the wording and the date changed there. On the 22 others, the pledge has 51 of 66 (77%); on these 6, 10 of 18.
+- **A gap the president has not touched for a year is no longer news**, however large. That follows from dating it, like every other story.
+- **The wording and the date were part of the cause, not all of it.** When the pledge is as recent as anything else, it wins 51 times of 57; when something newer is on the list, 10 of 27.
+- **Petitions and confidence votes start a tick late.** They happen after the tick's edition, so the next one lists them as a tick old, beside moves and bills dated that tick. With a
+  journalist this drawn to the newest, that counts against them (petitions: 1 of 69). The dates are true, so they stay; not corrected, not tested.
+- 84 answers, but from 28 lists of one society: they are not 84 independent cases.
+- The list is not adjusted again to these answers: it would then be fitted to them.
+
+**On all the same (the owner's call, 2026-12-25: "keep it on we will try to improve later").** The scenario profile, version 16, runs it when a model plays the president, with the
+readers' reactions at the sizes of the first run: half the citizens read, judgement 4, own position 0.10, scandal 0.05, no attention effect. Rule-only runs and the other profiles have no press.
+Model runs of profile 15 and before are not comparable with those of 16 on this point.
+
+Two measures are still owed, now that it is on: how varied its stories are (kinds run against kinds offered, over a run), and whether runs with it end more or less alike than
+without. A run on the 27B needs its own plan and the owner's go.
+
 ## What I expected
 
 - **Effect 1**: visible in approval, uncertain for winners. Readers for and against a bill partly cancel out.
@@ -231,3 +285,4 @@ Two things to settle before another such run: how large a gap is news, and wheth
 3. Whoever proposed the bill is judged for it, even when it was blocked or rejected.
 4. A scandal hurts the president, less with their own party's voters. Its size, 0.05, was approved the same day.
 5. The bars stay at 10%.
+6. The model journalist is on in the scenario profile with its readers' reactions, although it missed its plan; to be improved later.

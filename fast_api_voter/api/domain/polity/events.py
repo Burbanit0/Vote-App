@@ -332,15 +332,19 @@ class PressStory(Event):
 
 @dataclass(frozen=True, kw_only=True)
 class PressNews(Event):
-    """ADR-046 (press-news-attention.md): the story the scripted editor ran this tick (`vote.press_editor`), the one its readers
-    keep in mind until the next."""
+    """ADR-046 (press-news-attention.md): the story the editor ran this tick (`vote.press_editor`), the one its readers
+    keep in mind until the next. The last three fields are the model journalist's (news_journalist.py), the provenance only when it was asked."""
 
     EVENT_TYPE = "press_news"
-    kind: str  # press_story.BILL, PLEDGE or SCANDAL, or newsroom.PETITION or RUPTURE
+    LLM_DECISION = True
+    kind: str  # press_story.BILL, PLEDGE or SCANDAL, or newsroom.PETITION, RUPTURE or CONFIDENCE
     issues: list[int]
     story_tick: int  # when what it tells happened
     bill_id: int = OMIT
     moved: int = OMIT  # readers whose views moved toward the bill, present the first time a bill runs under press_opinion
+    offered: list[str] = OMIT  # the kinds it could run, in the order listed
+    headline: str = OMIT  # "" when there was one story to run, or on a fallback
+    provenance: LlmProvenance = OMIT
 
 
 @dataclass(frozen=True, kw_only=True)

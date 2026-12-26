@@ -237,6 +237,12 @@ def _with_stakeholders(config: PolityConfig, stakeholders: int, told: bool) -> P
     )
 
 
+PRESS: dict[str, Any] = {
+    "press_reach": 0.5, "press_editor": "journalist", "press_judgement": 4.0, "press_scandal": 0.05, "press_opinion": 0.1,
+}
+"""The journalist and its readers, at the sizes of its 8-year run (press-news-attention.md). No `press_attention`: campaigning rules it out."""
+
+
 def scenario_config(config: PolityConfig) -> PolityConfig:
     """plan-scenarios-v1 step 2: the exploration profile with the crowd by rule and the model playing
     the agents only (llm.crowd off: the utility ballot, the ambition rule for candidacy, the
@@ -260,7 +266,9 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     at 1.0 and the version-2 labels; see the ADR), and ADR-042's binding coalition agreement, 2 issues a partner, with
     rupture (option D: the owner's call for realism, 2026-12-17; on the CPU test it adds laws, not variety), and ADR-031 option C at 0.55: a
     confidence vote retains the president only above 55% keeping them (the owner's call, 2026-12-22, after EXP-034: retain ratios up to
-    about 0.567 keep the recalls of presidents above 0.6 approval under ADR-031's 25% gate; above it they do not). On the deterministic
+    about 0.567 keep the recalls of presidents above 0.6 approval under ADR-031's 25% gate; above it they do not), and, on the model
+    engine, ADR-046's press: a model journalist picks each tick's story and half the citizens react to it (PRESS; the owner's call,
+    2026-12-25, although it still runs a pledge story 73% of the time, to be improved later). On the deterministic
     engine it is the exploration profile plus those."""
     explored = exploration_config(config)
     return dataclasses.replace(
@@ -272,6 +280,7 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
             turnout_cost=explored.vote.turnout_cost if explored.llm.enabled else 0.02,
             # ADR-045: calibrated on the model engine only; the twin keeps ADR-039's calibration
             habitual_abstention=0.05 if explored.llm.enabled else 0.0,
+            **(PRESS if explored.llm.enabled else {}),
         ),
         agents=dataclasses.replace(explored.agents, forum_size=10),
         # ADR-042 option D: on both engines, the owner's call for realism (no variety gain on the CPU test)
@@ -342,7 +351,7 @@ PROFILES: dict[str, Callable[[PolityConfig], PolityConfig]] = {
 }
 """--profile: what each profile does to the flagship config. run_polity_seed_sweep.py reads the keys."""
 
-PROFILE_VERSIONS: dict[str, int] = {"flagship": 11, "exploration": 11, "scenario": 15}
+PROFILE_VERSIONS: dict[str, int] = {"flagship": 11, "exploration": 11, "scenario": 16}
 """Bump a profile's number whenever its resolved config changes, the flagship base in `flagship_config` included
 (the flagship profile IS that base). A profile changed after it shipped (the scenario profile took ADR-038's
 economic-voting weight and ADR-039's turnout cost days after its first sweep), and the earlier sweeps can be

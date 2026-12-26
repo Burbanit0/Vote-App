@@ -105,20 +105,6 @@ the owner's"). Ask the question; do not answer it yourself.
   `playwright-report-visual` artifact, look at the diff image, and commit the job's *actual*
   image as the new baseline. Say so in the PR. A regenerated baseline holds the PR for the
   owner.
-- **The quality ratchet fails when a count rises and when it falls**
-  (`.github/quality-baseline.json`). Measure before opening the PR, from `voter-app/`:
-  `npx eslint -c eslint.sonarjs.config.js . --ext .js,.jsx,.ts,.tsx | tail -3`,
-  `npx knip --no-progress`, and from the root
-  `npx --yes jscpd@5.4.0 --config .jscpd.json fast_api_voter/api voter-app/src | tail -3`.
-  Those are the three frontend counts. The four backend ones (vulture, radon, deptry, strict
-  mypy over `fast_api_voter/scripts/`) are measured by the `code-quality` job of
-  `audit.yml`: copy its commands, a new script under `fast_api_voter/scripts/` can raise
-  `mypy_scripts`. If your change removes debt, the baseline must come down in the same PR,
-  and the PR is then held (`.github/quality-baseline.json` is on the hold list).
-  `scripts/check_quality_ratchet.sh --update` rewrites it, but it reads the seven report
-  files the job writes with `tee` (`voter-app/knip.txt`, `voter-app/sonarjs.txt`,
-  `jscpd.txt`, and four under `fast_api_voter/`) and refuses to run without all of them.
-  Work order P6-4 removes this chore.
 - **diff-cover wants 100% of changed lines and branches.** Locally:
   `npx vitest run --coverage --coverage.reportOnFailure=true`, then
   `diff-cover voter-app/coverage/cobertura-coverage.xml --compare-branch=origin/polity
@@ -145,8 +131,8 @@ the owner's"). Ask the question; do not answer it yourself.
 the side you touched.
 
 Frontend, in `voter-app/`: `npm run lint`, `npx tsc --noEmit`, `npm run type-coverage`,
-`npm run depcruise`, `npx vitest run --coverage` with diff-cover, `npm run build`, the three
-ratchet counts above, and the Playwright specs of the pages you touched, on a production
+`npm run depcruise`, `npx vitest run --coverage` with diff-cover, `npm run build`, the quality
+ratchet (`./scripts/check_quality_ratchet.sh --measure`), and the Playwright specs of the pages you touched, on a production
 build.
 
 Backend, in `fast_api_voter/`: `mypy api/`, `python -m pytest <paths> -o addopts="" -q` for
@@ -206,7 +192,7 @@ promise: read the "Decide whether the PR is held for review" job on your own PR.
 | P6-1 | Observer workflows into one daily job; "CI health check" advisory | yes (workflows) | blocked: D7 |
 | P6-2 | Narrow the human-review hold list | yes (`.mergify.yml`) | blocked: D7 |
 | P6-3 | Group Dependabot's updates | no (`dependabot.yml` is not on the list) | done: PR #1275 (merged) |
-| P6-4 | The ratchet lowers its own baseline and runs locally | yes (`scripts/check_*`) | todo |
+| P6-4 | The ratchet lowers its own baseline and runs locally | yes (`scripts/check_*`) | open: `ci/ratchet-self-lowering` |
 | P6-5 | Polity's own CI job and requirements file | yes (workflows) | blocked: D8 |
 | P6-6 | A scheduled advisory check of the Playwright image digest | yes (workflows) | open: `ci/playwright-digest-watch` |
 | P7-1 | Bring your own ballots (paste, CSV, PrefLib) and export | no | blocked: D9 |
