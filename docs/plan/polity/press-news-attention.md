@@ -264,8 +264,8 @@ wordings (no unusable answer; plan written before: `polity-runs/bench/press/news
 | bills run when one was offered | at least 1 in 4 | 17 of 69 (24.6%) | 17 of 69 (24.6%): **misses, by one answer** |
 | petitions run where one is among the newest | reported | 1 of 15 | 7 of 24 |
 
-- The date was holding petitions back. Their gain comes from the pledge, not from bills. The 9 answers come from 5 lists only, of one society.
-- The prompt's sentence on what the date means changed with the date: the two are not told apart.
+- **The new date, or the sentence that explains it, lets petitions through.** Both changed at once, so they are not told apart. The petitions' gain comes from the pledge, not from bills.
+- The 9 answers come from 5 lists only, of one society.
 
 **On all the same (the owner's call, 2026-12-25: "keep it on we will try to improve later").** The scenario profile, version 16, runs it when a model plays the president, with the
 readers' reactions at the sizes of the first run: half the citizens read, judgement 4, own position 0.10, scandal 0.05, no attention effect. Rule-only runs and the other profiles have no press.
