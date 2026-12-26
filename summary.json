@@ -1448,7 +1448,7 @@
   "code": 159,
   "test-flaky": 49
  },
- "generated_at": "2026-12-26T16:53:53Z",
+ "generated_at": "2026-12-26T16:56:59Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1693,7 +1693,7 @@
     "success": 87
    },
    "2026-12-26": {
-    "success": 34
+    "success": 35
    }
   },
   "CI Health Watchdog": {
@@ -2546,7 +2546,7 @@
    "2026-12-26": {
     "cancelled": 20,
     "skipped": 130,
-    "success": 64
+    "success": 65
    }
   },
   "zizmor online": {
@@ -2594,9 +2594,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-26T16:48:47Z",
+   "created_at": "2026-12-26T16:53:25Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51977851638"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51978404915"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2705,10 +2705,10 @@
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "skipped",
-   "created_at": "2026-12-26T16:54:56Z",
+   "conclusion": "success",
+   "created_at": "2026-12-26T16:55:42Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51978584973"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51978678676"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2718,7 +2718,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51857907071"
   }
  },
- "runs": 10126,
+ "runs": 10128,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2857,12 +2857,12 @@
     "2026-12-23": 157.0,
     "2026-12-24": 190,
     "2026-12-25": 211,
-    "2026-12-26": 232.5
+    "2026-12-26": 230
    },
    "p50_s": 188,
    "p95_s": 319,
    "queue_p50_s": 0,
-   "runs": 686
+   "runs": 687
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -3367,12 +3367,12 @@
     "2026-12-23": 29,
     "2026-12-24": 30,
     "2026-12-25": 32,
-    "2026-12-26": 30.0
+    "2026-12-26": 30
    },
    "p50_s": 28,
    "p95_s": 60,
    "queue_p50_s": 0,
-   "runs": 997
+   "runs": 998
   },
   "zizmor online": {
    "daily_p50_s": {
