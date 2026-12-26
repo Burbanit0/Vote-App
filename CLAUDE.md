@@ -4,12 +4,32 @@ Guidance for Claude Code working in this repo. README.md covers the product and
 local setup; this file covers the things an agent needs that aren't obvious from
 the code.
 
+## Shared todo list (every session)
+
+The owner's todo list is the shared Claude Doc **"Vote-App and Polity todo"**. Every session
+working in this repo keeps it up to date: it is how parallel sessions coordinate. Find it by that
+title (`list_artifacts` with `query`) and read and edit it with the Claude Docs tools, not a web
+fetch. Its link is not written here, because this repo is public.
+
+- **Before starting an item**, read the doc. An item that already names a branch or PR is taken.
+- **When you start one**, add your branch to its line.
+- **When a PR opens, merges or closes**, or the owner decides something, update the line then.
+  Tick an item only once it is merged.
+- **Change only the lines your work touches.** Other sessions write to it too: if a write is
+  refused because the text moved, read it again first.
+- If you cannot reach the doc, say so in your reply and list what should change.
+
 ## Layout
 
 - `voter-app/` — frontend: React 19 + TS + Vite + Tailwind v4 + shadcn (hand-written
   primitives in `src/components/ui/`). Run frontend commands from this directory.
 - `fast_api_voter/` — backend: FastAPI (strangler-fig migration off Flask, now
   complete). The authoritative voting engine lives here.
+- Polity — an agent-based simulator of a political society (a rule engine, with a language model
+  for some decisions), separate from the voting engine: `fast_api_voter/api/domain/polity/`, and
+  the `/polity` pages in `voter-app/`. Start from `docs/plan/polity/polity-state-2026-11.md`;
+  `docs/STATUS.md` says what is next. **Model runs use the owner's GPU: ask before starting one,
+  or before stopping or restarting a model server.**
 
 ## Gate commands
 
@@ -57,6 +77,11 @@ mypy api/                                    # strict, must stay clean
 changed files (the push guard runs it before every `git push`). A `SKIPPED` section is not a
 pass: it means the tool could not run here (missing deps, or a `python3`/`python` older than
 `mypy.ini`'s `python_version`), and CI is then the only check, so say so under **Not verified**.
+`fast-gate.sh` does not run the quality ratchet (dead code, duplication, complexity), which the
+required `Code Quality` check enforces. `./scripts/check_quality_ratchet.sh --measure` runs it,
+and `--lower` lowers the baseline when you removed debt. Both need Python 3.14 with
+`requirements-dev.lock.txt` and `voter-app/node_modules`; merge `polity` first.
+
 A PR touching `.github/workflows/` or `.claude/hooks/` must also pass the required
 `Workflow lint` (actionlint + `zizmor --offline` + `python3 -m unittest discover -s
 .claude/hooks/tests`).
@@ -104,6 +129,12 @@ silence a failing parity test); always regenerate it via `gen_engine_parity.py`.
 This is enforced, not just written down: `.claude/settings.json`'s `PreToolUse`
 hook blocks any Edit/Write/MultiEdit targeting the file, and a `PostToolUse`
 hook reminds to regenerate parity whenever either side of the engine changes.
+
+`truncatedBallots.json` (same folder) is a second generated fixture: what each engine does with
+short ballots and equal ranks. When a rule change moves it, run `PYTHONHASHSEED=0 python
+fast_api_voter/scripts/gen_truncated_ballots.py` and keep the tables of
+`docs/spec/truncated-ballots.md` in step. Never hand-edit it either: no hook blocks that,
+`test_truncated_ballots_fixture.py` catches the drift.
 
 ## Playground architecture
 
@@ -157,7 +188,7 @@ Before opening a PR:
   named for what it does: `feat/*`, `fix/*`, `refactor/*`, `ci/*`, `chore/*`. Never
   commit features directly to `polity` or `develop`; never rewrite their pushed
   history.
-- Open a PR per step against `polity`. Merge with `--no-ff`. `develop` only receives
+- Open a PR per step against `polity`. Mergify merges it with a merge commit. `develop` only receives
   release syncs (`chore/sync-polity-into-develop-<date>`, a real merge commit), and
   `develop → main` is the release (see the `release` skill).
 - Repo is public (MIT). Commit author email is the `noreply` form for new commits.
@@ -172,13 +203,15 @@ Before opening a PR:
   Release syncs (`chore/sync-polity-into-develop-*`, develop → main) are exempt:
   every PR they carry was reviewed on its own, and their check is the tree
   comparison against the source branch. Run it before opening, not "before merging":
-  the Mergify queue (on `polity` and `develop`) auto-merges the moment required checks go green, often
-  within minutes of opening the PR, so a review gated on merge time can be (and has
+  the Mergify queue (on `polity` and `develop`) merges a queued PR as soon as its required checks are
+  green, often within minutes of opening the PR, so a review gated on merge time can be (and has
   been) raced and skipped entirely. It runs locally on the branch's diff and needs
   no PR or GitHub remote, so there's no reason to wait for one. Standard CI gates
   catch regressions in what's already tested, not a logic error in new code (a
   subtly-wrong rule, a workflow condition, a hook) that a human reviewer would
   have caught.
+- A green PR that does not move is waiting for a queue request (the box in Mergify's comment).
+  Ticking it is the owner's, like merging.
 - PRs touching the high-risk paths listed in
   `.mergify.yml`, or that weaken the test suite (fewer tests in the changed test
   files, or an added skip/only/xfail: `scripts/check_test_integrity.py`, which
