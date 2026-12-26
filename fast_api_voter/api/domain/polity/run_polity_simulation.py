@@ -1556,7 +1556,7 @@ def _in_cohabitation(legislature: Legislature, president: Citizen) -> bool:
 
 def _is_governments(bill: Bill, legislature: Legislature, president: Citizen) -> bool:
     """ADR-048: whether the coalition in office is the bill's government, so discipline binds it. Always so on a first
-    reading; a suspended bill can return after an election has changed the coalition or the president."""
+    reading; a suspended bill can return under another president or leading party. A partner that joined since is bound."""
     if bill.agenda_setter == PRESIDENT:
         return bill.proposer == president.citizen_id and not _in_cohabitation(legislature, president)
     return bill.proposer in (legislature.coalition or ())[:1]
