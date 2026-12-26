@@ -819,3 +819,15 @@ class JournalistTurn(BaseModel):
 
 
 JOURNALIST_TURN_JSON_SCHEMA = JournalistTurn.model_json_schema()
+
+
+class NewsTurn(BaseModel):
+    """The answer of the journalist who picks among the year's news (news_journalist.py)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    story_id: int = Field(..., ge=1, description="The number of the story you run, as listed.")
+    headline: str = Field(..., min_length=1, description="The headline of that story.")
+
+
+NEWS_TURN_JSON_SCHEMA = NewsTurn.model_json_schema()
