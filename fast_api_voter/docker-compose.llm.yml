@@ -75,7 +75,8 @@ services:
     # client sends each schema as its grammar (ADR-041): since v0.32.0, `disable_any_whitespace` (below)
     # makes a schema's answer fully compact JSON (EXP-025, EXP-026), and v0.36.0 still does. The
     # 256-token thinking-budget check is not stable on either version (see the results doc; 2048, the
-    # production budget, is fine). Rollback: v0.35.0.
+    # production budget, is fine). Still open from the 0.35.0 bump: the chamber answers move under the
+    # production cap against 0.31.0 (check_vllm_035_bump_results.md). Rollback: v0.35.0.
     # It still warns that `--model` will be removed in a future version: move to the positional form
     # when a release does.
     # Run the two-minute probe before any bump.
