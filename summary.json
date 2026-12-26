@@ -426,34 +426,6 @@
   },
   {
    "branches": [
-    "claude/project-thread-3lr4rw",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
-    "develop",
-    "feat/polity-record",
-    "polity"
-   ],
-   "category": "code",
-   "count": 6,
-   "example": {
-    "job": "Visual regression (screenshots)",
-    "lines": [
-     "    Error: expect(page).toHaveScreenshot(expected) failed",
-     "    Error: expect(page).toHaveScreenshot(expected) failed",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [],
-    "sha": "47bf0f52d1f7a28209e4e3c8307eddfa249c8822",
-    "step": "Run visual regression tests",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51861685287"
-   },
-   "last_seen": "2026-12-25T23:05:24Z",
-   "signature": "code: Error: expect(page).toHaveScreenshot(expected) failed",
-   "workflows": [
-    "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
     "develop",
     "docs/polity-stage4a-catalogue-ten-seeds"
    ],
@@ -510,6 +482,35 @@
    "signature": "advisory: Fix: `npm audit fix --package-lock-only` with npm >= # (so .npmrc's min-release-age is honoured). If no fixed version is usable yet, add an ",
    "workflows": [
     "Frontend CI"
+   ]
+  },
+  {
+   "branches": [
+    "claude/project-thread-3lr4rw",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
+    "develop",
+    "feat/polity-record",
+    "polity"
+   ],
+   "category": "code",
+   "count": 5,
+   "example": {
+    "job": "Visual regression (screenshots)",
+    "lines": [
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [],
+    "sha": "3dcc15470f874afc91d09c550f9f8bf4f25d5bc9",
+    "step": "Run visual regression tests",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51695545298"
+   },
+   "last_seen": "2026-12-25T00:39:38Z",
+   "signature": "code: Error: expect(page).toHaveScreenshot(expected) failed",
+   "workflows": [
+    "E2E Tests"
    ]
   },
   {
@@ -1366,6 +1367,30 @@
   },
   {
    "branches": [
+    "polity"
+   ],
+   "category": "test-flaky",
+   "count": 1,
+   "example": {
+    "job": "Visual regression (screenshots)",
+    "lines": [
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [],
+    "sha": "47bf0f52d1f7a28209e4e3c8307eddfa249c8822",
+    "step": "Run visual regression tests",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51861685287"
+   },
+   "last_seen": "2026-12-25T23:05:24Z",
+   "signature": "test-flaky: Error: expect(page).toHaveScreenshot(expected) failed",
+   "workflows": [
+    "E2E Tests"
+   ]
+  },
+  {
+   "branches": [
     "claude/adoring-thompson-1csvik"
    ],
    "category": "test-flaky",
@@ -1421,10 +1446,10 @@
  ],
  "failures_by_category": {
   "advisory": 27,
-  "code": 158,
-  "test-flaky": 47
+  "code": 157,
+  "test-flaky": 48
  },
- "generated_at": "2026-12-25T23:36:34Z",
+ "generated_at": "2026-12-26T00:34:39Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1661,7 +1686,7 @@
     "success": 91
    },
    "2026-12-25": {
-    "success": 86
+    "success": 87
    }
   },
   "CI Health Watchdog": {
@@ -1973,7 +1998,7 @@
    "2026-12-25": {
     "cancelled": 8,
     "failure": 2,
-    "success": 15
+    "success": 16
    }
   },
   "Frontend CI": {
@@ -2473,6 +2498,9 @@
     "cancelled": 90,
     "skipped": 367,
     "success": 159
+   },
+   "2026-12-26": {
+    "success": 1
    }
   },
   "zizmor online": {
@@ -2520,9 +2548,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-25T23:31:21Z",
+   "created_at": "2026-12-25T23:36:22Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51864623759"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51865196592"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2561,7 +2589,7 @@
   },
   "E2E Tests": {
    "branch": "polity",
-   "conclusion": "failure",
+   "conclusion": "success",
    "created_at": "2026-12-25T23:05:24Z",
    "event": "push",
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51861685287"
@@ -2632,9 +2660,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-25T23:36:22Z",
+   "created_at": "2026-12-26T00:34:27Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51865196650"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51871583243"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2644,7 +2672,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51857907071"
   }
  },
- "runs": 9472,
+ "runs": 9475,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2780,12 +2808,12 @@
     "2026-12-22": 160.5,
     "2026-12-23": 157.0,
     "2026-12-24": 190,
-    "2026-12-25": 211.0
+    "2026-12-25": 211
    },
    "p50_s": 186,
    "p95_s": 315,
    "queue_p50_s": 0,
-   "runs": 656
+   "runs": 657
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -2988,12 +3016,12 @@
     "2026-12-19": 397,
     "2026-12-23": 412,
     "2026-12-24": 458.0,
-    "2026-12-25": 467.5
+    "2026-12-25": 460
    },
-   "p50_s": 438,
+   "p50_s": 436,
    "p95_s": 603,
    "queue_p50_s": 0,
-   "runs": 373
+   "runs": 374
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -3275,12 +3303,13 @@
     "2026-12-22": 29.0,
     "2026-12-23": 29,
     "2026-12-24": 30,
-    "2026-12-25": 32
+    "2026-12-25": 32,
+    "2026-12-26": 45
    },
    "p50_s": 28,
    "p95_s": 59,
    "queue_p50_s": 0,
-   "runs": 936
+   "runs": 937
   },
   "zizmor online": {
    "daily_p50_s": {
@@ -3423,7 +3452,7 @@
      "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51861685324"
     },
     "E2E Tests": {
-     "conclusion": "failure",
+     "conclusion": "success",
      "created_at": "2026-12-25T23:05:24Z",
      "sha": "47bf0f52d1f7a28209e4e3c8307eddfa249c8822",
      "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51861685287"
