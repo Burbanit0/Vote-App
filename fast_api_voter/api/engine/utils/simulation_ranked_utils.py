@@ -8,7 +8,7 @@ from fractions import Fraction
 from itertools import combinations
 from typing import Any, Optional, Sequence
 
-from .tie_lot import best, draw, edge_key
+from .tie_lot import best, draw, edge_key, ranking as lot_order
 
 
 def _is_dict_format(votes: list[Any]) -> bool:
@@ -74,6 +74,21 @@ def _ballots_and_candidates(
     if not all_cands:
         return None
     return ballots, list(candidates) if candidates is not None else all_cands
+
+
+def _read_from_the_bottom(votes: list[Any], rankings: list[Any], field: list[Any]) -> list[list[Any]]:
+    """Each ballot as its last place is read: the candidates of `field` it leaves out follow the ones
+    it ranks, in the voter's own lot order (`tie_lot.ranking`), so the last place of a short ballot
+    goes to one of the unranked (D4, docs/spec/truncated-ballots.md). A voter is their `voter_id`,
+    else their place in the list. A ballot that ranks nobody stays empty: it vetoes no one."""
+    is_dict = _is_dict_format(votes)
+    out: list[list[Any]] = []
+    for place, ranked in enumerate(rankings):
+        if ranked:
+            voter = votes[place].get("voter_id", place) if is_dict else place
+            ranked = [*ranked, *lot_order([c for c in field if c not in ranked], lambda _: 0.0, voter)]
+        out.append(ranked)
+    return out
 
 
 def get_condorcet_winner(votes: list[Any], blank_candidate_name: str = "") -> Optional[str]:
@@ -281,33 +296,25 @@ def get_plurality_winner(
 
 
 def get_anti_plurality_winner(
-    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0
+    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0,
+    candidates: Optional[Sequence[str]] = None,
 ) -> Optional[str]:
     """
     Determine the anti-plurality (veto) winner from a set of rankings: each
-    ballot vetoes its last-ranked candidate, and the candidate vetoed the
-    FEWEST times wins.
+    ballot vetoes one candidate, its last place, and the candidate vetoed the
+    FEWEST times wins. A short ballot's last place is one of the candidates it
+    leaves out (see `_read_from_the_bottom`).
     :param votes: A list of rankings (see get_condorcet_winner for format)
+    :param candidates: The candidates on offer; by default those the ballots name.
     :return: The name of the anti-plurality winner
     """
-    if not votes:
+    parsed = _ballots_and_candidates(votes, candidates)
+    if parsed is None:
         return None
-    is_dict = _is_dict_format(votes)
-    candidates: list[Any] = []
-    seen: set[Any] = set()
-    last_choice_votes: "Counter[Any]" = Counter()
-    for vote in votes:
-        ranking = _get_ranking(vote, is_dict)
-        for c in ranking:
-            if c not in seen:
-                seen.add(c)
-                candidates.append(c)
-        if ranking:
-            last_choice_votes[ranking[-1]] += 1
-    if not candidates:
-        return None
-    # A candidate never ranked last has 0 vetoes — Counter.get defaults it in.
-    return str(best(candidates, lambda c: -last_choice_votes.get(c, 0), seed))
+    rankings, field = parsed
+    vetoes = Counter(full[-1] for full in _read_from_the_bottom(votes, rankings, field) if full)
+    # A candidate never ranked last has 0 vetoes — Counter gives it that.
+    return str(best(field, lambda c: -vetoes[c], seed))
 
 
 def get_approval_winner(
@@ -418,31 +425,33 @@ def get_irv_winner(
 
 
 def get_coombs_winner(
-    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0
+    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0,
+    candidates: Optional[Sequence[str]] = None,
 ) -> Optional[str]:
     """
     Determine the Coombs' method winner from a set of rankings.
     :param votes: A list of rankings (see get_condorcet_winner for format)
+    :param candidates: The candidates on offer; by default those the ballots name. A short
+        ballot's last place is one of those it leaves out (see `_read_from_the_bottom`).
     :return: The name of the Coombs' winner
     """
-    if not votes:
+    parsed = _ballots_and_candidates(votes, candidates)
+    if parsed is None:
         return None
-    is_dict = _is_dict_format(votes)
-    candidates = set()
-    for vote in votes:
-        candidates.update(_get_ranking(vote, is_dict))
+    rankings, field = parsed
+    read_up = _read_from_the_bottom(votes, rankings, field)
+    standing = set(field)
 
-    while len(candidates) > 1:
+    while len(standing) > 1:
         first_choices: "Counter[Any]" = Counter()
         last_choices: "Counter[Any]" = Counter()
-        for vote in votes:
-            ranking = _get_ranking(vote, is_dict)
+        for ranking, full in zip(rankings, read_up):
             for candidate in ranking:
-                if candidate in candidates:
+                if candidate in standing:
                     first_choices[candidate] += 1
                     break
-            for candidate in reversed(ranking):
-                if candidate in candidates:
+            for candidate in reversed(full):
+                if candidate in standing:
                     last_choices[candidate] += 1
                     break
 
@@ -457,12 +466,12 @@ def get_coombs_winner(
         # Eliminate ALL candidates tied for the most last-place votes (neutral).
         max_last = max(last_choices.values())
         eliminated = [c for c, v in last_choices.items() if v == max_last]
-        if len(eliminated) >= len(candidates):
-            return str(draw(candidates, seed))  # every survivor tied: the lot, not "no winner"
+        if len(eliminated) >= len(standing):
+            return str(draw(standing, seed))  # every survivor tied: the lot, not "no winner"
         for candidate in eliminated:
-            candidates.remove(candidate)
+            standing.remove(candidate)
 
-    return candidates.pop() if candidates else None
+    return str(standing.pop())
 
 
 def get_positional_score_winner(

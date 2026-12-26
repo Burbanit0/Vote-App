@@ -458,7 +458,7 @@
      ],
      "ref": {
       "file": "ballot_and_aggregation.py",
-      "line": 98,
+      "line": 100,
       "label": null,
       "expect": "def get_presidential_winner("
      }
@@ -1402,7 +1402,7 @@
     },
     {
      "file": "ballot_and_aggregation.py",
-     "line": 98,
+     "line": 100,
      "label": "get_presidential_winner",
      "expect": "def get_presidential_winner("
     }
@@ -1481,7 +1481,7 @@
     },
     {
      "file": "ballot_and_aggregation.py",
-     "line": 126,
+     "line": 128,
      "label": "allocate_seats",
      "expect": "def allocate_seats("
     }
@@ -2190,7 +2190,7 @@
     },
     {
      "file": "ballot_and_aggregation.py",
-     "line": 176,
+     "line": 178,
      "label": "resolve_confidence_vote",
      "expect": "def resolve_confidence_vote(ballots: list[bool], ballot_format: str = \"binary\", retain_ratio: float = 0.5) -> bool:"
     }

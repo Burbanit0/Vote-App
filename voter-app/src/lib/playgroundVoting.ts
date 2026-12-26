@@ -6,7 +6,7 @@
 // Voter utility for a candidate is -distance (closer = better). Everything derives
 // from that: rankings for ordinal rules, per-voter min-max scores for cardinal ones.
 
-import { bestIndex, drawIndex, edgeKey } from './tieLot';
+import { bestIndex, drawIndex, edgeKey, voterLotOrder } from './tieLot';
 
 // Points carry an optional 3rd axis. 1-D uses x (y=z=0); 2-D uses x,y (z=0);
 // 3-D uses all three. z is optional so every existing 2-D caller is unchanged.
@@ -355,22 +355,53 @@ function winBucklin(ranks: number[][], m: number, names: readonly string[]): num
   return bestIndex(tally, names);
 }
 
+/** Each ballot as its last place is read (the backend's `_read_from_the_bottom`): the candidates
+ *  it leaves out follow the ones it ranks, in the voter's own lot order, so the last place of a
+ *  short ballot goes to one of the unranked (D4). A voter is their place in `ranks`. A ballot
+ *  that ranks nobody stays empty: it vetoes no one. */
+export function readFromTheBottom(
+  ranks: number[][],
+  m: number,
+  names: readonly string[]
+): number[][] {
+  return ranks.map((r, voter) => {
+    if (r.length === 0 || r.length >= m) return r;
+    const unranked = Array.from({ length: m }, (_, i) => i).filter((i) => !r.includes(i));
+    return [...r, ...voterLotOrder(unranked, names, voter)];
+  });
+}
+
+/** How many ballots, read from the bottom, put each candidate still standing last. */
+function countLast(ballots: number[][], alive: readonly boolean[], m: number): number[] {
+  const last: number[] = new Array(m).fill(0);
+  for (const r of ballots) {
+    for (let k = r.length - 1; k >= 0; k--)
+      if (alive[r[k]]) {
+        last[r[k]] += 1;
+        break;
+      }
+  }
+  return last;
+}
+
+/** Last places among the candidates still standing: what anti-plurality and Coombs count. */
+export function lastPlaces(
+  ranks: number[][],
+  alive: readonly boolean[],
+  m: number,
+  names: readonly string[]
+): number[] {
+  return countLast(readFromTheBottom(ranks, m, names), alive, m);
+}
+
 /** Coombs: IRV but eliminate the candidate with the most LAST-place votes. */
 function winCoombs(ranks: number[][], m: number, names: readonly string[]): number {
   const alive: boolean[] = new Array(m).fill(true);
   let remaining = m;
+  const readUp = readFromTheBottom(ranks, m, names);
   while (remaining > 1) {
-    const first: number[] = new Array(m).fill(0);
-    const last: number[] = new Array(m).fill(0);
-    for (const r of ranks) {
-      const top = r.find((i) => alive[i]);
-      if (top !== undefined) first[top] += 1;
-      for (let k = r.length - 1; k >= 0; k--)
-        if (alive[r[k]]) {
-          last[r[k]] += 1;
-          break;
-        }
-    }
+    const first = pluralityCounts(ranks, alive, m);
+    const last = countLast(readUp, alive, m);
     const total = first.reduce((s, x) => s + x, 0);
     const leader = argmax(first);
     if (first[leader] > total / 2) return leader;
@@ -573,8 +604,7 @@ function winScore(scores: number[][], m: number, names: readonly string[]): numb
 
 /** Anti-plurality (veto): elect whoever is ranked LAST the fewest times. */
 function winAntiPlurality(ranks: number[][], m: number, names: readonly string[]): number {
-  const last = new Array(m).fill(0);
-  for (const r of ranks) last[r[r.length - 1]] += 1;
+  const last = lastPlaces(ranks, new Array(m).fill(true), m, names);
   return bestIndex(
     last.map((v) => -v),
     names

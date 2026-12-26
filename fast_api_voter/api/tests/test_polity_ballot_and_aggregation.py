@@ -183,3 +183,10 @@ def test_points_are_counted_over_the_candidates_on_offer_not_only_those_ranked()
     ballots = [["A"]] * 7 + [["C", "B"]] * 3 + [["D", "B"]] * 3 + [["E", "B"]] * 3
     assert get_presidential_winner(ballots, "borda", candidates=list("ABCDE")) == "A"
     assert get_presidential_winner(ballots, "borda", candidates=list("ABCDEF")) == "B"
+
+
+def test_coombs_reads_its_last_places_over_the_candidates_on_offer():
+    """D4. Nobody ranks D: once on offer it takes short ballots' last places, and B wins where A did."""
+    ballots = [["C"], ["B"], ["B", "A"], ["A"]]
+    assert get_presidential_winner(ballots, "coombs", candidates=list("ABC")) == "A"
+    assert get_presidential_winner(ballots, "coombs", candidates=list("ABCD")) == "B"
