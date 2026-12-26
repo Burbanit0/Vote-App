@@ -202,6 +202,11 @@ describe('a replay of short ballots reads each last place as the engine does (D4
     ranks.forEach(([only], i) => expect(vetoed[i]).not.toBe(abc[only].name));
   });
 
+  it('anti-plurality: an empty ballot vetoes no one', () => {
+    const tr = buildTraceFromBallots(abc, [...ranks, []], [], 'anti_plurality');
+    expect(tr.frames[tr.frames.length - 1].bars.reduce((s, x) => s + x, 0)).toBe(8 + 3);
+  });
+
   it('Coombs: round one eliminates B, not the A that two bullet votes rank alone', () => {
     const tr = buildTraceFromBallots(abc, ranks, [], 'coombs');
     expect(tr.frames[0].highlight).toEqual([1]);

@@ -145,6 +145,14 @@ def test_coombs_eliminates_on_the_last_places_of_the_unranked():
     assert RANKED_RULES["coombs"](ballots) == "B"
 
 
+@pytest.mark.parametrize("rule", ["anti_plurality", "coombs"])
+def test_an_empty_ballot_vetoes_no_one(rule):
+    """It names nobody, so it has no last place either: five of them change nothing."""
+    ballots = [["C", "B"], ["A", "B"], ["B", "A"]]
+    with_empty = ballots + [[] for _ in range(5)]
+    assert RANKED_RULES[rule](with_empty) == RANKED_RULES[rule](ballots)
+
+
 def test_a_candidate_no_ballot_ranks_is_not_in_the_field():
     """The candidates are read off the ballots. Nobody ranks A: the backend never considers it,
     where a field of four would give a never-vetoed A zero vetoes and the win."""

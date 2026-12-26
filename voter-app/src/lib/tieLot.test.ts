@@ -129,4 +129,8 @@ describe('the tie lot', () => {
     const drawn = voterLotOrder([0, 1, 2, 3], names, voter as number);
     expect(drawn.map((i) => names[i]).join('')).toBe(order);
   });
+
+  it('two candidates under one name keep the order they came in', () => {
+    expect(voterLotOrder([1, 0], ['A', 'A'], 0)).toEqual([1, 0]);
+  });
 });
