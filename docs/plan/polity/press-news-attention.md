@@ -272,8 +272,8 @@ readers' reactions at the sizes of the first run: half the citizens read, judgem
 Model runs of profile 15 and before are not comparable with those of 16 on this point.
 
 Two measures were owed, now that it is on: how varied its stories are, and whether runs with it end more or less alike than without.
-[Both are done](press-diversity-plan.md) (2026-12-26). The press does not make societies end up more alike (3,200 CPU runs, done twice). Over four runs on the 27B the journalist passes
-its limits at the very edge: 59.8% pledges for a limit of 60%, and at least three kinds of story in each run.
+[Both are done](press-diversity-plan.md) (2026-12-26). The press does not make societies end up more alike (3,200 CPU runs, done twice). Over four runs on the 27B (122 choices), by the rules of the table above:
+at least three kinds of story in each run, and 59.8% pledges for a limit of 60% (**holds, by one story**); laws 38 of 94 (40%, **holds**); petitions 7 of 119 (5.9%, **misses** the 1 in 10).
 
 ## What I expected
 

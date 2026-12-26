@@ -154,14 +154,17 @@ to use the GPU for something else. 122 choices. All figures come from `stage2/RE
 | **V1**, kinds told | 4 | 3 | 3 | 4 | pass |
 | Pledges, of the choices | 15 of 30 | 16 of 32 | 25 of 31 | 17 of 29 | |
 | **V2**, pledges, four runs together | | | | | **59.8%** (73 of 122), known to about 9 points either way: pass, limit 60% |
-| V4, issues covered (even draw) | 7 (6 to 9) | 9 (5 to 9) | 6 (5 to 6) | 7 (6 to 10) | reported |
-| V4, longest streak (even draw) | 5 (2 to 7) | 4 (2 to 6) | 6 (2 to 6) | 4 (2 to 6) | reported |
+| V4, issues covered (even draw: median, 95% range) | 7 (8, 6 to 9) | 9 (7, 5 to 9) | 6 (6, 5 to 6) | 7 (8, 6 to 10) | reported |
+| V4, longest streak (even draw: median, 95% range) | 5 (3, 2 to 7) | 4 (3, 2 to 6) | 6 (3, 2 to 6) | 4 (3, 2 to 6) | reported |
 
 - **V2 passes by one story.** 74 pledges would have been a miss. Read it as "at the limit", not as "varied".
 - **It depends on the society.** Pledges are 50 to 59% of the choices in three runs and 81% in seed 13.
 - **It is less varied than an even draw.** Entropy 1.37 bits, against 1.66 to 1.88 for even draws from the same lists; the most told kind of an even draw has 32 to 42%.
-- **But not on issues, nor in streaks**: both stay inside what even draws give, in all four runs.
+- **It covers as many issues as an even draw.** Its **streaks on one subject look a little longer**: each run is inside its own range, but all four are above the median. Added up they make 19, against a
+  median of 14, and 3.5% of even draws reach that. This sum was computed after seeing the results: a hint, not a finding.
 - **V5, told out of the lists that offered it**: pledge 73 of 121, law 38 of 94, petition 7 of 119, scandal 4 of 22, coalition split 0 of 1. The newest story: 114 of 122.
+- **Petitions miss an older rule.** V1 and V2 are the two limits this plan kept. [The journalist's page](press-news-attention.md) also asks for two others: petitions at least 1 time in 10 when offered, and
+  laws 1 in 4. Petitions make 7 of 119 (5.9%): **a miss**, where the 84 answers had 10.7%. Laws make 38 of 94 (40%): held, where the 84 answers had 24.6%.
 
 Listed without conclusion, as planned: all four runs are labelled `alternation` and in the plausible band, and none had a recall. Presidents elected: 73, 20, 43 (seed 11); 85, 54, 96 (seed 12); 66, 66, 22
 (seed 13); 44, 30, 30 (seed 14).
