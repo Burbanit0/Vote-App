@@ -57,12 +57,18 @@ def read_signs(events: Sequence[Mapping[str, Any]], snapshots: Sequence[Mapping[
         satisfied.append(satisfied_count / len(rows))
     winners = presidential_winners(events)
     total_ticks = (max(row["year"] for row in snapshots) + 1) * ticks_per_year
+    kinds = [e["event_type"] for e in events]
+    stopped_at_end = [e["payload"]["disengaged"] + e["payload"]["exited"] for e in events if e["event_type"] == "engagement_updated"]
     return {
         "resigned": statistics.mean(resigned),
         "satisfied_silence": statistics.mean(satisfied),
         "ignored": statistics.mean(ignored),
         "camp_changes": camp_changes(winners, 0, total_ticks)["camp_changes"],
         "longest_hold": office_summary(segment_terms(events, total_ticks))["longest_hold"],
+        # did the damage happen: not a sign
+        "bills_enacted": kinds.count("bill_enacted"),
+        "bills_proposed": kinds.count("bill_proposed"),
+        "stopped_at_end": stopped_at_end[-1] if stopped_at_end else 0,
     }
 
 
@@ -76,6 +82,13 @@ def _no_law(config: PolityConfig) -> PolityConfig:
 
 def _no_term_limit(config: PolityConfig) -> PolityConfig:
     return dataclasses.replace(config, institutions=dataclasses.replace(config.institutions, president_term_limit=None))
+
+
+def happened(name: str, runs: Sequence[Mapping[str, float]]) -> str:
+    """What an arm did, to check that its damage took effect."""
+    return (f"happened, {name}: {sum(r['bills_enacted'] for r in runs):.0f}/{sum(r['bills_proposed'] for r in runs):.0f} bills enacted,"
+            f" {statistics.median(r['stopped_at_end'] for r in runs):.0f} stopped at the end (median),"
+            f" {sum(r['longest_hold'] > 2 for r in runs)}/{len(runs)} runs with a hold over 2 terms")
 
 
 # sign: the reading that carries its alarm, and the damage that should set it off
@@ -122,8 +135,10 @@ def main() -> None:
             return list(pool.map(run_one, [(sign, seed) for seed in seeds]))
 
         healthy, check = arm("", first), arm("", fresh)
+        print(happened("healthy", healthy))
         for sign, (reading, _) in SIGNS.items():
             damaged = arm(sign, first)
+            print(happened(sign, damaged))
             alarms = alarm_rule(reading, [run[reading] for run in healthy])
             hit = sum(alarms(run[reading]) for run in damaged) / len(damaged)
             false = sum(alarms(run[reading]) for run in check) / len(check)
