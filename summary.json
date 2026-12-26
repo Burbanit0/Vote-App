@@ -1447,7 +1447,7 @@
   "code": 159,
   "test-flaky": 48
  },
- "generated_at": "2026-12-26T00:56:21Z",
+ "generated_at": "2026-12-26T02:57:45Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1693,7 +1693,7 @@
     "success": 87
    },
    "2026-12-26": {
-    "success": 6
+    "success": 7
    }
   },
   "CI Health Watchdog": {
@@ -1961,7 +1961,7 @@
     "success": 66
    },
    "2026-12-26": {
-    "success": 1
+    "success": 2
    }
   },
   "E2E Tests": {
@@ -2535,7 +2535,7 @@
     "success": 159
    },
    "2026-12-26": {
-    "skipped": 7,
+    "skipped": 12,
     "success": 10
    }
   },
@@ -2584,9 +2584,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-26T00:48:23Z",
+   "created_at": "2026-12-26T00:56:08Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51873144963"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51874004083"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2619,9 +2619,9 @@
   "Diff Mutation comment": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-26T00:47:53Z",
+   "created_at": "2026-12-26T01:00:34Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51873088549"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51874476485"
   },
   "E2E Tests": {
    "branch": "polity",
@@ -2696,9 +2696,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2026-12-26T00:57:29Z",
+   "created_at": "2026-12-26T01:06:36Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51874145302"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51875163555"
   },
   "zizmor online": {
    "branch": "polity",
@@ -2708,7 +2708,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51857907071"
   }
  },
- "runs": 9529,
+ "runs": 9543,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2738,12 +2738,12 @@
     "2026-12-23": 360,
     "2026-12-24": 415.0,
     "2026-12-25": 384,
-    "2026-12-26": 597
+    "2026-12-26": 578.5
    },
    "p50_s": 370,
-   "p95_s": 555,
+   "p95_s": 557,
    "queue_p50_s": 0,
-   "runs": 376
+   "runs": 377
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -2848,12 +2848,12 @@
     "2026-12-23": 157.0,
     "2026-12-24": 190,
     "2026-12-25": 211,
-    "2026-12-26": 204.5
+    "2026-12-26": 196
    },
    "p50_s": 186,
    "p95_s": 316,
    "queue_p50_s": 0,
-   "runs": 663
+   "runs": 664
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -3004,12 +3004,12 @@
     "2026-12-23": 13.0,
     "2026-12-24": 14.5,
     "2026-12-25": 15,
-    "2026-12-26": 174
+    "2026-12-26": 186.0
    },
    "p50_s": 15,
-   "p95_s": 113,
+   "p95_s": 118,
    "queue_p50_s": 0,
-   "runs": 292
+   "runs": 293
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
@@ -3027,12 +3027,12 @@
     "2026-12-23": 16.5,
     "2026-12-24": 16,
     "2026-12-25": 26.0,
-    "2026-12-26": 20
+    "2026-12-26": 17.5
    },
    "p50_s": 17,
    "p95_s": 106,
    "queue_p50_s": 0,
-   "runs": 296
+   "runs": 297
   },
   "E2E Tests": {
    "daily_p50_s": {
@@ -3062,12 +3062,12 @@
     "2026-12-23": 412,
     "2026-12-24": 458.0,
     "2026-12-25": 460,
-    "2026-12-26": 480.5
+    "2026-12-26": 436
    },
-   "p50_s": 438,
+   "p50_s": 436,
    "p95_s": 603,
    "queue_p50_s": 0,
-   "runs": 376
+   "runs": 377
   },
   "Frontend CI": {
    "daily_p50_s": {
@@ -3097,12 +3097,12 @@
     "2026-12-23": 13.0,
     "2026-12-24": 35,
     "2026-12-25": 26,
-    "2026-12-26": 251
+    "2026-12-26": 245.5
    },
    "p50_s": 23,
    "p95_s": 333,
    "queue_p50_s": 0,
-   "runs": 407
+   "runs": 408
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
@@ -3132,12 +3132,12 @@
     "2026-12-23": 57.5,
     "2026-12-24": 101.0,
     "2026-12-25": 105.5,
-    "2026-12-26": 119.0
+    "2026-12-26": 115
    },
    "p50_s": 92,
    "p95_s": 166,
    "queue_p50_s": 0,
-   "runs": 407
+   "runs": 408
   },
   "Human review attestation": {
    "daily_p50_s": {
@@ -3231,12 +3231,12 @@
     "2026-12-23": 53,
     "2026-12-24": 58,
     "2026-12-25": 63.0,
-    "2026-12-26": 58
+    "2026-12-26": 59.0
    },
-   "p50_s": 50,
+   "p50_s": 51,
    "p95_s": 162,
    "queue_p50_s": 0,
-   "runs": 315
+   "runs": 316
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -3283,12 +3283,12 @@
     "2026-12-23": 144,
     "2026-12-24": 152,
     "2026-12-25": 163.5,
-    "2026-12-26": 176.0
+    "2026-12-26": 137
    },
    "p50_s": 154,
-   "p95_s": 260,
+   "p95_s": 259,
    "queue_p50_s": 0,
-   "runs": 371
+   "runs": 372
   },
   "Workflow Lint": {
    "daily_p50_s": {
