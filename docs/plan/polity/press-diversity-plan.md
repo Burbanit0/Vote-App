@@ -135,8 +135,12 @@ With 112 choices the share is known to about 9 points either way, and the page s
 
 **These four runs say nothing on alikeness**: chance alone moves four against four by more than half. Their winners, recalls and labels are listed without conclusion.
 
-**Back to stage 1.** The scripted editor is drawn 2,000 times on **the lists the four runs really offered**. If the 27B's share of any kind, or of the newest story, falls outside what 95% of those draws give,
+**Back to stage 1.** The scripted editor is drawn 20,000 times on **the lists the four runs really offered**. If the 27B's share of any kind, or of the newest story, falls outside what 95% of those draws give
+(for all these shares together, see the note below),
 it was not a good copy. Its weights are then refitted on the four runs and stage 1 is run again on the same seeds. Both results are reported.
+
+**Note of 2026-12-26, before any of these runs.** The plan first said "95%" for each share taken alone. With seven shares, a perfect copy would then fail about one time in four by
+chance. The 95% now holds for all of them together. The rest is unchanged. A **choice** is an edition with at least two stories to pick from; a run cut short is continued from its last checkpoint.
 
 ## Stage 3, not recommended: alikeness on the model
 
@@ -181,7 +185,11 @@ If D2 matters, whatever D1 says, it is reported to the owner as a separate findi
 
 Outside the repo, in `polity-runs/bench/press/diversity/`: `pilot.py` and `size.py` (chance alone, `SIZING.txt`), `fit.py` and `variety.py` (the 27B's taste, `VARIETY.txt`),
 `run.py` and `read.py` (stage 1, **ready**). They were tried on 5 pilot seeds (401-405) for time and errors: 40 runs, no fallback, about 2.4 seconds each.
-That trial's comparisons were not looked at. Stage 2's reading script is not written.
+That trial's comparisons were not looked at.
 
-SHA-256, first 12 characters: `run.py` aaa28baa0fe3, `fit.py` c1e8e7832f44, `read.py` 0ea2f1afd646, `scripted_tip.py` b35557b50429, the 84 answers
+`stage2.sh` and `read2.py` (stage 2, **ready, not run**). The launcher was rehearsed with stand-ins for the server, the GPU and the runs: it stops on a second fallback or a crash, then continues where
+it stopped. The reading script was tried on the run of 2026-12-25 and gives back its known figures (pledge 27 of 28). `check2.py` compares its reading of the lists with the journal on three scripted runs,
+for all six kinds of story.
+
+SHA-256, first 12 characters: `run.py` aaa28baa0fe3, `fit.py` c1e8e7832f44, `stage2.sh` 6c0b367adc01, `read2.py` 4df22ea20929, `read.py` 0ea2f1afd646, `scripted_tip.py` b35557b50429, the 84 answers
 (`news-late-check/answers.jsonl`) 901bd9098dab.
