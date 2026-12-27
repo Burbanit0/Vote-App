@@ -43,7 +43,7 @@ The first two columns were run again as a check. They give the published figures
 
 **The sign "a main issue ignored" still fails,** but it separates better: it alarms in 63% of damaged runs (20% before; 80% needed) and in 13% of fresh healthy ones (10% allowed). With more laws passed, fewer citizens are ignored: 43% in the median healthy run, against 54% without the rules (on other seeds). The other two signs, read by the same command, fail too: 47% and 13% of damaged runs.
 
-**A reading left to the owner.** The question put to the owner described test 1 as laws passed *and* the ignored main issue. The rule written here let only laws and turnout decide. If the sign had to pass too, test 1 fails and the rules go back off.
+**Kept on by the owner (2026-12-27), although the sign fails.** The question put to the owner had described test 1 as laws passed *and* the ignored main issue, while the rule written here let only laws and turnout decide. Asked again with the results in hand, the owner kept the rules on.
 
 **Variety of runs, measured after the review** (`diversity.py`, same folder; not part of the registered rules). Runs by type out of 30, and entropy:
 
