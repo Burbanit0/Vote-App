@@ -422,7 +422,8 @@ path) → campaign positioning → every citizen ranks candidates (the kernel's 
 tolerance → `two_round` runoff.
 
 **Blank is a real competitor.** It is an ordinary option in the field, so it can win the runoff, in
-which case there is simply no president (`election_no_winner`). Optionally (`blank_vote_competitive`,
+which case no president is elected (`election_no_winner`); with `snap_election_on_recall` (on in the three
+run profiles) the election is held again on the next tick, nobody barred. Optionally (`blank_vote_competitive`,
 off in `polity_config.yaml`, on in the flagship, exploration and scenario profiles) a blank share of first
 choices above 50% invalidates the election and forces a rerun.
 

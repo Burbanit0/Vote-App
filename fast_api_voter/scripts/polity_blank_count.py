@@ -7,7 +7,8 @@ Usage (from fast_api_voter/):
 A rule run journals a presidential election's blank share only when it invalidates the election, so the presidential
 ballots are read by wrapping the engine's own ballot builder. The legislative counts come from the journal. For both,
 "no acceptable choice" among abstainers is what each would have found had they gone: no candidate, or no party,
-within their blank line.
+within their blank line. Abstainers are split by why they stayed home: gave up (ADR-021, may come back), left for
+good, or indifferent (ADR-039).
 """
 from __future__ import annotations
 
@@ -25,7 +26,6 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.domain.polity import run_polity_simulation as engine  # noqa: E402
-from api.domain.polity.institutional_clock import ElectionType, InstitutionalClock  # noqa: E402
 from api.domain.polity.legitimacy import mandate_strength  # noqa: E402
 from api.domain.polity.profiles import flagship_config  # noqa: E402
 from api.domain.polity.simple_rules import BLANK_LABEL, candidate_utility, choose_party, utility_ballot  # noqa: E402
@@ -35,6 +35,12 @@ from api.engine.utils.simulation_ranked_utils import (  # noqa: E402
 
 PROFILES = ("flagship", "scenario")  # flagship is the runner's default --profile
 THRESHOLDS = (0.05, 0.10, 0.20, 0.50)
+CAUSES = ("disengaged", "exited", "indifferent")
+
+
+def by_cause(abstainers: list[Any]) -> dict[str, int]:
+    """Why each stayed home: their engagement, or indifference for an active citizen."""
+    return {cause: sum((v.engagement if not v.engaged else "indifferent") == cause for v in abstainers) for cause in CAUSES}
 
 
 def two_rounds(ballots: list[list[str]]) -> dict[str, Any]:
@@ -51,8 +57,9 @@ def two_rounds(ballots: list[list[str]]) -> dict[str, Any]:
         neither = sum(ballot.index(BLANK_LABEL) < min(ballot.index(f) for f in finalists if f != BLANK_LABEL) for ballot in ballots)
         reading["round2"] = {
             "blank": counted.count(BLANK_LABEL), "neither": neither, "blank_finalist": BLANK_LABEL in finalists,
+            "tied": len({counted.count(f) for f in finalists}) < len(finalists),
         }
-        if len({counted.count(f) for f in finalists}) < len(finalists):
+        if reading["round2"]["tied"]:
             winner = get_two_round_winner(ballots)  # a tied runoff is drawn by lot
     assert winner is not None and winner == get_two_round_winner(ballots), "this count and the engine's disagree"
     reading["blank_won"] = winner == BLANK_LABEL
@@ -63,7 +70,7 @@ def two_rounds(ballots: list[list[str]]) -> dict[str, Any]:
 def read_run(profile: str, population: int, seats: int, years: int, seed: int) -> list[dict[str, Any]]:
     """One run's elections, one row each."""
     rows: list[dict[str, Any]] = []
-    hidden_assembly: dict[int, int] = {}
+    assembly_abstainers: dict[int, tuple[dict[str, int], dict[str, int]]] = {}
     original = engine._presidential_ballots
     original_assembly = engine._hold_legislative_election
 
@@ -76,25 +83,23 @@ def read_run(profile: str, population: int, seats: int, years: int, seed: int) -
             if utility_ballot(v, nominees, config.vote, incumbent=incumbent) is not None
         }
         assert len(cast) == len(ballots)
+        home = [c for c in citizens if c.citizen_id not in cast]
+        hidden = [c for c in home if max(candidate_utility(c, n, config.vote, incumbent) for n in nominees) < -c.blank_threshold]
         rows.append({
             "office": "president", "tick": tick, "registered": len(citizens), "abstained": abstained,
-            "candidates": len(nominees), "hidden_blank": sum(
-                c.citizen_id not in cast
-                and max(candidate_utility(c, n, config.vote, incumbent) for n in nominees) < -c.blank_threshold
-                for c in citizens
-            ), **two_rounds(ballots),
+            "candidates": len(nominees), "why": by_cause(home), "hidden_why": by_cause(hidden), **two_rounds(ballots),
         })
         return ballots, abstained
 
     def watched_assembly(*args: Any, **kwargs: Any) -> tuple[dict[int, int], dict[int, float]]:
         citizens, parties, config, _journal, tick = args
         voted = {v.citizen_id for v in engine._voters(citizens, config, tick)}
-        hidden_assembly[tick] = sum(
-            c.citizen_id not in voted and choose_party(
-                c, parties, kwargs.get("governing"), config.vote.policy_retrospection, config.vote.economic_voting,
-            ) is None
-            for c in citizens
-        )
+        home = [c for c in citizens if c.citizen_id not in voted]
+        hidden = [
+            c for c in home
+            if choose_party(c, parties, kwargs.get("governing"), config.vote.policy_retrospection, config.vote.economic_voting) is None
+        ]
+        assembly_abstainers[tick] = (by_cause(home), by_cause(hidden))
         return original_assembly(*args, **kwargs)
 
     engine._presidential_ballots = watched  # type: ignore[assignment]
@@ -118,12 +123,16 @@ def read_run(profile: str, population: int, seats: int, years: int, seed: int) -
             rows.append({
                 "office": "assembly", "tick": event["tick"], "registered": voters + payload.get("abstained", 0),
                 "abstained": payload.get("abstained", 0), "voters": voters, "blank": payload["blank_count"],
-                "hidden_blank": hidden_assembly[event["tick"]],
+                "why": assembly_abstainers[event["tick"]][0], "hidden_why": assembly_abstainers[event["tick"]][1],
             })
-    clock = InstitutionalClock.from_config(config.institutions, config.run, config.sortition_chamber)
+    # What vacated the office before each snap election: a recall, or an election nobody won
+    snap = {
+        e["payload"]["next_attempt_tick"]: "recall" if e["payload"].get("recalled_citizen_id") is not None else "no winner"
+        for e in events if e["event_type"] == "snap_election_triggered"
+    }
     for row in rows:
         if row["office"] == "president":
-            row["calendar"] = clock.election_at(row["tick"]) in (ElectionType.PRESIDENTIAL, ElectionType.BOTH)
+            row["snap_after"] = snap.get(row["tick"])  # None: a scheduled election
         row.update(profile=profile, population=population, seed=seed, ticks_per_year=config.run.ticks_per_year, years=years)
     return rows
 
@@ -165,13 +174,16 @@ def summarise(rows: list[dict[str, Any]]) -> None:
     assembly = [r for r in rows if r["office"] == "assembly"]
     runoffs = [r for r in president if r["round2"] is not None]
     report("president, first round", president)
-    report("president, first round, calendar elections", [r for r in president if r["calendar"]])
-    report("president, first round, snap elections", [r for r in president if not r["calendar"]])
+    report("president, first round, scheduled elections", [r for r in president if r["snap_after"] is None])
+    report("president, first round, snap elections", [r for r in president if r["snap_after"] is not None])
     report("president, second round, as counted today", [{**r, "blank": r["round2"]["blank"]} for r in runoffs])
     report("president, second round, neither finalist acceptable", [{**r, "blank": r["round2"]["neither"]} for r in runoffs])
     report("assembly", assembly)
     print(f"  runoffs: {len(runoffs)}/{len(president)}; Blank a finalist in "
-          f"{sum(r['round2']['blank_finalist'] for r in runoffs)}; Blank won {sum(r['blank_won'] for r in president)}")
+          f"{sum(r['round2']['blank_finalist'] for r in runoffs)}; Blank won {sum(r['blank_won'] for r in president)}, "
+          f"of them drawn by lot on a tie {sum(r['blank_won'] and r['round2']['tied'] for r in runoffs)}")
+    print("  snap elections, by what vacated the office: " + ", ".join(
+        f"{cause} {sum(r['snap_after'] == cause for r in president)}" for cause in ("recall", "no winner")))
     elected = [r for r in president if r["mandate"] is not None]
     print(f"  candidates per election, median {statistics.median(r['candidates'] for r in president):g}")
     print(f"  winners: {len(elected)}; mandate (share ranking the winner above the Blank), median "
@@ -183,9 +195,14 @@ def summarise(rows: list[dict[str, Any]]) -> None:
         print(f"  {office}, abstained, of registered: {abstained / registered:.1%}; "
               f"per election {spread([r['abstained'] / r['registered'] for r in held])}")
         if abstained:
-            hidden = sum(r["hidden_blank"] for r in held)
-            print(f"  {office}, abstainers with no acceptable choice: {hidden / abstained:.1%} of abstainers, "
-                  f"{hidden / registered:.1%} of registered")
+            why = {cause: sum(r["why"][cause] for r in held) for cause in CAUSES}
+            hidden = {cause: sum(r["hidden_why"][cause] for r in held) for cause in CAUSES}
+            assert sum(why.values()) == abstained
+            print(f"  {office}, abstainers with no acceptable choice: {sum(hidden.values()) / abstained:.1%} of abstainers, "
+                  f"{sum(hidden.values()) / registered:.1%} of registered")
+            for cause in CAUSES:
+                print(f"    {cause}: {why[cause] / registered:.1%} of registered, of whom with no acceptable choice "
+                      f"{hidden[cause] / registered:.1%} of registered")
         decade = {name: [r for r in held if low <= r["tick"] / r["ticks_per_year"] < high]
                   for name, low, high in (("first ten years", 0, 10), ("last ten years", held[0]["years"] - 10, held[0]["years"] + 1))}
         print(f"  {office}, blank of voters: " + "; ".join(
