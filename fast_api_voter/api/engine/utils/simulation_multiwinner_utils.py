@@ -478,20 +478,10 @@ def get_phragmen_result(
 
         for c in remaining:
             supporters = [i for i, b in enumerate(approval_ballots) if c in b]
-            if not supporters:
-                continue
-
-            # Each supporter's new load = old_load + 1/|supporters|
+            # Each supporter's new load = old_load + 1/|supporters| (every candidate has
+            # one: they are read off the ballots).
             load_increment = 1.0 / len(supporters)
-            new_max = max(
-                (loads[i] + load_increment for i in supporters),
-                default=0.0,
-            )
-
-            max_loads[c] = new_max
-
-        if not max_loads:
-            break
+            max_loads[c] = max(loads[i] + load_increment for i in supporters)
 
         # An exact tie is drawn by lot, never by name (#926).
         best_candidate = tie_lot.best(max_loads, lambda c: -max_loads[c], seed)
