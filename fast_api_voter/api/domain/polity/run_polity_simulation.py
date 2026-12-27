@@ -1598,15 +1598,20 @@ def _read_bill(
         return
     if reading == 1 and _chamber_suspends(context, state, legislature, bill):
         return
-    old_values = [legislature.policy[d] for d in bill.dimensions]
     before = legislature.policy
+    _enact(context, legislature, bill, overridden=opposed)
+    _rupture(context, state, legislature, bill, before, vote.yes_parties)
+
+
+def _enact(context: TickContext, legislature: Legislature, bill: Bill, *, overridden: bool) -> None:
+    """The bill moves the policy in force; ADR-048: its entry says when it passed over the president's block."""
+    old_values = [legislature.policy[d] for d in bill.dimensions]
     legislature.policy = bill.enacted(legislature.policy)
     legislature.bills_enacted += 1
-    journal.write_event(tick=tick, citizen_id=None, event=BillEnacted(
+    context.journal.write_event(tick=context.tick, citizen_id=None, event=BillEnacted(
         bill_id=bill.bill_id, dimensions=list(bill.dimensions), old_values=old_values, new_values=list(bill.proposal),
-        enacted=legislature.bills_enacted, overridden=1 if opposed else OMIT,
+        enacted=legislature.bills_enacted, overridden=1 if overridden else OMIT,
     ))
-    _rupture(context, state, legislature, bill, before, vote.yes_parties)
 
 
 def _opposes(president: Citizen, legislature: Legislature, bill: Bill, rules: LegislationConfig) -> bool:
