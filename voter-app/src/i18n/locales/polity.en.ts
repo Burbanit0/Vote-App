@@ -42,6 +42,7 @@ const polityEn: PolityKeys = {
       legislative_result: 'A new assembly is elected.',
       coalition_ruptured: 'The governing coalition breaks.',
       bill_enacted: 'A bill becomes law.',
+      bill_overridden: 'A bill becomes law over the president’s block.',
       bill_blocked: 'A bill is blocked.',
     },
     legitimacy: 'Legitimacy',
@@ -413,6 +414,8 @@ const polityEn: PolityKeys = {
     reading: 'Reading {{n}}',
     yes: 'Yes: {{count}}',
     no: 'No: {{count}}',
+    overridden:
+      'The president would have blocked this bill. The assembly’s majority was large enough to pass it anyway.',
     conceded: 'Voted yes because the coalition agreement binds them: {{parties}}.',
     review: 'Review by the citizens’ chamber',
     talksTitle: 'The talks',

@@ -285,6 +285,7 @@ class PolityRecordEntry(_Model):
     positions: List[float] = Field(..., description="A pledge's position on every issue; empty otherwise.")
     moves: List[PolityIssueMove]
     readings: List[PolityBillReading]
+    overridden: bool = Field(..., description="A law the president would have blocked, carried past them by the assembly.")
     review: Optional[PolityTally] = Field(None, description="The sortition chamber's review of a bill.")
     seats: List[PolitySeats] = Field(..., description="The assembly's seats when it was elected or a coalition was discussed.")
     coalition: List[int] = Field(..., description="The partners, or the parties that left a ruptured coalition.")

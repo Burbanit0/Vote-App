@@ -46,6 +46,7 @@ const polityFr = {
       legislative_result: 'Une nouvelle assemblée est élue.',
       coalition_ruptured: 'La coalition au gouvernement se brise.',
       bill_enacted: 'Un projet devient loi.',
+      bill_overridden: 'Un projet devient loi malgré le blocage de la présidence.',
       bill_blocked: 'Un projet de loi est bloqué.',
     },
     legitimacy: 'Légitimité',
@@ -419,6 +420,8 @@ const polityFr = {
     reading: 'Lecture {{n}}',
     yes: 'Pour : {{count}}',
     no: 'Contre : {{count}}',
+    overridden:
+      'La présidence aurait bloqué ce projet. La majorité de l’assemblée était assez large pour l’adopter quand même.',
     conceded: 'Ont voté pour parce que l’accord de coalition les engage : {{parties}}.',
     review: 'Contrôle de la chambre tirée au sort',
     talksTitle: 'Les négociations',

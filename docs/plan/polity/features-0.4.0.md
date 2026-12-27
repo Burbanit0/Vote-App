@@ -100,7 +100,7 @@ Every [work order](../vote-app/WORK_ORDERS_2026-11.md), including the three feat
 ## Decided (the owner, 2026-12-27)
 
 1. Keep items 1 to 5; items 6 to 9 are for later.
-2. Item 2: run the two tests, and turn the coalition rules on if the first one holds. **Done the same day:** it held and they are on; the re-election test failed and those settings stay off ([results](coalition-rules-tests.md#results)). Left: mark an override in the journal and on screen.
+2. Item 2: run the two tests, and turn the coalition rules on if the first one holds. **Done the same day:** it held and they are on; the re-election test failed and those settings stay off ([results](coalition-rules-tests.md#results)). An override is marked in the journal and on screen since the same day.
 3. Item 5: the full budget, in 0.4.0.
 
 ## Where this comes from

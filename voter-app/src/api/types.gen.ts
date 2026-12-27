@@ -5827,6 +5827,11 @@ export interface components {
             /** Outcome */
             outcome?: ("enacted" | "rejected" | "blocked" | "suspended" | "pending" | "formed" | "failed" | "ruptured" | "ratified" | "expired" | "lapsed" | "confidence_vote" | "kept" | "lost" | "stayed" | "removed" | "elected" | "no_winner" | "invalidated") | null;
             /**
+             * Overridden
+             * @description A law the president would have blocked, carried past them by the assembly.
+             */
+            overridden: boolean;
+            /**
              * Party Id
              * @description The party that proposed a government bill.
              */

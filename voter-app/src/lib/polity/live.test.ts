@@ -120,6 +120,14 @@ describe('momentAt', () => {
     expect(momentAt(overview, 5).turnout).toBeNull();
   });
 
+  it('tells a law passed over the president’s block from an ordinary one', () => {
+    const law = (details: Record<string, number>) =>
+      momentAt(liveOverview({ timeline: [{ tick: 2, event_type: 'bill_enacted', details }] }), 2)
+        .events;
+    expect(law({ enacted: 1, overridden: 1 })).toEqual(['bill_overridden']);
+    expect(law({ enacted: 1 })).toEqual(['bill_enacted']);
+  });
+
   it('does not call a term that ended at an election nobody won a removal', () => {
     const [term] = overview.terms;
     expect(headline(3, liveOverview({ terms: [{ ...term, ended_by: 'election' }] }))).toBe(
