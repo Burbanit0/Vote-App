@@ -52,7 +52,7 @@ re-election settings (ADR-049).
    [targets](plan/polity/realism-targets.md), coalition discipline with an override (ADR-048, #1258) takes
    bills enacted from 15% to 60%, but both are off in every profile. Re-election has three settings
    built, off too (ADR-049, #1260): with all three on, 78% of the presidents who run again win instead
-   of 42%, inside the 60% to 80% target on seeds 1-30 (seeds 31-60 are still unseen). With ADR-048 on as well
+   of 42%, inside the 60% to 80% target on seeds 1-30 (not yet checked on other seeds). With ADR-048 on as well
    it is 86%, above the target. `develop` has the new `/polity` page and the reference runs since
    #1256; they reach the live site with the next release, which also waits on every
    [work order](plan/vote-app/WORK_ORDERS_2026-11.md) (the owner's rule).
