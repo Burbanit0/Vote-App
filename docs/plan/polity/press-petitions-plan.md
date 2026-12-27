@@ -10,7 +10,7 @@ The model journalist told a petition 7 times out of the 119 lists that offered o
 - **Counted by petition, it already tells nearly half of them: 7 of 16 (44%).** The 5.9% counts each petition about seven times, once for every list it was on (its launch, then its ending, a
   year each). Both figures are true. The 5.9% makes
   the journalist look far more deaf to petitions than it is.
-- **One real flaw remains: the launch line does not say what the petition is about.** In 6 of the 11 fresh launches it passed over, the journalist's own reasoning complains about that.
+- **One real flaw remains: the launch line does not say what the petition is about.** In 7 of the 11 fresh launches it passed over, the journalist's own reasoning complains about that.
 - **If this is built**: give it the missing facts (the subject, the support so far, what a petition can lead to). No instruction, no quota: the choice stays its own.
 - **Recommendation: not now.** A petition story has no effect on its readers today, so telling more of them would change nothing but the newspaper. The better moment is when petitions are given an effect.
 
@@ -29,15 +29,15 @@ And by story, each counted once however many lists it was on:
 | | Told at least once | Offered |
 |---|---|---|
 | President's moves away from the pledge | 71 (73%) | 97 |
-| Laws | 20 (67%) | 30 |
+| Laws | 28 (72%) | 39 |
 | Scandals | 3 (50%) | 6 |
 | **Petitions** | **7 (44%)** | **16** |
 
-Petitions come last, and not by far. With 16 petitions, 44% is known to about 24 points either way.
+Petitions come last. With 16 of them, 44% is known to about 24 points either way. It is also the most favourable count: a petition has two chances, its launch and its ending. Counted apart, 7 of 31 were told (23%).
 
 1. **Three times out of four, the petition offered is old news.** Each launch and each ending stays on the list for a year. Old stories are almost never told, whatever they are: the
    journalist took the newest story 114 times out of 122. So the 1 in 10 can only come from fresh petitions, and it needs **about 35% of them told**, against 19% now (6 of 31).
-2. **A launch says too little.** "It's so vague - we don't know what the petition is about", "what's the petition about? The lines don't say". Six of the 11 fresh launches it did not tell got a remark
+2. **A launch says too little.** "It's so vague - we don't know what the petition is about", "what's the petition about? The lines don't say". Seven of the 11 fresh launches it did not tell got a remark
    like these, and none of the 4 it told. A bill and a pledge name their issue and give figures.
 3. **An ending is a failure.** All 16 ended with 3% to 18% of signatures, for 25% needed. The journalist calls them "less dramatic" or "a 'nothing happened' story". That is a fair judgement.
 
@@ -47,7 +47,7 @@ These are the model's own words about its choice. They suggest a cause and do no
 
 | Question | Finding | Read in | What it means here |
 |---|---|---|---|
-| How much of citizens' action makes the news? | Little: 11% of 4,582 demonstrations in Brussels reached the evening news of one of two stations | [Wouters, 2013](https://medialibrary.uantwerpen.be/oldcontent/container2608/files/Wouters%20-%20From%20street%20to%20screen.pdf), full text | to compare with the 44%, not with the 5.9%: these studies count each event once. Our journalist already covers more than Brussels television |
+| How much of citizens' action makes the news? | Little: 11% of 4,582 demonstrations in Brussels reached the evening news of one of two stations | [Wouters, 2013](https://medialibrary.uantwerpen.be/oldcontent/container2608/files/Wouters%20-%20From%20street%20to%20screen.pdf), full text | to compare with the 44%, not with the 5.9%: these studies count each event once. By that count our journalist covers more than Brussels television |
 | Or more, in a local paper? | 46% of protests in one American city were covered by at least one of two papers | [Oliver and Maney, 2000](https://users.ssc.wisc.edu/~peoliver/PROTESTS/ArticleCopies/olivermaneyajssep2000.pdf), full text | about the same as our 44%. The rate depends a lot on the place |
 | What decides it? | Size first. In Brussels, 4.3% for under 26 people and 51% for over 5,000, other things equal. In the American city, 18% for 1 to 5 people and all 9 protests over 500 | both | **tell the journalist how many signed.** This can also work against small petitions |
 | Does the subject count? | Yes: protests about a law under discussion were the most covered | Oliver and Maney, abstract | **tell it the subject** |
@@ -67,8 +67,8 @@ Two lines of the list, nothing else. The figures below are invented examples.
 **The subject is real, not invented for the paper.** In runs like these, a citizen launches or signs when the president stands too far from their own views, counted issue by issue with their own
 priorities. The subject is the issue that weighs most in that distance, which is not always the one where they stand furthest apart: hence "counts most", never "disagrees most". It is written as a disagreement, never as a demand: nobody in the simulation writes the petition's text.
 
-How clear is it? Estimated on the 12 launches where the yearly snapshots allow it: the main issue is 24% to 62% of the **author's** distance, where an even split over 20 issues would give 5%. **Signers**
-agree less with each other: their most common issue goes from 1 signer in 6 to half of them. So the ending gives the count, and names no issue when fewer than a third of the signers share one.
+How clear is it? Estimated on the 11 launches where the yearly snapshots allow it, with the priorities of the end of the run (a rough figure, from no saved script): the main issue is 24% to 62% of the **author's** distance, where an even split over 20 issues would give 5%. **Signers**
+agree less with each other: their most common issue goes from about 1 signer in 5 to half of them. So the ending gives the count, and names no issue when fewer than a third of the signers share one.
 
 **In the code.** The subject is worked out when the petition is launched and when it ends, and written in those two journal events, only when the model journalist is on. Runs without it keep the same journal, byte for
 byte. The support so far is counted from the signatures already in the journal.
@@ -134,7 +134,7 @@ With 120 launches, a rise from 27% to 50% would be seen 96 times in 100, to 45% 
 
 ## Seen on the way
 
-**Petitions run like clockwork.** In all four runs one is launched at ticks 0, 8, 16, 24 and 32: as soon as the rules allow, every two years. All 16 that ended had failed, most of the signatures (117 of 153) coming in the
+**Petitions run like clockwork.** In all four runs one is launched at ticks 0, 8, 16, 24 and 32: as soon as the rules allow, every two years. All 16 that ended had failed. Over the 20 launched, most signatures (117 of 153) came in the
 first quarter. A society where a petition is open half of the time, and never succeeds, gives a newspaper little to say. This may be the deeper reason, and it concerns the citizens' behaviour, not the press. Not part of this plan.
 
 ## To decide
