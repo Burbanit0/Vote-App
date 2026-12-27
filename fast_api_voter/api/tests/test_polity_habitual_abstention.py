@@ -12,7 +12,7 @@ import yaml
 
 from api.domain.polity.citizen import Citizen, Office, Role, generate_population
 from api.domain.polity.config import PolityConfigError, load_config
-from api.domain.polity.run_polity_simulation import _referendum_ballots, audit_sample, ballots_today, run_simulation, stays_home
+from api.domain.polity.run_polity_simulation import _abstention_causes, _referendum_ballots, audit_sample, ballots_today, run_simulation, stays_home
 from api.domain.polity.tick_state import TickState
 from api.tests.polity_golden import golden_config
 
@@ -71,6 +71,14 @@ def test_every_abstention_at_an_election_has_one_cause(tmp_path: Path) -> None:
         causes.setdefault(event["event_type"], set()).update(payload.get("abstained_by", {}))
     assert causes["elected"] == {"away", "indifferent"}
     assert causes["legislative_result"] == {"away"}  # a party vote has no indifference rule
+
+
+def test_a_citizen_who_gave_up_is_not_counted_as_kept_away_too() -> None:
+    config = load_config()
+    config = dataclasses.replace(config, vote=dataclasses.replace(config.vote, habitual_abstention=1.0))
+    citizens = generate_population(config.citizens, 8, seed=1)
+    citizens[0].engagement = citizens[1].engagement = "disengaged"
+    assert _abstention_causes(citizens, config, 0) == {"gave_up": 2, "away": 6}
 
 
 def test_nobody_kept_home_is_sampled_for_the_model_audit() -> None:
