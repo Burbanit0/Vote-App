@@ -6,6 +6,7 @@ import {
   condorcetWinnerIdx,
   fieldWinnerName,
   winRegionGrid,
+  computeRanks,
   randomBallotShares,
   randomBallotProbGrid,
   sampleVoters,
@@ -1227,5 +1228,17 @@ describe('pluralityCounts / argmax', () => {
     expect(argmax([1, 5, 5, 2])).toBe(1);
     expect(argmax([3, 3])).toBe(0);
     expect(argmax([0, 2, 7])).toBe(2);
+  });
+});
+
+describe('computeRanks without names', () => {
+  it("still draws a voter's tie, over the indices", () => {
+    const tied = Array.from({ length: 40 }, () => ({ x: 0, y: 0 }));
+    const firsts = computeRanks(tied, [
+      { x: -1, y: 0 },
+      { x: 1, y: 0 },
+    ]).map((r) => r[0]);
+
+    expect(new Set(firsts)).toEqual(new Set([0, 1]));
   });
 });
