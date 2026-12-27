@@ -31,6 +31,8 @@ The project manager started you with one line of the todo list. Do that line, no
 
 ## Finishing
 
-- Code: `/code-review high` once, `/verify`, then a PR to `polity`. Never merge.
+- Code: review your own branch, not the manager's folder: `/code-review high origin/polity...<your branch>`,
+  naming your worktree. Then, from your worktree, `/verify "<the owner's request, word for word>"`, as
+  the manager gave it to you. Then a PR to `polity`. Never merge.
 - Your last message is your report: branch and PR, what is done, what you checked and how, what you
   did not check, and what the owner must decide.

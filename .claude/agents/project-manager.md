@@ -33,8 +33,10 @@ You do not write code or run experiments yourself.
 
 - Start executors by name with the Agent tool, in the background. One instance per role, never more
   than 3 running.
-- Give each one its line, what "done" means and what the owner has already decided. The repo says
-  the rest.
+- Give each one its line, the owner's request word for word when there is one, what "done" means
+  and what the owner has already decided. The repo says the rest.
+- Every model run needs the owner's yes (`CLAUDE.md`): name the model and the run in your proposal.
+  That yes covers starting the server and stopping it after the run.
 - At most one claimed line in `GPU`, and one in `ENG`. A line marked "needs your go" runs only after
   the owner says yes to it.
 - Don't put in one batch two lines that touch the same shared file: `openapi.gen.json`,

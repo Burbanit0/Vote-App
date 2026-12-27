@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -57,11 +58,24 @@ def read_payload() -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+def _git_dirs(folder: Path) -> list[str]:
+    """[the repository's shared git dir, the checkout's top], or [] outside git."""
+    try:
+        res = subprocess.run(["git", "-C", str(folder), "rev-parse", "--path-format=absolute",
+                              "--git-common-dir", "--show-toplevel"], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    return res.stdout.splitlines() if res.returncode == 0 else []
+
+
 def checkout_of(path: Path) -> Path | None:
-    """The checkout of this repo that holds `path`: this one, or another worktree
-    (the agent team gives each executor its own)."""
+    """The checkout of this repo that holds `path`: this one, or another of its worktrees
+    (the agent team gives each executor its own). None for any other folder, whatever it
+    contains: the guards run that checkout's fast gate."""
     path = path.resolve()
-    return next((d for d in (path, *path.parents) if (d / ".claude" / "hooks" / "guardlib.py").is_file()), None)
+    folder = next((d for d in (path, *path.parents) if d.is_dir()), None)
+    found, ours = _git_dirs(folder) if folder else [], _git_dirs(ROOT)
+    return Path(found[1]) if found and ours and found[0] == ours[0] else None
 
 
 def rel_path(path: str) -> str:
@@ -164,9 +178,12 @@ def shell_segments(command: str) -> list[list[str]]:
             argv = shlex.split(seg)
         except ValueError:
             argv = seg.split()
-        # Drop leading VAR=value assignments and common wrappers.
-        while argv and (re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]) or argv[0] in {"sudo", "env", "command", "time", "nohup"}):
-            argv = argv[1:]
+        # A subshell's brackets, then leading VAR=value assignments, shell keywords and common wrappers.
+        if argv and argv[-1].count(")") > argv[-1].count("("):
+            argv[-1] = argv[-1].rstrip(")")
+        while argv and (re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]) or argv[0].startswith("(")
+                        or argv[0] in {"sudo", "env", "command", "time", "nohup", "exec", "do", "then", "else", "{", "!"}):
+            argv = [argv[0][1:], *argv[1:]] if argv[0].startswith("(") and argv[0] != "(" else argv[1:]
         if argv:
             out.append(argv)
     return out

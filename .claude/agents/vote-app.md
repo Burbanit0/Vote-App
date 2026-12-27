@@ -12,3 +12,4 @@ You own the app outside Polity: the voting engine on both sides (`playgroundVoti
 backend), Playground, Vote Lab and the API.
 
 - A change to a voting rule goes through `parity-guardian`; a new rule also through `axiom-checker`.
+  The end-of-turn parity check does not see your worktree: run the parity test yourself.

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -218,15 +219,6 @@ def edit(path: str, old: str, new: str) -> str | None:
         "file_path": path, "old_string": old, "new_string": new}}))
 
 
-def other_checkout(tmp: str, gate: str = "exit 0") -> Path:
-    """A second checkout of this repo, as far as the guards can tell."""
-    for name, text in ((".claude/hooks/guardlib.py", ""), ("scripts/fast-gate.sh", gate + "\n")):
-        path = Path(tmp, name)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
-    return Path(tmp)
-
-
 class ModelServerGuard(unittest.TestCase):
     STARTS = [
         "llama-server -m m.gguf --port 8080",
@@ -238,6 +230,12 @@ class ModelServerGuard(unittest.TestCase):
         "systemd-run --user --unit=polity-x docker compose -f docker-compose.llm.yml up",
         "nohup llama-server -m m.gguf &",
         "bash -lc 'ollama serve'",
+        "docker start ollama-polity",
+        "docker run --gpus all -d ollama/ollama",
+        "for m in a b; do llama-server -m $m; done",
+        "(llama-server -m m.gguf)",
+        "exec llama-server -m m.gguf",
+        "COMPOSE_FILE=docker-compose.llm.yml docker compose up -d",
     ]
     HARMLESS = [
         "llama-server --version",
@@ -267,6 +265,9 @@ class ModelServerGuard(unittest.TestCase):
             with self.subTest(agent=agent):
                 self.assertEqual(self.bash(self.STARTS[0], agent, "1"), "deny")
 
+    def test_two_servers_in_one_command(self):
+        self.assertEqual(self.bash("llama-server -m a & llama-server -m b &", "gpu-runner", "0"), "deny")
+
     def test_other_commands_pass(self):
         for cmd in self.HARMLESS:
             with self.subTest(cmd=cmd):
@@ -274,22 +275,67 @@ class ModelServerGuard(unittest.TestCase):
 
 
 class OtherWorktree(unittest.TestCase):
+    """The hooks in a throwaway repository, with a second worktree beside it."""
+
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name).resolve()
+        main, self.tree = self.tmp / "main", self.tmp / "tree"
+        shutil.copytree(HOOKS, main / ".claude/hooks", ignore=shutil.ignore_patterns("__pycache__", "tests"))
+        self.gate(main, "exit 0")
+        git = ["git", "-C", str(main), "-c", "user.name=t", "-c", "user.email=t@t"]
+        for args in (["init", "-q", "-b", "polity"], ["add", "-A"], ["commit", "-qm", "x"],
+                     ["worktree", "add", "-q", "-b", "feat/x", str(self.tree)]):
+            subprocess.run([*git, *args], check=True, capture_output=True)
+        self.gate(self.tree, "echo 'gate of the other worktree'; exit 1")
+        self.hooks = main / ".claude/hooks"
+        self.main = main
 
-    def test_a_push_runs_the_gate_of_the_checkout_it_leaves_from(self):
-        tree = other_checkout(self.tmp.name, "echo 'gate of the other checkout'; exit 1")
-        for cmd in [f"cd {tree} && {PUSH} origin feat/x", f"git -C {tree} push origin feat/x"]:
+    def gate(self, checkout: Path, body: str):
+        path = checkout / "scripts/fast-gate.sh"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(body + "\n")
+
+    def hook(self, name: str, payload: dict) -> dict | None:
+        return run(str(self.hooks / name), payload)
+
+    def bash(self, cmd: str) -> dict | None:
+        return self.hook("bash_guard.py", {"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": str(self.main)})
+
+    def reason(self, out: dict | None) -> str:
+        self.assertEqual(decision(out), "deny")
+        return out["hookSpecificOutput"]["permissionDecisionReason"]
+
+    def test_a_push_runs_the_gate_of_the_worktree_it_leaves_from(self):
+        for cmd in [f"cd {self.tree} && {PUSH} origin feat/x", f"git -C {self.tree} push origin feat/x",
+                    f"(cd {self.tree} && {PUSH} origin feat/x)"]:
             with self.subTest(cmd=cmd):
-                out = run("bash_guard.py", {"tool_name": "Bash", "tool_input": {"command": cmd}})
-                self.assertEqual(decision(out), "deny")
-                self.assertIn("gate of the other checkout", out["hookSpecificOutput"]["permissionDecisionReason"])
+                self.assertIn("gate of the other worktree", self.reason(self.bash(cmd)))
 
-    def test_guardrail_files_of_another_checkout_are_guarded(self):
-        tree = other_checkout(self.tmp.name)
-        self.assertEqual(edit(str(tree / "voter-app/vitest.config.ts"), "a", "b"), "ask")
-        self.assertIsNone(edit(str(tree / "voter-app/src/lib/x.ts"), "a", "b"))
+    def test_an_implicit_push_reads_the_branch_of_the_directory_it_leaves_from(self):
+        self.assertIn("current branch, polity", self.reason(self.bash(f"cd -P . && {PUSH}")))
+
+    def test_denies_a_push_from_a_directory_it_cannot_resolve(self):
+        for cmd in [f'cd "$WT" && {PUSH}', f"cd - && {PUSH}", f'cd "$(pwd)" && {PUSH}',
+                    f"cd /nonexistent && {PUSH} origin feat/x", 'git -C "$WT" push']:
+            with self.subTest(cmd=cmd):
+                self.assertIn("can't tell which directory", self.reason(self.bash(cmd)))
+
+    def test_a_folder_that_only_looks_like_a_checkout_runs_nothing(self):
+        fake = self.tmp / "fake"
+        shutil.copytree(self.hooks, fake / ".claude/hooks")
+        self.gate(fake, f"touch {self.tmp / 'ran'}; exit 1")
+        self.assertIsNone(decision(self.bash(f"git -C {fake} push origin feat/x")))
+        self.assertFalse((self.tmp / "ran").exists())
+
+    def test_guardrail_files_of_another_worktree_are_guarded(self):
+        def asked(rel: str) -> str | None:
+            return decision(self.hook("edit_guard.py", {"tool_name": "Edit", "tool_input": {
+                "file_path": str(self.tree / rel), "old_string": "a", "new_string": "b"}}))
+
+        self.assertEqual(asked("voter-app/vitest.config.ts"), "ask")
+        self.assertIsNone(asked("voter-app/src/lib/x.ts"))
 
 
 class EditGuard(unittest.TestCase):

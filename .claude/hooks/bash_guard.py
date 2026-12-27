@@ -95,10 +95,10 @@ def push_problem(argv: list[str], cwd: str | None = None) -> str | None:
 _LAUNCH_WRAPPERS = {"systemd-run", "setsid", "timeout", "nice", "ionice", "stdbuf", "uv", "xargs"}
 _SHELLS = {"bash", "sh", "zsh"}
 _LAUNCHERS = {"llama-server", "vllm", "ollama", "docker", "docker-compose", "podman", "python", "python3", *_SHELLS}
-_LLM_CONTAINER = re.compile(r"docker-compose\.(?:llm|ollama)|llama\.cpp|llama-?server|llamacpp|vllm")
+_LLM_CONTAINER = re.compile(r"docker-compose\.llm|llama\.cpp|llama-?server|llamacpp|ollama|vllm")
 
 
-def starts_model_server(argv: list[str]) -> bool:
+def starts_model_server(argv: list[str], compose_file: str = "") -> bool:
     prog, rest = Path(argv[0]).name, argv[1:]
     if prog in _LAUNCH_WRAPPERS:
         at = next((i for i in range(1, len(argv)) if Path(argv[i]).name in _LAUNCHERS), None)
@@ -115,7 +115,7 @@ def starts_model_server(argv: list[str]) -> bool:
     if prog.startswith("python"):
         return any(a == "-m" and b.startswith("vllm.entrypoints") for a, b in zip(rest, rest[1:]))
     if prog in {"docker", "docker-compose", "podman"}:
-        return bool({"up", "run", "start", "restart", "create"} & set(rest)) and bool(_LLM_CONTAINER.search(" ".join(rest)))
+        return bool({"up", "run", "start", "restart", "create"} & set(rest)) and bool(_LLM_CONTAINER.search(" ".join([*rest, compose_file])))
     return False
 
 
@@ -138,6 +138,17 @@ def gpu_problem(agent: str) -> str | None:
         return ("the GPU already runs a compute process (one card, one run at a time). See `nvidia-smi`; "
                 "stop only a server you started, in its own command, before starting another")
     return None
+
+
+def after_cd(here: Path | None, args: list[str]) -> Path | None:
+    """The directory after `cd args`, or None when the guard can't tell (`cd -`, `cd "$X"`)."""
+    args = [a for a in args if a not in {"-P", "-L", "--"}]
+    target = os.path.expanduser(args[0] if args else "~")
+    if target == "-" or "$" in target or "`" in target:
+        return None
+    if os.path.isabs(target):
+        return Path(target)
+    return here / target if here else None
 
 
 def classify(argv: list[str]) -> tuple[str, str] | None:
@@ -308,20 +319,32 @@ def main() -> None:
         decide("deny", f"posting `/reviewed`: {APPROVAL}")
         return
     pushed: list[Path] = []  # checkouts a `git push` in this command leaves from
-    here = CWD  # follows the command's own `cd`s
+    here: Path | None = CWD  # follows the command's own `cd`s
+    starts = 0
+    compose_file = " ".join(re.findall(r"\bCOMPOSE_FILE=(\S+)", command))
     asks = []
     for argv in segments:
-        if argv[0] == "cd" and len(argv) > 1:
-            here = here / os.path.expanduser(argv[1])
-        if starts_model_server(argv) and (problem := gpu_problem(str(payload.get("agent_type") or ""))):
-            decide("deny", problem)
-            return
+        if argv[0] in {"cd", "pushd"}:
+            here = after_cd(here, argv[1:])
+        if starts_model_server(argv, compose_file):
+            starts += 1
+            problem = gpu_problem(str(payload.get("agent_type") or ""))
+            if starts > 1:
+                problem = problem or "one model server at a time: this command starts two"
+            if problem:
+                decide("deny", problem)
+                return
         git = git_argv(argv)
         if git and git[0][1:2] == ["push"]:
             # Resolve the directory first: `current_branch` reads it for an implicit push.
-            where = here / (git[1] or ".")
+            where = after_cd(here, [git[1] or "."])
+            if where is None or not where.is_dir():
+                decide("deny", "the guard can't tell which directory this push leaves from, so it can't check the "
+                               "branch or run the gate: use `git -C <path> push origin <branch>` with a literal path")
+                return
             argv = ["git", "-C", str(where), *git[0][1:]]
-            pushed.append(checkout_of(where) or ROOT)
+            if tree := checkout_of(where):
+                pushed.append(tree)
         verdict = classify(argv)
         if not verdict:
             continue

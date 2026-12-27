@@ -17,7 +17,10 @@ You run what needs the GPU: model servers, model runs, replays, bake-offs.
 - Write the measure and the pass rule before the run
   (`fast_api_voter/scripts/llm_test_harness/`).
 - A run longer than a few minutes is detached, so it survives the manager closing:
-  `systemd-run --user --unit=polity-<topic> ...`, output to a log file. Report the unit and the log
-  path and return; don't wait for hours.
-- When a run ends, stop the server you started and check the card is free.
+  `systemd-run --user --same-dir --unit=polity-<topic> ...` from your worktree, with absolute paths
+  to the interpreter (the unit does not get your venv), output to a log file. Check
+  `systemctl --user is-active polity-<topic>` and the first log lines, then report unit and log path.
+- The owner's yes for a run covers starting and stopping its server, nothing else. When the run ends,
+  stop the server you started and check the card is free. A detached run stops its own server at the
+  end of its script.
 - Keep your recipes (server command, model files, what failed) in your memory.
