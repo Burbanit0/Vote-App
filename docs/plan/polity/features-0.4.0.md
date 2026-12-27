@@ -16,7 +16,7 @@ Size is in pull requests, a rough guess.
 
 | # | Feature | State today | Screen it needs | Size | Suggestion |
 |---|---|---|---|---|---|
-| 1 | Why people abstain | In the election's journal, not shown | Reasons next to each election's turnout | 1-2 | **Keep** |
+| 1 | Why people abstain | Shown in the explorer since 2026-12-27, for presidential and legislative elections | Reasons next to each election's turnout | 1-2 | **Keep** |
 | 2 | Coalition and re-election rules | Built, off everywhere | Mark a law that passed over the president's block (the journal must record it first) | 3-4 | **Keep**, rule runs only |
 | 3 | The journalist's stories | On in runs with a model president, not shown | The story of each quarter in the record view | 1-2 | **Keep** |
 | 4 | Blank vote with consequences | Main choices made, not built | Blank share, reasons, what it triggered | 4-5 | **Keep** |

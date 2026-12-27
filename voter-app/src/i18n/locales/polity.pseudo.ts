@@ -270,6 +270,17 @@ const polityPseudo: PolityKeys = {
     sourceBallots: '⟦tóús~~ lés~~ búllétíñs~~~~⟧',
     sourceAuditSample: '⟦éçháñtíllóñ~~~~ d’áúdít~~~⟧',
     unavailable: '⟦íñdíspóñíblé~~~~~⟧',
+    legislativeTitle: '⟦Éléçtíóñs~~~~ légíslátívés~~~~~⟧',
+    noLegislative: '⟦Áúçúñé~~~ éléçtíóñ~~~ légíslátívé~~~~ dáñs~~ çé~ rúñ.~~⟧',
+    abstention: '⟦Ráísóñs~~~ dé~ l’ábstéñtíóñ~~~~~⟧',
+    everyoneVoted: '⟦tóút~~ lé~ móñdé~~ á~ vóté~~⟧',
+    abstentionShare: '⟦{{share}} :~ {{cause}}⟧',
+    abstentionCause: {
+      gave_up: '⟦ñé~ vótéñt~~~ plús~~⟧',
+      away: '⟦émpêçhés~~~ çé~ jóúr-là~~~⟧',
+      indifferent: '⟦áúçúñ~~ çáñdídát~~~ ñé~ lés~~ á~ çóñváíñçús~~~~⟧',
+      blank_only: '⟦ñ’áúráíéñt~~~~ vóté~~ qúé~~ bláñç~~⟧',
+    },
     clickHint: '⟦Úñ~ çlíç~~ súr~~ úñé~~ çóúrbé~~~ ámèñé~~ lé~ léçtéúr~~~ à~ çé~ tíçk.~~⟧',
   },
   biography: {

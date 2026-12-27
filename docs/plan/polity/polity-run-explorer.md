@@ -71,6 +71,7 @@ A frame is the state after its tick, plus what happened in it. The API serves fr
   - *None:* the deterministic engine journals no ballot.
 
   The page says which case applies, and so does every election's blank share, which names its source.
+- **Why people stayed home:** journaled since 2026-12-26 (#1301), shown beside each election's turnout as shares of the population. A run from before it says "unavailable".
 
 ## The map
 

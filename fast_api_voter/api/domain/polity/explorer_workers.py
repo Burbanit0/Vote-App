@@ -163,7 +163,7 @@ def _story(loaded: LoadedRun) -> dict[str, Any]:
         "standings": [{**_plain(s), "acts": list(s.acts)} for s in macro.standings],
         "elections": [_plain(e) for e in macro.elections],
         "legislative": [
-            {"tick": p.tick, "blank_rate": p.blank_rate, "seats": [{"party_id": k, "seats": v} for k, v in sorted(p.seats.items())]}
+            {**_plain(p), "seats": [{"party_id": k, "seats": v} for k, v in sorted(p.seats.items())]}
             for p in macro.legislative
         ],
     }

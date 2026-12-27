@@ -105,19 +105,26 @@ def test_elections_carry_turnout_and_a_blank_share_with_its_source(runs: dict[st
 
 def test_turnout_counts_abstainers_and_an_empty_field_holds_no_vote() -> None:
     events = [
-        {"tick": 0, "event_type": "elected", "citizen_id": 3, "payload": {"office": "president", "abstained": 10}},
+        {"tick": 0, "event_type": "elected", "citizen_id": 3, "payload": {"office": "president", "abstained": 10,
+                                                                              "abstained_by": {"gave_up": 6, "indifferent": 4}}},
         {"tick": 4, "event_type": "election_no_winner", "citizen_id": None, "payload": {"office": "president", "reason": "no_candidates"}},
         {"tick": 5, "event_type": "election_invalidated", "citizen_id": None,
          "payload": {"office": "president", "blank_share": None, "threshold": 0.5, "attempt": 1, "candidate_ids": [],
-                     "barred_candidate_ids": [], "next_attempt_tick": 6}},
+                     "barred_candidate_ids": [], "next_attempt_tick": 6, "abstained_by": {"away": 2}}},
         {"tick": 8, "event_type": "legislative_result", "citizen_id": None, "payload": {"seats": {}, "votes": {}, "blank_count": 0}},
         {"tick": 8, "event_type": "legislative_result", "citizen_id": None,
-         "payload": {"seats": {"0": 3, "1": 2}, "votes": {"0": 30.0, "1": 20.0}, "blank_count": 50}},
+         "payload": {"seats": {"0": 3, "1": 2}, "votes": {"0": 10.0, "1": 5.0}, "blank_count": 15, "abstained": 10,
+                     "abstained_by": {"gave_up": 10}}},
+        {"tick": 24, "event_type": "legislative_result", "citizen_id": None,  # a journal from before the reasons
+         "payload": {"seats": {"0": 5}, "votes": {"0": 30.0}, "blank_count": 0, "abstained": 10}},
     ]
-    macro = build_macro(events, 40, 8)
+    macro = build_macro(events, 40, 24)
     assert [(e.outcome, e.turnout, e.blank_share) for e in macro.elections] == [
         ("elected", 0.75, None), ("no_winner", None, None), ("invalidated", None, None)]
-    assert [(p.seats, p.blank_rate) for p in macro.legislative] == [({}, None), ({0: 3, 1: 2}, 0.5)]
+    assert [(p.seats, p.blank_rate) for p in macro.legislative] == [({}, None), ({0: 3, 1: 2}, 0.5), ({0: 5}, 0.0)]
+    # An invalidated election has no turnout but still says why people stayed home.
+    assert [e.abstained_by for e in macro.elections] == [{"gave_up": 0.15, "indifferent": 0.1}, None, {"away": 0.05}]
+    assert [(p.turnout, p.abstained_by) for p in macro.legislative] == [(None, None), (0.75, {"gave_up": 0.25}), (0.75, None)]
 
 
 def test_terms_and_the_timeline_lay_out_the_institutional_story(runs: dict[str, Path]) -> None:

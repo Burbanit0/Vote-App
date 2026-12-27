@@ -268,6 +268,17 @@ const polityFr = {
     sourceBallots: 'tous les bulletins',
     sourceAuditSample: 'échantillon d’audit',
     unavailable: 'indisponible',
+    legislativeTitle: 'Élections législatives',
+    noLegislative: 'Aucune élection législative dans ce run.',
+    abstention: 'Raisons de l’abstention',
+    everyoneVoted: 'tout le monde a voté',
+    abstentionShare: '{{share}} : {{cause}}',
+    abstentionCause: {
+      gave_up: 'ne votent plus',
+      away: 'empêchés ce jour-là',
+      indifferent: 'aucun candidat ne les a convaincus',
+      blank_only: 'n’auraient voté que blanc',
+    },
     clickHint: 'Un clic sur une courbe amène le lecteur à ce tick.',
   },
   biography: {
