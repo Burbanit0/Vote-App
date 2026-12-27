@@ -222,9 +222,10 @@ and the two reference documents refreshed (#1101).
   family and on three to five scenario seeds. The leader model is chosen on it; the rest of the
   budget is held back.
 - **3d.** The local compose files pin vLLM 0.36.0 (#1292); `docker-compose.llm-h100.yml` and the
-  rented-pod template stay on 0.31.0. A newer vLLM is used for every profile, not only the scenario
-  one: the client sends each schema as its grammar (ADR-041), and 0.36.0 passes the two-minute probe
-  at 48 of 50 ([results](../../../fast_api_voter/scripts/check_vllm_036_bump_results.md)).
+  rented-pod template stay on 0.31.0. The newer vLLM is not limited to the scenario profile: the
+  client sends each schema as its grammar (ADR-041), and on `docker-compose.llm.yml` (the 8B)
+  0.36.0 passes the two-minute probe at 48 of 50
+  ([results](../../../fast_api_voter/scripts/check_vllm_036_bump_results.md)).
   **Done:** the probe is a standing script, step B1 of
   `fast_api_voter/scripts/vllm_bump_protocol.sh` (`PROBE_ONLY=1` stops after it): `response_sweep`,
   the bank's `representative_response` cases, at least 45 valid answers of 50.
