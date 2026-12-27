@@ -411,7 +411,7 @@ const polityPseudo: PolityKeys = {
     filterLabel: '⟦Móñtrér~~~⟧',
     timeline: '⟦Lé~ régístré~~~ dáñs~~ lé~ témps~~⟧',
     keys: '⟦Flèçhés~~~ :~ d’úñ~~ répèré~~~ à~ l’áútré~~~⟧',
-    lanePress: '⟦Préssé~~~⟧',
+    lanePress: '⟦Éçárt~~ à~ lá~ próméssé~~~⟧',
     pressSummary:
       '⟦Éçárt~~ à~ lá~ próméssé~~~ ráçóñté~~~ pár~~ lá~ préssé,~~~ áú~ plús~~ {{value}}⟧',
     mark: '⟦Áññéé~~ {{year}} ·~ T~{{quarter}} :~ {{title}}⟧',
@@ -489,6 +489,7 @@ const polityPseudo: PolityKeys = {
       president: '⟦Présídéñt~~~~⟧',
       institutions: '⟦Ássémbléé~~~~ ét~ çhámbré~~~⟧',
       citizens: '⟦Cítóyéñs~~~⟧',
+      stories: '⟦Jóúrñál~~~⟧',
     },
     filters: {
       all: '⟦Tóút~~⟧',
@@ -497,6 +498,7 @@ const polityPseudo: PolityKeys = {
       laws: '⟦Lóís~~ ét~ çóálítíóñs~~~~⟧',
       constitution: '⟦Cóñstítútíóñ~~~~~⟧',
       citizens: '⟦Cítóyéñs~~~⟧',
+      press: '⟦Jóúrñál~~~⟧',
     },
     kinds: {
       election: '⟦Éléçtíóñ~~~ présídéñtíéllé~~~~~⟧',
@@ -516,7 +518,30 @@ const polityPseudo: PolityKeys = {
       post: '⟦Mésságé~~~ áú~ fórúm~~⟧',
       turn: '⟦Tóúr~~ d’úñ~~ çítóyéñ~~~⟧',
       message: '⟦Mésságé~~~ prívé~~ áú~ çítóyéñ~~~ {{to}}⟧',
+      story: '⟦À~ lá~ úñé~~ :~ {{topic}}⟧',
     },
+    topics: {
+      bill: '⟦úñ~ prójét~~~ dé~ lóí~~⟧',
+      pledge: '⟦lá~ próméssé~~~⟧',
+      scandal: '⟦úñ~ sçáñdálé~~~⟧',
+      petition: '⟦úñé~~ pétítíóñ~~~⟧',
+      rupture: '⟦úñ~ pártí~~ qúí~~ qúítté~~~ lé~ góúvérñéméñt~~~~~⟧',
+      confidence_vote: '⟦úñ~ vóté~~ dé~ çóñfíáñçé~~~~⟧',
+    },
+    storyNotes: {
+      one_story: '⟦C’étáít~~~ lá~ séúlé~~ áçtúálíté~~~~ dé~ l’áññéé~~~ éçóúléé.~~~⟧',
+      no_answer:
+        '⟦Lé~ módèlé~~~ jóúrñálísté~~~~ ñ’á~~ dóññé~~ áúçúñé~~~ répóñsé~~~ éxplóítáblé~~~~ :~ lá~ ñóúvéllé~~~ lá~ plús~~ réçéñté~~~ á~ été~~ públíéé,~~~ sáñs~~ títré.~~~⟧',
+      no_news:
+        '⟦Ríéñ~~ dé~ ñéúf~~ dépúís~~~ úñ~ áñ~ :~ lé~ dérñíér~~~ ártíçlé~~~ résté~~ éñ~ têté.~~⟧',
+    },
+    storyIssues: '⟦Sújét~~⟧',
+    storyHappened: '⟦Dáté~~ dés~~ fáíts~~⟧',
+    storyProposed: '⟦Prójét~~~ dé~ lóí~~ dépósé~~~⟧',
+    storyReaders: '⟦Cítóyéñs~~~ qúí~~ líséñt~~~ lé~ jóúrñál~~~⟧',
+    storyMoved: '⟦Léçtéúrs~~~ ráppróçhés~~~~ dú~ prójét~~~ dé~ lóí~~⟧',
+    storyHeadlineNote:
+      '⟦Lé~ títré~~ ést~~ éçrít~~ pár~~ úñ~ módèlé.~~~ Lés~~ léçtéúrs~~~ réágísséñt~~~~ áú~ sújét~~ dé~ l’ártíçlé,~~~~ pás~~ à~ sá~ fórmúlátíóñ.~~~~~⟧',
     outcomes: {
       elected: '⟦Élú~~⟧',
       no_winner: '⟦Sáñs~~ váíñqúéúr~~~~⟧',
@@ -550,6 +575,7 @@ const polityPseudo: PolityKeys = {
       removed: '⟦lé~ vóté~~ á~ démís~~ lé~ présídéñt~~~~⟧',
       vacancy: '⟦lá~ présídéñçé~~~~ étáít~~ váçáñté~~~⟧',
       conversation: '⟦lá~ mêmé~~ çóñvérsátíóñ~~~~~⟧',
+      told: '⟦l’ártíçlé~~~~ dú~ jóúrñál~~~ súr~~ çé~ prójét~~~ dé~ lóí~~⟧',
     },
     answers: {
       yes: '⟦póúr~~⟧',

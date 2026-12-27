@@ -9248,7 +9248,8 @@
               "election",
               "assembly",
               "scandal",
-              "shock"
+              "shock",
+              "story"
             ],
             "title": "Kind",
             "type": "string"
@@ -9480,6 +9481,17 @@
             ],
             "title": "Signed Ratio"
           },
+          "story": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolityStory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A newspaper story (ADR-046); its headline, when a model wrote one, is `words`."
+          },
           "tally": {
             "anyOf": [
               {
@@ -9573,7 +9585,8 @@
               "vacancy",
               "conversation",
               "elected",
-              "seated"
+              "seated",
+              "told"
             ],
             "title": "Reason",
             "type": "string"
@@ -10010,6 +10023,84 @@
           "acts"
         ],
         "title": "PolityStanding",
+        "type": "object"
+      },
+      "PolityStory": {
+        "additionalProperties": false,
+        "properties": {
+          "issues": {
+            "description": "The issues it names; empty for a story about none.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "moved": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Readers whose views it moved toward its bill; journaled the first time a bill runs.",
+            "title": "Moved"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "enum": [
+                  "one_story",
+                  "no_answer",
+                  "no_news"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the model journalist's story has no headline of its own.",
+            "title": "Note"
+          },
+          "readers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Citizens who read the newspaper that quarter.",
+            "title": "Readers"
+          },
+          "story_tick": {
+            "description": "When what it tells happened.",
+            "title": "Story Tick",
+            "type": "integer"
+          },
+          "topic": {
+            "enum": [
+              "bill",
+              "pledge",
+              "scandal",
+              "petition",
+              "rupture",
+              "confidence_vote"
+            ],
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "issues",
+          "story_tick"
+        ],
+        "title": "PolityStory",
         "type": "object"
       },
       "PolityTally": {
