@@ -70,7 +70,7 @@ Every plan's first lines say its status: **live** (being executed or maintained)
 | [`polity/press-diversity-plan.md`](plan/polity/press-diversity-plan.md), plan: how varied the journalist's stories are, and whether the press makes societies alike (done 2026-12-26: not more alike; variety passes at the very edge of its limit, petitions stay rare) | |
 | [`polity/press-petitions-plan.md`](plan/polity/press-petitions-plan.md), plan: getting petitions told more often by giving the journalist the facts it lacks (written 2026-12-26; nothing built or run, and it recommends waiting: 7 of 16 petitions are already told) | |
 | [`polity/realism-targets.md`](plan/polity/realism-targets.md), what a realistic run should read, fixed before tuning (written 2026-12-24) | |
-| [`polity/features-0.4.0.md`](plan/polity/features-0.4.0.md), draft list of the Polity features for 0.4.0, for the owner to keep or cut (written 2026-12-27) | |
+| [`polity/features-0.4.0.md`](plan/polity/features-0.4.0.md), the Polity features for 0.4.0: five kept by the owner on 2026-12-27 | |
 | [`polity/failure-signs.md`](plan/polity/failure-signs.md), the four failure signs: measures, sources and the pass test (run 2026-12-26: the three measurable signs fail; press freedom later) | |
 | [`polity/plan-test-readiness.md`](plan/polity/plan-test-readiness.md), what the architecture must settle before the experiments | |
 | [`PLAN_AI_TOOLING_2026-12.md`](plan/PLAN_AI_TOOLING_2026-12.md), AI tooling, correctness oracles and the LLM stack, from six research documents of December 2026 | |

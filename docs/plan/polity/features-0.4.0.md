@@ -1,6 +1,6 @@
-# Polity features for 0.4.0: the draft list
+# Polity features for 0.4.0
 
-> **status:** draft written 2026-12-27, for the owner to keep or cut line by line. Nothing here is built because of this page, and no run was made for it.
+> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Nothing here is built yet.
 
 0.4.0 waits for the new Polity features and the screens that go with them (the owner's call, 2026-12-25). This page proposes which ones.
 
@@ -95,11 +95,11 @@ In scenario runs with a model president, a model journalist picks one story each
 
 Every [work order](../vote-app/WORK_ORDERS_2026-11.md), including the three features of Phase 7. Six of them wait for an answer from the owner: D7 (which files need your review), D8 (a separate CI job for Polity) and D9 (each Phase 7 feature starts with a one-page design note that the owner agrees to).
 
-## What to decide
+## Decided (the owner, 2026-12-27)
 
-1. Keep or cut each line of the table.
-2. Item 2: run the two tests, and turn the coalition rules on if the first one holds?
-3. Item 5: the full budget in 0.4.0, or in the next release?
+1. Keep items 1 to 5; items 6 to 9 are for later.
+2. Item 2: run the two tests, and turn the coalition rules on if the first one holds.
+3. Item 5: the full budget, in 0.4.0.
 
 ## Where this comes from
 

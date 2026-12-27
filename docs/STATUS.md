@@ -37,7 +37,7 @@ Phase 4, which W6 was the last build item of; what remains of it waits on you (b
 implement the new features in Polity and update the UI to match them before releasing 0.4.0. The release
 also waits for every [work order](plan/vote-app/WORK_ORDERS_2026-11.md) (the three Phase 7 features
 included) and for the realism work (item 3 below, put first on 2026-12-24). The Polity feature
-list is a [draft](plan/polity/features-0.4.0.md) since 2026-12-27, for the owner to keep or cut. Built and off by default today: the press (rule press and model journalist, ADR-046),
+list is [decided](plan/polity/features-0.4.0.md) since 2026-12-27: five are kept. Built and off by default today: the press (rule press and model journalist, ADR-046),
 citizens with a stake (ADR-047), coalition discipline and the override (ADR-048) and the three
 re-election settings (ADR-049).
 
