@@ -232,7 +232,7 @@ and the two reference documents refreshed (#1101).
   and exits 0 whatever the count, so read the printed line.
   The owner dropped the leader family from the probe (2026-12-27): its cases belonged to 3a, not
   planned since G2 failed, and the 27B leader runs on the local card use llama-server, not vLLM.
-  The accepted limit: this probe would not catch a vLLM version that breaks the leaders' answers,
+  The limit this leaves: this probe would not catch a vLLM version that breaks the leaders' answers,
   since the bank has no family for agent turns and no step of the protocol sends one. That limit
   applies today to the 8B, whose model-leader runs use vLLM
   ([EXP-028](../../exploration/EXP-028-scenario-profile-model-leaders-ten-seeds.md), on 0.31.0); in
