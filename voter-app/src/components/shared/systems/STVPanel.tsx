@@ -19,7 +19,7 @@ import { useElection } from '../../../stores/useElectionStore';
 import { $api } from '../../../api/hooks';
 import { hemicycleArc, hemicyclePath, hemicycleSegments } from '@/lib/hemicycleGeometry';
 import HemicycleLegend from './HemicycleLegend';
-import { colorByName, LAB_PALETTE_WIDE } from '@/lib/palette';
+import { colorByName, LAB_PALETTE } from '@/lib/palette';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -46,7 +46,7 @@ interface STVData {
 
 // ── Palette ───────────────────────────────────────────────────────────────────
 
-const candColor = (name: string, names: string[]) => colorByName(name, names, LAB_PALETTE_WIDE);
+const candColor = (name: string, names: string[]) => colorByName(name, names, LAB_PALETTE);
 
 // ── Hémicycle SVG ─────────────────────────────────────────────────────────────
 

@@ -16,7 +16,7 @@ import { Table } from '@/components/ui/table';
 import { useElection } from '../../../stores/useElectionStore';
 import { $api } from '../../../api/hooks';
 import { hemicyclePath, hemicycleSegments } from '@/lib/hemicycleGeometry';
-import { colorByName, LAB_PALETTE_WIDE } from '@/lib/palette';
+import { colorByName, LAB_PALETTE } from '@/lib/palette';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -54,7 +54,7 @@ interface CompareData {
 
 // ── Palette ───────────────────────────────────────────────────────────────────
 
-const candColor = (name: string, names: string[]) => colorByName(name, names, LAB_PALETTE_WIDE);
+const candColor = (name: string, names: string[]) => colorByName(name, names, LAB_PALETTE);
 
 const METHOD_LABELS: Record<string, string> = {
   stv: 'STV',

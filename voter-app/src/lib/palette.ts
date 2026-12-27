@@ -78,9 +78,6 @@ export const LAB_PALETTE: string[] = [
   '#E76F51', // coral
 ];
 
-/** STV's and multiwinner's name for the same eight. */
-export const LAB_PALETTE_WIDE: string[] = LAB_PALETTE;
-
 /** Eight: no grey among the first six, pink sixth. Differs from LAB_PALETTE from index 3 on. */
 export const LAB_PALETTE_PINK: string[] = [
   '#005CAB',
