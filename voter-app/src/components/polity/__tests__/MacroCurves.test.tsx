@@ -78,6 +78,7 @@ const story = (overrides: Record<string, unknown> = {}) =>
         turnout: 0.75,
         blank_share: 0.1,
         blank_source: 'audit_sample',
+        abstained_by: { gave_up: 0.052, indifferent: 0.196, away: 0.002 },
       },
       {
         tick: 4,
@@ -106,6 +107,17 @@ const story = (overrides: Record<string, unknown> = {}) =>
         blank_share: 0,
         blank_source: 'ballots',
       },
+    ],
+    legislative: [
+      {
+        tick: 2,
+        seats: [],
+        blank_rate: 0.2,
+        turnout: 0.9,
+        abstained_by: { gave_up: 0.07, moved_abroad: 0.03 },
+      },
+      // Published before the reasons and the turnout were sent.
+      { tick: 10, seats: [], blank_rate: null },
     ],
     ...overrides,
   });
@@ -163,14 +175,16 @@ describe('MacroCurves', () => {
     ).toEqual(['3', '3']);
   });
 
-  it('lists each election with its turnout and blank share, and where that share comes from', async () => {
+  it('lists each election with its turnout, why people stayed home and its blank share', async () => {
     fireEvent.click(await renderPage());
     await screen.findByTestId('polity-macro-panel');
     const row = (tick: number) => screen.getByTestId(`polity-election-${tick}`);
-    expect(row(0)).toHaveTextContent('0elected275 %10 %audit sample');
-    expect(row(4)).toHaveTextContent('4invalidated—unavailable60 %invalidation check');
-    expect(row(8)).toHaveTextContent('8no winner—unavailableunavailableunavailable');
-    expect(row(12)).toHaveTextContent('12elected5100 %0 %every ballot');
+    expect(row(0)).toHaveTextContent(
+      '0elected275 %20 %: no candidate worth it5 %: gave up on voting< 1 %: kept away that day10 %audit sample'
+    );
+    expect(row(4)).toHaveTextContent('4invalidated—unavailableunavailable60 %invalidation check');
+    expect(row(8)).toHaveTextContent('8no winner—unavailableunavailableunavailableunavailable');
+    expect(row(12)).toHaveTextContent('12elected5100 %everyone voted0 %every ballot');
 
     fireEvent.click(within(row(8)).getByRole('button', { name: '8' }));
     await waitFor(() => expect(new URLSearchParams(spy.search()).get('tick')).toBe('8'));
@@ -182,6 +196,16 @@ describe('MacroCurves', () => {
     await waitFor(() => expect(new URLSearchParams(spy.search()).get('citizen')).toBe('5'));
   });
 
+  it('lists the legislative elections, a cause it does not know included', async () => {
+    fireEvent.click(await renderPage());
+    await screen.findByTestId('polity-macro-panel');
+    const row = (tick: number) => screen.getByTestId(`polity-legislative-${tick}`);
+    expect(row(2)).toHaveTextContent('290 %7 %: gave up on voting3 %: moved_abroad20 %');
+    expect(row(10)).toHaveTextContent('10unavailableunavailableunavailable');
+    fireEvent.click(within(row(10)).getByRole('button', { name: '10' }));
+    await waitFor(() => expect(new URLSearchParams(spy.search()).get('tick')).toBe('10'));
+  });
+
   it('moves the player to a clicked tick', async () => {
     fireEvent.click(await renderPage());
     await screen.findByTestId('polity-macro-panel');
@@ -191,10 +215,15 @@ describe('MacroCurves', () => {
   });
 
   it('says when nobody governed and when no election was held', async () => {
-    const quiet = story({ standings: [{ tick: 0, acts: [0, 0, 0, 0, 0] }], elections: [] });
+    const quiet = story({
+      standings: [{ tick: 0, acts: [0, 0, 0, 0, 0] }],
+      elections: [],
+      legislative: [],
+    });
     fireEvent.click(await renderPage('/polity', quiet));
     const panel = await screen.findByTestId('polity-macro-panel');
     expect(panel).toHaveTextContent('No reading: nobody governed during this run.');
     expect(panel).toHaveTextContent('No presidential election in this run.');
+    expect(panel).toHaveTextContent('No legislative election in this run.');
   });
 });

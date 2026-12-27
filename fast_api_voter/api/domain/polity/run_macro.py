@@ -1,7 +1,7 @@
 """A run's institutional story over time, for the run explorer's macro curves and
 timeline: the sitting president's standing tick by tick, the mix of pressure citizens put
-on them, each election's outcome with its turnout and blank share, the legislature's
-blank rate, and the term bands with the institutional events laid over them.
+on them, each election's outcome with its turnout, why people stayed home and its blank share, the
+legislature's own, and the term bands with the institutional events laid over them.
 
 A figure the journal does not hold stays None with its source named, never estimated:
 blank share is exact when an invalidation check journaled it or every ballot was
@@ -52,6 +52,8 @@ class ElectionPoint:
     """Share of the population casting a ballot; None when no vote was held or recorded."""
     blank_share: float | None
     blank_source: BlankSource | None
+    abstained_by: Mapping[str, float] | None = None
+    """Why people stayed home, as shares of the population; None when the journal gives no reason."""
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,8 @@ class LegislativePoint:
     tick: int
     seats: Mapping[int, int]
     blank_rate: float | None
+    turnout: float | None = None
+    abstained_by: Mapping[str, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -119,6 +123,11 @@ def _blank_reading(outcome: Mapping[str, Any], events: Sequence[Mapping[str, Any
     return share, "audit_sample" if any(b.get("audit") for b in ballots) else "ballots"
 
 
+def _abstained_by(payload: Mapping[str, Any], population: int) -> dict[str, float] | None:
+    causes = payload.get("abstained_by")
+    return {str(cause): int(count) / population for cause, count in causes.items()} if causes else None
+
+
 def _election(outcome: Mapping[str, Any], events: Sequence[Mapping[str, Any]], population: int) -> ElectionPoint:
     payload = outcome["payload"]
     held = outcome["event_type"] == "elected" or (outcome["event_type"] == "election_no_winner" and payload.get("reason") != "no_candidates")
@@ -131,16 +140,20 @@ def _election(outcome: Mapping[str, Any], events: Sequence[Mapping[str, Any]], p
         turnout=1.0 - int(payload.get("abstained", 0)) / population if held else None,
         blank_share=blank_share,
         blank_source=blank_source,
+        abstained_by=_abstained_by(payload, population),
     )
 
 
-def _legislative(event: Mapping[str, Any]) -> LegislativePoint:
+def _legislative(event: Mapping[str, Any], population: int) -> LegislativePoint:
     payload = event["payload"]
     cast = sum(float(v) for v in payload["votes"].values()) + int(payload["blank_count"])
+    voters = cast + int(payload.get("abstained", 0))
     return LegislativePoint(
         tick=int(event["tick"]),
         seats={int(party): int(seats) for party, seats in payload["seats"].items()},
         blank_rate=int(payload["blank_count"]) / cast if cast else None,
+        turnout=cast / voters if voters else None,
+        abstained_by=_abstained_by(payload, population),
     )
 
 
@@ -166,7 +179,7 @@ def build_macro(events: Sequence[Mapping[str, Any]], population: int, last_tick:
         elections=tuple(
             _election(e, by_tick[int(e["tick"])], population) for e in events if e["event_type"] in _OUTCOMES
         ),
-        legislative=tuple(_legislative(e) for e in events if e["event_type"] == "legislative_result"),
+        legislative=tuple(_legislative(e, population) for e in events if e["event_type"] == "legislative_result"),
         terms=tuple(
             TermBand(holder=t.holder_id, start_tick=t.start_tick, end_tick=t.end_tick, ended_by=t.ended_by,
                      lame_duck=t.lame_duck, mandate_strength=t.mandate_strength)
