@@ -61,7 +61,7 @@ re-election settings (ADR-049).
    - the publication checklist (Stage 5): the preprint and the Zenodo upload, with a dated note that the
      data predate the agency mechanisms;
    - Stage 3d, one item left: the two-minute vLLM probe is in `vllm_bump_protocol.sh`, without the
-     leader family (no agent-turn cases exist);
+     leader family (no agent-turn cases exist): build them, or drop the clause, is your choice;
    - optional, 4d: a written story for a run kept as an archetype's example.
 
 ## Waiting on the owner

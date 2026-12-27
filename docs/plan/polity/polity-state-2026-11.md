@@ -227,10 +227,12 @@ and the two reference documents refreshed (#1101).
   0.36.0 passes the two-minute probe at 48 of 50
   ([results](../../../fast_api_voter/scripts/check_vllm_036_bump_results.md)).
   **Done:** the probe is a standing script, step B1 of
-  `fast_api_voter/scripts/vllm_bump_protocol.sh` (`PROBE_ONLY=1` stops after it): `response_sweep`,
-  the bank's `representative_response` cases, at least 45 valid answers of 50.
+  `fast_api_voter/scripts/vllm_bump_protocol.sh`: `response_sweep`, the bank's
+  `representative_response` cases, at least 45 valid answers of 50. `PROBE_ONLY=1` stops after it
+  and exits 0 whatever the count, so read the printed line.
   **Left: the leader family in that probe.** The bank has no family for agent turns (that was 3a,
-  not planned since G2 failed), and no step of the protocol sends one.
+  not planned since G2 failed), and no step of the protocol sends one. The owner's choice: build
+  such cases for the probe, or drop this clause and close 3d.
 - **3e.** A fallback alert visible during a run (`progress.json`), not only in its digest.
 
 ### Stage 4. The institutional map
