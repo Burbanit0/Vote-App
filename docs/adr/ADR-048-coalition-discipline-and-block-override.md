@@ -62,5 +62,6 @@ tables a defeated bill again, which that rule would punish.
 
 - Turning either on in a profile is a separate decision, with that profile's version bumped.
 - The president agent is not told either rule, so the config refuses them with `agents.president` until its briefing does.
-- An override is not journaled as such: it shows as a bill enacted under cohabitation that would have been blocked.
+- An override is journaled since 2026-12-27: `bill_enacted` carries `overridden: 1` when the president would have blocked the
+  bill. The explorer's record view and the public page say so. Runs from before do not carry it.
 - A defeated bill is still tabled again unchanged, which this does not touch.

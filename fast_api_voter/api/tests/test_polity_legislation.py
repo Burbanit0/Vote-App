@@ -277,7 +277,18 @@ def test_a_bill_carried_past_the_override_share_cannot_be_blocked(tmp_path: Path
     for ratio, last in ((0.55, "bill_enacted"), (0.6, "bill_blocked")):
         config = dataclasses.replace(plain, legislation=dataclasses.replace(RULES, block_override_ratio=ratio))
         state = _state([_president(0, (0.2, 0.2), party=1)], Legislature(policy=(0.5, 0.5), seats={0: 60, 1: 40}, coalition=(0,)))
-        assert [e["type"] for e in _legislate(tmp_path / last, config, state, range(0, 1))] == ["bill_proposed", "bill_voted", last]
+        events = _legislate(tmp_path / last, config, state, range(0, 1))
+        assert [e["type"] for e in events] == ["bill_proposed", "bill_voted", last]
+        assert events[-1].get("overridden") == (1 if last == "bill_enacted" else None)
+
+
+def test_a_large_majority_is_not_an_override_when_the_president_would_not_have_blocked(tmp_path: Path) -> None:
+    plain = dataclasses.replace(_config(), sortition_chamber=dataclasses.replace(load_config().sortition_chamber, enabled=False))
+    config = dataclasses.replace(plain, legislation=dataclasses.replace(RULES, block_override_ratio=0.55))
+    for name, position, party in (("agrees", (0.9, 0.9), 1), ("no-cohabitation", (0.9, 0.9), 0)):
+        state = _state([_president(0, position, party=party)], Legislature(policy=(0.5, 0.5), seats={0: 60, 1: 40}, coalition=(0,)))
+        law = _legislate(tmp_path / name, config, state, range(0, 1))[-1]
+        assert law["type"] == "bill_enacted" and "overridden" not in law
 
 
 def test_under_discipline_a_partner_that_would_vote_no_carries_the_bill(tmp_path: Path) -> None:

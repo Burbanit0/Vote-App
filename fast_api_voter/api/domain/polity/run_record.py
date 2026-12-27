@@ -107,6 +107,8 @@ class Entry:
     positions: tuple[float, ...] = ()
     moves: tuple[IssueMove, ...] = ()
     readings: list[BillReading] = field(default_factory=list)
+    overridden: bool = False
+    """A law the president would have blocked, carried past them by the assembly (ADR-048)."""
     review: Tally | None = None
     seats: tuple[Seats, ...] = ()
     coalition: tuple[int, ...] = ()
@@ -348,6 +350,7 @@ class _Builder:
     def bill_enacted(self, event: Event, payload: Mapping[str, Any]) -> None:
         entry = self._bills[int(payload["bill_id"])]
         self._settle(entry, event, "enacted")
+        entry.overridden = bool(payload.get("overridden"))
         self._last_law_on.update({move.issue: entry for move in entry.moves})
 
     @staticmethod

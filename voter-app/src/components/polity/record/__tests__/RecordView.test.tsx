@@ -181,6 +181,7 @@ describe('the record view', () => {
     expect(votes).toHaveTextContent('coalition agreement binds them: Party 0');
     expect(screen.getByTestId('record-tally')).toHaveTextContent('Yes: 9');
     expect(reader()).toHaveTextContent('Settled in year 2 · Q1');
+    expect(screen.queryByTestId('record-overridden')).not.toBeInTheDocument();
 
     expect(screen.getAllByTestId('record-link-line')).toHaveLength(2);
     const before = screen.getByTestId('record-before');
@@ -191,6 +192,13 @@ describe('the record view', () => {
     expect(reader()).toHaveAttribute('data-kind', 'pledge');
     expect([param('entry'), param('tick')]).toEqual(['0', '0']);
     expect(screen.getByTestId('record-pledge')).toHaveTextContent('high taxes');
+  });
+
+  it('says when a law passed over the president’s block', async () => {
+    const entries = RECORD.entries.map((e) => (e.id === 2 ? { ...e, overridden: true } : e));
+    await open('/polity?view=record&entry=2', { record: { ...RECORD, entries } });
+    expect(screen.getByTestId('record-outcome')).toHaveTextContent('Enacted');
+    expect(screen.getByTestId('record-overridden')).toHaveTextContent('would have blocked');
   });
 
   it('sets what was said apart from what was kept private', async () => {

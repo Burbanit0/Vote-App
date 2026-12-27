@@ -9367,6 +9367,11 @@
             ],
             "title": "Outcome"
           },
+          "overridden": {
+            "description": "A law the president would have blocked, carried past them by the assembly.",
+            "title": "Overridden",
+            "type": "boolean"
+          },
           "party_id": {
             "anyOf": [
               {
@@ -9542,6 +9547,7 @@
           "positions",
           "moves",
           "readings",
+          "overridden",
           "seats",
           "coalition",
           "voices",

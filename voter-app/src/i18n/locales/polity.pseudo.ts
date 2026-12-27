@@ -44,6 +44,8 @@ const polityPseudo: PolityKeys = {
       legislative_result: '⟦Úñé~~ ñóúvéllé~~~ ássémbléé~~~~ ést~~ élúé.~~⟧',
       coalition_ruptured: '⟦Lá~ çóálítíóñ~~~~ áú~ góúvérñéméñt~~~~~ sé~ brísé.~~~⟧',
       bill_enacted: '⟦Úñ~ prójét~~~ dévíéñt~~~ lóí.~~⟧',
+      bill_overridden:
+        '⟦Úñ~ prójét~~~ dévíéñt~~~ lóí~~ málgré~~~ lé~ blóçágé~~~ dé~ lá~ présídéñçé.~~~~⟧',
       bill_blocked: '⟦Úñ~ prójét~~~ dé~ lóí~~ ést~~ blóqúé.~~~⟧',
     },
     legitimacy: '⟦Légítímíté~~~~⟧',
@@ -440,6 +442,8 @@ const polityPseudo: PolityKeys = {
     reading: '⟦Léçtúré~~~ {{n}}⟧',
     yes: '⟦Póúr~~ :~ {{count}}⟧',
     no: '⟦Cóñtré~~~ :~ {{count}}⟧',
+    overridden:
+      '⟦Lá~ présídéñçé~~~~ áúráít~~~ blóqúé~~~ çé~ prójét.~~~ Lá~ májóríté~~~ dé~ l’ássémbléé~~~~ étáít~~ ásséz~~ lárgé~~ póúr~~ l’ádóptér~~~~ qúáñd~~ mêmé.~~⟧',
     conceded:
       '⟦Óñt~~ vóté~~ póúr~~ párçé~~ qúé~~ l’áççórd~~~ dé~ çóálítíóñ~~~~ lés~~ éñgágé~~~ :~ {{parties}}.~⟧',
     review: '⟦Cóñtrôlé~~~ dé~ lá~ çhámbré~~~ tíréé~~ áú~ sórt~~⟧',
