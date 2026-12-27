@@ -2,8 +2,9 @@
 
 > Where each part of the project stands and what comes next. One page, updated at
 > the end of each phase of [`PLAN_BEYOND_CI.md`](plan/PLAN_BEYOND_CI.md) and whenever
-> the next steps change. Last update: **2026-12-25** (the owner's plan up to 0.4.0, and the list of
-> what waits on them). Before that, 2026-12-24 (Polity and the owner's list only): `polity` is
+> the next steps change. Last update: **2026-12-27** (Polity's step 3d is closed). Before that,
+> 2026-12-25 (the owner's plan up to 0.4.0, and the list of
+> what waits on them), and 2026-12-24 (Polity and the owner's list only): `polity` is
 > synced into `develop` (#1256), and Polity's simulated society is to be made more realistic before
 > the next release. Earlier that day: Polity's plan
 > ([`polity-state-2026-11.md`](plan/polity/polity-state-2026-11.md)) is down to its close-out. Before that,
