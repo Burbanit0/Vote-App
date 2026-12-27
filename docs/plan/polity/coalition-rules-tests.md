@@ -1,0 +1,31 @@
+# Coalition and re-election rules: two tests
+
+> **status:** rules written 2026-12-27, before any run. The owner asked for both tests that day ([features for 0.4.0](features-0.4.0.md), item 2).
+
+**Question.** Can the coalition rules ([ADR-048](../../adr/ADR-048-coalition-discipline-and-block-override.md)) be turned on in the scenario profile, and which re-election settings ([ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md)) go with them?
+
+**Setting.** Rule engine, scenario profile, 30 years, 100 citizens, 14 seats. Processor only. The ranges and their studies are those of the [realism targets](realism-targets.md); none is changed here.
+
+**Seeds.** 61 to 120 for confirmation: no recorded test has used them. Seeds 31-60 were used by the [failure signs](failure-signs.md).
+
+## Test 1: the coalition rules
+
+Discipline on, override at 2/3.
+
+- **Decides:** on seeds 61-90, the share of bills enacted (R1) is within 60% to 85%, **and** the change in legislative turnout (R3) stays within -0.10 to 0.00. If both hold, the rules are turned on in the scenario profile, for rule runs. If not, they stay off.
+- **Known beforehand:** seeds 1-30 gave 59%, just under the range. The targets page asks for both blocks to be in range, so by that stricter rule R1 is not met whatever this test says. It will be reported that way.
+- **Reported, does not decide:** the sign "a main issue ignored", read again with the rules on. Alarm set on healthy seeds 61-90, damaged runs on 61-90, fresh healthy runs on 91-120. It passes as before: an alarm in at least 80% of damaged runs and at most 10% of fresh healthy ones.
+- **Expected:** R1 near 59%, so close to even odds. The sign should separate better than before (20% of damaged runs), since a healthy society now has more to lose.
+
+## Test 2: re-election with the coalition rules on
+
+The coalition rules, plus outsiders may run again and voters are less sure about newcomers (0.13). The president does not move toward voters.
+
+- **Holds if:** R2 is within 60% to 80% on seeds 1-30 **and** on 61-90, R3 stays in range on both, and the share of eligible presidents who run is not below today's 67%.
+- **Nothing is turned on by it.** The result goes to the owner.
+- **Expected:** in range. Without the coalition rules this pair gave 64%; the coalition rules alone moved re-election from 42% to 49%.
+
+## Limits
+
+- About 100 elections a block: a few points either way say nothing.
+- One mix is tried. If it fails, no other mix is tried on these seeds.
