@@ -5824,7 +5824,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "pledge" | "campaign" | "speech" | "law" | "coalition" | "amendment" | "petition" | "confidence_vote" | "recall" | "extra_legal" | "post" | "turn" | "message" | "election" | "assembly" | "scandal" | "shock";
+            kind: "pledge" | "campaign" | "speech" | "law" | "coalition" | "amendment" | "petition" | "confidence_vote" | "recall" | "extra_legal" | "post" | "turn" | "message" | "election" | "assembly" | "scandal" | "shock" | "story";
             /**
              * Magnitude
              * @description An economic shock's size.
@@ -5883,6 +5883,8 @@ export interface components {
             signatures?: number | null;
             /** Signed Ratio */
             signed_ratio?: number | null;
+            /** @description A newspaper story (ADR-046); its headline, when a model wrote one, is `words`. */
+            story?: components["schemas"]["PolityStory"] | null;
             /** @description The chamber's vote on an amendment, or the citizens' to keep the president. */
             tally?: components["schemas"]["PolityTally"] | null;
             /**
@@ -5912,7 +5914,7 @@ export interface components {
              * @description What ties the two entries in the journal. Never a claim that one caused the other.
              * @enum {string}
              */
-            reason: "same_turn" | "pledged_issue" | "same_issue" | "coalition_vote" | "broke_coalition" | "petition_vote" | "removed" | "vacancy" | "conversation" | "elected" | "seated";
+            reason: "same_turn" | "pledged_issue" | "same_issue" | "coalition_vote" | "broke_coalition" | "petition_vote" | "removed" | "vacancy" | "conversation" | "elected" | "seated" | "told";
             /** Source */
             source: number;
             /** Target */
@@ -6067,6 +6069,39 @@ export interface components {
             president?: number | null;
             /** Tick */
             tick: number;
+        };
+        /** PolityStory */
+        PolityStory: {
+            /**
+             * Issues
+             * @description The issues it names; empty for a story about none.
+             */
+            issues: number[];
+            /**
+             * Moved
+             * @description Readers whose views it moved toward its bill; journaled the first time a bill runs.
+             */
+            moved?: number | null;
+            /**
+             * Note
+             * @description Why the model journalist's story has no headline of its own.
+             */
+            note?: ("one_story" | "no_answer" | "no_news") | null;
+            /**
+             * Readers
+             * @description Citizens who read the newspaper that quarter.
+             */
+            readers?: number | null;
+            /**
+             * Story Tick
+             * @description When what it tells happened.
+             */
+            story_tick: number;
+            /**
+             * Topic
+             * @enum {string}
+             */
+            topic: "bill" | "pledge" | "scandal" | "petition" | "rupture" | "confidence_vote";
         };
         /** PolityTally */
         PolityTally: {

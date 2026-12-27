@@ -54,6 +54,31 @@ const Change: React.FC<{ entry: PolityRecordEntry }> = ({ entry }) => {
   );
 };
 
+/** What a newspaper story is about, who read it and whom it moved. */
+const Story: React.FC<{ entry: PolityRecordEntry }> = ({ entry }) => {
+  const { t, when, issue, list } = useRecordText();
+  const { story } = entry;
+  if (!story) return null;
+  return (
+    <section data-testid="record-story" className="flex flex-col gap-3">
+      {story.note && <p data-testid="record-story-note">{t(`record.storyNotes.${story.note}`)}</p>}
+      <dl className="flex flex-wrap gap-x-11 gap-y-3">
+        {story.issues.length > 0 && (
+          <Fact label={t('record.storyIssues')}>{list(story.issues.map(issue))}</Fact>
+        )}
+        {story.story_tick !== entry.tick && (
+          <Fact label={t('record.storyHappened')}>{when(story.story_tick)}</Fact>
+        )}
+        {story.readers != null && <Fact label={t('record.storyReaders')}>{story.readers}</Fact>}
+        {story.moved != null && <Fact label={t('record.storyMoved')}>{story.moved}</Fact>}
+      </dl>
+      {entry.words && (
+        <p className="text-sm text-muted-foreground">{t('record.storyHeadlineNote')}</p>
+      )}
+    </section>
+  );
+};
+
 /** One entry, whole: the words first, then what they rest on, then what was kept private. */
 const RecordReader: React.FC<{ entry: PolityRecordEntry }> = ({ entry }) => {
   const text = useRecordText();
@@ -120,6 +145,7 @@ const RecordReader: React.FC<{ entry: PolityRecordEntry }> = ({ entry }) => {
       {entry.magnitude != null && (
         <p className="text-lg">{t('record.magnitude', { value: text.number(entry.magnitude) })}</p>
       )}
+      <Story entry={entry} />
       {entry.kind === 'assembly' && <Assembly seats={entry.seats} />}
       <Poll entry={entry} />
       <Change entry={entry} />

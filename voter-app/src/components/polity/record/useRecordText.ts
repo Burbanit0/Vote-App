@@ -55,6 +55,7 @@ export function useRecordText() {
       t(`record.kinds.${entry.kind}`, {
         issues: list(entry.moves.map((move) => issue(move.issue))),
         article: article(entry.article ?? ''),
+        topic: entry.story ? t(`record.topics.${entry.story.topic}`) : '',
         to: entry.to,
       });
     const goal = (raw: string) => {

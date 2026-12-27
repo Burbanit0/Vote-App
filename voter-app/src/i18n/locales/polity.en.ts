@@ -462,7 +462,12 @@ const polityEn: PolityKeys = {
     magnitude: 'Size of the shock: {{value}}',
     noLimit: 'no limit',
     goals: { office: 'the presidency', seats: 'seats', policy: 'the issue of {{issue}}' },
-    lanes: { president: 'President', institutions: 'Assembly and chamber', citizens: 'Citizens' },
+    lanes: {
+      president: 'President',
+      institutions: 'Assembly and chamber',
+      citizens: 'Citizens',
+      stories: 'Newspaper',
+    },
     filters: {
       all: 'Everything',
       words: 'Speeches',
@@ -470,6 +475,7 @@ const polityEn: PolityKeys = {
       laws: 'Laws and coalitions',
       constitution: 'Constitution',
       citizens: 'Citizens',
+      press: 'Newspaper',
     },
     kinds: {
       election: 'Presidential election',
@@ -489,7 +495,28 @@ const polityEn: PolityKeys = {
       post: 'Forum post',
       turn: 'A citizen’s turn',
       message: 'Private message to citizen {{to}}',
+      story: 'In the paper: {{topic}}',
     },
+    topics: {
+      bill: 'a bill',
+      pledge: 'the pledge',
+      scandal: 'a scandal',
+      petition: 'a petition',
+      rupture: 'a party leaving the government',
+      confidence_vote: 'a confidence vote',
+    },
+    storyNotes: {
+      one_story: 'It was the only news of the past year.',
+      no_answer:
+        'The model journalist gave no usable answer: the newest story ran, with no headline.',
+      no_news: 'Nothing new in the past year: the last story still stands.',
+    },
+    storyIssues: 'About',
+    storyHappened: 'When it happened',
+    storyReaders: 'Citizens who read the paper',
+    storyMoved: 'Readers it moved toward the bill',
+    storyHeadlineNote:
+      'A model wrote the headline. Readers react to what the story is about, not to its wording.',
     outcomes: {
       elected: 'Elected',
       no_winner: 'No winner',
@@ -523,6 +550,7 @@ const polityEn: PolityKeys = {
       removed: 'the vote removed the president',
       vacancy: 'the presidency was vacant',
       conversation: 'the same conversation',
+      told: 'the newspaper’s story about this bill',
     },
     answers: {
       yes: 'yes',

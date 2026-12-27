@@ -469,7 +469,12 @@ const polityFr = {
     magnitude: 'Ampleur du choc : {{value}}',
     noLimit: 'aucune limite',
     goals: { office: 'la présidence', seats: 'des sièges', policy: 'l’enjeu {{issue}}' },
-    lanes: { president: 'Président', institutions: 'Assemblée et chambre', citizens: 'Citoyens' },
+    lanes: {
+      president: 'Président',
+      institutions: 'Assemblée et chambre',
+      citizens: 'Citoyens',
+      stories: 'Journal',
+    },
     filters: {
       all: 'Tout',
       words: 'Discours',
@@ -477,6 +482,7 @@ const polityFr = {
       laws: 'Lois et coalitions',
       constitution: 'Constitution',
       citizens: 'Citoyens',
+      press: 'Journal',
     },
     kinds: {
       election: 'Élection présidentielle',
@@ -496,7 +502,28 @@ const polityFr = {
       post: 'Message au forum',
       turn: 'Tour d’un citoyen',
       message: 'Message privé au citoyen {{to}}',
+      story: 'À la une : {{topic}}',
     },
+    topics: {
+      bill: 'un projet de loi',
+      pledge: 'la promesse',
+      scandal: 'un scandale',
+      petition: 'une pétition',
+      rupture: 'un parti qui quitte le gouvernement',
+      confidence_vote: 'un vote de confiance',
+    },
+    storyNotes: {
+      one_story: 'C’était la seule actualité de l’année écoulée.',
+      no_answer:
+        'Le modèle journaliste n’a donné aucune réponse exploitable : la nouvelle la plus récente a été publiée, sans titre.',
+      no_news: 'Rien de neuf depuis un an : le dernier article reste en tête.',
+    },
+    storyIssues: 'Sujet',
+    storyHappened: 'Date des faits',
+    storyReaders: 'Citoyens qui lisent le journal',
+    storyMoved: 'Lecteurs rapprochés du projet de loi',
+    storyHeadlineNote:
+      'Le titre est écrit par un modèle. Les lecteurs réagissent au sujet de l’article, pas à sa formulation.',
     outcomes: {
       elected: 'Élu',
       no_winner: 'Sans vainqueur',
@@ -530,6 +557,7 @@ const polityFr = {
       removed: 'le vote a démis le président',
       vacancy: 'la présidence était vacante',
       conversation: 'la même conversation',
+      told: 'l’article du journal sur ce projet de loi',
     },
     answers: {
       yes: 'pour',

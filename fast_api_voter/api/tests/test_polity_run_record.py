@@ -226,6 +226,50 @@ def test_the_press_line_shows_the_story_the_journalist_ran_in_place_of_the_tick_
     assert [(p.tick, p.gap, p.readers) for p in record.press] == [(5, 0.15, 50), (6, 0.15, 50)]
 
 
+def _news(tick: int, kind: str = "pledge", **payload: Any) -> dict[str, Any]:
+    return _event(tick, "press_news", 7, **{"kind": kind, "issues": [1], "story_tick": tick - 1, **payload})
+
+
+def test_each_quarter_s_story_is_an_entry_with_its_headline_and_what_its_readers_did() -> None:
+    record = build_record([
+        PLEDGE,
+        _bill(2, 1, issue=1, was=0.5, to=0.6),
+        _news(3, "bill", bill_id=1, moved=31, offered=["bill", "pledge"], headline="A bill on spending", llm_fallback=0),
+        _event(3, "press_story", 7, office="president", gap=0.02, readers=58),
+        _news(4, offered=["pledge"], headline=""),
+        _news(5, offered=[], headline=""),
+        _news(6, offered=["pledge", "bill"], headline="", llm_fallback=1),
+        _news(7),
+    ])
+    stories = [e for e in record.entries if e.kind == "story"]
+    first = stories[0]
+    assert first.words == "A bill on spending" and first.citizen_id is None and first.story is not None
+    assert (first.story.topic, first.story.issues, first.story.story_tick, first.story.moved, first.story.readers) == ("bill", (1,), 2, 31, 58)
+    # One story to run, none at all, no answer; a scripted editor writes no headline and owes no note.
+    assert [(e.words, e.story.note, e.story.moved, e.story.readers) for e in stories[1:] if e.story] == [
+        (None, "one_story", None, None), (None, "no_news", None, None), (None, "no_answer", None, None), (None, None, None, None),
+    ]
+    assert ("law@2", "story@3", "told") in _links(record)
+
+
+def test_the_story_the_first_journalist_chose_is_an_entry_too() -> None:
+    chosen = {"office": "president", "story_event_id": 0, "story_tick": 5, "figure": 0.15}
+    record = build_record([
+        _event(6, "press_story", 7, office="president", gap=0.02, readers=50),
+        _event(6, "press_chosen", 7, **chosen, framing="drift", headline="The president drifts"),
+        _event(7, "press_story", 7, office="president", gap=0.02, readers=50),
+        _event(7, "press_chosen", 7, **chosen, framing="", headline="", llm_fallback=1),
+    ])
+    assert [(e.tick, e.words, e.story and (e.story.topic, e.story.story_tick, e.story.note, e.story.readers)) for e in record.entries] == [
+        (6, "The president drifts", ("pledge", 5, None, 50)), (7, None, ("pledge", 5, "no_answer", 50)),
+    ]
+
+
+def test_a_run_without_a_newspaper_has_no_story_entries() -> None:
+    record = build_record([PLEDGE, _event(1, "press_story", 7, office="president", gap=0.12, readers=50)])
+    assert [e.kind for e in record.entries] == ["pledge"] and len(record.press) == 1
+
+
 def test_scandals_and_shocks_are_entries_and_an_assembly_leads_to_its_coalition() -> None:
     record = build_record([
         _event(1, "scandal_occurred", 7, target=7),

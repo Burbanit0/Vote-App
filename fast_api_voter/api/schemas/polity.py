@@ -271,12 +271,21 @@ class PolityPollShare(_Model):
     share: float
 
 
+class PolityStory(_Model):
+    topic: Literal["bill", "pledge", "scandal", "petition", "rupture", "confidence_vote"]
+    issues: List[int] = Field(..., description="The issues it names; empty for a story about none.")
+    story_tick: int = Field(..., description="When what it tells happened.")
+    note: Optional[Literal["one_story", "no_answer", "no_news"]] = Field(None, description="Why the model journalist's story has no headline of its own.")
+    moved: Optional[int] = Field(None, description="Readers whose views it moved toward its bill; journaled the first time a bill runs.")
+    readers: Optional[int] = Field(None, description="Citizens who read the newspaper that quarter.")
+
+
 class PolityRecordEntry(_Model):
     id: int = Field(..., description="The entry's position in the record.")
     tick: int
     kind: Literal[
         "pledge", "campaign", "speech", "law", "coalition", "amendment", "petition", "confidence_vote", "recall",
-        "extra_legal", "post", "turn", "message", "election", "assembly", "scandal", "shock",
+        "extra_legal", "post", "turn", "message", "election", "assembly", "scandal", "shock", "story",
     ]
     citizen_id: Optional[int] = Field(None, description="Who acted: the speaker, the proposer, the petition's launcher, the message's sender.")
     party_id: Optional[int] = Field(None, description="The party that proposed a government bill.")
@@ -311,6 +320,7 @@ class PolityRecordEntry(_Model):
     acts: List[str] = Field(..., description="The levers pulled in a citizen's turn or post, each as 'lever: what the kernel applied'.")
     poll: List[PolityPollShare] = Field(..., description="The vote intentions before a presidential election, highest first.")
     magnitude: Optional[float] = Field(None, description="An economic shock's size.")
+    story: Optional[PolityStory] = Field(None, description="A newspaper story (ADR-046); its headline, when a model wrote one, is `words`.")
 
 
 class PolityRecordLink(_Model):
@@ -318,7 +328,7 @@ class PolityRecordLink(_Model):
     target: int
     reason: Literal[
         "same_turn", "pledged_issue", "same_issue", "coalition_vote", "broke_coalition", "petition_vote", "removed",
-        "vacancy", "conversation", "elected", "seated",
+        "vacancy", "conversation", "elected", "seated", "told",
     ] = Field(..., description="What ties the two entries in the journal. Never a claim that one caused the other.")
 
 

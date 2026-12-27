@@ -93,15 +93,19 @@ builds it from the journal and `GET /runs/{run_key}/record` serves it whole.
 - **An entry gathers its events.** A bill's proposal, readings, chamber review and fate are one entry; an amendment's proposal,
   every member's ballot and its result are another. The others are elections (with the
   poll the nominees read), new assemblies, scandals, economic shocks, pledges, speeches, coalition talks, petitions, confidence
-  votes, recalls, forum posts, citizens' turns and private messages.
+  votes, recalls, forum posts, citizens' turns, private messages and newspaper stories.
 - **A link is something the journal records:** the same turn, an issue in the pledge, the last law on the same issue, the
-  coalition in force, the petition a vote answers. It never says that one entry caused the other, and the page says so.
+  coalition in force, the petition a vote answers, the bill a story is about. It never says that one entry caused the other, and the page says so.
 - **Texts exist only where a model spoke.** A rule run shows its decisions and says that nobody speaks. A law has no written
   text in any run, only the issues it moves.
 - **Issues have names only where an agent plays:** its prompts name them (`agents.ISSUES`). Elsewhere they are numbers
   (`issues_named`).
 - **A petition lapses** when the president it targets is recalled or a new mandate begins, since the kernel drops it then.
 - **The press lane** appears only when the run journals `press_story`, which holds a gap and a readership, no headline.
+- **The newspaper lane** appears only when the run journals a story: `press_news` (an editor, `vote.press_editor`) or
+  `press_chosen` (`vote.press_journalist`). An entry shows the headline a model wrote, the story's topic, issues and date,
+  who reads the paper, and the readers it moved toward its bill. That last number is the only reaction the journal holds,
+  and only the first time a bill runs: what readers then think of the president is applied but not journaled per story.
 - **Exported runs:** `scripts/export_polity_runs.py` writes the record in files of 500 entries (`record-<n>.json.gz`) and their count
   in `run.json.gz` (`record_files`).
   A copy exported before that answers 404 and the page asks for a new export.
