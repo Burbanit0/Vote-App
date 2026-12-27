@@ -57,16 +57,23 @@ def read_payload() -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+def checkout_of(path: Path) -> Path | None:
+    """The checkout of this repo that holds `path`: this one, or another worktree
+    (the agent team gives each executor its own)."""
+    path = path.resolve()
+    return next((d for d in (path, *path.parents) if (d / ".claude" / "hooks" / "guardlib.py").is_file()), None)
+
+
 def rel_path(path: str) -> str:
-    """Repo-relative, forward-slash path ('' when outside the repo)."""
+    """Repo-relative, forward-slash path ('' when outside the repo's checkouts)."""
     if not path:
         return ""
     p = Path(path.replace("\\", "/"))
     if p.is_absolute():
-        try:
-            p = p.resolve().relative_to(ROOT)
-        except ValueError:
+        checkout = checkout_of(p)
+        if checkout is None:
             return ""
+        p = p.resolve().relative_to(checkout)
     s = p.as_posix()
     return s[2:] if s.startswith("./") else s
 

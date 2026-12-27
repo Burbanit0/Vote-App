@@ -218,6 +218,80 @@ def edit(path: str, old: str, new: str) -> str | None:
         "file_path": path, "old_string": old, "new_string": new}}))
 
 
+def other_checkout(tmp: str, gate: str = "exit 0") -> Path:
+    """A second checkout of this repo, as far as the guards can tell."""
+    for name, text in ((".claude/hooks/guardlib.py", ""), ("scripts/fast-gate.sh", gate + "\n")):
+        path = Path(tmp, name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    return Path(tmp)
+
+
+class ModelServerGuard(unittest.TestCase):
+    STARTS = [
+        "llama-server -m m.gguf --port 8080",
+        "/opt/llama.cpp/llama-server -m m.gguf",
+        "vllm serve Qwen/Qwen3-8B-AWQ",
+        "python3 -m vllm.entrypoints.openai.api_server --model x",
+        "cd fast_api_voter && docker compose -f docker-compose.llm.yml up -d",
+        "docker run --gpus all ghcr.io/ggml-org/llama.cpp:server-cuda -m /m.gguf",
+        "systemd-run --user --unit=polity-x docker compose -f docker-compose.llm.yml up",
+        "nohup llama-server -m m.gguf &",
+        "bash -lc 'ollama serve'",
+    ]
+    HARMLESS = [
+        "llama-server --version",
+        "docker compose -f docker-compose.llm.yml down",
+        "docker logs vllm",
+        "docker ps --filter name=llama",
+        "docker compose up -d",
+        "grep -r 'vllm serve' docs",
+        "nvidia-smi",
+    ]
+
+    def bash(self, cmd: str, agent: str | None, busy: str) -> str | None:
+        payload = {"tool_name": "Bash", "tool_input": {"command": cmd}}
+        if agent:
+            payload["agent_type"] = agent
+        return decision(run("bash_guard.py", payload, {"GUARD_GPU_BUSY": busy}))
+
+    def test_only_gpu_runner_starts_a_server(self):
+        for cmd in self.STARTS:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd, "polity-engine", "0"), "deny")
+                self.assertIsNone(self.bash(cmd, "gpu-runner", "0"))
+                self.assertIsNone(self.bash(cmd, None, "0"))
+
+    def test_no_second_server_on_a_busy_card(self):
+        for agent in ("gpu-runner", None):
+            with self.subTest(agent=agent):
+                self.assertEqual(self.bash(self.STARTS[0], agent, "1"), "deny")
+
+    def test_other_commands_pass(self):
+        for cmd in self.HARMLESS:
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.bash(cmd, "polity-engine", "1"))
+
+
+class OtherWorktree(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_a_push_runs_the_gate_of_the_checkout_it_leaves_from(self):
+        tree = other_checkout(self.tmp.name, "echo 'gate of the other checkout'; exit 1")
+        for cmd in [f"cd {tree} && {PUSH} origin feat/x", f"git -C {tree} push origin feat/x"]:
+            with self.subTest(cmd=cmd):
+                out = run("bash_guard.py", {"tool_name": "Bash", "tool_input": {"command": cmd}})
+                self.assertEqual(decision(out), "deny")
+                self.assertIn("gate of the other checkout", out["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_guardrail_files_of_another_checkout_are_guarded(self):
+        tree = other_checkout(self.tmp.name)
+        self.assertEqual(edit(str(tree / "voter-app/vitest.config.ts"), "a", "b"), "ask")
+        self.assertIsNone(edit(str(tree / "voter-app/src/lib/x.ts"), "a", "b"))
+
+
 class EditGuard(unittest.TestCase):
     def test_asks_on_added_silencers(self):
         cases = [("voter-app/src/lib/x.test.ts", "it('a', f)", "it.skip('a', f)"),

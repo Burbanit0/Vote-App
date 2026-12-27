@@ -20,6 +20,8 @@ fetch. Its link is not written here, because this repo is public.
 - **Change only the lines your work touches.** Other sessions write to it too: if a write is
   refused because the text moved, read it again first.
 - If you cannot reach the doc, say so in your reply and list what should change.
+- **The agent team** (`claude --agent project-manager`, `.claude/agents/`): the manager reads and
+  writes the doc, and its executors report to it instead of writing.
 
 ## Layout
 

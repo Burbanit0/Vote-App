@@ -88,7 +88,7 @@ def main() -> None:
     current = ""
     if tool == "Write":
         try:
-            current = (ROOT / rel).read_text(encoding="utf-8")
+            current = (ROOT / str(tin["file_path"])).read_text(encoding="utf-8")
         except OSError:
             current = ""
     pairs = edits_of(tool, tin, current)
