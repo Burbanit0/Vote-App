@@ -279,7 +279,7 @@ def _demographic_turnout_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
     seed           = int(data.get("seed", 42))
     primary_method = str(data.get("method", "plurality"))
     correct_flag   = bool(data.get("correct_for_turnout", True))
-    cand_specs     = data.get("candidates", _DT_DEFAULT_CANDIDATES)[:6]
+    cand_specs     = data.get("candidates", _DT_DEFAULT_CANDIDATES)[:8]
     if err := reject_unknown_methods([primary_method], DT_METHODS):
         return err
 
@@ -377,7 +377,7 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -544,7 +544,7 @@ def _sortition_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     # Pydantic may pass null for the whole stratification object — guard.
     strat_cfg   = data.get("stratification") or {}
@@ -1078,7 +1078,7 @@ def _deliberation_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
