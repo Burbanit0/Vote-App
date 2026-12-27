@@ -446,8 +446,8 @@ def get_phragmen_result(
 
     An exact tie on the load is drawn by the seeded lot with `seed`.
 
-    Satisfies the maximin property: minimises the maximum load across ballots.
-    Fairness guarantee stronger than D'Hondt for minority protection.
+    Greedy: each round is the best next step, with no guarantee that the whole
+    committee has the lowest possible maximum load.
 
     Returns
     -------
