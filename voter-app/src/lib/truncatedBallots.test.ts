@@ -1,7 +1,8 @@
 // What the CLIENT does with a truncated ballot and with equal ranks, today, set beside the backend's.
 //
 // This pins the readings as they are (docs/spec/truncated-ballots.md): the duels, the Borda
-// points and the last place follow the convention decided for D4, the rest does not yet (work order P3-6). The backend's answers are in __fixtures__/truncatedBallots.json, which
+// points, the last place and a voter's own tie follow the convention decided for D4, the field does
+// not yet (work order P3-6). The backend's answers are in __fixtures__/truncatedBallots.json, which
 // fast_api_voter/scripts/gen_truncated_ballots.py generates from its own rules (and
 // api/tests/test_truncated_ballots_fixture.py keeps in step); the client's are computed here. The
 // page's tables are parsed at the bottom and checked cell by cell against both, so a number in them

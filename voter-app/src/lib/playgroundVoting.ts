@@ -119,7 +119,8 @@ export function computeRanks(voters: Pt[], cands: (Pt & { name?: string })[]): n
     const u = cands.map((c) => utility(v, c));
     const idx = cands.map((_, i) => i).sort((a, b) => u[b] - u[a]);
     // A tie of the voter's own is ordered by their lot, never by the listing: the twin of the
-    // backend's `tie_lot.ranking`, seeded like it with the voter's index.
+    // backend's `tie_lot.ranking`, seeded like it with the voter's index in `voters`: a thinned
+    // or filtered electorate renumbers, so an exactly tied voter can fall otherwise there.
     for (let i = 0, j = 1; i < idx.length; i = j++) {
       while (j < idx.length && isTied(u[idx[j]], u[idx[i]])) j++;
       if (j - i > 1) idx.splice(i, j - i, ...voterLotOrder(idx.slice(i, j), names, voter));

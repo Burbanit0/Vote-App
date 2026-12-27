@@ -233,3 +233,25 @@ describe('strategicVote (behaviour drives the winner)', () => {
     expect(small.defectRate).toBeLessThanOrEqual(large.defectRate);
   });
 });
+
+describe('a tie of your own', () => {
+  it('keeps your bloc together: it all casts the one ballot', () => {
+    // You are exactly between A and B. Nine voters sit on C and one on A, so your ten copies
+    // elect your first choice as long as they vote alike; split between A and B, C would win.
+    const cands: NamedPt[] = [
+      { name: 'A', x: -0.5, y: 0 },
+      { name: 'B', x: 0.5, y: 0 },
+      { name: 'C', x: 0, y: 0.9 },
+    ];
+    const others: Pt[] = [
+      ...Array.from({ length: 9 }, () => ({ x: 0, y: 0.9 })),
+      { x: -0.5, y: 0 },
+    ];
+
+    const report = sincerityProbe({ x: 0, y: 0 }, 1, others, cands);
+
+    const plurality = report.verdicts.find((v) => v.rule === 'plurality')!;
+    expect(plurality.sincereWinner).toBe(report.ranking[0]);
+    expect(plurality.sincereIsBest).toBe(true);
+  });
+});

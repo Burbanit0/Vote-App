@@ -1,7 +1,7 @@
 # Truncated ballots and equal ranks: what each engine does today
 
-> **status:** measured; the convention was decided on 2026-12-25 and is built for duels, Borda points and the last
-> place. Work order P3-5 of
+> **status:** measured; the convention was decided on 2026-12-25 and is built for duels, Borda points, a voter's
+> own tie and the last place. Work order P3-5 of
 > [`WORK_ORDERS_2026-11.md`](../plan/vote-app/WORK_ORDERS_2026-11.md), Phase 3 of
 > [`PLAN_GLOBAL_2026-11.md`](../plan/vote-app/PLAN_GLOBAL_2026-11.md) (2026-11-15). The page says
 > what the two engines do now. The convention they are to follow (question D4) is at the end. **Every table cell is parsed and compared with a test's
