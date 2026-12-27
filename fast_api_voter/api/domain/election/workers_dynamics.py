@@ -40,7 +40,7 @@ def _hotelling_score(
     utilities: _np.ndarray,   # (N, C) — utility matrix
     method:    str,
     cand_idx:  int,
-    names:     List[str],     # the C candidates' names, for the plurality tie lot
+    names:     List[str],     # the C candidates' names, for the voters' tie lot
     seed:      object = 0,
 ) -> float:
     """
@@ -53,7 +53,8 @@ def _hotelling_score(
 
     score: float
     if method == "borda":
-        ranks  = _np.argsort(-utilities, axis=1)
+        # A voter's tie between two candidates: their own lot, not the column order (#926).
+        ranks  = _np.lexsort((tie_lot.voter_keys(N, tuple(names), seed), -utilities))
         points = _np.zeros((N, C))
         for k in range(C):
             points[_np.arange(N), ranks[:, k]] = C - 1 - k

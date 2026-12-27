@@ -21,7 +21,8 @@ so a tie falls like a fair coin from one voter to the next.
 import math
 import random
 import re
-from typing import Any, Callable, Iterable, List, Sequence, TypeVar
+from functools import lru_cache
+from typing import Any, Callable, Iterable, List, Sequence, Tuple, TypeVar
 
 import numpy as np
 
@@ -141,6 +142,13 @@ def nearest(
         key = f"{seed}:{r if rows is None else rows[r]}"
         out[r] = min(cols, key=lambda c: (_voter_lot(key, names[c]), str(names[c])))
     return out
+
+
+@lru_cache(maxsize=8)
+def voter_keys(rows: int, names: Tuple[str, ...], seed: object) -> "np.ndarray[Any, Any]":
+    """`nearest`'s lot keys as a (rows x names) matrix, for a whole ranking: sort by value,
+    then by these (`np.lexsort`). Cached: /hotelling ranks one electorate hundreds of times."""
+    return np.array([[_voter_lot(f"{seed}:{r}", n) for n in names] for r in range(rows)])
 
 
 def streams(seed: object, names: Iterable[object], model: str) -> List[random.Random]:

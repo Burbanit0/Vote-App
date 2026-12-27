@@ -41,6 +41,7 @@ from api.engine.utils.simulation_multiwinner_utils import (
     break_tie,
     get_dhondt_winners,
     get_equal_shares_result,
+    get_phragmen_result,
     get_largest_remainder_winners,
     get_sainte_lague_winners,
     get_spav_result,
@@ -244,7 +245,16 @@ class TestEqualSharesCompletion:
     def test_completion_still_follows_approval_score(self, rng):
         """D (2 approvals) over C (1) for the last seat."""
         ballots = [["A"], ["B", "C", "D"], ["A", "B", "D"]]
-        assert get_equal_shares_result(ballots, 3, rng=rng)["elected"] == ["A", "B", "D"]
+        # A, B and D tie on price too, so which of them is elected first is the lot's.
+        assert sorted(get_equal_shares_result(ballots, 3, rng=rng)["elected"]) == ["A", "B", "D"]
+
+
+@pytest.mark.parametrize("rule", [get_phragmen_result, get_equal_shares_result])
+def test_an_exact_tie_for_a_seat_is_drawn_by_lot_not_by_name(rule):
+    ballots = [["A"], ["B"]]
+    drawn = [rule(ballots, 1, seed=seed)["elected"] for seed in range(16)]
+    assert drawn == [rule(ballots[::-1], 1, seed=seed)["elected"] for seed in range(16)]
+    assert {d[0] for d in drawn} == {"A", "B"}
 
 
 def _coalition_member(member):

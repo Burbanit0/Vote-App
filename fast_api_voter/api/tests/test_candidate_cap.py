@@ -1,7 +1,6 @@
 """Every candidate a request's schema accepts takes part: the workers used to keep the first
 six listed, so with seven or eight the listing order decided who was left out (#926)."""
 
-import json
 
 import pytest
 
