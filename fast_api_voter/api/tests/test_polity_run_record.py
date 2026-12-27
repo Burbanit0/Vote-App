@@ -13,6 +13,7 @@ from api.domain.polity.run_polity_simulation import run_simulation
 from api.domain.polity.run_record import Entry, RunRecord, build_record
 from api.schemas.polity import PolityRunRecord
 from api.tests.test_polity_agents import _agent_run_config
+from api.tests.test_polity_news_journalist import _config as _journalist_config, _Editor
 from api.tests.test_polity_stakeholders import _stakeholding, _StakeholderClient
 
 
@@ -360,6 +361,17 @@ def test_a_run_played_by_agents_is_served_whole(tmp_path: Path) -> None:
         if link["reason"] == "same_turn" and body["entries"][link["target"]]["kind"] in ("message", "petition", "amendment"):
             source, target = body["entries"][link["source"]], body["entries"][link["target"]]
             assert (source["tick"], source["citizen_id"]) == (target["tick"], target["citizen_id"])
+
+
+def test_a_run_with_a_journalist_is_served_with_one_story_per_edition(tmp_path: Path) -> None:
+    journal = run_simulation(_journalist_config(tmp_path), run_id="news", llm_client=_Editor())
+    body, status = _served(tmp_path, "news")
+    assert status == 200
+    PolityRunRecord.model_validate(body)
+    events = [json.loads(line) for line in journal.read_text().splitlines()]
+    stories = [e["story"] for e in body["entries"] if e["kind"] == "story"]
+    assert len(stories) == sum(e["event_type"] == "press_news" for e in events) > 0
+    assert all(story["readers"] is not None for story in stories)
 
 
 def test_the_fixture_run_has_a_record_and_a_damaged_journal_only_loses_its_own(tmp_path: Path) -> None:
