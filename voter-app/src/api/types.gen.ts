@@ -5554,6 +5554,13 @@ export interface components {
         };
         /** PolityElection */
         PolityElection: {
+            /**
+             * Abstained By
+             * @description Why people stayed home, as shares of the population, by cause: gave_up, away, indifferent, blank_only. Null when nobody did, or when the run's journal predates the reasons.
+             */
+            abstained_by?: {
+                [key: string]: number;
+            } | null;
             /** Blank Share */
             blank_share?: number | null;
             /**
@@ -5665,12 +5672,24 @@ export interface components {
         };
         /** PolityLegislative */
         PolityLegislative: {
+            /**
+             * Abstained By
+             * @description Why people stayed home, as shares of the population, by cause: gave_up, away, indifferent, blank_only. Null when nobody did, or when the run's journal predates the reasons.
+             */
+            abstained_by?: {
+                [key: string]: number;
+            } | null;
             /** Blank Rate */
             blank_rate?: number | null;
             /** Seats */
             seats: components["schemas"]["PolitySeats"][];
             /** Tick */
             tick: number;
+            /**
+             * Turnout
+             * @description Share of the population casting a ballot.
+             */
+            turnout?: number | null;
         };
         /** PolityMotif */
         PolityMotif: {
