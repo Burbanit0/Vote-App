@@ -16,7 +16,7 @@ Size is in pull requests, a rough guess.
 
 | # | Feature | State today | Screen it needs | Size | Suggestion |
 |---|---|---|---|---|---|
-| 1 | Why people abstain | Shown in the explorer since 2026-12-27, for presidential and legislative elections | Reasons next to each election's turnout | 1-2 | **Keep** |
+| 1 | Why people abstain | In the election's journal, not shown | Reasons next to each election's turnout | 1-2 | **Keep** |
 | 2 | Coalition and re-election rules | Built, off everywhere | Mark a law that passed over the president's block (the journal must record it first) | 3-4 | **Keep**, rule runs only |
 | 3 | The journalist's stories | On in runs with a model president, not shown | The story of each quarter in the record view | 1-2 | **Keep** |
 | 4 | Blank vote with consequences | Main choices made, not built | Blank share, reasons, what it triggered | 4-5 | **Keep** |
@@ -32,7 +32,7 @@ After the last one kept: rerun the three reference runs and publish them again (
 
 ### 1. Why people abstain
 
-Each presidential and legislative election now records why people stayed home (#1301), and no page shows it. The explorer's election table lists presidential elections only, with turnout and the blank share. The reasons fit there directly. Legislative elections have no turnout on screen at all, so they need a second step. This is the smallest item, and the blank vote's screen can build on it.
+**Built on 2026-12-27.** Each presidential and legislative election records why people stayed home (#1301), and the explorer now shows it beside the turnout, for both kinds of election. A run from before the reasons says "unavailable", the three published reference runs included until they are run again. The blank vote's screen can build on it.
 
 ### 2. Coalition and re-election rules
 
