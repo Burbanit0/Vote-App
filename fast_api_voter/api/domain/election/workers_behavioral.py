@@ -49,7 +49,7 @@ def _cascade_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -182,7 +182,7 @@ def _behavioral_biases_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -507,7 +507,7 @@ def _liquid_democracy_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]
     delegation_prob = max(0.0, min(1.0, float(data.get("delegation_probability", 0.5))))
     strategy        = str(data.get("delegation_strategy", "nearest"))
     max_chain       = max(1, min(20, int(data.get("max_chain_length", 5))))
-    cand_specs      = data.get("candidates", _LD_DEFAULT_CANDIDATES)[:6]
+    cand_specs      = data.get("candidates", _LD_DEFAULT_CANDIDATES)[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -868,7 +868,7 @@ def _nota_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -1157,7 +1157,7 @@ def _shy_voter_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -1300,7 +1300,7 @@ def _electoral_fatigue_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400

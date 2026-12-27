@@ -109,7 +109,7 @@ def _adaptive_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.3},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -665,7 +665,7 @@ def _abstention_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.3},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -952,7 +952,7 @@ def _gerrymander_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     cand_specs = data.get("candidates", [
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
-    ])[:6]
+    ])[:8]
     districts_raw: List[Dict[str, Any]] = data.get("districts") or []
 
     if len(cand_specs) < 2:
@@ -1154,8 +1154,9 @@ def _multiwinner_compare_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
     stv_raw    = get_stv_result(rankings, num_seats, "droop")
     dhondt_raw = get_dhondt_winners(vote_shares, num_seats, rng=tie_break)
     spav_raw   = get_spav_result(approval_ballots, num_seats, rng=tie_break)
-    phrag_raw  = get_phragmen_result(approval_ballots, num_seats)
-    mes_raw    = get_equal_shares_result(approval_ballots, num_seats, rng=_random.Random(seed + 1))
+    phrag_raw  = get_phragmen_result(approval_ballots, num_seats, seed=seed)
+    mes_raw    = get_equal_shares_result(
+        approval_ballots, num_seats, rng=_random.Random(seed + 1), seed=seed)
     top_n      = top_k({c: first_choice.get(c, 0) for c in cand_names}, num_seats, _random.Random(seed + 1))
 
     def _to_seat_dict(elected: List[str]) -> Dict[str, int]:
