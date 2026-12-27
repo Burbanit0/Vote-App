@@ -268,8 +268,10 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     confidence vote retains the president only above 55% keeping them (the owner's call, 2026-12-22, after EXP-034: retain ratios up to
     about 0.567 keep the recalls of presidents above 0.6 approval under ADR-031's 25% gate; above it they do not), and, on the model
     engine, ADR-046's press: a model journalist picks each tick's story and half the citizens react to it (PRESS; the owner's call,
-    2026-12-25, although it still runs a pledge story 73% of the time, to be improved later). On the deterministic
-    engine it is the exploration profile plus those."""
+    2026-12-25, although it still runs a pledge story 73% of the time, to be improved later), and, on the deterministic engine,
+    ADR-048's coalition discipline and an override at 2/3 (the owner's call, 2026-12-27, after coalition-rules-tests.md:
+    62% of executive bills enacted on fresh seeds instead of 15% before it; the config refuses both with a model president, who is not
+    told them). On the deterministic engine it is the exploration profile plus those."""
     explored = exploration_config(config)
     return dataclasses.replace(
         explored,
@@ -283,6 +285,10 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
             **(PRESS if explored.llm.enabled else {}),
         ),
         agents=dataclasses.replace(explored.agents, forum_size=10),
+        # ADR-048: the rule engine only, a model president's briefing does not tell these rules
+        legislation=explored.legislation if explored.llm.enabled else dataclasses.replace(
+            explored.legislation, coalition_discipline=True, block_override_ratio=2 / 3
+        ),
         # ADR-042 option D: on both engines, the owner's call for realism (no variety gain on the CPU test)
         parties=dataclasses.replace(explored.parties, agreement_issues=2),
         # ADR-031 option C (EXP-034): the owner's call, inside the range that passes the registered gate
@@ -351,7 +357,7 @@ PROFILES: dict[str, Callable[[PolityConfig], PolityConfig]] = {
 }
 """--profile: what each profile does to the flagship config. run_polity_seed_sweep.py reads the keys."""
 
-PROFILE_VERSIONS: dict[str, int] = {"flagship": 11, "exploration": 11, "scenario": 16}
+PROFILE_VERSIONS: dict[str, int] = {"flagship": 11, "exploration": 11, "scenario": 17}
 """Bump a profile's number whenever its resolved config changes, the flagship base in `flagship_config` included
 (the flagship profile IS that base). A profile changed after it shipped (the scenario profile took ADR-038's
 economic-voting weight and ADR-039's turnout cost days after its first sweep), and the earlier sweeps can be

@@ -123,6 +123,6 @@ reading stayed near zero whatever was done.
 
 ## Next
 
-1. Sign 2: run it again with coalition discipline and the override on (ADR-048, about 60% of bills pass). The thresholds stay; use new seeds.
+1. Sign 2 with coalition discipline and the override on: done 2026-12-27 on seeds 61-120, **still fails** (63% of damaged runs, 13% of fresh healthy ones; [results](coalition-rules-tests.md#results)).
 2. Signs 1 and 3: new readings or new damage, registered here before they are run, on new seeds.
 3. Later, each on its own: censorship of the press (sign 4), and a belief in efficacy (sign 1).
