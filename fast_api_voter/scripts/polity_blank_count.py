@@ -36,6 +36,7 @@ from api.engine.utils.simulation_ranked_utils import (  # noqa: E402
 PROFILES = ("flagship", "scenario")  # flagship is the runner's default --profile
 THRESHOLDS = (0.05, 0.10, 0.20, 0.50)
 CAUSES = ("disengaged", "exited", "indifferent")
+RETURNS = {"gave up": ("disengaged",), "left": ("exited",), "both": ("disengaged", "exited")}
 
 
 def by_cause(abstainers: list[Any]) -> dict[str, int]:
@@ -169,6 +170,24 @@ def report(title: str, rows: list[dict[str, Any]], blank: str = "blank") -> None
         print(f"    reached, {label}: {reached} (of {len(rows)}; 50% is strictly above)")
 
 
+def return_estimate(president: list[dict[str, Any]]) -> None:
+    """A first-order estimate, not a run: each presidential election gets `share` x its abstainers of a group with no
+    acceptable choice as more blank voters. Nothing feeds back."""
+    seeds = sorted({r["seed"] for r in president})
+    blank = sum(r["blank"] for r in president)
+    both = sum(r["hidden_why"][cause] for r in president for cause in RETURNS["both"])
+    print(f"  if some came back to vote blank (estimate); share at which they are two thirds of blanks: {2 * blank / both:.2f}")
+    for name, causes in RETURNS.items():
+        for share in (0.0, 0.25, 0.5, 0.75):
+            back = [share * sum(r["hidden_why"][cause] for cause in causes) for r in president]
+            rows = [{**r, "blank": r["blank"] + b, "voters": r["voters"] + b} for r, b in zip(president, back)]
+            hits = ", ".join(f"{t:.0%}: {sum(r['blank'] / r['voters'] >= t for r in rows)}" for t in (0.05, 0.10, 0.20))
+            turnout = [statistics.mean(r["voters"] / r["registered"] for r in rows if r["seed"] == seed) for seed in seeds]
+            print(f"    {name}, {share:g}: blank {sum(r['blank'] for r in rows) / sum(r['voters'] for r in rows):.1%}; "
+                  f"turnout {sum(r['voters'] for r in rows) / sum(r['registered'] for r in rows):.1%}; reached {hits}; "
+                  f"seeds with mean turnout above 0.85: {sum(t > 0.85 for t in turnout)}/{len(seeds)}")
+
+
 def summarise(rows: list[dict[str, Any]]) -> None:
     president = [r for r in rows if r["office"] == "president"]
     assembly = [r for r in rows if r["office"] == "assembly"]
@@ -207,6 +226,8 @@ def summarise(rows: list[dict[str, Any]]) -> None:
                   for name, low, high in (("first ten years", 0, 10), ("last ten years", held[0]["years"] - 10, held[0]["years"] + 1))}
         print(f"  {office}, blank of voters: " + "; ".join(
             f"{name} {sum(r['blank'] for r in part) / sum(r['voters'] for r in part):.1%}" for name, part in decade.items() if part))
+    if any(r["abstained"] for r in president):
+        return_estimate(president)
 
 
 def main() -> None:

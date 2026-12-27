@@ -19,7 +19,7 @@ Size is in pull requests, a rough guess.
 | 1 | Why people abstain | Shown in the explorer since 2026-12-27 | Reasons next to each election's turnout | 1-2 | **Keep** |
 | 2 | Coalition and re-election rules | Coalition rules on in rule runs since 2026-12-27; re-election off | A law that passed over the president's block is marked in the record view and on the public page | 3-4 | **Keep**, rule runs only |
 | 3 | The journalist's stories | Shown in the explorer's record view since 2026-12-27 | The story of each quarter in the record view | 1-2 | **Keep** |
-| 4 | Blank vote with consequences | Main choices made, not built | Blank share, reasons, what it triggered | 4-5 | **Keep** |
+| 4 | Blank vote with consequences | Counted, first step designed ([page](blank-vote.md)); not built | Blank share, reasons, what it triggered | 4-5 | **Keep** |
 | 5 | Budget | Main choices made, not built | Spending by area, debt, who reacts to a cut | 6-8 | **Keep**, in full |
 | 6 | Citizens with a stake | Built, off, read on one seed | Mostly there: the record view shows their turns and messages | 1 | Later |
 | 7 | Petitions told more often | [Plan written](press-petitions-plan.md) | None | 1-2 | Later (decided 2026-12-26) |
@@ -68,15 +68,23 @@ Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for 
 
 **Decided on 2026-12-25:** enough blank votes make the citizen chamber examine the issue and weaken the leader's mandate, up to a cap. Voters pick their reason from a list the chamber writes, with an "other" choice. Blanks are tested inside and outside the valid votes, at 5%, 10% and 20%.
 
-**Already there, and on in every profile:**
+**Decided on 2026-12-27**, after the count below:
 
-- More than 50% blank votes cancel a presidential election, which is then held again.
+- **Reasons first**, before the consequences.
+- **The list stays the chamber's** and waits for a model chamber: it needs model runs on the GPU.
+- **The examination puts a bill to a vote:** the chamber puts a bill on the most-cited issue before the assembly, voted on like any other. A new power, so [ADR-009](../../adr/ADR-009-ordinary-legislation.md) changes.
+- **Who may vote blank instead of staying home**, in the owner's words: "If blank vote is in the result, people would go voted more but I do expect a part of them to stay home still I am not sure which group thought". Which group is to be tested.
+
+**Already there:**
+
+- More than 50% blank first choices cancel a presidential election, which is then held again without those candidates. On in the flagship, exploration and scenario profiles (`blank_vote_competitive`), off in `polity_config.yaml`.
+- A blank that wins the runoff elects nobody. In those three profiles the vote is held again the next quarter, with the same candidates allowed and no limit on repeats.
 - A president's starting mandate is the share of voters who rank them above blank, so blanks already weaken it.
 - The citizen chamber exists.
 
-**New:** the reasons, the chamber's examination, and the lower thresholds. The design must say whether the 50% rule stays, and what the capped effect adds to the one that exists, so that a blank is not counted twice.
+**New:** the reasons, the chamber's examination, and the lower thresholds. The design must say whether the 50% rule stays, and what the capped effect adds to the one that exists, so that a blank is not counted twice. Both are still open.
 
-**First step:** count how many people vote blank today. If it is almost nobody, no threshold is ever reached and the reasons must come first. Then a page of studies and expected effects, for the owner to read before any test.
+**First step, done 2026-12-27** ([the count, the studies and the design](blank-vote.md)): in scenario runs almost nobody votes blank (1.0 to 1.9% of voters in the presidential first round), so with today's rules a 10% threshold is almost never reached and the reasons come first. The design of what comes first without a model, some of those who stay home coming back to vote blank, waits for [three answers](blank-vote.md#10-questions-before-coding). Nothing is built.
 
 ### 5. Budget
 

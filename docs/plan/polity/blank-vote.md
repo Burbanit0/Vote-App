@@ -17,7 +17,7 @@ Checked in the code at `7357368a`.
 |---|---|
 | Who votes blank | A citizen for whom no candidate (or no party) is within their own tolerance (`blank_threshold`): distance on the issues, which some profiles correct for the incumbent's record. This is the only reason simulated. |
 | Presidential, first round | The blank is a candidate like any other: it counts in the majority ("inside") and can reach the runoff. |
-| The 50% rule | More than 50% blank first choices cancels the election; it is held again without those candidates. It can be cancelled three times; the third rerun is accepted whatever the blank share. **Off in `polity_config.yaml`, on in the flagship, exploration and scenario profiles** (`blank_vote_competitive`), so the reference page ("off by default") and item 4 ("on in every profile") were both right. |
+| The 50% rule | More than 50% blank first choices cancels the election; it is held again without those candidates. A scheduled election can be cancelled three times, a snap election twice; the next rerun is then accepted whatever the blank share. **Off in `polity_config.yaml`, on in the flagship, exploration and scenario profiles** (`blank_vote_competitive`), so the reference page ("off by default") and item 4 ("on in every profile") were both right. |
 | Presidential, runoff | There is no second ballot: each first-round ranking is counted for the finalist it ranks higher. A voter can vote blank in the runoff only if the blank is itself a finalist. If the blank wins, nobody is elected. In the three profiles the vacant office is then voted on again the next quarter (`snap_election_on_recall`), **with the same candidates allowed and no limit on repeats**. |
 | The winner's starting mandate | The share of ballots that rank the winner above the blank. A blank voter is not in it, so each blank already weakens the mandate. |
 | Legislative | Blanks get no seat and are left out of the 5% seat threshold ("outside"). Nothing else follows. |
@@ -139,7 +139,7 @@ For the shape suggested in section 6. All on the rule engine, scenario profile u
 
 ## 5. The 50% rule
 
-**Suggestion: keep it as it is.** It is close to Colombia's rule (which repeats once, where the engine allows three times), it costs nothing, and it never fired in these runs (highest first-round share: 46% in the flagship, 14% in the scenario profile).
+**Suggestion: keep it as it is.** It is close to Colombia's rule (which repeats once, where the engine allows two or three), it costs nothing, and it never fired in these runs (highest first-round share: 46% in the flagship, 14% in the scenario profile).
 
 One thing does not match. A blank that wins the **runoff** also leads to a new vote, but with the same candidates allowed and no limit: in the flagship at 100 citizens, 162 new votes followed an election nobody won. Colombia gives the blank no legal effect in a second round, so it offers no model for this case.
 
@@ -171,7 +171,7 @@ Answered 2026-12-27. Q2 is in the owner's own words; the others are the option p
 | Q6 | Which elections and round trigger what? | Presidential first round: both consequences. Legislative: the chamber only, since no leader's mandate comes from it. Not the runoff |
 | Q7 | Inside or outside the valid votes? | Test both, as decided; **default inside**, which is how the engine counts a majority today. At 5% the two differ little; at 10% "outside" is reached up to three times as often (3 against 8 elections in the scenario profile) |
 | Q8 | Which threshold by default? | Decide after Q2 is measured. Expect **20% never to fire**, and 10% rarely |
-| Q9 | A blank that wins the runoff already brings a new vote, with the same candidates and no limit. Bar them, as the 50% rule does? | **Yes**: bar them and count it as one of the three cancellations |
+| Q9 | A blank that wins the runoff already brings a new vote, with the same candidates and no limit. Bar them, as the 50% rule does? | **Yes**: bar them and count it as one of the cancellations allowed |
 | Q10 | A blank in the runoff for those who accept neither finalist? | **Not in the first version**: it can change who wins. It is where real blank shares are highest |
 | Q11 | Organised groups, mistakes, blanks cast only to reach a threshold? | **Leave out of the first version** and say so on screen. Organised calls would be the first to add |
 | Q12 | Rule runs only? | Yes for everything but the list. **It cannot hold for the list**: Q3 has a model write it, so that part needs model runs |
@@ -203,7 +203,7 @@ The others stay home: those who would find someone acceptable, the rest of the t
 
 Two settings, shares from 0 to 1, **0 by default**: `vote.blank_return_gave_up` and `vote.blank_return_left`. That gives the three variants: only those who gave up (s, 0), only those who left (0, s), both (s, s). Each citizen's draw is fixed, from a hash of the run's seed and their id, as ADR-045 does per tick: the same people return at every election, a larger share keeps the smaller share's returners, and no random stream is read.
 
-**No study gives the share of abstainers who would come back to vote blank.** The nearest figure is India's "none of the above": about two thirds of those who chose it would otherwise have abstained. That is a share of blank voters, not of abstainers, the option has no consequence there, and nobody in that study has "left politics". Read as "two thirds of blank voters are returners", it would mean a share of about a quarter to a third here (0.35 at 100 citizens, 0.27 at 500), a transfer too weak to set a default on. **Values to test: 0 (today), 0.25, 0.5, 0.75.** Not 1: the owner expects a part to stay home.
+**No study gives the share of abstainers who would come back to vote blank.** The nearest figure is India's "none of the above": about two thirds of those who chose it would otherwise have abstained. That is a share of blank voters, not of abstainers, the option has no consequence there, and nobody in that study has "left politics". Read as "two thirds of blank voters are returners", it would mean a share of about a quarter to a third here (0.36 at 100 citizens, 0.28 at 500), a transfer too weak to set a default on. **Values to test: 0 (today), 0.25, 0.5, 0.75.** Not 1: the owner expects a part to stay home.
 
 ### Built off, and what stays identical
 
@@ -213,7 +213,7 @@ On: the presidential result (and a cancelled election) records how many returned
 
 ### Expected effects
 
-A first-order estimate from the count of section 2 (scenario profile, seeds 1-30, 243 and 240 elections): each election gets `share × those with nobody acceptable` more blank voters. **It is not a run**: nothing feeds back.
+A first-order estimate printed by the count script of section 2 (scenario profile, seeds 1-30, 243 and 240 elections): each election gets `share × those of the group with nobody acceptable` more blank voters. **It is not a run**: nothing feeds back.
 
 | group, share | blank, 100 / 500 | presidential turnout, 100 / 500 | elections at 10% or more, 100 / 500 | runs with mean turnout above 0.85, of 30, 100 / 500 |
 |---|---|---|---|---|
@@ -275,4 +275,4 @@ Not blocking step 1:
 |---|---|---|
 | S4 | "Reasons first" and a list that waits for a model: do the consequences wait too? | **No**: step 1 and the recorded issue stand for the reasons for now; consequences may follow without the list |
 | S5 | May the examination work, before the list exists, from an issue the rule engine records for each blank voter? | **Yes**: the issue with the largest weighted gap to their best candidate, rather than the one they weigh most |
-| S6 | Seeds 61-90 were already read by other tests: confirm on them, or on 121-150, which no recorded test used? | **121-150** |
+| S6 | Seeds 61-90 were already read by other tests: confirm on them, or on 121-150, which no test page names? | **121-150** |
