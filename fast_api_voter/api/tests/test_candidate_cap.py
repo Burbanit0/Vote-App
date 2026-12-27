@@ -15,7 +15,7 @@ from api.domain.election import (
 
 NAMES = [f"Cand{i}" for i in range(8)]
 # The last two stand in the middle and the first six at the edges, so leaving them out shows.
-XY = [(-0.9, -0.9), (-0.9, 0.0), (-0.9, 0.9), (0.9, -0.9), (0.9, 0.0), (0.9, 0.9), (0.0, 0.0), (0.1, 0.1)]
+XY = [(-0.9, -0.9), (-0.9, 0.0), (-0.9, 0.9), (0.9, -0.9), (0.9, 0.0), (0.9, 0.9), (0.1, 0.1), (0.0, 0.0)]
 CANDS = [{"name": n, "x": x, "y": y} for n, (x, y) in zip(NAMES, XY)]
 
 DISTRICTS = [{"id": d, "name": f"D{d}", "bounds": {"x_min": x0, "x_max": x0 + 1.0, "y_min": -1.0, "y_max": 1.0}}
@@ -50,10 +50,10 @@ WORKERS = [
 
 @pytest.mark.parametrize("worker", WORKERS, ids=lambda w: w.__name__)
 def test_the_seventh_and_eighth_candidates_take_part(worker):
-    # Under a cap of six, the reply for eight candidates was the reply for the first six.
+    # Under a cap of six or seven, the reply for eight is the reply for the first seven.
     replies = [
         worker({"candidates": cands, "seed": 3, "num_voters": 100, "districts": DISTRICTS})
-        for cands in (CANDS, CANDS[:6])
+        for cands in (CANDS, CANDS[:7])
     ]
     assert [status for _, status in replies] == [200, 200], replies
     assert replies[0][0] != replies[1][0]
