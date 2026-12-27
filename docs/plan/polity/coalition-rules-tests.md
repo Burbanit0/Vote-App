@@ -1,6 +1,6 @@
 # Coalition and re-election rules: two tests
 
-> **status:** rules written 2026-12-27, before any run. The owner asked for both tests that day ([features for 0.4.0](features-0.4.0.md), item 2).
+> **status:** run 2026-12-27. **Test 1 holds: the coalition rules are on in the scenario profile (version 17), for rule runs. Test 2 fails: the re-election settings stay off.** The rules below were committed before any run. The owner asked for both tests ([features for 0.4.0](features-0.4.0.md), item 2).
 
 **Question.** Can the coalition rules ([ADR-048](../../adr/ADR-048-coalition-discipline-and-block-override.md)) be turned on in the scenario profile, and which re-election settings ([ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md)) go with them?
 
@@ -24,6 +24,39 @@ The coalition rules, plus outsiders may run again and voters are less sure about
 - **Holds if:** R2 is within 60% to 80% on seeds 1-30 **and** on 61-90, R3 stays in range on both, and the share of eligible presidents who run is not below today's 67%.
 - **Nothing is turned on by it.** The result goes to the owner.
 - **Expected:** in range. Without the coalition rules this pair gave 64%; the coalition rules alone moved re-election from 42% to 49%.
+
+## Results
+
+2026-12-27, about four minutes of processor time.
+
+| | today, 1-30 | coalition rules, 1-30 | coalition rules, **61-90** | with re-election, 1-30 | with re-election, **61-90** |
+|---|---:|---:|---:|---:|---:|
+| R1 bills enacted (60-85%) | 15% (236/1600) | 59% (791/1333) | **62% (826/1325)** | 53% (726/1361) | 55% (745/1366) |
+| R2 re-elected when running (60-80%) | 42% (42/100) | 49% (50/103) | 55% (54/98) | 70% (81/115) | **83% (97/117)** |
+| eligible presidents who run | 67% | 71% | 66% | 89% | 93% |
+| R3 turnout change (-0.10 to 0.00) | -0.075 | -0.070 | **-0.058** | -0.083 | -0.060 |
+| runs inside the plausibility band | 10/30 | 10/30 | 11/30 | 12/30 | 15/30 |
+
+The first two columns were run again as a check. They give the published figures.
+
+**Test 1 holds.** On fresh seeds 62% of bills pass and turnout stays in range. By the stricter rule of the targets page (both blocks in range) R1 is **not** met: seeds 1-30 give 59%. The true share is near the bottom of the range, and either block could have fallen on the other side.
+
+**The sign "a main issue ignored" still fails,** but it separates better: it alarms in 63% of damaged runs (20% before; 80% needed) and in 13% of fresh healthy ones (10% allowed). With more laws passed, fewer citizens are ignored: 43% in the median healthy run, against 54% without the rules (on other seeds). The other two signs, read by the same command, fail too: 47% and 13% of damaged runs.
+
+**Test 2 fails.** Re-election is in range on seeds 1-30 (70%) and above it on 61-90 (83%). The settings also cost laws: 53% and 55% pass, under the range. As registered, no other mix is tried on these seeds.
+
+**What this leaves open.** Re-election stays below its target: 49% and 55% with the coalition rules alone. The two targets still are not met together.
+
+Commands, from `fast_api_voter/`, with `PYTHONHASHSEED=0`; output in `polity-runs/bench/coalition-rules/results.txt`. They ran on version 16 of the profile, where the coalition rules had to be set by hand:
+
+```bash
+RULES="--set legislation.coalition_discipline=true --set legislation.block_override_ratio=0.6666666666666666"
+ELECT="--set candidacy.outsider_president_stands=true --set vote.newcomer_uncertainty=0.13"
+python scripts/polity_realism.py --first-seed 61 $RULES
+python scripts/polity_failure_signs.py --first-seed 61 $RULES
+python scripts/polity_realism.py $RULES $ELECT
+python scripts/polity_realism.py --first-seed 61 $RULES $ELECT
+```
 
 ## Limits
 

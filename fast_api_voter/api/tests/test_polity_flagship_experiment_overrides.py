@@ -147,6 +147,10 @@ def test_the_scenario_profile_hands_the_crowd_to_the_rules_and_keeps_the_agents(
     # ADR-046: the model journalist and its readers' reactions run where a model president does, never on the twin
     assert {name: getattr(scenario.vote, name) for name in profiles.PRESS} == profiles.PRESS and scenario.vote.press_editor == "journalist"
     assert not any(vote.press_editor or vote.press_reach for vote in (twin.vote, explored.vote))
+    # ADR-048: the coalition rules run on the twin only, a model president is not told them
+    assert twin.legislation.coalition_discipline and twin.legislation.block_override_ratio == 2 / 3
+    assert scenario.legislation == explored.legislation and not scenario.legislation.coalition_discipline
+    validate_config(twin)
     # ADR-043: persuasion stays off (no step adopted once its fault was fixed)
     assert scenario.dynamics.persuasion_step == twin.dynamics.persuasion_step == explored.dynamics.persuasion_step == 0.0
     validate_config(twin)

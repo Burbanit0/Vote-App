@@ -1,6 +1,6 @@
 # Polity features for 0.4.0
 
-> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Nothing here is built yet.
+> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Of the five, item 2's coalition rules are on; the rest is not built yet.
 
 0.4.0 waits for the new Polity features and the screens that go with them (the owner's call, 2026-12-25). This page proposes which ones.
 
@@ -17,7 +17,7 @@ Size is in pull requests, a rough guess.
 | # | Feature | State today | Screen it needs | Size | Suggestion |
 |---|---|---|---|---|---|
 | 1 | Why people abstain | In the election's journal, not shown | Reasons next to each election's turnout | 1-2 | **Keep** |
-| 2 | Coalition and re-election rules | Built, off everywhere | Mark a law that passed over the president's block (the journal must record it first) | 3-4 | **Keep**, rule runs only |
+| 2 | Coalition and re-election rules | Coalition rules on in rule runs since 2026-12-27; re-election off | Mark a law that passed over the president's block (the journal must record it first) | 3-4 | **Keep**, rule runs only |
 | 3 | The journalist's stories | On in runs with a model president, not shown | The story of each quarter in the record view | 1-2 | **Keep** |
 | 4 | Blank vote with consequences | Main choices made, not built | Blank share, reasons, what it triggered | 4-5 | **Keep** |
 | 5 | Budget | Main choices made, not built | Spending by area, debt, who reacts to a cut | 6-8 | **Keep**, or cut first |
@@ -98,7 +98,7 @@ Every [work order](../vote-app/WORK_ORDERS_2026-11.md), including the three feat
 ## Decided (the owner, 2026-12-27)
 
 1. Keep items 1 to 5; items 6 to 9 are for later.
-2. Item 2: run the two tests, and turn the coalition rules on if the first one holds.
+2. Item 2: run the two tests, and turn the coalition rules on if the first one holds. **Done the same day:** it held and they are on; the re-election test failed and those settings stay off ([results](coalition-rules-tests.md#results)). Left: mark an override in the journal and on screen.
 3. Item 5: the full budget, in 0.4.0.
 
 ## Where this comes from
