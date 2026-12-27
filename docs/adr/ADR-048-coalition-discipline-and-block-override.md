@@ -1,7 +1,8 @@
 # ADR-048: a coalition backs its government, and the assembly can override the president's block
 
-**Status**: Proposed — built, off by default (`legislation.coalition_discipline` false, `legislation.block_override_ratio` 0).
-No profile turns either on.
+**Status**: Accepted — off by default (`legislation.coalition_discipline` false, `legislation.block_override_ratio` 0), on in the
+scenario profile's rule runs since version 17 (the owner's call, 2026-12-27, after [a test on fresh seeds](../plan/polity/coalition-rules-tests.md):
+62% of bills enacted on seeds 61-90).
 **Date**: 2026-12-24
 **Context**: on the rule-only scenario profile 15% of bills become law. Every coalition holds a majority, yet each partner votes
 by its own platform, so its government's bills fail; under cohabitation the president's block (ADR-009) has no recourse.
@@ -61,5 +62,6 @@ tables a defeated bill again, which that rule would punish.
 
 - Turning either on in a profile is a separate decision, with that profile's version bumped.
 - The president agent is not told either rule, so the config refuses them with `agents.president` until its briefing does.
-- An override is not journaled as such: it shows as a bill enacted under cohabitation that would have been blocked.
+- An override is journaled since 2026-12-27: `bill_enacted` carries `overridden: 1` when the president would have blocked the
+  bill. The explorer's record view and the public page say so. Runs from before do not carry it.
 - A defeated bill is still tabled again unchanged, which this does not touch.

@@ -45,8 +45,8 @@ def _voted(tick: int, bill_id: int, passed: int, reading: int = 1, **payload: An
                   yes_parties=[0], passed=passed, **payload)
 
 
-def _enacted(tick: int, bill_id: int) -> dict[str, Any]:
-    return _event(tick, "bill_enacted", bill_id=bill_id, dimensions=[1], old_values=[0.5], new_values=[0.6], enacted=1)
+def _enacted(tick: int, bill_id: int, **payload: Any) -> dict[str, Any]:
+    return _event(tick, "bill_enacted", bill_id=bill_id, dimensions=[1], old_values=[0.5], new_values=[0.6], enacted=1, **payload)
 
 
 PLEDGE = _event(0, "mandate_pledge_declared", 7, office="president", pledged_platform=[0.2, 0.8], mandates_served=0, lame_duck=False)
@@ -81,6 +81,11 @@ def test_a_bill_is_one_entry_from_its_proposal_to_its_fate() -> None:
 ])
 def test_a_bill_says_how_it_ended(fate: list[dict[str, Any]], outcome: str) -> None:
     assert build_record([_bill(2, 1, 1, 0.5, 0.6), *fate]).entries[0].outcome == outcome
+
+
+def test_a_law_says_when_it_passed_over_the_president_s_block() -> None:
+    bills = [[_bill(2, 1, 1, 0.5, 0.6), _voted(2, 1, passed=1), _enacted(2, 1, **extra)] for extra in ({"overridden": 1}, {})]
+    assert [build_record(bill).entries[0].overridden for bill in bills] == [True, False]
 
 
 def test_a_government_bill_names_its_party_and_is_not_held_to_the_president_s_pledge() -> None:

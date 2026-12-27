@@ -532,6 +532,7 @@ class BillEnacted(Event):
     old_values: list[float]
     new_values: list[float]
     enacted: int  # bills enacted so far in the run, this one included
+    overridden: int = OMIT  # ADR-048: 1 when the president would have blocked it and the assembly carried it past them
 
 
 @dataclass(frozen=True, kw_only=True)

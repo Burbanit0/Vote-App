@@ -34,7 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from guardlib import ROOT, context, read_payload, rel_path  # noqa: E402
+from guardlib import ROOT, checkout_of, context, read_payload, rel_path  # noqa: E402
 
 BACKEND = "fast_api_voter"
 TAIL_LINES = 25
@@ -166,7 +166,8 @@ def main() -> None:
     if not isinstance(path, str):
         return
     rel = rel_path(path)
-    if not rel:
+    # Its checks run in this checkout, so a file of another worktree is left to the fast gate.
+    if not rel or (Path(path).is_absolute() and checkout_of(Path(path)) != ROOT):
         return
     reports = check(rel, timeout)
     if reports:
