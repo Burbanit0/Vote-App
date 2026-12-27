@@ -41,7 +41,7 @@ Two groups of settings, both built and off:
 - **Coalition discipline and the override** ([ADR-048](../../adr/ADR-048-coalition-discipline-and-block-override.md)): partners back their government's bills, and a large enough majority can pass a bill over the president's block. Bills that become law go from 15% to 59%, just under the [target](realism-targets.md) of 60% to 85%.
 - **Re-election** ([ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md)): presidents who came from outside the parties can run again, presidents court voters, and voters are less sure about newcomers. Presidents who run again win 78% of the time instead of 42%; the target is 60% to 80%.
 
-**They do not fit together yet.** With everything on, re-election reaches 86%, above its target. With only the first group on it is 49%, below.
+**They do not fit together yet.** With everything on, re-election reaches 86%, above its target. With only the first group on it is 49%, below. (Both were measured before a fix of 2026-12-26 to the coalition rules, and not again since.)
 
 **The earlier advice, in the owner's todo, was to wait for the [failure signs](failure-signs.md).** The three signs that can be measured failed their test on 2026-12-26. Two need new measures, with no date. The third (a main issue ignored) can be read again now, with the coalition rules on for the test only; that is already its planned next step.
 
@@ -50,13 +50,13 @@ Two groups of settings, both built and off:
 1. **The coalition rules:** read the "main issue ignored" sign again with them on, and check the share of bills on seeds not used so far. If the check on bills holds, turn them on. At 59%, it may not.
 2. **Re-election:** test the two settings that do not make the president move (outsiders may run again, voters unsure about newcomers) together with the coalition rules, a mix never measured.
 
-Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for that, but the failure signs have already used those. No page of the repository reads bills or re-election on 61-90; other tests may have run those seeds.
+Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for that, but the failure signs have already used those, so that page needs a dated note if this is accepted. No page of the repository reads bills or re-election on 61-90; other tests may have run those seeds.
 
 **Two limits.** The code refuses the coalition rules when a model plays the president, because it is not told about them, so this is for rule runs. And, from the owner's todo, turning them on means rerunning the comparison of the four systems.
 
 ### 3. The journalist's stories
 
-In scenario runs with a model president, a model journalist picks one story each quarter and readers react to it. The record view receives those events and drops them: a reader sees the effect on opinion and never the story. The view only draws a curve of the gap between promises and acts.
+In scenario runs with a model president, a model journalist picks one story each quarter and readers react to it. The record view receives those events and drops them, so nobody ever sees the story. The view only draws a curve of the gap between the president's promises and their position.
 
 **Limit:** the three public reference runs have no model, so no journalist. Its stories would show only in the explorer on a local run, unless a run with a model is published too. That needs the GPU and is a separate decision.
 
