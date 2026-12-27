@@ -423,7 +423,8 @@ tolerance → `two_round` runoff.
 
 **Blank is a real competitor.** It is an ordinary option in the field, so it can win the runoff, in
 which case there is simply no president (`election_no_winner`). Optionally (`blank_vote_competitive`,
-off by default) a blank share above 50% invalidates the election and forces a rerun.
+off in `polity_config.yaml`, on in the flagship, exploration and scenario profiles) a blank share of first
+choices above 50% invalidates the election and forces a rerun.
 
 **Legislative.** Party-list: each citizen picks the nearest platform within tolerance, else blank.
 D'Hondt over parties clearing 5%. Then coalition formation — deterministic (greedy by proximity

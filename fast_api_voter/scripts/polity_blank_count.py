@@ -98,7 +98,7 @@ def read_run(profile: str, population: int, seats: int, years: int, seed: int) -
         return original_assembly(*args, **kwargs)
 
     engine._presidential_ballots = watched  # type: ignore[assignment]
-    engine._hold_legislative_election = watched_assembly  # type: ignore[assignment]
+    engine._hold_legislative_election = watched_assembly
     try:
         with tempfile.TemporaryDirectory() as out:
             config = flagship_config(
