@@ -8,7 +8,7 @@
 
 **Keep five, in this order:** show why people abstain, turn on the coalition and re-election rules, show the journalist's stories, the blank vote, the budget. **Leave four for later:** citizens with a stake, petitions in the news, press freedom, places to talk.
 
-Two of the five are mostly screen work, one is a decision plus two tests, and two are new mechanisms. The budget is by far the largest: if the release has to come sooner, it is the one to cut.
+Two of the five are mostly screen work, one is a decision plus two tests, and two are new mechanisms. The budget is by far the largest.
 
 ## The list
 
@@ -20,7 +20,7 @@ Size is in pull requests, a rough guess.
 | 2 | Coalition and re-election rules | Coalition rules on in rule runs since 2026-12-27; re-election off | Mark a law that passed over the president's block (the journal must record it first) | 3-4 | **Keep**, rule runs only |
 | 3 | The journalist's stories | On in runs with a model president, not shown | The story of each quarter in the record view | 1-2 | **Keep** |
 | 4 | Blank vote with consequences | Main choices made, not built | Blank share, reasons, what it triggered | 4-5 | **Keep** |
-| 5 | Budget | Main choices made, not built | Spending by area, debt, who reacts to a cut | 6-8 | **Keep**, or cut first |
+| 5 | Budget | Main choices made, not built | Spending by area, debt, who reacts to a cut | 6-8 | **Keep**, in full |
 | 6 | Citizens with a stake | Built, off, read on one seed | Mostly there: the record view shows their turns and messages | 1 | Later |
 | 7 | Petitions told more often | [Plan written](press-petitions-plan.md) | None | 1-2 | Later (decided 2026-12-26) |
 | 8 | Press freedom, and a way to censor the press | Not designed | A sign on the public page | 3-4 | Later |
@@ -36,7 +36,9 @@ Each presidential and legislative election now records why people stayed home (#
 
 ### 2. Coalition and re-election rules
 
-Two groups of settings, both built and off:
+> Written before the tests of 2026-12-27. Their results, and what is on now, are in [their page](coalition-rules-tests.md#results).
+
+Two groups of settings, both built and off when this was written:
 
 - **Coalition discipline and the override** ([ADR-048](../../adr/ADR-048-coalition-discipline-and-block-override.md)): partners back their government's bills, and a large enough majority can pass a bill over the president's block. Bills that become law go from 15% to 59%, just under the [target](realism-targets.md) of 60% to 85%.
 - **Re-election** ([ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md)): presidents who came from outside the parties can run again, presidents court voters, and voters are less sure about newcomers. Presidents who run again win 78% of the time instead of 42%; the target is 60% to 80%.

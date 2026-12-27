@@ -43,6 +43,17 @@ The first two columns were run again as a check. They give the published figures
 
 **The sign "a main issue ignored" still fails,** but it separates better: it alarms in 63% of damaged runs (20% before; 80% needed) and in 13% of fresh healthy ones (10% allowed). With more laws passed, fewer citizens are ignored: 43% in the median healthy run, against 54% without the rules (on other seeds). The other two signs, read by the same command, fail too: 47% and 13% of damaged runs.
 
+**A reading left to the owner.** The question put to the owner described test 1 as laws passed *and* the ignored main issue. The rule written here let only laws and turnout decide. If the sign had to pass too, test 1 fails and the rules go back off.
+
+**Variety of runs, measured after the review** (`diversity.py`, same folder; not part of the registered rules). Runs by type out of 30, and entropy:
+
+| | seeds 1-30 | seeds 61-90 |
+|---|---|---|
+| rules off | 26 alternation, 4 stasis: 0.57 bits | 26 alternation, 4 stasis: 0.57 bits |
+| rules on | 25 alternation, 4 stasis, 1 churn: 0.77 bits | 27 alternation, 3 stasis: 0.47 bits |
+
+One or two runs change type, in opposite directions: no visible effect on variety. Every column is under the divergence test's 1.0 bit, as before.
+
 **Test 2 fails.** Re-election is in range on seeds 1-30 (70%) and above it on 61-90 (83%). The settings also cost laws: 53% and 55% pass, under the range. As registered, no other mix is tried on these seeds.
 
 **What this leaves open.** Re-election stays below its target: 49% and 55% with the coalition rules alone. The two targets still are not met together.
