@@ -17,7 +17,7 @@ Checked in the code at `7357368a`.
 |---|---|
 | Who votes blank | A citizen for whom no candidate (or no party) is within their own tolerance (`blank_threshold`): distance on the issues, which some profiles correct for the incumbent's record. This is the only reason simulated. |
 | Presidential, first round | The blank is a candidate like any other: it counts in the majority ("inside") and can reach the runoff. |
-| The 50% rule | More than 50% blank first choices cancels the election; it is held again without those candidates. A scheduled election can be cancelled three times, a snap election twice; the next rerun is then accepted whatever the blank share. **Off in `polity_config.yaml`, on in the flagship, exploration and scenario profiles** (`blank_vote_competitive`), so the reference page ("off by default") and item 4 ("on in every profile") were both right. |
+| The 50% rule | More than 50% blank first choices cancels the election; it is held again without those candidates. A scheduled election can be cancelled three times, a snap election twice; the next rerun is then accepted whatever the blank share. **Off in `polity_config.yaml`, on in the flagship, exploration and scenario profiles** (`blank_vote_competitive`). |
 | Presidential, runoff | There is no second ballot: each first-round ranking is counted for the finalist it ranks higher. A voter can vote blank in the runoff only if the blank is itself a finalist. If the blank wins, nobody is elected. In the three profiles the vacant office is then voted on again the next quarter (`snap_election_on_recall`), **with the same candidates allowed and no limit on repeats**. |
 | The winner's starting mandate | The share of ballots that rank the winner above the blank. A blank voter is not in it, so each blank already weakens the mandate. |
 | Legislative | Blanks get no seat and are left out of the 5% seat threshold ("outside"). Nothing else follows. |
@@ -273,6 +273,7 @@ Not blocking step 1:
 
 | # | Question | Suggestion |
 |---|---|---|
-| S4 | "Reasons first" and a list that waits for a model: do the consequences wait too? | **No**: step 1 and the recorded issue stand for the reasons for now; consequences may follow without the list |
+| S4 | "Reasons first" and a list that waits for a model: do the consequences wait too? | **No**: step 1 and the recorded issue stand for the reasons for now; consequences may follow without the list. This loosens your Q1 answer, so it is yours to say |
 | S5 | May the examination work, before the list exists, from an issue the rule engine records for each blank voter? | **Yes**: the issue with the largest weighted gap to their best candidate, rather than the one they weigh most |
 | S6 | Seeds 61-90 were already read by other tests: confirm on them, or on 121-150, which no test page names? | **121-150** |
+| S7 | Keep the 50% rule as it is ([section 5](#5-the-50-rule))? | **Yes** |
