@@ -1592,30 +1592,40 @@ def _read_bill(
     journal.write_event(tick=tick, citizen_id=None, event=_bill_voted(bill, reading, vote, bound=bool(legislature.agreement)))
     if not vote.passed:
         return
-    if _blocks(president, legislature, bill, vote, rules):
+    opposed = _opposes(president, legislature, bill, rules)
+    if opposed and not _overrides(legislature, vote, rules):
         journal.write_event(tick=tick, citizen_id=president.citizen_id, event=BillBlocked(bill_id=bill.bill_id))
         return
     if reading == 1 and _chamber_suspends(context, state, legislature, bill):
         return
-    old_values = [legislature.policy[d] for d in bill.dimensions]
     before = legislature.policy
-    legislature.policy = bill.enacted(legislature.policy)
-    legislature.bills_enacted += 1
-    journal.write_event(tick=tick, citizen_id=None, event=BillEnacted(
-        bill_id=bill.bill_id, dimensions=list(bill.dimensions), old_values=old_values, new_values=list(bill.proposal),
-        enacted=legislature.bills_enacted,
-    ))
+    _enact(context, legislature, bill, overridden=opposed)
     _rupture(context, state, legislature, bill, before, vote.yes_parties)
 
 
-def _blocks(president: Citizen, legislature: Legislature, bill: Bill, vote: AssemblyVote, rules: LegislationConfig) -> bool:
-    """The president's cohabitation block on a passed bill: one that moves policy away from them, unless the assembly
-    carried it by more than the override share (ADR-048)."""
-    assert president.revealed_position is not None and legislature.seats is not None
-    carried = rules.block_override_ratio > 0 and vote.yes_seats > rules.block_override_ratio * sum(legislature.seats.values())
-    return rules.cohabitation_block and not carried and _in_cohabitation(legislature, president) and moves_away(
+def _enact(context: TickContext, legislature: Legislature, bill: Bill, *, overridden: bool) -> None:
+    """The bill moves the policy in force; ADR-048: its entry says when it passed over the president's block."""
+    old_values = [legislature.policy[d] for d in bill.dimensions]
+    legislature.policy = bill.enacted(legislature.policy)
+    legislature.bills_enacted += 1
+    context.journal.write_event(tick=context.tick, citizen_id=None, event=BillEnacted(
+        bill_id=bill.bill_id, dimensions=list(bill.dimensions), old_values=old_values, new_values=list(bill.proposal),
+        enacted=legislature.bills_enacted, overridden=1 if overridden else OMIT,
+    ))
+
+
+def _opposes(president: Citizen, legislature: Legislature, bill: Bill, rules: LegislationConfig) -> bool:
+    """Whether the president uses their cohabitation block on a passed bill: one that moves policy away from them."""
+    assert president.revealed_position is not None
+    return rules.cohabitation_block and _in_cohabitation(legislature, president) and moves_away(
         president.revealed_position, president.issue_priorities, legislature.policy, bill,
     )
+
+
+def _overrides(legislature: Legislature, vote: AssemblyVote, rules: LegislationConfig) -> bool:
+    """ADR-048: whether the assembly carried the bill by more than the share that no block can stop."""
+    assert legislature.seats is not None
+    return rules.block_override_ratio > 0 and vote.yes_seats > rules.block_override_ratio * sum(legislature.seats.values())
 
 
 def _bill_voted(bill: Bill, reading: int, vote: AssemblyVote, *, bound: bool) -> BillVoted:
