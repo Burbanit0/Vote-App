@@ -43,22 +43,31 @@ thinking budget on live prompts, often blanks against the prompt's own rule.
 | 4 | Publish. **Files cannot be changed afterwards** (a correction is a new version); metadata can | | read step 3 once more | owner |
 | 5 | Add the DOI to `CITATION.cff` (below), [`docs/runs/README.md`](../runs/README.md) and `docs/STATUS.md` | | the DOI | executor (PR) |
 
-**Step 2.** From the root of the repository:
+**Step 2.** From the root of the repository. Paste the whole block: it runs in its own `bash` and
+stops at the first failure, so nothing is edited outside the copy.
 
 ```bash
+bash <<'EOF'
+set -euo pipefail
 REPO=$PWD
-OUT=$HOME/polity-zenodo            # an empty folder
-mkdir -p "$OUT/polity-full-runs"
+OUT=$HOME/polity-zenodo
+SHORTEN=yes   # D4: "no" keeps the local paths; then also drop the README's sentence on them
+STAGE=$OUT/polity-full-runs
+if grep -n 'OWNER' "$REPO/docs/preprint/zenodo/README.md"; then echo 'D3: write the licence first'; exit 1; fi
+mkdir -p "$OUT"
+mkdir "$STAGE"   # fails if a previous attempt is still there
 cd /data/polity-runs/full
-sha256sum -c --quiet "$REPO/docs/preprint/zenodo/SHA256SUMS.originals"   # step 1: prints nothing
-cp -r full-30y-p500-seed{1,2,42}-20260926 "$OUT/polity-full-runs/"       # not the server logs beside them
-cp "$REPO/docs/preprint/zenodo/README.md" "$OUT/polity-full-runs/"
-cd "$OUT/polity-full-runs"
-# D4: drop this line, and the README's sentence on paths, to keep the paths
-grep -rlE '/home/' --include='*.json' --include='*.jsonl' . | xargs sed -i -E 's#/home/[^/"]+/Documents/Dev/##g'
-grep -rlE '/home/[a-z]' . ; grep -n 'OWNER' README.md                     # both must print nothing
+sha256sum -c --quiet "$REPO/docs/preprint/zenodo/SHA256SUMS.originals"   # step 1
+cp -r full-30y-p500-seed{1,2,42}-20260926 "$STAGE/"                       # not the server logs beside them
+cp "$REPO/docs/preprint/zenodo/README.md" "$STAGE/"
+cd "$STAGE"
+if [ "$SHORTEN" = yes ]; then
+  grep -rlE '/home/' --include='*.json' --include='*.jsonl' . | xargs sed -i -E 's#/home/[^/"]+/Documents/Dev/##g'
+  if grep -rlE '/home/[a-z]' .; then echo 'paths left in the files above'; exit 1; fi
+fi
 find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
-cd .. && zip -qr polity-full-runs.zip polity-full-runs && sha256sum polity-full-runs.zip
+cd "$OUT" && zip -qr polity-full-runs.zip polity-full-runs && sha256sum polity-full-runs.zip
+EOF
 ```
 
 **Metadata for step 3.**
@@ -109,7 +118,8 @@ repository, not from these runs.
 ## Checked on 2026-12-27, and not
 
 - **Figures.** The preprint's numbers in the abstract, its tables, its figure and its text were read
-  against the results files its data section names: they match. All those files exist, at commit
+  against the results files its data section names, and the counts against OBS-007 and OBS-045: they
+  match. All those files exist, at commit
   `32569b6b` and today. [`traceability.md`](../research/traceability.md) maps the voting methods to
   their theory and says nothing of these measurements.
 - **Citations.** The seven DOIs and two arXiv ids of `references.bib` resolve to the titles given.

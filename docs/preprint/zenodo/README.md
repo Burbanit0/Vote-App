@@ -41,7 +41,7 @@ again). In `run/<run id>/`:
 
 | File | Content |
 |---|---|
-| `events.jsonl`, `events.duckdb` | the journal: one event per citizen and tick |
+| `events.jsonl`, `events.duckdb` | the journal: one line per event (a decision, an election, a petition...), with its citizen and tick |
 | `snapshots.jsonl` | the population over time |
 | `llm_calls.jsonl`, `llm_prompts.jsonl` | every model call: answer, reasoning, token counts; the prompts |
 | `run_metadata.json`, `config.json` | code commit, server, model, settings |
@@ -62,10 +62,12 @@ Recorded in `docs/plan/polity/observations.md` of the repository. In particular:
   them as the electorate's behaviour.
 - `representative_response` and `coalition_decision` answer almost the same whatever the input
   (OBS-007).
-- Some batches fell back to a rule after the retries (OBS-021, OBS-024); some positioning calls hit
-  the token limit (OBS-022).
+- **Some answers are a rule's, not the model's** (`llm_fallback` in the event). Mostly the chamber:
+  6 to 7% of its deliberations, a rejected batch of five not being asked again (OBS-021). Also a few
+  ballots and reactions (OBS-024, OBS-025) and president's responses.
+- Some positioning calls hit the token limit (OBS-022).
 - Recalls follow the rule of the time: pressure alone could remove a president who still had a
-  majority. The rule changed afterwards (OBS-047, ADR-025).
+  majority. A later option, off by default, requires a majority against (OBS-047, ADR-025).
 
 ## Licence
 
