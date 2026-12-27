@@ -1,7 +1,7 @@
 # Truncated ballots and equal ranks: what each engine does today
 
-> **status:** measured; the convention was decided on 2026-12-25 and is built for duels, Borda points and the last
-> place. Work order P3-5 of
+> **status:** measured; the convention was decided on 2026-12-25 and is built for duels, Borda points, a voter's
+> own tie and the last place. Work order P3-5 of
 > [`WORK_ORDERS_2026-11.md`](../plan/vote-app/WORK_ORDERS_2026-11.md), Phase 3 of
 > [`PLAN_GLOBAL_2026-11.md`](../plan/vote-app/PLAN_GLOBAL_2026-11.md) (2026-11-15). The page says
 > what the two engines do now. The convention they are to follow (question D4) is at the end. **Every table cell is parsed and compared with a test's
@@ -46,27 +46,27 @@ other. The two engines treat them differently.
 
 | Rule | Family | Duel probe: backend elects | client elects | Same? | 60 profiles: engines disagree on | Equal ranks: backend follows the listing | client follows the listing | Same winners? |
 |---|---|---|---|---|---|---|---|---|
-| `plurality` | rank-reading | A | A | yes | 0/60 | no | yes | no |
-| `two_round` | rank-reading | A | A | yes | 0/60 | no | yes | no |
-| `irv` | rank-reading | A | A | yes | 0/60 | no | yes | no |
-| `bucklin` | rank-reading | A | A | yes | 0/60 | no | yes | no |
-| `dowdall` | rank-reading | A | A | yes | 0/60 | no | yes | no |
-| `coombs` | rank-reading | A | A | yes | 0/60 | no | yes | no |
-| `anti_plurality` | veto | A | A | yes | 0/60 | no | yes | no |
-| `borda` | positional | A | A | yes | 0/60 | no | yes | no |
-| `nanson` | positional | A | A | yes | 0/60 | no | yes | no |
-| `baldwin` | positional | A | A | yes | 0/60 | no | yes | no |
-| `condorcet` | pairwise | A | A | yes | 0/60 | no | yes | no |
-| `minimax` | pairwise | A | A | yes | 0/60 | no | yes | no |
-| `schulze` | pairwise | A | A | yes | 0/60 | no | yes | no |
-| `ranked_pairs` | pairwise | A | A | yes | 0/60 | no | yes | no |
-| `kemeny` | pairwise | A | A | yes | 0/60 | no | yes | no |
-| `black` | pairwise | A | A | yes | 0/60 | no | yes | no |
-| `raynaud` | pairwise | A | A | yes | 0/60 | no | yes | no |
-| `benham` | pairwise | A | A | yes | 0/60 | no | yes | no |
-| `river` | pairwise | A | A | yes | 0/60 | no | yes | no |
-| `smith_irv` | pairwise | A | A | yes | 0/60 | no | yes | no |
-| `split_cycle` | pairwise | A | A | yes | 0/60 | no | yes | no |
+| `plurality` | rank-reading | A | A | yes | 0/60 | no | no | yes |
+| `two_round` | rank-reading | A | A | yes | 0/60 | no | no | yes |
+| `irv` | rank-reading | A | A | yes | 0/60 | no | no | yes |
+| `bucklin` | rank-reading | A | A | yes | 0/60 | no | no | yes |
+| `dowdall` | rank-reading | A | A | yes | 0/60 | no | no | yes |
+| `coombs` | rank-reading | A | A | yes | 0/60 | no | no | yes |
+| `anti_plurality` | veto | A | A | yes | 0/60 | no | no | yes |
+| `borda` | positional | A | A | yes | 0/60 | no | no | yes |
+| `nanson` | positional | A | A | yes | 0/60 | no | no | yes |
+| `baldwin` | positional | A | A | yes | 0/60 | no | no | yes |
+| `condorcet` | pairwise | A | A | yes | 0/60 | no | no | yes |
+| `minimax` | pairwise | A | A | yes | 0/60 | no | no | yes |
+| `schulze` | pairwise | A | A | yes | 0/60 | no | no | yes |
+| `ranked_pairs` | pairwise | A | A | yes | 0/60 | no | no | yes |
+| `kemeny` | pairwise | A | A | yes | 0/60 | no | no | yes |
+| `black` | pairwise | A | A | yes | 0/60 | no | no | yes |
+| `raynaud` | pairwise | A | A | yes | 0/60 | no | no | yes |
+| `benham` | pairwise | A | A | yes | 0/60 | no | no | yes |
+| `river` | pairwise | A | A | yes | 0/60 | no | no | yes |
+| `smith_irv` | pairwise | A | A | yes | 0/60 | no | no | yes |
+| `split_cycle` | pairwise | A | A | yes | 0/60 | no | no | yes |
 
 (`condorcet` is the client's name for Copeland's method, `kemeny` for the backend's `kemeny_young`.)
 
@@ -150,10 +150,9 @@ candidate a ballot leaves out, and neither engine elects it. The seeds move the 
 the lot also draws ties between candidates.
 
 **Equal ranks.** Neither engine's rules ever see a tie: both turn equal utilities into a strict ranking
-first. The backend orders a voter's own tie by a lot seeded with the voter (#662), so on this
-electorate reversing the listing moves nothing in any of the 21 rules. The client's `computeRanks` sorts by
-utility and leaves equal ones in candidate-index order, so the same voters elect a different winner when
-the candidates are listed the other way, in all 21 rules. The fix of #662 was the backend's alone.
+first, and both order a voter's own tie by one lot, seeded with the voter's index (the backend since
+#662; the client's `computeRanks`, its twin, since D4). On this electorate reversing the listing moves
+nothing in any of the 21 rules, and the two engines elect the same candidate.
 
 ## Questions for the owner (D4)
 
@@ -162,8 +161,8 @@ These were the disagreements work order P3-6 (one convention) waited on. **Answe
 2, points by the field; 3, the candidates on offer; 4, a client twin of the backend's per-voter lot;
 5, no truncated ballots in the live playground for now. Asked separately the same day: in
 anti-plurality and Coombs, a short ballot's last place goes to one of the unranked candidates, drawn
-by the voter's lot. P3-6 lands this in steps: duels, points (1 and 2) and the last place follow it,
-field and voter ties (3 and 4) do not yet. The tables above show
+by the voter's lot. P3-6 lands this in steps: duels, points (1 and 2), voter ties (4) and the last
+place follow it, the field (3) does not yet. The tables above show
 the engines as they are. The questions below are as they were asked, before those answers.
 
 1. **A candidate a ballot leaves out, in a duel.** Below every ranked candidate and no duel between two

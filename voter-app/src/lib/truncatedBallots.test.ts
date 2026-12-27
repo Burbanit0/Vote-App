@@ -1,7 +1,8 @@
 // What the CLIENT does with a truncated ballot and with equal ranks, today, set beside the backend's.
 //
 // This pins the readings as they are (docs/spec/truncated-ballots.md): the duels, the Borda
-// points and the last place follow the convention decided for D4, the rest does not yet (work order P3-6). The backend's answers are in __fixtures__/truncatedBallots.json, which
+// points, the last place and a voter's own tie follow the convention decided for D4, the field does
+// not yet (work order P3-6). The backend's answers are in __fixtures__/truncatedBallots.json, which
 // fast_api_voter/scripts/gen_truncated_ballots.py generates from its own rules (and
 // api/tests/test_truncated_ballots_fixture.py keeps in step); the client's are computed here. The
 // page's tables are parsed at the bottom and checked cell by cell against both, so a number in them
@@ -130,6 +131,7 @@ const approvals = (grades: number[][]): number[][] =>
 function equalRankWinners(order: string[]): Record<string, string> {
   const voters = fixture.equalRanks.voters.map(([x, y]) => ({ x, y }));
   const cands = order.map((n) => ({
+    name: n,
     x: fixture.equalRanks.candidates[n][0],
     y: fixture.equalRanks.candidates[n][1],
   }));
@@ -208,21 +210,15 @@ describe('the "field" probe: a candidate no ballot ranks', () => {
   );
 });
 
-describe('equal ranks: the client follows the listing, the backend does not', () => {
+describe("equal ranks: neither engine follows the listing, and a voter's lot is the same", () => {
   const listed = equalRankWinners(fixture.equalRanks.listings.listed);
   const reversed = equalRankWinners(fixture.equalRanks.listings.reversed);
 
-  it.each(ORDINAL)("%s: reversing the candidates changes the client's winner", (rule) => {
-    expect(listed[rule]).not.toBe(reversed[rule]);
-  });
-
-  it.each(ORDINAL)("%s: the backend's does not change, and the engines differ", (rule) => {
-    const backend = fixture.equalRanks.backend;
-    expect(backend.listed[rule]).toBe(backend.reversed[rule]);
-    expect([listed[rule], reversed[rule]]).not.toEqual([
-      backend.listed[rule],
-      backend.reversed[rule],
-    ]);
+  it.each(ORDINAL)('%s', (rule) => {
+    const { backend } = fixture.equalRanks;
+    expect(listed[rule]).toBe(backend.listed[rule]);
+    expect(reversed[rule]).toBe(backend.reversed[rule]);
+    expect(listed[rule]).toBe(reversed[rule]);
   });
 });
 

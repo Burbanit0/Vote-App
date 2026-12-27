@@ -6,7 +6,7 @@
 // Voter utility for a candidate is -distance (closer = better). Everything derives
 // from that: rankings for ordinal rules, per-voter min-max scores for cardinal ones.
 
-import { bestIndex, drawIndex, edgeKey, voterLotOrder } from './tieLot';
+import { bestIndex, drawIndex, edgeKey, isTied, voterLotOrder } from './tieLot';
 
 // Points carry an optional 3rd axis. 1-D uses x (y=z=0); 2-D uses x,y (z=0);
 // 3-D uses all three. z is optional so every existing 2-D caller is unchanged.
@@ -109,13 +109,22 @@ export const dist = (a: Pt, b: Pt): number =>
 
 // Voter utility for a candidate: closer is better, lifted by the candidate's
 // valence. Higher utility = preferred. Valence defaults to 0 (positional model).
-const utility = (v: Pt, c: Pt): number => -dist(v, c) + (c.valence ?? 0);
+export const utility = (v: Pt, c: Pt): number => -dist(v, c) + (c.valence ?? 0);
 
 /** Per-voter candidate-index ranking, best→worst (highest utility first). */
-export function computeRanks(voters: Pt[], cands: Pt[]): number[][] {
-  return voters.map((v) => {
-    const idx = cands.map((_, i) => i);
-    idx.sort((a, b) => utility(v, cands[b]) - utility(v, cands[a]));
+export function computeRanks(voters: Pt[], cands: (Pt & { name?: string })[]): number[][] {
+  // Unnamed candidates are drawn over their indices, which follows the listing.
+  const names = cands.map((c, i) => c.name ?? String(i));
+  return voters.map((v, voter) => {
+    const u = cands.map((c) => utility(v, c));
+    const idx = cands.map((_, i) => i).sort((a, b) => u[b] - u[a]);
+    // A tie of the voter's own is ordered by their lot, never by the listing: the twin of the
+    // backend's `tie_lot.ranking`, seeded like it with the voter's index in `voters`: a thinned
+    // or filtered electorate renumbers, so an exactly tied voter can fall otherwise there.
+    for (let i = 0, j = 1; i < idx.length; i = j++) {
+      while (j < idx.length && isTied(u[idx[j]], u[idx[i]])) j++;
+      if (j - i > 1) idx.splice(i, j - i, ...voterLotOrder(idx.slice(i, j), names, voter));
+    }
     return idx;
   });
 }
@@ -1197,18 +1206,9 @@ export function randomBallotShares(voters: Pt[], cands: NamedPt[]): number[] {
   const m = cands.length;
   const counts: number[] = new Array(m).fill(0);
   if (m === 0) return counts;
-  for (const v of voters) {
-    let best = -1;
-    let bd = Infinity;
-    for (let i = 0; i < m; i++) {
-      const d = dist(v, cands[i]);
-      if (d < bd) {
-        bd = d;
-        best = i;
-      }
-    }
-    if (best >= 0) counts[best] += 1;
-  }
+  // Distance alone (no valence); an equidistant voter's choice is their lot's.
+  const places = cands.map((c) => ({ ...c, valence: 0 }));
+  for (const r of computeRanks(voters, places)) counts[r[0]] += 1;
   const denom = voters.length || 1;
   return counts.map((c) => c / denom);
 }

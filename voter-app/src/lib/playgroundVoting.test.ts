@@ -6,6 +6,7 @@ import {
   condorcetWinnerIdx,
   fieldWinnerName,
   winRegionGrid,
+  computeRanks,
   randomBallotShares,
   randomBallotProbGrid,
   sampleVoters,
@@ -620,16 +621,16 @@ describe('spatial helpers — exact values', () => {
     expect(win.cells.some((w) => w !== entrant)).toBe(true);
   });
 
-  it('randomBallotShares break a distance tie toward the first candidate', () => {
-    // The voter is exactly equidistant from A and B. The scan keeps the best
-    // seen so far on d < bd, so the earlier index wins.
-    const voters: Pt[] = [{ x: 0, y: 0 }];
-    const cands: NamedPt[] = [
-      { name: 'A', x: -1, y: 0 },
-      { name: 'B', x: 1, y: 0 },
-    ];
+  it("randomBallotShares draw a distance tie by the voter's lot, not by the listing", () => {
+    // Forty voters on the midpoint: each is exactly as near to A as to B.
+    const voters: Pt[] = Array.from({ length: 40 }, () => ({ x: 0, y: 0 }));
+    const a: NamedPt = { name: 'A', x: -1, y: 0 };
+    const b: NamedPt = { name: 'B', x: 1, y: 0 };
 
-    expect(randomBallotShares(voters, cands)).toEqual([1, 0]);
+    const [shareA, shareB] = randomBallotShares(voters, [a, b]);
+    expect(randomBallotShares(voters, [b, a])).toEqual([shareB, shareA]);
+    expect(shareA).toBeGreaterThan(0);
+    expect(shareB).toBeGreaterThan(0);
   });
 });
 
@@ -1227,5 +1228,17 @@ describe('pluralityCounts / argmax', () => {
     expect(argmax([1, 5, 5, 2])).toBe(1);
     expect(argmax([3, 3])).toBe(0);
     expect(argmax([0, 2, 7])).toBe(2);
+  });
+});
+
+describe('computeRanks without names', () => {
+  it("still draws a voter's tie, over the indices", () => {
+    const tied = Array.from({ length: 40 }, () => ({ x: 0, y: 0 }));
+    const firsts = computeRanks(tied, [
+      { x: -1, y: 0 },
+      { x: 1, y: 0 },
+    ]).map((r) => r[0]);
+
+    expect(new Set(firsts)).toEqual(new Set([0, 1]));
   });
 });
