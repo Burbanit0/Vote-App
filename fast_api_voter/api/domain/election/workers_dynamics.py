@@ -40,7 +40,7 @@ def _hotelling_score(
     utilities: _np.ndarray,   # (N, C) — utility matrix
     method:    str,
     cand_idx:  int,
-    names:     List[str],     # the C candidates' names, for the plurality tie lot
+    names:     List[str],     # the C candidates' names, for the voters' tie lot
     seed:      object = 0,
 ) -> float:
     """
@@ -53,7 +53,8 @@ def _hotelling_score(
 
     score: float
     if method == "borda":
-        ranks  = _np.argsort(-utilities, axis=1)
+        # A voter's tie between two candidates: their own lot, not the column order (#926).
+        ranks  = _np.lexsort((tie_lot.voter_keys(N, tuple(names), seed), -utilities))
         points = _np.zeros((N, C))
         for k in range(C):
             points[_np.arange(N), ranks[:, k]] = C - 1 - k
@@ -102,7 +103,7 @@ def _hotelling_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.3},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -298,7 +299,7 @@ def _polarization_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.3},
-    ])[:4]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -489,7 +490,7 @@ def _affective_polarization_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any]
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400

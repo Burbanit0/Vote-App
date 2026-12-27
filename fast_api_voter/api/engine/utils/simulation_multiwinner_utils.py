@@ -433,6 +433,8 @@ def get_spav_result(
 def get_phragmen_result(
     approval_ballots: List[List[str]],
     num_seats:        int,
+    *,
+    seed:             object = 0,
 ) -> Dict[str, Any]:
     """
     Phragmén's sequential approval method (1894), "load" variant.
@@ -440,6 +442,8 @@ def get_phragmen_result(
     Each ballot accumulates a "load" equal to the sum of loads of elected
     candidates it approved. The algorithm selects the candidate whose election
     minimises the maximum load on any ballot that approves them.
+
+    An exact tie on the load is drawn by the seeded lot with `seed`.
 
     Satisfies the maximin property: minimises the maximum load across ballots.
     Fairness guarantee stronger than D'Hondt for minority protection.
@@ -470,37 +474,22 @@ def get_phragmen_result(
         if not remaining:
             break
 
-        best_candidate: Optional[str] = None
-        best_max_load  = math.inf
-        best_new_loads: List[float] = loads.copy()
+        max_loads: Dict[str, float] = {}
 
         for c in remaining:
             supporters = [i for i, b in enumerate(approval_ballots) if c in b]
-            if not supporters:
-                continue
-
-            # Each supporter's new load = old_load + 1/|supporters|
+            # Each supporter's new load = old_load + 1/|supporters| (every candidate has
+            # one: they are read off the ballots).
             load_increment = 1.0 / len(supporters)
-            new_max = max(
-                (loads[i] + load_increment for i in supporters),
-                default=0.0,
-            )
+            max_loads[c] = max(loads[i] + load_increment for i in supporters)
 
-            if new_max < best_max_load or (
-                new_max == best_max_load
-                and (best_candidate is None or c < best_candidate)
-            ):
-                best_max_load   = new_max
-                best_candidate  = c
-                best_new_loads  = loads.copy()
-                for i in supporters:
-                    best_new_loads[i] += load_increment
-
-        if best_candidate is None:
-            break
-
+        # An exact tie is drawn by lot, never by name (#926).
+        best_candidate = tie_lot.best(max_loads, lambda c: -max_loads[c], seed)
+        best_max_load = max_loads[best_candidate]
         elected.append(best_candidate)
-        loads = best_new_loads
+        backers = [i for i, b in enumerate(approval_ballots) if best_candidate in b]
+        for i in backers:
+            loads[i] += 1.0 / len(backers)
 
         rounds.append({
             "round":    seat,
@@ -582,22 +571,19 @@ def get_equal_shares_result(
     remaining = all_cands.copy()
 
     while len(elected) < k:
-        best_c: Optional[str] = None
-        best_rho = math.inf
+        rhos: Dict[str, float] = {}
         for c in remaining:
             supp = supporters[c]
             if sum(budget[i] for i in supp) < 1.0 - 1e-9:
                 continue  # supporters cannot afford the unit cost
-            rho = _mes_rho(sorted(budget[i] for i in supp))
-            if rho < best_rho - 1e-12 or (
-                abs(rho - best_rho) <= 1e-12 and (best_c is None or c < best_c)
-            ):
-                best_rho = rho
-                best_c = c
+            rhos[c] = _mes_rho(sorted(budget[i] for i in supp))
 
-        if best_c is None:
+        if not rhos:
             break  # nobody affordable → completion below
 
+        # An equal price is drawn by lot, never by name (#926).
+        best_c = tie_lot.best(rhos, lambda c: -rhos[c], seed)
+        best_rho = rhos[best_c]
         for i in supporters[best_c]:
             budget[i] = max(0.0, budget[i] - min(budget[i], best_rho))
         elected.append(best_c)
