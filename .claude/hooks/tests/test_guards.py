@@ -236,6 +236,9 @@ class ModelServerGuard(unittest.TestCase):
         "(llama-server -m m.gguf)",
         "exec llama-server -m m.gguf",
         "COMPOSE_FILE=docker-compose.llm.yml docker compose up -d",
+        "bash fast_api_voter/scripts/vllm_bump_protocol.sh v0.37.0",
+        "setsid nohup scripts/vllm_bump_protocol.sh v0.37.0 > /dev/null 2>&1 &",
+        "./scripts/schema_order_live_ab.sh",
     ]
     HARMLESS = [
         "llama-server --version",

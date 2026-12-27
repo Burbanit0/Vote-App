@@ -91,10 +91,12 @@ def push_problem(argv: list[str], cwd: str | None = None) -> str | None:
     return None
 
 
-# What can start a model server. A guardrail, not a sandbox: a launcher script hides what it starts.
+# What can start a model server. A guardrail, not a sandbox: a new launcher script hides what it starts.
 _LAUNCH_WRAPPERS = {"systemd-run", "setsid", "timeout", "nice", "ionice", "stdbuf", "uv", "xargs"}
 _SHELLS = {"bash", "sh", "zsh"}
-_LAUNCHERS = {"llama-server", "vllm", "ollama", "docker", "docker-compose", "podman", "python", "python3", *_SHELLS}
+_LAUNCH_SCRIPTS = {"vllm_bump_protocol.sh", "schema_order_live_ab.sh"}  # this repo's own
+_LAUNCHERS = {"llama-server", "vllm", "ollama", "docker", "docker-compose", "podman", "python", "python3",
+              *_SHELLS, *_LAUNCH_SCRIPTS}
 _LLM_CONTAINER = re.compile(r"docker-compose\.llm|llama\.cpp|llama-?server|llamacpp|ollama|vllm")
 
 
@@ -103,7 +105,11 @@ def starts_model_server(argv: list[str], compose_file: str = "") -> bool:
     if prog in _LAUNCH_WRAPPERS:
         at = next((i for i in range(1, len(argv)) if Path(argv[i]).name in _LAUNCHERS), None)
         return at is not None and starts_model_server(argv[at:])
+    if prog in _LAUNCH_SCRIPTS:
+        return True
     if prog in _SHELLS:
+        if rest and Path(rest[0]).name in _LAUNCH_SCRIPTS:
+            return True
         inner = next((rest[i + 1] for i, tok in enumerate(rest[:-1]) if re.fullmatch(r"-\w*c", tok)), "")
         return any(starts_model_server(a) for a in shell_segments(inner))
     if prog == "llama-server":
