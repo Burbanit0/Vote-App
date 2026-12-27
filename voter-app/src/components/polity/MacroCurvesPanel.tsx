@@ -26,8 +26,8 @@ import { usePolityCtx } from './PolityController';
 
 // The run's curves (Recharts, loaded on demand — ADR-005): the sitting
 // president's standing, the pressure citizens put on them, and each
-// presidential election's turnout and blank share with where that share comes
-// from. A marker follows the player; a click on a chart moves it.
+// election's turnout, why people stayed home and its blank share, with where
+// that share comes from for a president's. A marker follows the player; a click on a chart moves it.
 
 // Colours by name, resolved against the theme's palette at render -- the act a curve shows is the
 // same act the map's lens shows, so both must take the same step in dark mode.
@@ -50,9 +50,11 @@ const ELECTION_COLUMNS = [
   'tableOutcome',
   'tableWinner',
   'turnout',
+  'abstention',
   'blankShare',
   'tableSource',
 ] as const;
+const LEGISLATIVE_COLUMNS = ['tableTick', 'turnout', 'abstention', 'blankShare'] as const;
 const OUTCOME_KEYS: Record<ElectionInput['outcome'], string> = {
   elected: 'macro.outcomeElected',
   no_winner: 'macro.outcomeNoWinner',
@@ -67,6 +69,54 @@ const SOURCE_KEYS: Record<NonNullable<ElectionInput['blank_source']>, string> = 
 const percent = (value: number | null | undefined) =>
   value == null ? null : `${Math.round(value * 100)} %`;
 
+/** Why people stayed home, the biggest reason first. */
+const AbstentionCell: React.FC<Pick<ElectionInput, 'turnout' | 'abstained_by'>> = ({
+  turnout,
+  abstained_by: causes,
+}) => {
+  const { t } = useTranslation('polity');
+  if (!causes) return <>{t(turnout === 1 ? 'macro.everyoneVoted' : 'macro.unavailable')}</>;
+  return (
+    <ul>
+      {Object.entries(causes)
+        .sort(([, a], [, b]) => b - a)
+        .map(([cause, share]) => (
+          <li key={cause}>
+            {t('macro.abstentionShare', {
+              share: share < 0.005 ? '< 1 %' : percent(share),
+              cause: t(`macro.abstentionCause.${cause}`, { defaultValue: cause }),
+              interpolation: { escapeValue: false },
+            })}
+          </li>
+        ))}
+    </ul>
+  );
+};
+
+const TableHead: React.FC<{ columns: readonly string[] }> = ({ columns }) => {
+  const { t } = useTranslation('polity');
+  return (
+    <thead>
+      <tr className="border-b border-border">
+        {columns.map((column) => (
+          <th key={column} scope="col" className="px-2 py-1">
+            {t(`macro.${column}`)}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+};
+
+const TickButton: React.FC<{ tick: number; onJump: (tick: number) => void }> = ({
+  tick,
+  onJump,
+}) => (
+  <button type="button" className="underline-offset-2 hover:underline" onClick={() => onJump(tick)}>
+    {tick}
+  </button>
+);
+
 const MacroCurvesPanel: React.FC = () => {
   const { t } = useTranslation('polity');
   const { overview, tick, setTick, setCitizen } = usePolityCtx();
@@ -74,7 +124,7 @@ const MacroCurvesPanel: React.FC = () => {
   const colors = mapColors(theme.isDark);
   if (!overview) return null;
 
-  const { standings, elections } = overview;
+  const { standings, elections, legislative } = overview;
   // A winner's story opens beside the map. Takes the winner as an argument so the `winner == null`
   // branch in the table below narrows it, which a closure over the row would not.
   const openStory = (winner: number) => () => setCitizen(winner);
@@ -144,21 +194,13 @@ const MacroCurvesPanel: React.FC = () => {
         </ResponsiveContainer>
       </figure>
 
-      <figure data-testid="polity-macro-elections">
+      <figure data-testid="polity-macro-elections" className="overflow-x-auto">
         <figcaption className="mb-1 text-sm font-semibold">{t('macro.electionsTitle')}</figcaption>
         {elections.length === 0 ? (
           <p className="text-xs text-muted-foreground">{t('macro.noElections')}</p>
         ) : (
           <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border">
-                {ELECTION_COLUMNS.map((column) => (
-                  <th key={column} scope="col" className="px-2 py-1">
-                    {t(`macro.${column}`)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+            <TableHead columns={ELECTION_COLUMNS} />
             <tbody>
               {elections.map((e) => (
                 <tr
@@ -167,13 +209,7 @@ const MacroCurvesPanel: React.FC = () => {
                   className="border-b border-border/50"
                 >
                   <td className="px-2 py-0.5">
-                    <button
-                      type="button"
-                      className="underline-offset-2 hover:underline"
-                      onClick={() => setTick(e.tick)}
-                    >
-                      {e.tick}
-                    </button>
+                    <TickButton tick={e.tick} onJump={setTick} />
                   </td>
                   <td className="px-2 py-0.5">{t(OUTCOME_KEYS[e.outcome])}</td>
                   <td className="px-2 py-0.5 tabular-nums">
@@ -195,10 +231,48 @@ const MacroCurvesPanel: React.FC = () => {
                     {percent(e.turnout) ?? t('macro.unavailable')}
                   </td>
                   <td className="px-2 py-0.5 tabular-nums">
+                    <AbstentionCell turnout={e.turnout} abstained_by={e.abstained_by} />
+                  </td>
+                  <td className="px-2 py-0.5 tabular-nums">
                     {percent(e.blank_share) ?? t('macro.unavailable')}
                   </td>
                   <td className="px-2 py-0.5">
                     {e.blank_source ? t(SOURCE_KEYS[e.blank_source]) : t('macro.unavailable')}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </figure>
+
+      <figure data-testid="polity-macro-legislative" className="overflow-x-auto">
+        <figcaption className="mb-1 text-sm font-semibold">
+          {t('macro.legislativeTitle')}
+        </figcaption>
+        {legislative.length === 0 ? (
+          <p className="text-xs text-muted-foreground">{t('macro.noLegislative')}</p>
+        ) : (
+          <table className="w-full border-collapse text-left text-xs">
+            <TableHead columns={LEGISLATIVE_COLUMNS} />
+            <tbody>
+              {legislative.map((e) => (
+                <tr
+                  key={e.tick}
+                  data-testid={`polity-legislative-${e.tick}`}
+                  className="border-b border-border/50"
+                >
+                  <td className="px-2 py-0.5">
+                    <TickButton tick={e.tick} onJump={setTick} />
+                  </td>
+                  <td className="px-2 py-0.5 tabular-nums">
+                    {percent(e.turnout) ?? t('macro.unavailable')}
+                  </td>
+                  <td className="px-2 py-0.5 tabular-nums">
+                    <AbstentionCell turnout={e.turnout} abstained_by={e.abstained_by} />
+                  </td>
+                  <td className="px-2 py-0.5 tabular-nums">
+                    {percent(e.blank_rate) ?? t('macro.unavailable')}
                   </td>
                 </tr>
               ))}

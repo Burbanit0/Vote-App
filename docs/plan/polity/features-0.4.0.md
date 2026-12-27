@@ -32,7 +32,7 @@ After the last one kept: rerun the three reference runs and publish them again (
 
 ### 1. Why people abstain
 
-Each presidential and legislative election now records why people stayed home (#1301), and no page shows it. The explorer's election table lists presidential elections only, with turnout and the blank share. The reasons fit there directly. Legislative elections have no turnout on screen at all, so they need a second step. This is the smallest item, and the blank vote's screen can build on it.
+**Built on 2026-12-27.** Each presidential and legislative election records why people stayed home (#1301), and the explorer now shows it beside the turnout, for both kinds of election. A run from before the reasons says "unavailable", the three published reference runs included until they are run again. The blank vote's screen can build on it.
 
 ### 2. Coalition and re-election rules
 

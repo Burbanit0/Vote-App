@@ -263,6 +263,17 @@ const polityEn: PolityKeys = {
     sourceBallots: 'every ballot',
     sourceAuditSample: 'audit sample',
     unavailable: 'unavailable',
+    legislativeTitle: 'Legislative elections',
+    noLegislative: 'No legislative election in this run.',
+    abstention: 'Why people abstained',
+    everyoneVoted: 'everyone voted',
+    abstentionShare: '{{share}}: {{cause}}',
+    abstentionCause: {
+      gave_up: 'gave up on voting',
+      away: 'kept away that day',
+      indifferent: 'no candidate worth it',
+      blank_only: 'would only have voted blank',
+    },
     clickHint: 'A click on a chart moves the player to that tick.',
   },
   biography: {
