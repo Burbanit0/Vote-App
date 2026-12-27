@@ -67,7 +67,10 @@ const Story: React.FC<{ entry: PolityRecordEntry }> = ({ entry }) => {
           <Fact label={t('record.storyIssues')}>{list(story.issues.map(issue))}</Fact>
         )}
         {story.story_tick !== entry.tick && (
-          <Fact label={t('record.storyHappened')}>{when(story.story_tick)}</Fact>
+          // A bill's story is dated at its proposal, even when the headline tells its outcome.
+          <Fact label={t(story.topic === 'bill' ? 'record.storyProposed' : 'record.storyHappened')}>
+            {when(story.story_tick)}
+          </Fact>
         )}
         {story.readers != null && <Fact label={t('record.storyReaders')}>{story.readers}</Fact>}
         {story.moved != null && <Fact label={t('record.storyMoved')}>{story.moved}</Fact>}

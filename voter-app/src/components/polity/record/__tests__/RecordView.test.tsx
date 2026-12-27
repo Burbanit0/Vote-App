@@ -190,6 +190,11 @@ describe('the record view', () => {
         kind: 'story',
         story: story({ topic: 'petition', issues: [], story_tick: 12, note: 'no_news' }),
       }),
+      recordEntry(11, {
+        tick: 13,
+        kind: 'story',
+        story: story({ topic: 'scandal', issues: [], story_tick: 1 }),
+      }),
     ],
     links: [...RECORD.links, { source: 2, target: 9, reason: 'told' }],
   };
@@ -202,7 +207,7 @@ describe('the record view', () => {
     expect(screen.getByTestId('record-words')).toHaveTextContent('Taxes come down');
     const facts = screen.getByTestId('record-story');
     expect(facts).toHaveTextContent('Abouttaxation');
-    expect(facts).toHaveTextContent('When it happenedYear 1 · Q2');
+    expect(facts).toHaveTextContent('When the bill was proposedYear 1 · Q2');
     expect(facts).toHaveTextContent('Citizens who read the paper58');
     expect(facts).toHaveTextContent('Readers it moved toward the bill31');
     expect(facts).toHaveTextContent('A model wrote the headline');
@@ -214,7 +219,7 @@ describe('the record view', () => {
     expect(screen.getByTestId('record-timeline').parentElement?.parentElement).toHaveTextContent(
       'Newspaper'
     );
-    expect(screen.getByTestId('record-filter-press')).toHaveTextContent('Newspaper 2');
+    expect(screen.getByTestId('record-filter-press')).toHaveTextContent('Newspaper 3');
   });
 
   it('says why a story has no headline, and leaves out what was not recorded', async () => {
@@ -227,6 +232,11 @@ describe('the record view', () => {
     for (const absent of ['About', 'When it happened', 'Readers it moved', 'A model wrote']) {
       expect(facts).not.toHaveTextContent(absent);
     }
+  });
+
+  it('dates a story that is not about a bill by what happened', async () => {
+    await open('/polity?view=record&entry=11', { record: WITH_STORIES });
+    expect(screen.getByTestId('record-story')).toHaveTextContent('When it happenedYear 1 · Q2');
   });
 
   it('shows no newspaper at all for a run that had none', async () => {

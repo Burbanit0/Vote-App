@@ -403,7 +403,7 @@ const polityFr = {
     filterLabel: 'Montrer',
     timeline: 'Le registre dans le temps',
     keys: 'Flèches : d’un repère à l’autre',
-    lanePress: 'Presse',
+    lanePress: 'Écart à la promesse',
     pressSummary: 'Écart à la promesse raconté par la presse, au plus {{value}}',
     mark: 'Année {{year}} · T{{quarter}} : {{title}}',
     markTotal: '{{label}}, {{total}} entrées en tout',
@@ -520,6 +520,7 @@ const polityFr = {
     },
     storyIssues: 'Sujet',
     storyHappened: 'Date des faits',
+    storyProposed: 'Projet de loi déposé',
     storyReaders: 'Citoyens qui lisent le journal',
     storyMoved: 'Lecteurs rapprochés du projet de loi',
     storyHeadlineNote:

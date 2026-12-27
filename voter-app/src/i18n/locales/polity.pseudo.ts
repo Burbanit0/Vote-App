@@ -411,7 +411,7 @@ const polityPseudo: PolityKeys = {
     filterLabel: '⟦Móñtrér~~~⟧',
     timeline: '⟦Lé~ régístré~~~ dáñs~~ lé~ témps~~⟧',
     keys: '⟦Flèçhés~~~ :~ d’úñ~~ répèré~~~ à~ l’áútré~~~⟧',
-    lanePress: '⟦Préssé~~~⟧',
+    lanePress: '⟦Éçárt~~ à~ lá~ próméssé~~~⟧',
     pressSummary:
       '⟦Éçárt~~ à~ lá~ próméssé~~~ ráçóñté~~~ pár~~ lá~ préssé,~~~ áú~ plús~~ {{value}}⟧',
     mark: '⟦Áññéé~~ {{year}} ·~ T~{{quarter}} :~ {{title}}⟧',
@@ -537,6 +537,7 @@ const polityPseudo: PolityKeys = {
     },
     storyIssues: '⟦Sújét~~⟧',
     storyHappened: '⟦Dáté~~ dés~~ fáíts~~⟧',
+    storyProposed: '⟦Prójét~~~ dé~ lóí~~ dépósé~~~⟧',
     storyReaders: '⟦Cítóyéñs~~~ qúí~~ líséñt~~~ lé~ jóúrñál~~~⟧',
     storyMoved: '⟦Léçtéúrs~~~ ráppróçhés~~~~ dú~ prójét~~~ dé~ lóí~~⟧',
     storyHeadlineNote:

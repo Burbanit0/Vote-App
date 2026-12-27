@@ -397,7 +397,7 @@ const polityEn: PolityKeys = {
     filterLabel: 'Show',
     timeline: 'The record over time',
     keys: 'Arrow keys: from one mark to the next',
-    lanePress: 'Press',
+    lanePress: 'Pledge gap',
     pressSummary: 'Gap from the pledge as the press told it, {{value}} at most',
     mark: 'Year {{year}} · Q{{quarter}}: {{title}}',
     markTotal: '{{label}}, {{total}} entries in all',
@@ -513,6 +513,7 @@ const polityEn: PolityKeys = {
     },
     storyIssues: 'About',
     storyHappened: 'When it happened',
+    storyProposed: 'When the bill was proposed',
     storyReaders: 'Citizens who read the paper',
     storyMoved: 'Readers it moved toward the bill',
     storyHeadlineNote:

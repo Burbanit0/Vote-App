@@ -101,7 +101,7 @@ builds it from the journal and `GET /runs/{run_key}/record` serves it whole.
 - **Issues have names only where an agent plays:** its prompts name them (`agents.ISSUES`). Elsewhere they are numbers
   (`issues_named`).
 - **A petition lapses** when the president it targets is recalled or a new mandate begins, since the kernel drops it then.
-- **The press lane** appears only when the run journals `press_story`, which holds a gap and a readership, no headline.
+- **The pledge-gap lane** (the press's) appears only when the run journals `press_story`, which holds a gap and a readership, no headline.
 - **The newspaper lane** appears only when the run journals a story: `press_news` (an editor, `vote.press_editor`) or
   `press_chosen` (`vote.press_journalist`). An entry shows the headline a model wrote, the story's topic, issues and date,
   who reads the paper, and the readers it moved toward its bill. That last number is the only reaction the journal holds,
