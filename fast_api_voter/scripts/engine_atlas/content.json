@@ -574,7 +574,7 @@
      "calls": [],
      "ref": {
       "file": "events.py",
-      "line": 845,
+      "line": 850,
       "label": null,
       "expect": "EVENT_TYPES: dict[str, type[Event]] = {cls.EVENT_TYPE: cls for cls in EVENT_CLASSES}"
      }
@@ -1384,7 +1384,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 2981,
+     "line": 2996,
      "label": "_hold_presidential_election",
      "expect": "def _hold_presidential_election("
     },
@@ -1463,7 +1463,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3230,
+     "line": 3249,
      "label": "_hold_legislative_election",
      "expect": "def _hold_legislative_election("
     },
@@ -1616,7 +1616,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3655,
+     "line": 3675,
      "label": "_run_sortition_rotation",
      "expect": "def _run_sortition_rotation("
     },
@@ -1758,7 +1758,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3566,
+     "line": 3586,
      "label": "_run_representative_responses",
      "expect": "def _run_representative_responses("
     },
