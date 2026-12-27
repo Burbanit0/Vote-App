@@ -1,6 +1,6 @@
 # Polity features for 0.4.0
 
-> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Of the five, items 1 and 2 are done, except the re-election settings, which failed their test and stay off; items 3 to 5 are not built yet.
+> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Of the five, items 1 to 3 are done, except the re-election settings, which failed their test and stay off; items 4 and 5 are not built yet.
 
 0.4.0 waits for the new Polity features and the screens that go with them (the owner's call, 2026-12-25). This page proposes which ones.
 
@@ -18,7 +18,7 @@ Size is in pull requests, a rough guess.
 |---|---|---|---|---|---|
 | 1 | Why people abstain | Shown in the explorer since 2026-12-27 | Reasons next to each election's turnout | 1-2 | **Keep** |
 | 2 | Coalition and re-election rules | Coalition rules on in rule runs since 2026-12-27; re-election off | A law that passed over the president's block is marked in the record view and on the public page | 3-4 | **Keep**, rule runs only |
-| 3 | The journalist's stories | On in runs with a model president, not shown | The story of each quarter in the record view | 1-2 | **Keep** |
+| 3 | The journalist's stories | Shown in the explorer's record view since 2026-12-27 | The story of each quarter in the record view | 1-2 | **Keep** |
 | 4 | Blank vote with consequences | Main choices made, not built | Blank share, reasons, what it triggered | 4-5 | **Keep** |
 | 5 | Budget | Main choices made, not built | Spending by area, debt, who reacts to a cut | 6-8 | **Keep**, in full |
 | 6 | Citizens with a stake | Built, off, read on one seed | Mostly there: the record view shows their turns and messages | 1 | Later |
@@ -58,7 +58,9 @@ Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for 
 
 ### 3. The journalist's stories
 
-In scenario runs with a model president, a model journalist picks one story each quarter and readers react to it. The record view receives those events and drops them, so nobody ever sees the story. The view only draws a curve of the gap between the president's promises and their position.
+**Built on 2026-12-27.** In scenario runs with a model president, a model journalist picks one story each quarter and readers react to it. The record view now shows it on a newspaper lane: the headline, what it is about, who reads the paper and, the first time a bill runs, how many readers it moved toward the bill. A run without a newspaper has no such lane.
+
+**Not in the journal:** what a story does to its readers' view of the president is applied but not recorded per story, so the screen cannot show it.
 
 **Limit:** the three public reference runs have no model, so no journalist. Its stories would show only in the explorer on a local run, unless a run with a model is published too. That needs the GPU and is a separate decision.
 

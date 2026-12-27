@@ -3,14 +3,15 @@
  *
  * Everything said and done sits on three lanes: the presidency, won and lost and spoken from, the
  * assembly and the rules being made, and what the citizens did and went through. Entries of one lane and one tick share a mark, since
- * ten citizens can act in the same quarter. The press has a lane of its own, a curve.
+ * ten citizens can act in the same quarter. A run with a newspaper has a fourth lane, its story of
+ * each quarter, and under it the pledge gap as a curve.
  */
 import type { PolityRecord, PolityRecordEntry } from '../../hooks/usePolityData';
 
 export type RecordKind = PolityRecordEntry['kind'];
 export type RecordLink = PolityRecord['links'][number];
 
-export const RECORD_LANES = ['president', 'institutions', 'citizens'] as const;
+export const RECORD_LANES = ['president', 'institutions', 'citizens', 'stories'] as const;
 type RecordLane = (typeof RECORD_LANES)[number];
 
 const LANE_OF: Record<RecordKind, RecordLane> = {
@@ -31,6 +32,7 @@ const LANE_OF: Record<RecordKind, RecordLane> = {
   turn: 'citizens',
   message: 'citizens',
   shock: 'citizens',
+  story: 'stories',
 };
 
 export const RECORD_FILTERS = [
@@ -40,6 +42,7 @@ export const RECORD_FILTERS = [
   'laws',
   'constitution',
   'citizens',
+  'press',
 ] as const;
 export type RecordFilter = (typeof RECORD_FILTERS)[number];
 
@@ -50,6 +53,7 @@ const SHOWN_BY: Record<Exclude<RecordFilter, 'all'>, readonly RecordKind[]> = {
   laws: ['law', 'coalition'],
   constitution: ['amendment'],
   citizens: ['petition', 'confidence_vote', 'recall', 'post', 'turn', 'message'],
+  press: ['story'],
 };
 
 const laneOf = (kind: RecordKind): RecordLane => LANE_OF[kind];
@@ -61,6 +65,12 @@ export const LANE_HEIGHT = 54;
 export const PRESS_HEIGHT = 54;
 /** Wide enough for a mark to be clicked without touching the next quarter's. */
 export const MIN_TICK_WIDTH = 28;
+
+/** The lanes a run draws: a run without a newspaper has no empty row for its stories. */
+export const lanesOf = (entries: readonly PolityRecordEntry[]): readonly RecordLane[] =>
+  entries.some((e) => e.kind === 'story')
+    ? RECORD_LANES
+    : RECORD_LANES.filter((lane) => lane !== 'stories');
 
 export interface RecordMark {
   key: string;
@@ -93,6 +103,7 @@ const WEIGHT: readonly RecordKind[] = [
   'campaign',
   'turn',
   'post',
+  'story',
 ];
 const weight = (kind: RecordKind) => WEIGHT.indexOf(kind);
 

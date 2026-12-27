@@ -3,6 +3,7 @@ import {
   RECORD_LANES,
   entryAt,
   firmest,
+  lanesOf,
   layoutRecord,
   linkPath,
   openedBy,
@@ -57,6 +58,21 @@ describe('layoutRecord', () => {
     expect(ids('laws')).toEqual([3]);
     expect(ids('constitution')).toEqual([4]);
     expect(ids('citizens')).toEqual([1, 2]);
+  });
+});
+
+describe('the newspaper’s lane', () => {
+  const story = recordEntry(5, { tick: 5, kind: 'story' });
+
+  it('is drawn under the others, for a run that has stories', () => {
+    expect(lanesOf([...ENTRIES, story])).toEqual(RECORD_LANES);
+    const [mark] = layoutRecord([story], 'press', 9, 1000);
+    expect(mark.y).toBe(3.5 * LANE_HEIGHT);
+  });
+
+  it('is left out of a run without any', () => {
+    expect(lanesOf(ENTRIES)).toEqual(['president', 'institutions', 'citizens']);
+    expect(layoutRecord(ENTRIES, 'press', 9, 1000)).toEqual([]);
   });
 });
 
