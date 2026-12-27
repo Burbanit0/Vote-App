@@ -60,7 +60,8 @@ re-election settings (ADR-049).
 4. **Polity's close-out** ([`polity-state-2026-11.md`](plan/polity/polity-state-2026-11.md)):
    - the publication checklist (Stage 5): the preprint and the Zenodo upload, with a dated note that the
      data predate the agency mechanisms;
-   - Stage 3d, closed or rewritten: its text still says vLLM stays on 0.31.0;
+   - Stage 3d, one item left: the two-minute vLLM probe is in `vllm_bump_protocol.sh`, without the
+     leader family (no agent-turn cases exist);
    - optional, 4d: a written story for a run kept as an archetype's example.
 
 ## Waiting on the owner
