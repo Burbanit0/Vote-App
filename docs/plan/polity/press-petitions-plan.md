@@ -1,7 +1,7 @@
 # Getting petitions told more often
 
-> **status:** plan written 2026-12-26. Nothing is built and nothing was run for it. **Its own first finding is that the problem is smaller than reported, so it recommends not building it now.** If the owner
-> wants it anyway: a go to build, then a second one for the list check (GPU, under an hour).
+> **status:** plan written 2026-12-26 and **kept for later, the owner's decision of the same day**. Nothing is built and nothing was run for it. Its own first finding is that the problem is smaller than
+> reported. To take it up again: a go to build, then a second one for the list check (GPU, under an hour).
 
 The model journalist told a petition 7 times out of the 119 lists that offered one (5.9%), over four runs of the 27B. [Its page](press-news-attention.md) asks for 1 in 10.
 
@@ -138,6 +138,8 @@ With 120 launches, a rise from 27% to 50% would be seen 96 times in 100, to 45% 
 first quarter. A society where a petition is open half of the time, and never succeeds, gives a newspaper little to say. This may be the deeper reason, and it concerns the citizens' behaviour, not the press. Not part of this plan.
 
 ## To decide
+
+**Decided 2026-12-26: option 1, the plan is kept for later.** The rule (point 3) stays 1 list in 10 until the owner changes it.
 
 1. **Leave it as it is (recommended).** Nothing is built. The page of the journalist keeps the miss, with the count per petition beside it. This plan waits until petitions have an effect on readers.
 2. **Fix the vague line anyway**: steps 1 to 4. It is a real gap in what the journalist is told, and the paper gets more precise.
