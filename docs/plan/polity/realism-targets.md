@@ -15,6 +15,9 @@ tuning, so that a change is judged by numbers chosen in advance.
 | R2 | an eligible sitting president who runs again is re-elected, pooled | **60% to 80%** | 42% (42 of 100) |
 | R3 | legislative turnout, mean of the last two elections minus the first two, median over runs | **-0.10 to 0.00** | -0.075 (in range) |
 
+**Since 2026-12-27** the coalition rules (ADR-048) are on in the profile's rule runs: R1 is 59% on seeds 1-30 and 62% on 61-90, R2 49% and 55%
+([test](coalition-rules-tests.md)). The "now" column is the profile before them. Seeds 31-60 were used by the failure signs, so 61-90 served as the holdout.
+
 **Reported, no target:** the share of eligible presidents who run (67%, 100 of 150). A president the party does not
 nominate has not "run", so R2 alone can be met by dropping weak incumbents: a change that lowers this share to reach R2
 does not count. No published figure was found for it.

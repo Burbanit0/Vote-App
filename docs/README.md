@@ -68,7 +68,10 @@ Every plan's first lines say its status: **live** (being executed or maintained)
 | [`polity/press-journalist-run.md`](plan/polity/press-journalist-run.md), preregistration of the model journalist in a run (ADR-046 step 5c (b); written 2026-12-24, nothing run) | |
 | [`polity/press-news-attention.md`](plan/polity/press-news-attention.md), proposal: readers judge a news story from their own views, and move a little on its topic (built off by default and tested 2026-12-25: no effect passes at the approved sizes) | |
 | [`polity/press-diversity-plan.md`](plan/polity/press-diversity-plan.md), plan: how varied the journalist's stories are, and whether the press makes societies alike (done 2026-12-26: not more alike; variety passes at the very edge of its limit, petitions stay rare) | |
+| [`polity/press-petitions-plan.md`](plan/polity/press-petitions-plan.md), plan: getting petitions told more often by giving the journalist the facts it lacks (written 2026-12-26; nothing built or run, and it recommends waiting: 7 of 16 petitions are already told) | |
 | [`polity/realism-targets.md`](plan/polity/realism-targets.md), what a realistic run should read, fixed before tuning (written 2026-12-24) | |
+| [`polity/coalition-rules-tests.md`](plan/polity/coalition-rules-tests.md), two tests of the coalition and re-election rules (run 2026-12-27: the coalition rules are on for rule runs, the re-election settings stay off) | |
+| [`polity/features-0.4.0.md`](plan/polity/features-0.4.0.md), the Polity features for 0.4.0: five kept by the owner on 2026-12-27 | |
 | [`polity/failure-signs.md`](plan/polity/failure-signs.md), the four failure signs: measures, sources and the pass test (run 2026-12-26: the three measurable signs fail; press freedom later) | |
 | [`polity/plan-test-readiness.md`](plan/polity/plan-test-readiness.md), what the architecture must settle before the experiments | |
 | [`PLAN_AI_TOOLING_2026-12.md`](plan/PLAN_AI_TOOLING_2026-12.md), AI tooling, correctness oracles and the LLM stack, from six research documents of December 2026 | |

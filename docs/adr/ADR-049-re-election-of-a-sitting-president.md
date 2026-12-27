@@ -75,6 +75,8 @@ What it says:
   say nothing.
 - **R2 and R1 are not met together**: with ADR-048's two rules, bills reach their range and re-election goes above its own.
 - Nothing is met until holdout seeds 31-60 are in range too.
+- **2026-12-27:** outsiders + 0.13 with ADR-048's rules, never measured above, gives 70% on seeds 1-30 and 83% on 61-90,
+  above the range ([test](../plan/polity/coalition-rules-tests.md)). The settings stay off.
 
 ## Consequences
 

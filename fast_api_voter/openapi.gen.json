@@ -8552,6 +8552,21 @@
       "PolityElection": {
         "additionalProperties": false,
         "properties": {
+          "abstained_by": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why people stayed home, as shares of the population, by cause: gave_up, away, indifferent, blank_only. Null when nobody did, or when the run's journal predates the reasons.",
+            "title": "Abstained By"
+          },
           "blank_share": {
             "anyOf": [
               {
@@ -8847,6 +8862,21 @@
       "PolityLegislative": {
         "additionalProperties": false,
         "properties": {
+          "abstained_by": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why people stayed home, as shares of the population, by cause: gave_up, away, indifferent, blank_only. Null when nobody did, or when the run's journal predates the reasons.",
+            "title": "Abstained By"
+          },
           "blank_rate": {
             "anyOf": [
               {
@@ -8868,6 +8898,18 @@
           "tick": {
             "title": "Tick",
             "type": "integer"
+          },
+          "turnout": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of the population casting a ballot.",
+            "title": "Turnout"
           }
         },
         "required": [
@@ -9325,6 +9367,11 @@
             ],
             "title": "Outcome"
           },
+          "overridden": {
+            "description": "A law the president would have blocked, carried past them by the assembly.",
+            "title": "Overridden",
+            "type": "boolean"
+          },
           "party_id": {
             "anyOf": [
               {
@@ -9500,6 +9547,7 @@
           "positions",
           "moves",
           "readings",
+          "overridden",
           "seats",
           "coalition",
           "voices",

@@ -44,6 +44,8 @@ const polityPseudo: PolityKeys = {
       legislative_result: '⟦Úñé~~ ñóúvéllé~~~ ássémbléé~~~~ ést~~ élúé.~~⟧',
       coalition_ruptured: '⟦Lá~ çóálítíóñ~~~~ áú~ góúvérñéméñt~~~~~ sé~ brísé.~~~⟧',
       bill_enacted: '⟦Úñ~ prójét~~~ dévíéñt~~~ lóí.~~⟧',
+      bill_overridden:
+        '⟦Úñ~ prójét~~~ dévíéñt~~~ lóí~~ málgré~~~ lé~ blóçágé~~~ dé~ lá~ présídéñçé.~~~~⟧',
       bill_blocked: '⟦Úñ~ prójét~~~ dé~ lóí~~ ést~~ blóqúé.~~~⟧',
     },
     legitimacy: '⟦Légítímíté~~~~⟧',
@@ -270,6 +272,17 @@ const polityPseudo: PolityKeys = {
     sourceBallots: '⟦tóús~~ lés~~ búllétíñs~~~~⟧',
     sourceAuditSample: '⟦éçháñtíllóñ~~~~ d’áúdít~~~⟧',
     unavailable: '⟦íñdíspóñíblé~~~~~⟧',
+    legislativeTitle: '⟦Éléçtíóñs~~~~ légíslátívés~~~~~⟧',
+    noLegislative: '⟦Áúçúñé~~~ éléçtíóñ~~~ légíslátívé~~~~ dáñs~~ çé~ rúñ.~~⟧',
+    abstention: '⟦Ráísóñs~~~ dé~ l’ábstéñtíóñ~~~~~⟧',
+    everyoneVoted: '⟦tóút~~ lé~ móñdé~~ á~ vóté~~⟧',
+    abstentionShare: '⟦{{share}} :~ {{cause}}⟧',
+    abstentionCause: {
+      gave_up: '⟦ñé~ vótéñt~~~ plús~~⟧',
+      away: '⟦émpêçhés~~~ çé~ jóúr-là~~~⟧',
+      indifferent: '⟦áúçúñ~~ çáñdídát~~~ ñé~ lés~~ á~ çóñváíñçús~~~~⟧',
+      blank_only: '⟦ñ’áúráíéñt~~~~ vóté~~ qúé~~ bláñç~~⟧',
+    },
     clickHint: '⟦Úñ~ çlíç~~ súr~~ úñé~~ çóúrbé~~~ ámèñé~~ lé~ léçtéúr~~~ à~ çé~ tíçk.~~⟧',
   },
   biography: {
@@ -429,6 +442,8 @@ const polityPseudo: PolityKeys = {
     reading: '⟦Léçtúré~~~ {{n}}⟧',
     yes: '⟦Póúr~~ :~ {{count}}⟧',
     no: '⟦Cóñtré~~~ :~ {{count}}⟧',
+    overridden:
+      '⟦Lá~ présídéñçé~~~~ áúráít~~~ blóqúé~~~ çé~ prójét.~~~ Lá~ májóríté~~~ dé~ l’ássémbléé~~~~ étáít~~ ásséz~~ lárgé~~ póúr~~ l’ádóptér~~~~ qúáñd~~ mêmé.~~⟧',
     conceded:
       '⟦Óñt~~ vóté~~ póúr~~ párçé~~ qúé~~ l’áççórd~~~ dé~ çóálítíóñ~~~~ lés~~ éñgágé~~~ :~ {{parties}}.~⟧',
     review: '⟦Cóñtrôlé~~~ dé~ lá~ çhámbré~~~ tíréé~~ áú~ sórt~~⟧',

@@ -5554,6 +5554,13 @@ export interface components {
         };
         /** PolityElection */
         PolityElection: {
+            /**
+             * Abstained By
+             * @description Why people stayed home, as shares of the population, by cause: gave_up, away, indifferent, blank_only. Null when nobody did, or when the run's journal predates the reasons.
+             */
+            abstained_by?: {
+                [key: string]: number;
+            } | null;
             /** Blank Share */
             blank_share?: number | null;
             /**
@@ -5665,12 +5672,24 @@ export interface components {
         };
         /** PolityLegislative */
         PolityLegislative: {
+            /**
+             * Abstained By
+             * @description Why people stayed home, as shares of the population, by cause: gave_up, away, indifferent, blank_only. Null when nobody did, or when the run's journal predates the reasons.
+             */
+            abstained_by?: {
+                [key: string]: number;
+            } | null;
             /** Blank Rate */
             blank_rate?: number | null;
             /** Seats */
             seats: components["schemas"]["PolitySeats"][];
             /** Tick */
             tick: number;
+            /**
+             * Turnout
+             * @description Share of the population casting a ballot.
+             */
+            turnout?: number | null;
         };
         /** PolityMotif */
         PolityMotif: {
@@ -5826,6 +5845,11 @@ export interface components {
             other_initiative?: string | null;
             /** Outcome */
             outcome?: ("enacted" | "rejected" | "blocked" | "suspended" | "pending" | "formed" | "failed" | "ruptured" | "ratified" | "expired" | "lapsed" | "confidence_vote" | "kept" | "lost" | "stayed" | "removed" | "elected" | "no_winner" | "invalidated") | null;
+            /**
+             * Overridden
+             * @description A law the president would have blocked, carried past them by the assembly.
+             */
+            overridden: boolean;
             /**
              * Party Id
              * @description The party that proposed a government bill.

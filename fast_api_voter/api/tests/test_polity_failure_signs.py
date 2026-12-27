@@ -1,13 +1,15 @@
 """scripts/polity_failure_signs.py on a hand-made run: who counts as unheard, resigned or satisfied."""
 from __future__ import annotations
 
+import dataclasses
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from polity_failure_signs import SIGNS, alarm_rule, read_signs  # noqa: E402
+from polity_failure_signs import SIGNS, alarm_rule, read_signs, with_settings  # noqa: E402
 
+from api.domain.polity.config import validate_config  # noqa: E402
 from api.domain.polity.profiles import flagship_config  # noqa: E402
 
 
@@ -56,3 +58,14 @@ def test_each_damage_changes_the_one_setting_the_document_names() -> None:
     assert (config.dynamics.radical_step, radical.dynamics.radical_step) == (0.5, 1.5)
     assert no_law.legislation.assembly_majority_ratio == 1.0
     assert (config.institutions.president_term_limit, no_limit.institutions.president_term_limit) == (2, None)
+
+
+def test_settings_are_set_on_the_profile_before_the_damage(tmp_path: Path) -> None:
+    config = flagship_config(engine="deterministic", years=1, population=20, seats=5, seed=1, output_dir=tmp_path,
+                             max_batch_replays=0, provider=None, workers=1, profile="scenario")
+    ruled = with_settings(config, ["legislation.coalition_discipline=true", "legislation.block_override_ratio=0.6667"])
+    assert ruled.legislation.coalition_discipline is True
+    assert ruled.legislation.block_override_ratio == 0.6667
+    assert dataclasses.replace(ruled, legislation=config.legislation) == config  # nothing else moved
+    validate_config(ruled)
+    validate_config(SIGNS["2 main issue ignored"][1](ruled))  # the damage must not clash with the override

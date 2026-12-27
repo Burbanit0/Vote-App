@@ -1,12 +1,14 @@
 """The failure signs of docs/plan/polity/failure-signs.md, read on rule-only scenario runs, healthy and damaged.
 
-Usage (from fast_api_voter/):  PYTHONHASHSEED=0 python scripts/polity_failure_signs.py [--seeds 30] [--workers 8]
+Usage (from fast_api_voter/):  PYTHONHASHSEED=0 python scripts/polity_failure_signs.py [--first-seed 1] [--seeds 30] [--workers 8]
+       [--set legislation.coalition_discipline=true ...]
 """
 from __future__ import annotations
 
 import argparse
 import concurrent.futures
 import dataclasses
+import functools
 import json
 import statistics
 import sys
@@ -22,6 +24,7 @@ from api.domain.polity.indexer import segment_terms  # noqa: E402
 from api.domain.polity.profiles import flagship_config  # noqa: E402
 from api.domain.polity.run_polity_simulation import run_simulation  # noqa: E402
 from api.domain.polity.trajectory import camp_changes, office_summary, presidential_winners  # noqa: E402
+from scripts.polity_realism import with_settings  # noqa: E402
 
 YEARS = 30
 FIRST_YEAR = 22  # signs 1 and 2 are averaged from this year to the last census
@@ -77,7 +80,9 @@ def _radicalised(config: PolityConfig) -> PolityConfig:
 
 
 def _no_law(config: PolityConfig) -> PolityConfig:
-    return dataclasses.replace(config, legislation=dataclasses.replace(config.legislation, assembly_majority_ratio=1.0))
+    # no override: the config refuses one at or under the majority ratio, and no bill passes to be blocked
+    return dataclasses.replace(
+        config, legislation=dataclasses.replace(config.legislation, assembly_majority_ratio=1.0, block_override_ratio=0.0))
 
 
 def _no_term_limit(config: PolityConfig) -> PolityConfig:
@@ -99,7 +104,7 @@ SIGNS: dict[str, tuple[str, Callable[[PolityConfig], PolityConfig]]] = {
 }
 
 
-def run_one(job: tuple[str, int]) -> dict[str, float]:
+def run_one(settings: Sequence[str], job: tuple[str, int]) -> dict[str, float]:
     """One 30-year run, healthy ("") or damaged for the named sign."""
     sign, seed = job
     with tempfile.TemporaryDirectory() as out:
@@ -107,6 +112,7 @@ def run_one(job: tuple[str, int]) -> dict[str, float]:
             engine="deterministic", years=YEARS, population=100, seats=14, seed=seed, output_dir=Path(out),
             max_batch_replays=0, provider=None, workers=1, profile="scenario",
         )
+        config = with_settings(config, settings)
         if sign:
             config = SIGNS[sign][1](config)
         validate_config(config)
@@ -126,13 +132,16 @@ def alarm_rule(reading: str, healthy: Sequence[float]) -> Callable[[float], bool
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--first-seed", type=int, default=1)
     parser.add_argument("--seeds", type=int, default=30)
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--set", action="append", default=[], metavar="SECTION.FIELD=VALUE")
     args = parser.parse_args()
-    first, fresh = range(1, args.seeds + 1), range(args.seeds + 1, 2 * args.seeds + 1)
+    middle = args.first_seed + args.seeds
+    first, fresh = range(args.first_seed, middle), range(middle, middle + args.seeds)
     with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as pool:
         def arm(sign: str, seeds: range) -> list[dict[str, float]]:
-            return list(pool.map(run_one, [(sign, seed) for seed in seeds]))
+            return list(pool.map(functools.partial(run_one, args.set), [(sign, seed) for seed in seeds]))
 
         healthy, check = arm("", first), arm("", fresh)
         print(happened("healthy", healthy))

@@ -53,6 +53,7 @@ export const recordEntry = (
 ): PolityRecordEntry => ({
   id,
   failed: false,
+  overridden: false,
   positions: [],
   moves: [],
   readings: [],
