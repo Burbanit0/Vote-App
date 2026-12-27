@@ -68,7 +68,7 @@ Before any diagnosis: rule out a deterministic failure mis-filed as "flaky."
 
 ### Backend (pytest)
 
-This repo runs `pytest-randomly==5.0.0` on every invocation with no config
+This repo runs `pytest-randomly` on every invocation with no config
 needed — each process gets its own random collection order and its own
 seed (printed at default verbosity, suppressed by `-q`... don't pass `-q`
 if you want to read the seed back).
@@ -122,8 +122,8 @@ From `voter-app/`, backend already running on `:4434` (see CLAUDE.md):
 - **Fuller run**: `playwright.config.ts` sets `fullyParallel: false`
   (tests within one file already serialize — "simulations are CPU-heavy"),
   so cross-file worker reuse and shared backend-side state (not in-file
-  ordering) are the coupling candidates here. Re-run `npm run test:e2e` a
-  few times and check `playwright-report/results.json` (what
+  ordering) are the coupling candidates here. Re-run `npx playwright test --retries=1` a
+  few times (retries are 0 outside CI) and check `playwright-report/results.json` (what
   `check-flaky.mjs` itself reads) for a `status: "flaky"` entry naming your
   test, with the sequence of attempt outcomes.
 - `trace: 'on-first-retry'` means a reproduced flake already has a trace of
@@ -137,37 +137,19 @@ Candidates, in roughly the order worth checking first in this codebase
 (each backed by something already found here, not a generic checklist):
 
 - **Global mutable RNG state.** `random.seed(...)` / `np.random.seed(...)`
-  called on the shared module-level `random` / `numpy.random` singleton
-  instead of a local `random.Random(seed)` / `np.random.default_rng(seed)`
-  instance threaded through as a parameter. This is a **confirmed, live**
-  pattern in this repo: `fast_api_voter/api/domain/election/workers.py`'s
-  `_run_district_fptp` (and its caller `_districts_worker`) call
-  `_random.seed(seed)` / `_np.random.seed(seed)` at the top, then
-  `create_voter` (`api/engine/utils/simulation_voting_utils.py`) and the
-  demographic samplers it calls (`api/engine/utils/demographic_data.py`,
-  e.g. `sample_region`/`sample_gender`/`sample_education` via
-  `np.random.choice`, `sample_age`/`sample_employment_status`/etc. via
-  `random.choices`) draw from those same global singletons. Reseeding at
-  entry only guarantees "same seed → same result" if *nothing else* touches
-  those same globals during that window — any concurrent thread or
-  interleaved async task that also does breaks the guarantee. Verified
-  directly: two threads calling `_run_district_fptp(*args, seed=7)`
-  concurrently (plus a third thread just spinning the global RNGs to
-  encourage interleaving) produced **different results in 28/30 attempts**
-  — proof this mechanism is real and easy to trigger, not theoretical.
+  on the shared module-level singletons instead of a local generator passed
+  as a parameter. The election workers moved to `_seeded_rng_pair()`
+  (`api/engine/utils/demographic_data.py`); look for code that still draws
+  from the globals.
 - **A background thread left running past its owning test.** This repo has
   at least one module-scoped fixture that boots a real server on a daemon
   thread for the life of a whole test file:
   `api/tests/test_sockets.py`'s `live_server` (`uvicorn.Server` +
   Socket.IO, `scope="module"`, torn down only via `should_exit = True` +
   a bounded `thread.join(timeout=5)` after the *last* test in that module).
-  It runs real Monte Carlo election simulations end-to-end
-  (`test_concurrent_sessions_do_not_cross_contaminate` is literally about
-  concurrent runs) — which means it's a live concurrent consumer of the
-  same global `random`/`np.random` state other tests assume they own
-  exclusively, for as long as it's up. If `pytest-randomly`'s shuffle
-  interleaves that module with unrelated tests, or a run it kicked off
-  hasn't fully wound down by teardown, that's a genuine cross-test race.
+  It runs real Monte Carlo election simulations end-to-end, so a run it
+  kicked off may not have wound down by teardown and can then overlap
+  unrelated tests that `pytest-randomly` scheduled after it.
   Grep for `threading.Thread`, `uvicorn.Server`, and
   `scope="module"`/`scope="session"` fixtures when hunting for this shape.
 - **Wrong-scoped fixture, general case.** A `module`/`session`-scoped
@@ -204,14 +186,11 @@ same claim as "observed this exact pytest failure."
 
 State a concrete fix in prose plus a short diff-shaped snippet, and stop.
 
-- **Global-RNG pattern**: stop mutating the shared `random`/`np.random`
-  singleton. Give the function its own `rng = np.random.default_rng(seed)`
-  (and a local `random.Random(seed)` instance if the plain `random` module
-  is also used), thread it through as a parameter instead of reseeding a
-  module-level import, and update call sites accordingly. This makes
-  concurrent/parallel invocations with different seeds independent by
-  construction — something reseed-then-consume on a shared singleton can
-  never guarantee, no matter how carefully it's ordered.
+- **Global-RNG pattern**: stop drawing from the shared `random`/`np.random`
+  singletons. Take a local pair from `_seeded_rng_pair(seed)`
+  (`api/engine/utils/demographic_data.py`) and pass it as a parameter. Not
+  `np.random.default_rng`: it draws a different stream, so every seeded result
+  would change.
 - **Lingering background thread**: either scope the fixture down
   (function-scoped is always safe if the setup cost is acceptable), make
   teardown actually wait for in-flight async work to finish rather than a

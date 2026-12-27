@@ -113,6 +113,8 @@ def mypy_report(code: int, output: str, inner: str) -> str:
     if code != 1 and not errors:
         return f"mypy did not finish (exit {code}):\n" + tail(output)
     text = "\n".join(own[:TAIL_LINES])
+    if len(own) > TAIL_LINES:
+        text += f"\n({len(own) - TAIL_LINES} more error(s) in this file not shown)"
     if len(errors) > len(own):
         text += ("\n" if text else "") + f"({len(errors) - len(own)} more error(s) in files this one imports: run mypy api/)"
     return "mypy (strict) reports:\n" + text if text else ""

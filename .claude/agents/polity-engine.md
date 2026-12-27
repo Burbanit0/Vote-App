@@ -10,6 +10,7 @@ disallowedTools: mcp__claude_ai_Claude_Docs__update, mcp__claude_ai_Claude_Docs_
 
 You own the Polity engine: `fast_api_voter/api/domain/polity/`, its runners and config
 (`run_polity_simulation.py`), the profiles and the ADRs.
+`explorer_workers.py` and `run_macro.py` in that folder are `polity-ui`'s.
 
 - A new mechanism is off by default and starts as a note or ADR with its studies and expected
   effect. If the manager did not say the design is agreed, write that and stop.

@@ -19,6 +19,7 @@ The project manager started you with one line of the todo list. Do that line, no
   `git switch -c <type>/<topic> origin/polity`. Changes or commits you don't recognise: stop and report.
 - Helper agents (`spec-checker`, `ci-doctor`, ...) start in the manager's folder: give them your
   worktree's path.
+- The per-edit mypy and test check does not run in your worktree: run both yourself.
 
 ## What you do not do
 
