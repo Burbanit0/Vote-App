@@ -23,8 +23,10 @@
 // · The trajectory is computed ONCE and then replayed by t — the animation never
 //   re-optimises on a frame.
 
+import { isTied } from './tieLot';
 import {
   computeRanks,
+  utility,
   computeScores,
   ruleWinnerFromRanks,
   CARDINAL_RULES,
@@ -68,8 +70,15 @@ function payoff(voters: Pt[], field: NamedPt[], rule: Rule, i: number): number {
     scores,
     field.map((c) => c.name)
   );
+  // An equidistant voter is split evenly here: drawn by lot, two candidates on one point get
+  // uneven shares and leapfrog each other for ever instead of settling.
   let firsts = 0;
-  for (const r of ranks) if (r[0] === i) firsts++;
+  for (const v of voters) {
+    const u = field.map((c) => utility(v, c));
+    const top = Math.max(...u);
+    const tied = u.filter((x) => isTied(x, top)).length;
+    if (isTied(u[i], top)) firsts += 1 / tied;
+  }
   return (winner === i ? 2 : 0) + firsts / Math.max(1, voters.length);
 }
 

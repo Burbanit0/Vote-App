@@ -130,6 +130,7 @@ const approvals = (grades: number[][]): number[][] =>
 function equalRankWinners(order: string[]): Record<string, string> {
   const voters = fixture.equalRanks.voters.map(([x, y]) => ({ x, y }));
   const cands = order.map((n) => ({
+    name: n,
     x: fixture.equalRanks.candidates[n][0],
     y: fixture.equalRanks.candidates[n][1],
   }));
@@ -208,21 +209,15 @@ describe('the "field" probe: a candidate no ballot ranks', () => {
   );
 });
 
-describe('equal ranks: the client follows the listing, the backend does not', () => {
+describe("equal ranks: neither engine follows the listing, and a voter's lot is the same", () => {
   const listed = equalRankWinners(fixture.equalRanks.listings.listed);
   const reversed = equalRankWinners(fixture.equalRanks.listings.reversed);
 
-  it.each(ORDINAL)("%s: reversing the candidates changes the client's winner", (rule) => {
-    expect(listed[rule]).not.toBe(reversed[rule]);
-  });
-
-  it.each(ORDINAL)("%s: the backend's does not change, and the engines differ", (rule) => {
-    const backend = fixture.equalRanks.backend;
-    expect(backend.listed[rule]).toBe(backend.reversed[rule]);
-    expect([listed[rule], reversed[rule]]).not.toEqual([
-      backend.listed[rule],
-      backend.reversed[rule],
-    ]);
+  it.each(ORDINAL)('%s', (rule) => {
+    const { backend } = fixture.equalRanks;
+    expect(listed[rule]).toBe(backend.listed[rule]);
+    expect(reversed[rule]).toBe(backend.reversed[rule]);
+    expect(listed[rule]).toBe(reversed[rule]);
   });
 });
 

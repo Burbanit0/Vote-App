@@ -72,7 +72,7 @@ export function sincerityProbe(
   const m = cands.length;
   const names = cands.map((c) => c.name);
   const util = cands.map((c) => utilityOf(youPos, c)); // higher = better for you
-  const ranking = cands.map((_, i) => i).sort((a, b) => util[b] - util[a]);
+  const ranking = computeRanks([youPos], cands)[0];
   const rankingNames = ranking.map((i) => cands[i].name);
 
   const blocSize = Math.max(1, Math.round(Math.max(0, Math.min(1, blocShare)) * others.length));
@@ -246,7 +246,7 @@ function probeVoter(
   const names = cands.map((c) => c.name);
   const cardinal = baseScores !== undefined;
   const util = cands.map((c) => utilityOf(you, c));
-  const ranking = cands.map((_, i) => i).sort((a, b) => util[b] - util[a]);
+  const ranking = computeRanks([you], cands)[0];
   const youScore = cardinal ? computeScores([you], cands)[0] : null;
 
   const sincereRanks = baseRanks.concat(Array.from({ length: blocSize }, () => ranking));
