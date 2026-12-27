@@ -415,6 +415,7 @@ class GithubGuard(unittest.TestCase):
         self.assertEqual(gh("merge_pull_request", {"pullNumber": 1}), "deny")
         self.assertEqual(gh("enable_pr_auto_merge", {"pullNumber": 1}), "deny")
         self.assertEqual(gh("push_files", {"files": []}), "deny")
+        self.assertEqual(gh("delete_repository", {"repo": "x"}), "deny")
         self.assertEqual(gh("add_issue_comment", {"issue_number": 1, "body": "/reviewed abc1234"}), "deny")
         self.assertEqual(gh("issue_write", {"method": "update", "labels": ["ci", "reviewed"]}), "deny")
 

@@ -147,13 +147,9 @@ Candidates, in roughly the order worth checking first in this codebase
   `api/tests/test_sockets.py`'s `live_server` (`uvicorn.Server` +
   Socket.IO, `scope="module"`, torn down only via `should_exit = True` +
   a bounded `thread.join(timeout=5)` after the *last* test in that module).
-  It runs real Monte Carlo election simulations end-to-end
-  (`test_concurrent_sessions_do_not_cross_contaminate` is literally about
-  concurrent runs) — which means it's a live concurrent consumer of the
-  same global `random`/`np.random` state other tests assume they own
-  exclusively, for as long as it's up. If `pytest-randomly`'s shuffle
-  interleaves that module with unrelated tests, or a run it kicked off
-  hasn't fully wound down by teardown, that's a genuine cross-test race.
+  It runs real Monte Carlo election simulations end-to-end, so a run it
+  kicked off may not have wound down by teardown and can then overlap
+  unrelated tests that `pytest-randomly` scheduled after it.
   Grep for `threading.Thread`, `uvicorn.Server`, and
   `scope="module"`/`scope="session"` fixtures when hunting for this shape.
 - **Wrong-scoped fixture, general case.** A `module`/`session`-scoped
@@ -190,14 +186,11 @@ same claim as "observed this exact pytest failure."
 
 State a concrete fix in prose plus a short diff-shaped snippet, and stop.
 
-- **Global-RNG pattern**: stop mutating the shared `random`/`np.random`
-  singleton. Give the function its own `rng = np.random.default_rng(seed)`
-  (and a local `random.Random(seed)` instance if the plain `random` module
-  is also used), thread it through as a parameter instead of reseeding a
-  module-level import, and update call sites accordingly. This makes
-  concurrent/parallel invocations with different seeds independent by
-  construction — something reseed-then-consume on a shared singleton can
-  never guarantee, no matter how carefully it's ordered.
+- **Global-RNG pattern**: stop drawing from the shared `random`/`np.random`
+  singletons. Take a local pair from `_seeded_rng_pair(seed)`
+  (`api/engine/utils/demographic_data.py`) and pass it as a parameter. Not
+  `np.random.default_rng`: it draws a different stream, so every seeded result
+  would change.
 - **Lingering background thread**: either scope the fixture down
   (function-scoped is always safe if the setup cost is acceptable), make
   teardown actually wait for in-flight async work to finish rather than a

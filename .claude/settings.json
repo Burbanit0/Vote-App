@@ -103,7 +103,9 @@
       "mcp__github__push_files",
       "mcp__plugin_github_github__push_files",
       "mcp__github__delete_file",
-      "mcp__plugin_github_github__delete_file"
+      "mcp__plugin_github_github__delete_file",
+      "mcp__github__delete_repository",
+      "mcp__plugin_github_github__delete_repository"
     ]
   },
   "enabledPlugins": {

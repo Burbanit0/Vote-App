@@ -26,6 +26,7 @@ DENY_TOOLS = {
     "enable_pr_auto_merge": f"enabling auto-merge: {APPROVAL}",
     "create_or_update_file": "writing files directly on GitHub skips git, the pre-push fast gate and the local hooks; commit and push instead",
     "push_files": "pushing files through the API skips the pre-push fast gate and the local hooks; use git push",
+    "delete_repository": "deleting a repository cannot be undone and is the owner's alone",
     "delete_file": "deleting files through the API skips the pre-push fast gate and the local hooks; use git",
 }
 
