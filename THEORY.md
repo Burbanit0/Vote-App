@@ -443,11 +443,13 @@ est déjà sélectionné est divisé par (1 + nb_élus_approuvés).
 ---
 
 #### Méthode de Phragmén (1894)
-**Principe** : méthode proportionnelle par approbation minimisant la charge
-maximale parmi les électeurs soutenant les élus.
+**Principe** : méthode proportionnelle par approbation, séquentielle : à chaque
+tour elle élit le candidat qui laisse la plus faible charge à ses électeurs, partagée
+à égalité entre eux.
 
-**Propriété** : équité maximin — maximise le minimum d'utilité par groupes
-d'électeurs. Redécouverte par la littérature contemporaine (Brill et al., 2017).
+**Propriété** : représentation proportionnelle des groupes d'électeurs (PJR ; Brill
+et al., 2017). Gloutonne, elle ne garantit pas que le comité entier minimise la charge
+maximale.
 
 ---
 

@@ -439,14 +439,15 @@ def get_phragmen_result(
     """
     Phragmén's sequential approval method (1894), "load" variant.
 
-    Each ballot accumulates a "load" equal to the sum of loads of elected
-    candidates it approved. The algorithm selects the candidate whose election
-    minimises the maximum load on any ballot that approves them.
+    Each elected candidate puts one unit of load on the ballots approving them,
+    shared so that all those ballots end up level: each is set to
+    (1 + the load they already carry, summed) / their number. Each round elects
+    the candidate for whom that level is lowest.
 
     An exact tie on the load is drawn by the seeded lot with `seed`.
 
-    Satisfies the maximin property: minimises the maximum load across ballots.
-    Fairness guarantee stronger than D'Hondt for minority protection.
+    Greedy: each round is the best next step, with no guarantee that the whole
+    committee has the lowest possible maximum load.
 
     Returns
     -------
@@ -474,22 +475,16 @@ def get_phragmen_result(
         if not remaining:
             break
 
-        max_loads: Dict[str, float] = {}
-
-        for c in remaining:
-            supporters = [i for i, b in enumerate(approval_ballots) if c in b]
-            # Each supporter's new load = old_load + 1/|supporters| (every candidate has
-            # one: they are read off the ballots).
-            load_increment = 1.0 / len(supporters)
-            max_loads[c] = max(loads[i] + load_increment for i in supporters)
+        # Every candidate has a backer: they are read off the ballots.
+        backers = {c: [i for i, b in enumerate(approval_ballots) if c in b] for c in remaining}
+        max_loads = {c: (1.0 + sum(loads[i] for i in s)) / len(s) for c, s in backers.items()}
 
         # An exact tie is drawn by lot, never by name (#926).
         best_candidate = tie_lot.best(max_loads, lambda c: -max_loads[c], seed)
         best_max_load = max_loads[best_candidate]
         elected.append(best_candidate)
-        backers = [i for i, b in enumerate(approval_ballots) if best_candidate in b]
-        for i in backers:
-            loads[i] += 1.0 / len(backers)
+        for i in backers[best_candidate]:
+            loads[i] = best_max_load
 
         rounds.append({
             "round":    seat,

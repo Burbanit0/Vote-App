@@ -880,3 +880,14 @@ def test_campaign_and_information_noise_follow_the_candidate_not_its_slot(worker
         return json.dumps(body, sort_keys=True, default=str)
 
     assert result(cands) == result(cands[::-1])
+
+
+def test_phragmen_shares_a_seats_load_among_all_its_backers():
+    # After A, its four backers carry 1/4 each. B's three backers then share that and the
+    # new seat: (1 + 1/4) / 3 = 5/12 each, under C's 1/2. Adding 1/3 on top of each backer's
+    # own load instead gave B 7/12, and the seat to C.
+    ballots = [["A"], ["A"], ["A"], ["A", "B"], ["B", "C"], ["B", "C"]]
+    res = get_phragmen_result(ballots, 2)
+    assert res["elected"] == ["A", "B"]
+    assert res["rounds"][1]["max_load"] == 0.4167
+    assert res["rounds"][1]["loads"] == [0.25, 0.25, 0.25, 0.4167, 0.4167, 0.4167]
