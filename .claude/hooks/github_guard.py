@@ -33,9 +33,11 @@ DENY_TOOLS = {
 def main() -> None:
     payload = read_payload()
     tool = str(payload.get("tool_name") or "")
-    if not tool.startswith("mcp__github__"):
+    # The plugin names its tools `mcp__plugin_github_github__*`; the web server `mcp__github__*`.
+    match = re.match(r"mcp__(?:plugin_github_)?github__(.+)", tool)
+    if not match:
         return
-    name = tool.removeprefix("mcp__github__")
+    name = match.group(1)
     if name in DENY_TOOLS:
         decide("deny", DENY_TOOLS[name])
         return

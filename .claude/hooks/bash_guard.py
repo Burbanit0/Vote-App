@@ -168,7 +168,7 @@ def classify(argv: list[str]) -> tuple[str, str] | None:
             problem = push_problem(gargv, cwd)
             return ("deny", problem) if problem else ("push", "")
         if gargv[1] == "reset" and "--hard" in gargv:
-            return "deny", "git reset --hard discards work irrecoverably; ask the user first"
+            return "deny", "git reset --hard discards work irrecoverably; an agent session never runs it (the owner can)"
         if gargv[1] in {"commit", "merge", "rebase", "cherry-pick"} and "--no-verify" in gargv:
             return "deny", "--no-verify skips the checks this repo relies on"
     if prog == "gh":
@@ -305,9 +305,9 @@ def run_fast_gate(checkout: Path) -> tuple[int, str]:
                              capture_output=True, text=True, timeout=FAST_GATE_TIMEOUT_S)
         return res.returncode, (res.stdout + res.stderr)
     except subprocess.TimeoutExpired:
-        return 0, f"fast-gate timed out after {FAST_GATE_TIMEOUT_S}s; CI will run the full checks."
+        return 0, f"SKIPPED: fast-gate timed out after {FAST_GATE_TIMEOUT_S}s; CI will run the full checks."
     except OSError as e:
-        return 0, f"fast-gate could not run ({e}); CI will run the full checks."
+        return 0, f"SKIPPED: fast-gate could not run ({e}); CI will run the full checks."
 
 
 def main() -> None:
@@ -371,14 +371,16 @@ def main() -> None:
         if not fast_gate_path(checkout).exists():
             continue
         code, out = run_fast_gate(checkout)
-        tail = "\n".join(out.strip().splitlines()[-60:])
+        lines = out.strip().splitlines()
+        cut = [f"({len(lines) - 60} earlier lines not shown)"] if len(lines) > 60 else []
+        tail = "\n".join(cut + lines[-60:])
         if code != 0:
             decide("deny", "scripts/fast-gate.sh found problems in this branch's changes; fix them, then push again.\n" + tail)
             return
         if "SKIPPED" in out:
             skipped.append(tail)
     if skipped:
-        context("fast-gate passed, but some sections were SKIPPED (missing deps); CI is the only check for those:\n"
+        context("fast-gate did not check everything (SKIPPED); CI is the only check for the rest:\n"
                 + "\n".join(skipped))
 
 

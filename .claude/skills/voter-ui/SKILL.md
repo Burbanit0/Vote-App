@@ -95,6 +95,8 @@ drag. See CLAUDE.md's "Playground architecture". When adding voting-theory featu
   copy uses the `playground` namespace (`useTranslation('playground')`) and belongs in
   `src/i18n/locales/playground.{fr,en}.ts` instead — `playground.fr.ts` is the source of
   truth and `playground.en.ts` must mirror it key-for-key (tsc enforces this).
+- Polity pages use the `polity` namespace (`polity.{fr,en}.ts`). The `*pseudo.ts` files are
+  generated: after changing strings, run `npm run gen:pseudo-locale`; never edit them by hand.
 
 ## Gates (run from `voter-app/`)
 

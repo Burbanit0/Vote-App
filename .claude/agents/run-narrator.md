@@ -27,7 +27,7 @@ not drift.
 
 ## Process
 
-1. **Locate the run.** `fast_api_voter/scripts/flagship_runs/<run-id>/run/<run-id>/digest.json`.
+1. **Locate the run.** `fast_api_voter/scripts/*_runs/<run-id>/run/<run-id>/digest.json`.
    Read it whole. If `digest.jsonl` sits beside it with more than one line, the
    run was interrupted and resumed — read every attempt, because the story
    includes how it died and came back.

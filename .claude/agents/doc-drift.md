@@ -36,6 +36,7 @@ exists to catch that class of problem on a schedule, instead of by accident.
 - `CLAUDE.md`
 - `README.md`
 - `.claude/skills/*/SKILL.md`
+- `.claude/agents/*.md` and `.claude/commands/*.md`
 - `docs/plan/vote-app/PLAN_SOLIDITE_TECHNIQUE.md`
 - `docs/plan/polity/*.md` (S5.4 of `plan-polity-build-order.md`) -- the polity
   simulation's plans, results pointers and LLM reference. See section 5 for what is

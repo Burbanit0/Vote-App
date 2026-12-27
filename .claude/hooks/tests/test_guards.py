@@ -385,6 +385,31 @@ def gh(tool: str, tool_input: dict) -> str | None:
     return decision(run("github_guard.py", {"tool_name": f"mcp__github__{tool}", "tool_input": tool_input}))
 
 
+class GithubWiring(unittest.TestCase):
+    """The hook only runs if settings.json names both forms of the GitHub tools."""
+
+    def test_matcher_and_deny_list_cover_the_plugin_names(self):
+        settings = json.loads((HOOKS.parent / "settings.json").read_text())
+        matcher = next(h["matcher"] for h in settings["hooks"]["PreToolUse"] if "github" in h["matcher"])
+        for tool in ("mcp__github__push_files", "mcp__plugin_github_github__push_files"):
+            self.assertRegex(tool, matcher)
+        deny = set(settings["permissions"]["deny"])
+        web = {d for d in deny if d.startswith("mcp__github__")}
+        self.assertTrue(web)
+        self.assertEqual({d.replace("mcp__github__", "mcp__plugin_github_github__") for d in web} - deny, set())
+
+
+class FastGateThatDidNotRun(unittest.TestCase):
+    def test_timeout_and_launch_error_say_skipped(self):
+        import bash_guard
+
+        for error in (subprocess.TimeoutExpired("fast-gate", 1), OSError("no bash")):
+            with mock.patch.object(bash_guard.subprocess, "run", side_effect=error):
+                code, out = bash_guard.run_fast_gate(HOOKS.parents[1])
+            self.assertEqual(code, 0)
+            self.assertIn("SKIPPED", out)
+
+
 class GithubGuard(unittest.TestCase):
     def test_denies_merges_direct_writes_and_self_approval(self):
         self.assertEqual(gh("merge_pull_request", {"pullNumber": 1}), "deny")
@@ -392,6 +417,10 @@ class GithubGuard(unittest.TestCase):
         self.assertEqual(gh("push_files", {"files": []}), "deny")
         self.assertEqual(gh("add_issue_comment", {"issue_number": 1, "body": "/reviewed abc1234"}), "deny")
         self.assertEqual(gh("issue_write", {"method": "update", "labels": ["ci", "reviewed"]}), "deny")
+
+    def test_plugin_tool_names_are_guarded(self):
+        call = {"tool_name": "mcp__plugin_github_github__merge_pull_request", "tool_input": {"pullNumber": 1}}
+        self.assertEqual(decision(run("github_guard.py", call)), "deny")
 
     def test_ordinary_calls_pass(self):
         self.assertIsNone(gh("add_issue_comment", {"issue_number": 1, "body": "Fixed in abc1234, thanks."}))
