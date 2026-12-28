@@ -154,7 +154,8 @@ The research's strongest point: nothing below can be judged without a baseline.
       The PR shipped no test, so the check was written for the eval (`scripts/agent_eval/checks/`, `check.local`). It judges five facts that can be
       read off the code at the base: the README's routes and their count, its number of write-ups, what `ruff check` gates, the e2e projects, and the
       pinned vLLM version. It cannot judge wording, a false sentence added elsewhere, drift the PR did not fix, or the PR's edits to files that
-      `--setup` replaces (`CLAUDE.md`, `.claude/`). Today's `CLAUDE.md`, handed over by `--setup`, names one of the five.
+      `--setup` replaces (`CLAUDE.md`, `.claude/`). Today's `CLAUDE.md` and `.claude/`, handed over by `--setup`, state two of
+      the five (the `static` project and that ruff gates `NPY002`), so the task is easier than its five facts suggest.
     - *Packages:* a frontend check needs `npm ci` in `voter-app/` of the checkout `run` is started from. An old base runs with today's packages:
       `validate` caught that #1083's change to the axioms test no longer imports under `fast-check` 5, so that file is left out.
     - *Run rules:* `run` now also gives the agent `PYTHONHASHSEED=0`, which `gen_engine_parity.py` demands.

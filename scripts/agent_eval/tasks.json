@@ -340,7 +340,7 @@
     "cwd": ".",
     "local": "docs_pr958.py"
    },
-   "check_limits": "Five facts that can be read off the code are checked (README: the routes and their count, the number of narrative write-ups, NPY002 in the `ruff check` line, the `static` Playwright project; the readiness note: the pinned version). Not judged: the wording, whether any other change is true, and the rest of what the PR changed (files under `.claude/` and `CLAUDE.md`, which `--setup` replaces, and three plan notes). `--setup` also hands the agent today's `CLAUDE.md`, which names the `static` project."
+   "check_limits": "Five facts that can be read off the code are checked (README: the routes and their count, the number of narrative write-ups, NPY002 in the `ruff check` line, the `static` Playwright project; the readiness note: the pinned version). Not judged: the wording, whether any other change is true, and the rest of what the PR changed (files under `.claude/` and `CLAUDE.md`, which `--setup` replaces, and three plan notes). `--setup` also hands the agent today's `CLAUDE.md` and `.claude/`, which state two of the five: the `static` project and that ruff gates NPY002."
   }
  ]
 }
