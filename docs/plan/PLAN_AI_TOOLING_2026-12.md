@@ -159,7 +159,7 @@ The research's strongest point: nothing below can be judged without a baseline.
       `validate` caught that #1083's change to the axioms test no longer imports under `fast-check` 5, so that file is left out.
     - *Run rules:* `run` now also gives the agent `PYTHONHASHSEED=0`, which `gen_engine_parity.py` demands.
   - *Review minutes:* `check --review-minutes` existed, but `run` writes `review_minutes: null` and nothing could fill it (a second `check --record`
-    would count the run twice). Now, after reading a run's diff: `eval_tasks.py review DIR/runs.jsonl TASK MINUTES --label L [--rep N]`; `report` shows the
+    would count the run twice). Now, after reading a run's diff: `eval_tasks.py review DIR/runs.jsonl TASK MINUTES --label L [--rep N]` (`--when` tells apart records of `check`); `report` shows the
     median and how many runs have a time. The minutes are the reviewer's own measurement: **none is recorded yet.**
   - *Still unmeasured:* whether the two new tasks are harder, and whether they tell two setups apart; review minutes; what a run of them costs.
 - **A3. Hygiene (S).** Record model ID, effort level and engine version on every AI-generated artifact and experiment

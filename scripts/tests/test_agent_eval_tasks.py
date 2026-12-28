@@ -326,7 +326,7 @@ class OtherChecksTest(Repo):
 
     def check_in(self, work: Path, vitest: str) -> dict[str, Any]:
         """The check of a task with one vitest file, on a workspace whose Python half passes."""
-        (work / "voter-app").mkdir()
+        (work / "voter-app" / "node_modules" / "left-by-the-agent").mkdir(parents=True)
         (work / "voter-app" / "a.test.ts").write_text("x")
         (work / "code.txt").write_text("same")
         (work / "tests").mkdir()
@@ -335,12 +335,20 @@ class OtherChecksTest(Repo):
             return et.run_check(self.task(check={"cwd": ".", "vitest": ["a.test.ts"]}), work, sys.executable)
 
     def test_both_halves_must_pass_and_the_packages_are_only_lent(self) -> None:
-        for vitest, code in (('[ "$*" = "run a.test.ts" ] && [ -e node_modules/.bin/vitest ]', 0), ("exit 1", 1)):
+        passes = '[ "$*" = "run a.test.ts" ] && [ -e node_modules/.bin/vitest ] && [ ! -e node_modules/left-by-the-agent ]'
+        for vitest, code in ((passes, 0), ("exit 1", 1)):
             work = Path(tempfile.mkdtemp(prefix="eval-front-"))
             self.addCleanup(shutil.rmtree, work, True)
             outcome = self.check_in(work, vitest)
             self.assertEqual((outcome["rc"], outcome["vitest_rc"]), (code, code))
-            self.assertFalse((work / "voter-app" / "node_modules").is_symlink())
+            self.assertFalse(os.path.lexists(work / "voter-app" / "node_modules"))
+
+    def test_a_task_with_one_half_already_solved_at_base_is_refused(self) -> None:
+        for python_rc, vitest_rc, accepted in ((1, 1, True), (0, 1, False), (1, 0, False), (1, 124, False)):
+            leg = {"rc": python_rc or vitest_rc, "pytest_rc": python_rc, "vitest_rc": vitest_rc, "seconds": 0.0, "tail": []}
+            with mock.patch.object(et, "run_check", lambda *_args: dict(leg)):  # noqa: B023 - used within the iteration
+                result = et.validate_task(self.root, self.task(), sys.executable)
+            self.assertEqual(result["legs"]["merge_tests_fail_at_base"]["ok"], accepted, (python_rc, vitest_rc))
 
     def test_missing_packages_stop_the_check_instead_of_failing_the_task(self) -> None:
         with mock.patch.dict(os.environ, {"EVAL_NODE_MODULES": "/no/such/place"}), self.assertRaisesRegex(SystemExit, "npm ci"):
@@ -380,10 +388,17 @@ class ReviewTest(unittest.TestCase):
         rows = et.summarise_records(et.load_records(path), None)
         self.assertEqual([(r["runs"], r["median_review_minutes"], r["runs_with_review_time"]) for r in rows], [(2, 6.5, 1)] * 2)
 
+    def test_records_of_check_have_no_repeat_and_are_told_apart_by_their_time(self) -> None:
+        path = self.records()
+        rows = [{"task": "a", "kind": "doc", "label": "L", "passed": True, "when": when, "review_minutes": None} for when in ("t1", "t2")]
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        self.assertEqual(et.main(["review", str(path), "a", "4", "--label", "L", "--when", "t2"]), 0)
+        self.assertEqual([r["review_minutes"] for r in et.load_records(path)], [None, 4.0])
+
     def test_it_refuses_to_guess_or_to_record_nonsense(self) -> None:
         path = self.records()
         before = path.read_text()
-        with self.assertRaisesRegex(SystemExit, "pick one with --rep"):
+        with self.assertRaisesRegex(SystemExit, "pick one with --rep or --when"):
             et.main(["review", str(path), "a", "3", "--label", "L"])
         with self.assertRaisesRegex(SystemExit, "0 records"):
             et.main(["review", str(path), "a", "3", "--label", "other"])

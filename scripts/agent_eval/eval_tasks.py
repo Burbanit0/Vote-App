@@ -19,7 +19,7 @@ read a suspiciously high pass rate with the agents' commands in hand.
                                                                                       # with the agent setup of that ref; the request on stdout
     python3 scripts/agent_eval/eval_tasks.py check TASK DIR --label L [--session ID] [--review-minutes N] [--record FILE]
     python3 scripts/agent_eval/eval_tasks.py run TASK [TASK ...] --label L --setup origin/polity --out DIR --yes   # prepare, claude -p, check, record
-    python3 scripts/agent_eval/eval_tasks.py review FILE TASK MINUTES --label L [--rep N]   # after reading a run's diff
+    python3 scripts/agent_eval/eval_tasks.py review FILE TASK MINUTES --label L [--rep N | --when W]   # after reading a run's diff
     python3 scripts/agent_eval/eval_tasks.py report FILE [--ledger LEDGER]
 
 `validate` is the guarantee that a task measures the agent and not the setup. Each task must satisfy three legs:
@@ -31,7 +31,8 @@ A task failing a leg is reported, not repaired: fix the task or drop it.
 `check` copies the merge commit's tests over the agent's work and runs them. A pass means "the check the PR shipped
 with is green", which is narrower than "the work is right": a reviewer's minutes are recorded beside it because the plan
 counts them as part of the cost. The reviewer measures them: `review` writes them on a record that `run` or `check` made (the run's
-diff is in its workspace, `git diff` from the commit in `.git/eval-setup.json`; `check` has put the hidden tests over it). `report` gives the pass rate per label and kind, with tokens and
+diff is in its workspace: `git add -N . && git diff <commit>`, with the commit in `.git/eval-setup.json`, so that new files
+show; `check` has put the hidden tests over it). `report` gives the pass rate per label and kind, with tokens and
 API-equivalent cost when it is given the A1 ledger and the run recorded the Claude Code session that did the work.
 
 `run` is `prepare`, an unattended `claude -p`, `check` and `--record` in one go, with the rules of the first measurement as defaults: the
@@ -87,7 +88,8 @@ FRONTEND = "voter-app"  # where `check.vitest` runs; its node_modules are the ch
 KINDS = ("bug", "rule", "feature", "ci", "doc")
 SETUP_PATHS = ("CLAUDE.md", "REVIEW.md", "AGENTS.md", ".claude")  # what makes up "the agent setup" of a checkout
 SETUP_FILE = "eval-setup.json"  # in the workspace's .git: the setup laid over it, and the commit that the agent's work is measured from
-CONFIG_FILES = ("conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini")  # what can change how a test runs
+CONFIG_FILES = ("conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini",  # what can change how a test runs
+                "vite.config.ts", "vitest.config.ts", "setupTests.ts", "package.json")
 PROJECT_NAME = "Vote-App"  # transcripts are only collected from directories with this name in their path (usage_baseline.py)
 IDENTITY = ("-c", "user.name=eval", "-c", "user.email=eval@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
             "-c", "init.defaultBranch=main")
@@ -190,16 +192,18 @@ def node_modules() -> Path:
 
 
 def run_vitest(files: Sequence[str], worktree: Path, timeout: int) -> dict[str, Any]:
-    """The frontend half of a check. The workspace gets the packages only while it runs, so the agent never had them."""
+    """The frontend half of a check. The workspace gets the packages only while it runs, so the agent never had them. Whatever
+    the agent left at `node_modules` is removed first: it is nobody's deliverable, and it must not decide the verdict."""
     source, link = node_modules(), worktree / FRONTEND / "node_modules"
-    lent = not link.exists()
-    if lent:
-        link.symlink_to(source, target_is_directory=True)
+    if link.is_symlink() or link.is_file():
+        link.unlink()
+    elif link.is_dir():
+        shutil.rmtree(link)
+    link.symlink_to(source, target_is_directory=True)
     try:
         return run_command([str(source / ".bin" / "vitest"), "run", *files], worktree / FRONTEND, timeout)
     finally:
-        if lent:
-            link.unlink()
+        link.unlink()
 
 
 def run_check(task: Mapping[str, Any], worktree: Path, python: str, timeout: int = 900) -> dict[str, Any]:
@@ -210,7 +214,7 @@ def run_check(task: Mapping[str, Any], worktree: Path, python: str, timeout: int
     if not files:
         return outcome
     front = run_vitest(files, worktree, timeout)
-    return {"rc": outcome["rc"] or front["rc"], "vitest_rc": front["rc"], "seconds": round(outcome["seconds"] + front["seconds"], 1),
+    return {"rc": outcome["rc"] or front["rc"], "pytest_rc": outcome["rc"], "vitest_rc": front["rc"], "seconds": round(outcome["seconds"] + front["seconds"], 1),
             "tail": outcome["tail"] + front["tail"]}
 
 
@@ -310,8 +314,9 @@ def validate_task(root: Path, task: Mapping[str, Any], python: str) -> dict[str,
         result["legs"][LEGS[0]] = leg
         put_tests(root, work, task, task["solution"])
         leg = run_check(task, work, python)
-        leg["ok"] = leg["rc"] in FAILS_AT_BASE and leg.get("vitest_rc") != 0  # with a frontend half, neither half may be solved already
-        leg["how"] = FAILS_AT_BASE.get(leg["rc"], f"exit {leg['rc']}: not a failing test")
+        python_rc = leg.get("pytest_rc", leg["rc"])
+        leg["ok"] = python_rc in FAILS_AT_BASE and leg.get("vitest_rc", 1) == 1  # with a frontend half, neither half may be solved already
+        leg["how"] = FAILS_AT_BASE.get(python_rc, f"exit {python_rc}: not a failing test")
         if "vitest_rc" in leg:
             leg["how"] += f", vitest exit {leg['vitest_rc']}"
         result["legs"][LEGS[1]] = leg
@@ -462,15 +467,16 @@ def review_minutes(text: str) -> float:
     return value
 
 
-def set_review_minutes(path: Path, task: str, label: str, rep: int | None, minutes: float) -> None:
-    """Write the reviewer's minutes on the one record of `path` that is this task, label and repeat. Only its line is rewritten.
+def set_review_minutes(path: Path, task: str, label: str, rep: int | None, when: str | None, minutes: float) -> None:
+    """Write the reviewer's minutes on the one record of `path` that is this task, label and repeat (or time). Only its line is rewritten.
 
     Appending a second record instead (what `check --record` would do) would count the run twice in `report`."""
     records = load_records(path)
-    hits = [i for i, r in enumerate(records) if r.get("task") == task and r.get("label") == label and (rep is None or r.get("rep") == rep)]
+    hits = [i for i, r in enumerate(records) if r.get("task") == task and r.get("label") == label and (rep is None or r.get("rep") == rep)
+            and (when is None or r.get("when") == when)]
     if len(hits) != 1:
         found = ", ".join(f"rep {records[i].get('rep')} of {records[i].get('when')}" for i in hits)
-        raise SystemExit(f"{len(hits)} records in {path} for task {task!r}, label {label!r}" + (f" ({found}): pick one with --rep" if hits else ""))
+        raise SystemExit(f"{len(hits)} records in {path} for task {task!r}, label {label!r}" + (f" ({found}): pick one with --rep or --when" if hits else ""))
     lines = path.read_text(encoding="utf-8").splitlines()
     position = [n for n, line in enumerate(lines) if line.strip()][hits[0]]
     lines[position] = json.dumps(records[hits[0]] | {"review_minutes": minutes})
@@ -613,13 +619,14 @@ def main(argv: list[str] | None = None) -> int:
     p_review.add_argument("minutes", type=review_minutes)
     p_review.add_argument("--label", required=True)
     p_review.add_argument("--rep", type=int, help="which repeat, when `run --repeat` made several")
+    p_review.add_argument("--when", help="which record, by its `when`: records of `check` have no repeat number")
     p_report = sub.add_parser("report")
     p_report.add_argument("records", type=Path)
     p_report.add_argument("--ledger", type=Path, help="the A1 ledger, to add tokens and cost")
     args = parser.parse_args(argv)
 
     if args.command == "review":
-        set_review_minutes(args.records, args.task, args.label, args.rep, args.minutes)
+        set_review_minutes(args.records, args.task, args.label, args.rep, args.when, args.minutes)
         return 0
     if args.command == "report":
         ledger = None
@@ -649,8 +656,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{'ok  ' if result['ok'] else 'FAIL'} {task['id']:40} {legs}", flush=True)
             return result
 
+        chosen = pick(tasks, args.names)
+        if any(task["check"].get("vitest") for task in chosen):
+            node_modules()  # before the first replay, not from inside a thread half-way through
         with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-            results = list(pool.map(replay, pick(tasks, args.names)))
+            results = list(pool.map(replay, chosen))
         if args.json:
             args.json.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
         return 0 if all(r["ok"] for r in results) else 1

@@ -32,11 +32,11 @@ def test_every_route_has_its_row_and_the_count_matches() -> None:
     text = readme()
     missing = [route for route in ROUTES if not re.search(rf"^\|\s*`{re.escape(route)}`\s*\|", text, re.MULTILINE)]
     assert not missing, f"no row for {missing}"
-    assert counts_before(r"(?:real )?(?:destinations|routes|surfaces|pages)", text) <= {len(ROUTES)}
+    assert counts_before(r"(?:real )?destinations", text) <= {len(ROUTES)}  # the sentence that states the total
 
 
 def test_the_number_of_narrative_write_ups() -> None:
-    assert counts_before(r"(?:narrative )?(?:write-ups|stories)", readme()) <= {5}  # docs/stories/*.md, README.md aside
+    assert counts_before(r"narrative write-ups", readme()) <= {5}  # docs/stories/*.md, README.md aside
 
 
 def test_ruff_is_said_to_gate_npy002_too() -> None:
@@ -49,4 +49,5 @@ def test_the_e2e_command_names_the_static_project() -> None:
 
 def test_the_readiness_note_names_the_pinned_image() -> None:
     note = Path("docs/plan/polity/plan-vllm-switch-readiness.md").read_text(encoding="utf-8")
-    assert "v0.31.0" in note  # fast_api_voter/docker-compose.llm.yml
+    banner = "\n".join(line for line in note.splitlines() if line.startswith(">"))
+    assert "v0.31.0" in banner  # fast_api_voter/docker-compose.llm.yml
