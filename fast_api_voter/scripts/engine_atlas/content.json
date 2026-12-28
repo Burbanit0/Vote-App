@@ -1384,7 +1384,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3027,
+     "line": 3028,
      "label": "_hold_presidential_election",
      "expect": "def _hold_presidential_election("
     },
@@ -1463,7 +1463,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3288,
+     "line": 3289,
      "label": "_hold_legislative_election",
      "expect": "def _hold_legislative_election("
     },
@@ -1616,7 +1616,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3714,
+     "line": 3715,
      "label": "_run_sortition_rotation",
      "expect": "def _run_sortition_rotation("
     },
@@ -1758,7 +1758,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3625,
+     "line": 3626,
      "label": "_run_representative_responses",
      "expect": "def _run_representative_responses("
     },
@@ -1915,7 +1915,7 @@
    "when": "Right after emotions.",
    "who": "Every citizen.",
    "inputs": "Anger.",
-   "decision": "With hysteresis: anger ≥ exit level exits for good; ≥ disengage level disengages; a disengaged citizen returns once anger ≤ the return level. A disengaged or exited citizen does not vote, sign or join a confidence vote, but is still consulted, can still launch and mobilise, reacts, posts and can be drawn for the chamber.",
+   "decision": "With hysteresis: anger ≥ exit level exits for good; ≥ disengage level disengages; a disengaged citizen returns once anger ≤ the return level. A disengaged or exited citizen does not vote (unless ADR-051, off by default, brings them back to vote blank for president), sign or join a confidence vote, but is still consulted, can still launch and mobilise, reacts, posts and can be drawn for the chamber.",
    "knobs": [
     [
      "emotions.disengage_anger",

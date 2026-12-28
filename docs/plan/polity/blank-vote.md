@@ -206,7 +206,7 @@ A citizen comes back at a presidential election when all of these hold:
 
 The others stay home: those who would find someone acceptable, the rest of the two groups, and the **indifferent** of [ADR-039](../../adr/ADR-039-turnout-cost.md). The indifferent see too little difference between their best candidate and the blank to make the trip; some of them have nobody acceptable (0.4 to 0.7% of registered), and ADR-039 is left as it is.
 
-**What they cast:** a blank and nothing else, so they are not counted for a finalist in a runoff.
+**What they cast:** a blank and nothing else, so in a runoff they count for no candidate (for the blank, when the blank is a finalist).
 
 **What else stays ADR-021's:** their state does not change. They sign no petition and cast no legislative, confidence or referendum vote, and leaving is still final as a state. Only "a disengaged or exited citizen abstains" is amended.
 

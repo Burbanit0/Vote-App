@@ -229,7 +229,7 @@ def run_readings(runs: list[dict[str, Any]]) -> None:
 def summarise(rows: list[dict[str, Any]], *, estimate: bool) -> None:
     president = [r for r in rows if r["office"] == "president"]
     assembly = [r for r in rows if r["office"] == "assembly"]
-    runoffs = [r for r in president if r["round2"] is not None]
+    runoffs = [r for r in president if r["round2"] is not None and not r["cancelled"]]  # a cancelled one held none
     report("president, first round", president)
     report("president, first round, scheduled elections", [r for r in president if r["snap_after"] is None])
     report("president, first round, snap elections", [r for r in president if r["snap_after"] is not None])

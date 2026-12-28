@@ -94,7 +94,7 @@ def test_a_returner_casts_the_blank_alone_at_the_presidential_election_and_votes
     journal = Journal(tmp_path / "events.jsonl", "r")
     ballots_off, abstained_off = _presidential_ballots(citizens, NOMINEES, off, journal, 0, None, None)
     ballots_on, abstained_on = _presidential_ballots(citizens, NOMINEES, on, journal, 0, None, None)
-    assert ballots_on == ballots_off + [["Blank"]] * 3  # no candidate on it: a runoff counts it for no finalist
+    assert ballots_on == ballots_off + [["Blank"]] * 3  # no candidate on it: a runoff counts it for none
     assert abstained_off - abstained_on == 3
 
     assert _voters(citizens, on, 0) == _voters(citizens, off, 0)  # what the confidence vote polls

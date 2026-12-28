@@ -2944,7 +2944,8 @@ def _confidence_vote(
 
 
 def _voters(citizens: list[Citizen], config: PolityConfig, tick: int) -> list[Citizen]:
-    """ADR-021: who casts a ballot -- a disengaged or exited citizen stays home, at every vote; and ADR-045,
+    """ADR-021: who casts a ballot -- a disengaged or exited citizen stays home, at every vote (but see `blank_returners`,
+    ADR-051, at a presidential election); and ADR-045,
     so does one whom life keeps away this tick (`stays_home`)."""
     return [citizen for citizen in citizens if citizen.engaged and not stays_home(citizen, config, tick)]
 
@@ -3006,7 +3007,7 @@ def _presidential_ballots(
     llm_client: LlmClientProtocol | None, incumbent: IncumbentRecord | None,
 ) -> tuple[list[list[str]], int]:
     """Every ballot the election counts, and how many voters abstained (S4.1, D2). Those who come back to vote blank
-    (ADR-051, `blank_returners`) are counted with a ballot that holds the Blank alone, so no runoff counts them for a finalist.
+    (ADR-051, `blank_returners`) are counted with a ballot that holds the Blank alone, so a runoff counts them for no candidate (for the Blank, when it is a finalist).
 
     `vote.mode` "llm" on a run with a model: vote_cast casts every ballot, as before S4.1.
     Otherwise -- and always on the deterministic engine -- utility_ballot casts them

@@ -17,8 +17,8 @@ At a **presidential** election, a citizen comes back to vote blank when all of t
 - their draw, fixed for the run from (seed, citizen), is under their group's share. A larger share keeps a smaller one's
   returners.
 
-Their ballot holds the blank alone: it counts in the first round, in the 50% rule and against the winner's mandate, and for
-no finalist in a runoff. Nothing else of ADR-021 changes: their state stays, they sign no petition and cast no legislative,
+Their ballot holds the blank alone: it counts in the first round, in the 50% rule and against the winner's mandate, and in a runoff
+for no candidate (for the blank, when the blank is a finalist). Nothing else of ADR-021 changes: their state stays, they sign no petition and cast no legislative,
 confidence or referendum vote. The condition is that the blank counts among the valid votes
 (`institutions.blank_vote_enabled`); at a legislative election it gets no seat and is outside the threshold, so nobody comes
 back there. ADR-039's indifferent abstainers stay home.
@@ -37,6 +37,8 @@ settings are refused with `vote.mode: llm`.
 
 ## Not settled
 
+- **Diversity measurement: owed.** It was built off without one; the [test plan](../plan/polity/blank-vote.md#test-plan-not-run)
+  has it (ten seeds at the value picked), and no profile turns the setting on before it.
 - **The share.** No study gives how many abstainers would come back to vote blank.
 - **Turnout.** A first-order estimate puts more than a third of runs above ADR-039's band from a share of about 0.5.
 - **Forecasts** (today's ballots, for a president's method stakes and a referendum) do not count returners.
