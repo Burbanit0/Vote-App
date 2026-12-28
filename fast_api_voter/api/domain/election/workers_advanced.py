@@ -1364,17 +1364,19 @@ def _pi_banzhaf(
                 "minimal": len(critical) == len(combo),
             })
 
-    # Smallest first; equal sizes by lot, so the reply's first 50 follow no listing.
-    lot = tie_lot.ranking({tuple(c["parties"]) for c in viable}, lambda k: -len(k))
-    place = {k: i for i, k in enumerate(lot)}
-    viable.sort(key=lambda c: place[tuple(c["parties"])])
-
     total_critical = sum(critical_counts.values())
     banzhaf = {
         name: round(critical_counts[name] / total_critical, 6) if total_critical else 0.0
         for name in names
     }
-    return banzhaf, critical_counts, viable
+    return banzhaf, critical_counts, _pi_smallest_first(viable)
+
+
+def _pi_smallest_first(viable: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Smallest coalitions first, equal sizes by lot: the reply's first 50 follow no listing."""
+    lot = tie_lot.ranking({tuple(c["parties"]) for c in viable}, lambda k: -len(k))
+    place = {k: i for i, k in enumerate(lot)}
+    return sorted(viable, key=lambda c: place[tuple(c["parties"])])
 
 
 def _pi_party_results(
