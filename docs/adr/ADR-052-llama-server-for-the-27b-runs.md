@@ -80,12 +80,14 @@ LLAMA_IMG=polity-llama:ac5b7b693 SPEC="--spec-type draft-mtp -kvu --kv-unified-p
   $B/parallel.sh fast_api_voter <new output folder> "21 22 23"
 ```
 
-`PY=<python>` names another Python environment than the launcher's default.
+`PY=<python>` names another Python environment than the launcher's default, which is one checkout's own `.venv`.
 
 It starts the server, runs the seeds one after the other, stops the server and keeps its log. `JOBS=1` is what was
-validated. Without it the launcher runs up to 3 seeds at once, which is not measured on this setup: the 8 slots then stay
-busy on a pool of 65,536 tokens, and requests wait longer against the 600 s timeout. Run one full set that way and check
-it as below before relying on it; `JOBS` is part of `SETTINGS`. It writes the commit, the
+validated. Without it the launcher runs up to 3 seeds at once, which is not measured on this setup. The server still
+computes at most 8 requests at once, the case the leak test and the answer test ran, so tests 1 to 3 hold; what is not
+shown is test 4, a full run: the 8 slots then stay busy on a pool of 65,536 tokens, and requests wait longer against the
+600 s timeout. So the first set made that way is its own test 4, read by the checks below. `JOBS` is part of `SETTINGS`:
+a study is made at one value, and seeds made at two values are not compared. It writes the commit, the
 image, the server flags and the run options to `<output folder>/SETTINGS` and refuses a folder made with other settings,
 which is what keeps one study on one setup. Started again after a stop, it skips finished seeds and resumes cut ones.
 `DRY=1` prints what it would do. Its run options are those of the stage 2 runs (`--profile scenario --without forum
@@ -98,10 +100,11 @@ B=~/Documents/Dev/polity-runs/bench
 ALIAS=qwen3.8:27b-iq3_s LLAMA_IMG=polity-llama:ac5b7b693 EXTRA="--spec-type draft-mtp -kvu --kv-unified-per-slot 16384" \
   $B/serve_llama.sh $B/models/Qwen3.8-27B-IQ3_S-3.23bpw.gguf 0 8 8192     # <gguf> <layers on CPU> <slots> <tokens per slot>
 cd fast_api_voter
-POLITY_LLM_STRUCTURED_OUTPUT=schema POLITY_LOG_PROMPTS=1 PYTHONPATH=$PWD .venv/bin/python scripts/run_polity_flagship.py \
+POLITY_LLM_STRUCTURED_OUTPUT=schema POLITY_LOG_PROMPTS=1 PYTHONPATH=$PWD python scripts/run_polity_flagship.py \
   --engine llm --provider vllm --base-url http://localhost:8001/v1 --model qwen3.8:27b-iq3_s \
   --thinking-token-budget 6144 --reproducibility relaxed --workers 24 --max-batch-replays 2 \
   --seed 21 --run-id seed21 --output-dir <output folder>      # plus the study's own options
+# `python` is the backend's environment (fast_api_voter/requirements.txt); the launcher takes it as PY=<python>
 docker logs bench-llama > <output folder>/server.log 2>&1; docker rm -f bench-llama
 ```
 
