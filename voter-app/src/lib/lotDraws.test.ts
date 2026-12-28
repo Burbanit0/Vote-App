@@ -125,6 +125,7 @@ describe('countWithLot — a draw is told when it decided something', () => {
         })
       ).toThrow('mid-count');
       drawName(['Ann', 'Ben']);
+      drawName(['Ann']); // one name: nothing was drawn
     });
     expect(outer).toHaveLength(1); // its own draw, not the inner count's
     drawName(['Ann', 'Ben']); // outside any count: recorded nowhere
@@ -135,6 +136,23 @@ describe('countWithLot — a draw is told when it decided something', () => {
   // Renaming the candidates redraws every lot and changes no vote: a winner that moves was
   // drawn, and one the engine says it did not draw must never move. Ranked pairs and River
   // also order equal duels by lot, without a draw of a name; they are not told.
+  const renamed = (ranks: number[][], rule: Rule, scores: number[][]) => {
+    const winners = new Set<number>();
+    let told = 0;
+    let toldWinner = 0;
+    for (let k = 0; k < 40; k++) {
+      const names = WHO.map((n) => `${n}${k}`);
+      const count = countWithLot(ranks, 4, rule, scores, names);
+      expect(count.winner).toBe(ruleWinnerFromRanks(ranks, 4, rule, scores, names));
+      winners.add(count.winner);
+      if (count.draws.length) told++;
+      const won = count.draws.filter((d) => d.place === 'winner');
+      if (won.length) toldWinner++;
+      for (const d of won) expect(d.picked).toBe(names[count.winner]);
+    }
+    return { winners: winners.size, told, toldWinner };
+  };
+
   it('tells a draw exactly when the winner depends on the names, on tie-heavy boxes', () => {
     const rnd = mulberry32(11);
     const rules = LEADER_RULES.filter(
@@ -149,22 +167,10 @@ describe('countWithLot — a draw is told when it decided something', () => {
       );
       const scores = ranks.map((r) => [0, 1, 2, 3].map((c) => (r.indexOf(c) < 2 ? 1 : 0)));
       for (const rule of rules) {
-        const winners = new Set<number>();
-        let toldWinner = 0;
-        let told = 0;
-        for (let k = 0; k < 40; k++) {
-          const names = WHO.map((n) => `${n}${k}`);
-          const count = countWithLot(ranks, 4, rule, scores, names);
-          expect(count.winner).toBe(ruleWinnerFromRanks(ranks, 4, rule, scores, names));
-          winners.add(count.winner);
-          if (count.draws.some((d) => d.place === 'winner')) toldWinner++;
-          if (count.draws.length) told++;
-          for (const d of count.draws)
-            if (d.place === 'winner') expect(d.picked).toBe(names[count.winner]);
-        }
+        const { winners, told, toldWinner } = renamed(ranks, rule, scores);
         const label = `${rule} ${JSON.stringify(ranks)}`;
-        if (told === 0) expect(winners.size, label).toBe(1);
-        if (toldWinner === 40) expect(winners.size, label).toBeGreaterThan(1);
+        if (told === 0) expect(winners, label).toBe(1);
+        if (toldWinner === 40) expect(winners, label).toBeGreaterThan(1);
       }
     }
   });
