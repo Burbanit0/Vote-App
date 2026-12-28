@@ -1,6 +1,6 @@
 # The blank vote with consequences: the count, the studies, the questions
 
-> **status:** written 2026-12-27; the owner answered the same day ([section 7](#7-the-owners-answers-and-what-is-still-open)). **The first step is built, off** ([section 8](#8-the-first-step-some-of-those-who-stay-home-vote-blank), [ADR-051](../../adr/ADR-051-blank-return.md)): no profile turns it on, and its [test plan](#test-plan-not-run) has not been run. The consequences (the chamber's bill, the weaker mandate) wait for the list of reasons. The count below is a description, not a confirmatory test. [Item 4 of the 0.4.0 features](features-0.4.0.md) has the choices already made (2026-12-25): enough blank votes make the citizen chamber examine the issue and weaken the leader's mandate, up to a cap; voters pick a reason from a list the chamber writes, with "other"; blanks are tested inside and outside the valid votes, at 5%, 10% and 20%.
+> **status:** written 2026-12-27; the owner answered the same day ([section 7](#7-the-owners-answers-and-what-is-still-open)). **The first step is built, off** ([section 8](#8-the-first-step-some-of-those-who-stay-home-vote-blank), [ADR-051](../../adr/ADR-051-blank-return.md)): no profile turns it on. Steps 1 to 3 of its [test plan](#test-plan) were run the same day: the owner [has a value to pick](#for-you-to-choose). The consequences (the chamber's bill, the weaker mandate) wait for the list of reasons. The count below is a description, not a confirmatory test. [Item 4 of the 0.4.0 features](features-0.4.0.md) has the choices already made (2026-12-25): enough blank votes make the citizen chamber examine the issue and weaken the leader's mandate, up to a cap; voters pick a reason from a list the chamber writes, with "other"; blanks are tested inside and outside the valid votes, at 5%, 10% and 20%.
 
 ## In short
 
@@ -8,6 +8,7 @@
 - **That is not satisfaction.** About 20% of citizens stay home there, and a third to a half of those would have found nobody acceptable had they voted: 6 to 10% of all citizens. Most of these have left politics for good.
 - **In the flagship profile** (the runner's default, where nobody abstains) blanks are common: 7.7% to 13.5% in the presidential first round.
 - **So the reasons come first**, as item 4 foresaw and the owner chose: with today's rules, consequences at 10% or 20% would almost never fire in scenario runs. The list of reasons waits for a model chamber, so the first step is about who votes blank.
+- **The first step, tested:** 0.25 of those who left, alone or with those who gave up, takes the blank to about 4% (100 citizens) and 3% (500) and passes the turnout rule; 0.5 or more of them fails it ([for you to choose](#for-you-to-choose)).
 
 ## 1. What a blank does today
 
@@ -250,9 +251,9 @@ A first-order estimate printed by the count script of section 2 (scenario profil
 
 Ten seeds (1-10) on one commit at the value chosen: block labels, their entropy, the largest label's share and the mean distance between trajectories, the runs compared to each other. **Expected: no new kind of run**, since the share is the same in every run and seeds differ as before. It would be wrong if the ten split on it, the blank reaching 10% or a runoff in some and never in others.
 
-### Test plan (not run)
+### Test plan
 
-To be run once step 1 is merged. Rules fixed here, before any run:
+Written before step 1 was merged; steps 1 to 3 are run ([results](#results-of-steps-1-to-3)). Rules fixed here, before any run:
 
 1. Scenario profile, rule engine, 30 years, 100 and 500 citizens, **seeds 1-30**: today, then 0.25, 0.5 and 0.75 for each of the three variants.
 2. Read: blank share, thresholds reached, turnout, mandate, recalls, runoffs the blank reaches and wins.
@@ -295,11 +296,82 @@ Rules 1 to 3 are taken as written: a **value** is one arm (a variant and a share
 - In section 4, only **E6** concerns this step; E1 to E5 and E7 are about consequences that are not built.
 - The script prints a diversity line on every arm. It is not step 5 (seeds 1-10 at the value picked) and is not read here.
 
+### Results of steps 1 to 3
+
+Run on 2026-12-27, 20:20 to 20:54 (UTC-5), all twenty arm-and-size runs at commit `c08a2af7` (the code of #1317; that commit adds only the reading rules above to this page). Outputs are in `/data/polity-runs/blank-return-results-2026-12-27/`: `commands.log` has each command as run, `<arm>-<size>.txt` what the script printed, `.json` its rows, `table.py` and `markdown.py` what made the tables, `SHA256SUMS` the rows' checksums. The commands are the plan's, with those file names. Seeds 121-150 were not read.
+
+**Today's arm gives the figures already published:** 243 and 240 elections, blank 1.9 and 1.0% of voters, the threshold counts of section 2, abstention 21.0 and 19.1%, turnout 79.0 and 80.9% with 4 of 30 runs above 0.85.
+
+**In the tables:** a value is the share that comes back in the named group (both: the same share in each). Blank is a share of voters and turnout a share of registered, pooled over elections. "At 5%" to "at 50%" count elections at or above the threshold (strictly above for 50%), blank counted inside, with "outside" in brackets where it differs. Recalls are totals over the 30 runs. No election was cancelled by the 50% rule in any arm, and no run's mean turnout fell under 0.5, so every run outside the band is above 0.85. A value passes with 20 runs inside at both sizes. "Came back" sums the returns over all elections. Each arm held 222 to 230 runoffs at 100 citizens and 235 to 238 at 500.
+
+**100 citizens** (243 presidential elections in every arm)
+
+| value | blank | came back (of registered) | turnout | runs inside the band | at 5% | at 10% | at 20% | at 50% | mandate, mean (median) | recalls | blank in a runoff / wins | passes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| today | 1.9% | 0 (0.0%) | 79.0% | 26/30 | 37 | 3 (8) | 0 | 0 | 85.9% (88.8%) | 3 | 0 / 0 |  |
+| gave up, 0.25 | 2.2% | 60 (0.2%) | 79.4% | 26/30 | 40 | 5 (10) | 0 | 0 | 85.7% (88.3%) | 3 | 0 / 0 | yes |
+| gave up, 0.5 | 2.4% | 95 (0.4%) | 79.5% | 26/30 | 41 | 6 (11) | 0 | 0 | 85.6% (88.2%) | 3 | 0 / 0 | yes |
+| gave up, 0.75 | 2.7% | 153 (0.6%) | 79.6% | 26/30 | 48 | 5 (11) | 0 | 0 | 85.3% (87.9%) | 3 | 0 / 0 | yes |
+| left, 0.25 | 4.0% | 421 (1.7%) | 80.7% | 25/30 | 70 (74) | 13 (22) | 0 | 0 | 83.8% (86.4%) | 3 | 0 / 0 | yes |
+| left, 0.5 | 6.1% | 869 (3.6%) | 82.5% | 19/30 | 145 (152) | 30 (46) | 1 (3) | 0 | 82.0% (83.3%) | 3 | 1 / 0 | **no** |
+| left, 0.75 | 8.1% | 1299 (5.3%) | 84.3% | 13/30 | 184 (189) | 74 (93) | 3 (9) | 0 | 80.1% (81.7%) | 3 | 6 / 0 | **no** |
+| both, 0.25 | 4.2% | 468 (1.9%) | 80.8% | 25/30 | 80 (86) | 11 (21) | 0 | 0 | 83.7% (86.2%) | 3 | 0 / 0 | yes |
+| both, 0.5 | 6.6% | 965 (4.0%) | 82.9% | 17/30 | 158 (167) | 37 (52) | 1 (3) | 0 | 81.6% (83.2%) | 3 | 2 / 0 | **no** |
+| both, 0.75 | 8.8% | 1448 (6.0%) | 84.9% | 11/30 | 197 (200) | 88 (116) | 3 (13) | 0 | 79.5% (81.1%) | 3 | 6 / 0 | **no** |
+
+**500 citizens** (240 presidential elections in every arm)
+
+| value | blank | came back (of registered) | turnout | runs inside the band | at 5% | at 10% | at 20% | at 50% | mandate, mean (median) | recalls | blank in a runoff / wins | passes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| today | 1.0% | 0 (0.0%) | 80.9% | 26/30 | 20 (21) | 1 (3) | 0 | 0 | 86.1% (87.9%) | 0 | 0 / 0 |  |
+| gave up, 0.25 | 1.2% | 131 (0.1%) | 81.0% | 25/30 | 20 (21) | 1 (3) | 0 | 0 | 86.0% (87.8%) | 0 | 0 / 0 | yes |
+| gave up, 0.5 | 1.3% | 256 (0.2%) | 81.1% | 25/30 | 20 (21) | 1 (3) | 0 | 0 | 85.8% (87.6%) | 0 | 0 / 0 | yes |
+| gave up, 0.75 | 1.4% | 354 (0.3%) | 81.1% | 25/30 | 20 (21) | 1 (3) | 0 | 0 | 85.7% (87.4%) | 0 | 0 / 0 | yes |
+| left, 0.25 | 2.8% | 1776 (1.5%) | 82.3% | 23/30 | 28 (30) | 1 (3) | 0 | 0 | 84.3% (85.6%) | 0 | 0 / 0 | yes |
+| left, 0.5 | 4.4% | 3405 (2.8%) | 83.7% | 18/30 | 78 (88) | 3 (7) | 0 | 0 | 82.8% (84.0%) | 0 | 1 / 0 | **no** |
+| left, 0.75 | 6.0% | 5068 (4.2%) | 85.2% | 13/30 | 149 (159) | 18 (29) | 0 | 0 | 81.5% (82.5%) | 0 | 6 / 0 | **no** |
+| both, 0.25 | 3.0% | 1906 (1.6%) | 82.4% | 23/30 | 28 (31) | 1 (3) | 0 | 0 | 84.2% (85.5%) | 0 | 0 / 0 | yes |
+| both, 0.5 | 4.7% | 3696 (3.1%) | 84.0% | 18/30 | 89 (101) | 3 (11) | 0 | 0 | 82.6% (83.4%) | 0 | 1 / 0 | **no** |
+| both, 0.75 | 6.3% | 5424 (4.5%) | 85.5% | 11/30 | 162 (170) | 23 (35) | 0 | 0 | 81.2% (82.4%) | 0 | 6 / 0 | **no** |
+
+**Passes:** gave up only at 0.25, 0.5 and 0.75; left only at 0.25; both at 0.25. **Fails:** left only and both, at 0.5 and 0.75 (left only at 0.5 misses by one run at 100 citizens).
+
+#### The registered expectations
+
+| Expected | Verdict | Numbers, 100 / 500 citizens |
+|---|---|---|
+| Those who gave up are too few to matter: under 1 point of blank | **Held** | Blank up 0.3, 0.5, 0.8 points / 0.1, 0.3, 0.4 |
+| With those who left, blank up about 2 to 7 points and turnout 1.5 to 6.5 | **Held at 100, wrong at 500** | At 100: blank +2.1 to +6.9, turnout +1.6 to +5.8. At 500: +1.8 to +5.2 and +1.4 to +4.5, under the range at 0.25 (left: blank +1.78, turnout +1.40; both: blank +1.91) |
+| Its falsifier: turnout up without the blank, or by more than the returners | **Crossed at 500, by a hair** | Never up without the blank. At 500, turnout rose by more points than the returners are of registered in three arms (both 0.5, left 0.75, both 0.75), by 0.02 to 0.03 |
+| With those who left, more than a third of runs above 0.85 from a share of 0.5 | **Held** | Above 0.85 at 0.5: left 11 / 12, both 13 / 12, of 30 (left at 100 by one run) |
+| The winner's mandate drops by a few points, 4 to 5% of itself for both at 0.5 | **Held at 500, wrong at 100** on the size | Mean -5.1% (-4.4 points) / -4.0% (-3.5 points). Medians -6.3% / -5.1% |
+| No recall comes of it | **Held** | 3 / 0 recalls in every arm, as today. Today has no recall at 500, so there any recall would have counted; none happened |
+| The blank wins no presidential election | **Held** | 0 in all 18 arm-and-size runs. It is a finalist once or twice at 0.5 and 6 times at 0.75 (of 228 to 236 runoffs), never at 0.25 |
+| E6: blank and turnout rise together | **Held** | In all 18 |
+
+The first-order estimate above was close: for example both at 0.5 gives blank 6.6 / 4.7% against 6.9 / 4.6% estimated, and 13 / 12 runs above 0.85 against 13 / 13.
+
+### For you to choose
+
+Five values pass the turnout rule. In plain words:
+
+| Value | What it does |
+|---|---|
+| **Only those who gave up**, 0.25, 0.5 or 0.75 | **Almost nothing**, even at 0.75: blank goes from 1.9 to 2.7% at most (100 citizens) and from 1.0 to 1.4% (500), turnout up less than 1 point. At 500, as many elections reach 5, 10 and 20% as today. Few who gave up would find nobody acceptable |
+| **Only those who left**, 0.25 | A small but visible blank vote: 4.0 / 2.8% of voters instead of 1.9 / 1.0%. About 1.5 to 2 more citizens in a hundred come to vote. The new president starts with about 2 points less mandate. No more recalls, and the blank never reaches a runoff |
+| **Both groups**, 0.25 | The same, a little more: 4.2 / 3.0% |
+
+**My suggestion: both groups, 0.25.** It passes at both sizes (25 and 23 runs of 30 inside the band, 20 needed). It has a visible effect, which "gave up only" has not. And it is closest to what you said: some come back, the rest (three in four of those who gave up or left and would find nobody acceptable) still stay home, without choosing between the two groups, since no data says which. "Left only" at 0.25 gives nearly the same figures, if you would rather those who only gave up stayed home.
+
+**What it will not do:** make the later consequences fire. At 0.25 for both, a 10% threshold is reached by 11 of 243 presidential elections at 100 citizens (3 today) and by 1 of 240 at 500 (1 today), and 20% by none. A bigger blank vote (0.5 or more of those who left) fails the rule, because turnout goes over 0.85 in too many runs. Shares between 0.25 and 0.5 were not tested.
+
+**After your choice:** step 4 reads it once on seeds 121-150, and step 5 measures diversity on seeds 1-10. Neither is done, and no profile turns the setting on.
+
 ## 9. The order of work after it
 
 The owner's "Reasons first" and "Wait for the list" (S4) set it:
 
-1. Step 1, built. Then its test plan.
+1. Step 1, built. Its test plan: steps 1 to 3 run; the owner picks a value, then steps 4 and 5.
 2. **The list of reasons**, written by a model chamber, with "other". It needs model runs on the GPU. A rule voter cannot read a written list, so either voters are model-cast too, or the list is limited to what rules read (issues, the incumbent's record).
 3. **Then the consequences:** the 5, 10 and 20% thresholds, the capped effect on the mandate (Q5 to Q8 open) and the chamber's bill (Q4).
 

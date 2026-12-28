@@ -85,7 +85,7 @@ Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for 
 
 **New:** the reasons, the chamber's examination, and the lower thresholds. The design must say whether the 50% rule stays, and what the capped effect adds to the one that exists, so that a blank is not counted twice. Both are still open.
 
-**First step, done 2026-12-27** ([the count, the studies and the design](blank-vote.md)): in scenario runs almost nobody votes blank (1.0 to 1.9% of voters in the presidential first round), so with today's rules a 10% threshold is almost never reached and the reasons come first. What needs no model, some of those who stay home coming back to vote blank, is **built and off** since 2026-12-27 ([ADR-051](../../adr/ADR-051-blank-return.md)); its [test plan](blank-vote.md#test-plan-not-run) has not been run.
+**First step, done 2026-12-27** ([the count, the studies and the design](blank-vote.md)): in scenario runs almost nobody votes blank (1.0 to 1.9% of voters in the presidential first round), so with today's rules a 10% threshold is almost never reached and the reasons come first. What needs no model, some of those who stay home coming back to vote blank, is **built and off** since 2026-12-27 ([ADR-051](../../adr/ADR-051-blank-return.md)); its test ([results](blank-vote.md#results-of-steps-1-to-3)) is run on seeds 1-30, and no value is picked.
 
 ### 5. Budget
 
