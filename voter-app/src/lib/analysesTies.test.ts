@@ -79,6 +79,7 @@ describe('analyses on exact ties, candidates listed both ways', () => {
     )!;
     expect(shake(two, seed).top).toBe(drawName(['Ann', 'Ben']));
     expect(shake([...two].reverse(), seed).top).toBe(shake(two, seed).top);
+    expect(shake([], seed).top).toBeNull();
   });
 
   it('the replay and its explanation name the same candidates', () => {

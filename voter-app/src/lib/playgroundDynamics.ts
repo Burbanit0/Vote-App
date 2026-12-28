@@ -106,13 +106,10 @@ export function shakeWinRates(
   for (const name of Object.keys(wins)) rates[name] = wins[name] / n;
   const names = candidates.map((c) => c.name);
   // Two candidates winning equally often: the lot, never the first listed.
-  const top = names.length
-    ? names[
-        bestIndex(
-          names.map((name) => rates[name]),
-          names
-        )
-      ]
-    : null;
+  const best = bestIndex(
+    names.map((name) => rates[name]),
+    names
+  );
+  const top = names[best] ?? null; // no candidate, no name
   return { rates, top, replications: n };
 }
