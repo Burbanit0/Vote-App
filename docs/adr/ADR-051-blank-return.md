@@ -21,7 +21,8 @@ Their ballot holds the blank alone: it counts in the first round, in the 50% rul
 for no candidate (for the blank, when the blank is a finalist). Nothing else of ADR-021 changes: their state stays, they sign no petition and cast no legislative,
 confidence or referendum vote. The condition is that the blank counts among the valid votes
 (`institutions.blank_vote_enabled`); at a legislative election it gets no seat and is outside the threshold, so nobody comes
-back there. ADR-039's indifferent abstainers stay home.
+back there. ADR-039's indifferent abstainers stay home:
+that test is run on engaged citizens only, and is not run again on a returner.
 
 The outcome event records `returned_blank` when some did; `abstained` and `abstained_by.gave_up` drop by as many. Both
 settings are refused with `vote.mode: llm`.

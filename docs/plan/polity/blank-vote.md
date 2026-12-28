@@ -204,7 +204,7 @@ A citizen comes back at a presidential election when all of these hold:
 - ADR-045's habitual abstention does not keep them away (it is 0 on the rule engine);
 - their draw is under the share set for their group.
 
-The others stay home: those who would find someone acceptable, the rest of the two groups, and the **indifferent** of [ADR-039](../../adr/ADR-039-turnout-cost.md). The indifferent see too little difference between their best candidate and the blank to make the trip; some of them have nobody acceptable (0.4 to 0.7% of registered), and ADR-039 is left as it is.
+The others stay home: those who would find someone acceptable, the rest of the two groups, and the **indifferent** of [ADR-039](../../adr/ADR-039-turnout-cost.md). The indifferent see too little difference between their best candidate and the blank to make the trip; some of them have nobody acceptable (0.4 to 0.7% of registered), and ADR-039 is left as it is. Its test is run on engaged citizens only: it is not run again on a returner.
 
 **What they cast:** a blank and nothing else, so in a runoff they count for no candidate (for the blank, when the blank is a finalist).
 
@@ -266,7 +266,7 @@ cd fast_api_voter
 PYTHONHASHSEED=0 python scripts/polity_blank_count.py --profile scenario --out today.json
 # one arm: S and L are 0.25, 0.5 or 0.75, or 0 for the group left out
 PYTHONHASHSEED=0 python scripts/polity_blank_count.py --profile scenario \
-    --set vote.blank_return_gave_up=S --set vote.blank_return_left=L --out arm.json
+    --set vote.blank_return_gave_up=S --set vote.blank_return_left=L --out gave-up-S-left-L.json   # one file per arm and size
 # 500 citizens: add --population 500 --seats 75
 # confirmation: add --first-seed 121
 # diversity: add --seeds 10
