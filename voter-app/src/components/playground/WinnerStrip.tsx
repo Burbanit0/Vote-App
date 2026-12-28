@@ -17,8 +17,9 @@ import {
 } from './PlaygroundController';
 import NoFixedWinner from './NoFixedWinner';
 import LiveAnnouncement from '../shared/ui/LiveAnnouncement';
-import LotDraws from './LotDraws';
-import { lotParams } from '../../lib/lotDraws';
+import LotDraws, { OtherLotDraws } from './LotDraws';
+import type { Rule } from '../../lib/playgroundVoting';
+import { lotParams, type LotDraw } from '../../lib/lotDraws';
 
 /** How long "the winner changed" stays up. */
 const FLIP_VISIBLE_MS = 8000;
@@ -53,13 +54,11 @@ const WinnerStrip: React.FC = () => {
         : undefined,
     [shown, expressedVoters, leaderCandidates]
   );
-  const winners = React.useMemo(
-    () =>
-      shown
-        ? winnersByRule(expressedVoters, leaderCandidates, [leaderRule, ...otherRules], ballots)
-        : {},
-    [shown, expressedVoters, leaderCandidates, leaderRule, otherRules, ballots]
-  );
+  const [winners, lots] = React.useMemo(() => {
+    const drawn: Partial<Record<Rule, LotDraw[]>> = {};
+    const rules = shown ? [leaderRule, ...otherRules] : [];
+    return [winnersByRule(expressedVoters, leaderCandidates, rules, ballots, drawn), drawn];
+  }, [shown, expressedVoters, leaderCandidates, leaderRule, otherRules, ballots]);
 
   const sincere = winners[leaderRule];
   // The map's readout shows the strategic winner when voters are strategic; mirror it.
@@ -193,6 +192,14 @@ const WinnerStrip: React.FC = () => {
         </p>
       )}
       <LotDraws draws={draws} className="m-0 basis-full text-[0.8rem] font-bold" />
+      {/* The draws behind the other methods' winners named above. */}
+      <OtherLotDraws
+        rules={otherRules}
+        lots={lots}
+        told={draws}
+        labels={ruleLabels}
+        className="m-0 basis-full text-[0.8rem] text-muted-foreground"
+      />
       {flip && (
         <p data-testid="winner-flip" className="m-0 basis-full text-[0.8rem] font-bold">
           {t('strip.flip', { ...flip, ...raw })}

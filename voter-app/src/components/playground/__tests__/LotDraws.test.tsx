@@ -74,7 +74,8 @@ describe('the tie message', () => {
     vi.useFakeTimers();
     mount(TWINS);
     const strip = screen.getByTestId('winner-strip');
-    expect(within(strip).getByTestId('lot-draw')).toHaveTextContent(sentence);
+    // The map's rule's draw, not repeated for the other methods it also decided.
+    expect(within(strip).getByTestId('lot-draw').textContent).toBe(sentence);
     expect(within(strip).getByTestId('winner-strip-current')).toHaveTextContent(picked);
     expect(within(strip).queryByTestId('winner-why')).not.toBeInTheDocument();
     expect(screen.getByTestId('winner-announce')).not.toHaveTextContent('drawn by lot');
@@ -95,7 +96,19 @@ describe('the tie message', () => {
     const strip = screen.getByTestId('winner-strip');
     expect(within(strip).getByTestId('lot-draw')).toHaveTextContent(sentence);
     act(() => journey.setLeaderRule('random_ballot'));
-    expect(within(strip).queryByTestId('lot-draw')).not.toBeInTheDocument();
+    // The map's method has no winner: what is left names the method it belongs to.
+    expect(within(strip).queryByText(sentence)).not.toBeInTheDocument();
+  });
+
+  it('is in the strip for another method’s winner, naming the method', () => {
+    mount(TWINS);
+    // The map's rule draws nothing here; Approval, Score and Cumulative voting do.
+    act(() => journey.setLeaderRule('plurality'));
+    const strip = screen.getByTestId('winner-strip');
+    const told = within(strip)
+      .getAllByTestId('lot-draw')
+      .map((p) => p.textContent);
+    expect(told).toEqual([`${sentence} (Approval, Score, Cumulative voting)`]);
   });
 
   it('is absent when every winner is clear', () => {

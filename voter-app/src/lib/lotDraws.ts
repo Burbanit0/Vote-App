@@ -57,6 +57,27 @@ export function countWithLot(
   };
 }
 
+/** The draws behind several methods' winners, each once, with the methods it decided; those
+ * already `told` are left out. */
+export function drawsByRule(
+  rules: readonly Rule[],
+  lots: Partial<Record<Rule, LotDraw[]>>,
+  told: readonly LotDraw[] = []
+): { key: string; draw: LotDraw; rules: Rule[] }[] {
+  const keyOf = (d: LotDraw) => `${d.place} ${d.picked} ${d.tied.join()}`;
+  const skip = new Set(told.map(keyOf));
+  const out = new Map<string, { key: string; draw: LotDraw; rules: Rule[] }>();
+  for (const rule of rules)
+    for (const draw of lots[rule] ?? []) {
+      const key = keyOf(draw);
+      if (skip.has(key)) continue;
+      const seen = out.get(key);
+      if (seen) seen.rules.push(rule);
+      else out.set(key, { key, draw, rules: [rule] });
+    }
+  return [...out.values()];
+}
+
 /** The message's i18n params (`lot.winner`, `lot.runoff`). */
 export const lotParams = (d: LotDraw): { names: string; winner: string; picked: string } => ({
   names: listNames(d.tied),
