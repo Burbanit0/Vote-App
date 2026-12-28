@@ -192,8 +192,9 @@ last one listed" were the same answer. This replay separates them.
 (unchanged since that replay), the `alphabetical` answer order, one sample per case, in two arms: the list as
 production shows it (oldest first) and `reversed` (newest first). `story_id` is the position in the list shown, so each
 answer is read back against its own list. 40 calls on the 27B, on the setup of
-[ADR-052](../../adr/ADR-052-llama-server-for-the-27b-runs.md) (`polity-llama:ac5b7b693`, its server flags, 8 slots of
-8,192 tokens, thinking budget 6144, 4 requests at once). The third replay's answers came from another server setup, so
+[ADR-052](../../adr/ADR-052-llama-server-for-the-27b-runs.md) (`polity-llama:ac5b7b693`, its server flags, 8 slots on
+a shared pool of 65,536 tokens, at most 16,384 per request (corrected after the run: this first said 8,192 per slot),
+thinking budget 6144, 4 requests at once). The third replay's answers came from another server setup, so
 both orders are run now and those answers are background only. The output goes to `bench/press/journalist-4-order/`.
 
 No sentence of the prompt speaks of the list's order. It does name recency ("an older measurement is as open to you as

@@ -225,7 +225,7 @@ def report(out: Path) -> str:
         newest = sum(a["picked_newest"] and b["picked_newest"] for a, b in pairs)
         last = sum(a["picked_last"] and b["picked_last"] for a, b in pairs)
         lines += [f"\n== both list orders: the newest story in both {newest}/{len(pairs)},"
-                  f" the story listed last in both {last}/{len(pairs)}, neither {len(pairs) - newest - last}/{len(pairs)}"]
+                  f" the story listed last in both {last}/{len(pairs)}, any other pair {len(pairs) - newest - last}/{len(pairs)}"]
     return "\n".join(lines)
 
 
