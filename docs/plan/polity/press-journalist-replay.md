@@ -223,3 +223,29 @@ newest and the others (in the first kind, "newest" and "largest" are the same st
 This is about the journalist of the pledge-gap stories (`press_journalist.py`, `vote.press_journalist`), which no
 profile switches on. Scenario runs on a model engine use the other one, the journalist of the year's news
 (`news_journalist.py`, `vote.press_editor: journalist`), which this does not replay.
+
+### Result of the fourth replay (2026-12-28, 27B IQ3_S, 40 calls)
+
+Record: `polity-runs/bench/press/journalist-4-order/` (outside the repo), run on commit `9ad56644` with 4 workers.
+**The journalist follows recency, not the list's order.**
+
+| counted | as production lists it (newest last) | `reversed` (newest first) |
+|---|---|---|
+| valid answers, a listed story, a headline | 20/20 | 20/20 |
+| runs the newest story (bar 16/20) | **20/20** | **19/20** |
+| runs the story listed last (bar 16/20 for "follows the list's order") | 20/20 (it is the newest) | **0/20** (it is the oldest) |
+| largest gap: cases where it is the newest story | 10/10 | 10/10 |
+| largest gap: cases where it is an older story | 0/10 | 1/10 |
+| headlines with an invented number | 0/20 | 0/20 |
+| framing | drift 18, kept_promise 2 | drift 17, kept_promise 2, broken_promise 1 |
+
+Paired by case, 19 run the newest story in both orders, none the last listed in both, and one differs: case 18, where
+`reversed` ran the older story with the largest gap (0.046, against 0.015 for the newest). With one sample per case,
+that one cannot be put down to the order.
+
+All 40 prompts were sent in the intended order (`llm_prompts.jsonl`), every call ended with `stop`, and the server log
+has no `truncated = 1`, no "non-consecutive token position" and no "empty grammar stack".
+
+**What this does not show:** that the order of the list changes nothing (an effect on a few cases in 20 is compatible
+with these counts), why the model prefers the latest measurement (the prompt itself names it), or anything about the
+journalist of the year's news, which scenario runs on a model engine use.
