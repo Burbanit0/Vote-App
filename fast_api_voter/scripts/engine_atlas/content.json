@@ -1915,7 +1915,7 @@
    "when": "Right after emotions.",
    "who": "Every citizen.",
    "inputs": "Anger.",
-   "decision": "With hysteresis: anger ≥ exit level exits for good; ≥ disengage level disengages; a disengaged citizen returns once anger ≤ the return level. A disengaged or exited citizen does not vote (unless ADR-051, off by default, brings them back to vote blank for president), sign or join a confidence vote, but is still consulted, can still launch and mobilise, reacts, posts and can be drawn for the chamber.",
+   "decision": "With hysteresis: anger ≥ exit level exits for good; ≥ disengage level disengages; a disengaged citizen returns once anger ≤ the return level. A disengaged or exited citizen does not vote (unless ADR-051, on only in the scenario profile's rule runs, brings them back to vote blank for president), sign or join a confidence vote, but is still consulted, can still launch and mobilise, reacts, posts and can be drawn for the chamber.",
    "knobs": [
     [
      "emotions.disengage_anger",
@@ -3195,7 +3195,7 @@
   },
   "exploration": {
    "file": "api/domain/polity/profiles.py",
-   "line": 303,
+   "line": 307,
    "label": "exploration",
    "expect": "def exploration_config(config: PolityConfig) -> PolityConfig:"
   }

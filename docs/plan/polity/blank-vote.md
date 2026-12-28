@@ -1,14 +1,14 @@
 # The blank vote with consequences: the count, the studies, the questions
 
-> **status:** written 2026-12-27; the owner answered the same day ([section 7](#7-the-owners-answers-and-what-is-still-open)). **The first step is built, off** ([section 8](#8-the-first-step-some-of-those-who-stay-home-vote-blank), [ADR-051](../../adr/ADR-051-blank-return.md)): no profile turns it on. Its [test plan](#test-plan) is run: the owner picked 25% of both groups, and it is [confirmed on new seeds](#results-of-steps-4-and-5). The consequences (the chamber's bill, the weaker mandate) wait for the list of reasons. The count below is a description, not a confirmatory test. [Item 4 of the 0.4.0 features](features-0.4.0.md) has the choices already made (2026-12-25): enough blank votes make the citizen chamber examine the issue and weaken the leader's mandate, up to a cap; voters pick a reason from a list the chamber writes, with "other"; blanks are tested inside and outside the valid votes, at 5%, 10% and 20%.
+> **status:** written 2026-12-27; the owner answered the same day ([section 7](#7-the-owners-answers-and-what-is-still-open)). **The first step is built** ([section 8](#8-the-first-step-some-of-those-who-stay-home-vote-blank), [ADR-051](../../adr/ADR-051-blank-return.md)). Its [test plan](#test-plan) is run: the owner picked 25% of both groups, it is [confirmed on new seeds](#results-of-steps-4-and-5), and since 2026-12-28 it is [on in the scenario profile's rule runs](#turned-on-in-the-scenario-profiles-rule-runs) (version 19). The consequences (the chamber's bill, the weaker mandate) wait for the list of reasons. The count below is a description, not a confirmatory test. [Item 4 of the 0.4.0 features](features-0.4.0.md) has the choices already made (2026-12-25): enough blank votes make the citizen chamber examine the issue and weaken the leader's mandate, up to a cap; voters pick a reason from a list the chamber writes, with "other"; blanks are tested inside and outside the valid votes, at 5%, 10% and 20%.
 
 ## In short
 
-- **In the scenario profile almost nobody votes blank:** 1.0 to 1.9% of voters in the presidential first round, 0.5 to 0.7% at legislative elections. A 10% threshold is reached in 1 to 3 presidential elections out of about 240 (3 to 8 counted "outside") and at no legislative one; 20% never.
+- **In the scenario profile almost nobody voted blank** (at the count, version 17, before the first step was on): 1.0 to 1.9% of voters in the presidential first round, 0.5 to 0.7% at legislative elections. A 10% threshold is reached in 1 to 3 presidential elections out of about 240 (3 to 8 counted "outside") and at no legislative one; 20% never.
 - **That is not satisfaction.** About 20% of citizens stay home there, and a third to a half of those would have found nobody acceptable had they voted: 6 to 10% of all citizens. Most of these have left politics for good.
 - **In the flagship profile** (the runner's default, where nobody abstains) blanks are common: 7.7% to 13.5% in the presidential first round.
 - **So the reasons come first**, as item 4 foresaw and the owner chose: with today's rules, consequences at 10% or 20% would almost never fire in scenario runs. The list of reasons waits for a model chamber, so the first step is about who votes blank.
-- **The first step, tested:** 0.25 of those who left, alone or with those who gave up, takes the blank to about 4% (100 citizens) and 3% (500) and passes the turnout rule; 0.5 or more of them fails it ([for you to choose](#for-you-to-choose)). The owner picked 0.25 of both; it [passes on new seeds too](#results-of-steps-4-and-5) and is not turned on. No new label appears across ten seeds, but at 100 citizens the blank splits them.
+- **The first step, tested:** 0.25 of those who left, alone or with those who gave up, takes the blank to about 4% (100 citizens) and 3% (500) and passes the turnout rule; 0.5 or more of them fails it ([for you to choose](#for-you-to-choose)). The owner picked 0.25 of both; it [passes on new seeds too](#results-of-steps-4-and-5) and is [on in rule runs](#turned-on-in-the-scenario-profiles-rule-runs). No new label appears across ten seeds, but at 100 citizens the blank splits them.
 
 ## 1. What a blank does today
 
@@ -33,6 +33,9 @@ cd fast_api_voter
 PYTHONHASHSEED=0 python scripts/polity_blank_count.py                                    # 100 citizens
 PYTHONHASHSEED=0 python scripts/polity_blank_count.py --population 500 --seats 75        # 500 citizens
 ```
+
+From scenario version 19 [the profile brings some citizens back to vote blank](#turned-on-in-the-scenario-profiles-rule-runs): add
+`--set vote.blank_return_gave_up=0 --set vote.blank_return_left=0` to leave it out, as in this count.
 
 **Words used.** *Voters* cast a ballot, blank included. *Registered* is every citizen of the run, including those who stay home. *Candidate votes* are voters minus blanks. "Inside" is blank / voters; "outside" is blank / candidate votes (French practice: blanks are counted apart from the valid votes).
 
@@ -190,7 +193,7 @@ S5 (which issue the examination could use before a list exists) falls with S4 fo
 
 ## 8. The first step: some of those who stay home vote blank
 
-Built 2026-12-27, off ([ADR-051](../../adr/ADR-051-blank-return.md)). It needs no model and no list of reasons.
+Built 2026-12-27, off; on in the scenario profile's rule runs since 2026-12-28 ([ADR-051](../../adr/ADR-051-blank-return.md)). It needs no model and no list of reasons.
 
 ### The condition: "blank counts in the result"
 
@@ -217,7 +220,7 @@ Two settings, shares from 0 to 1, **0 by default**: `vote.blank_return_gave_up` 
 
 **No study gives the share of abstainers who would come back to vote blank.** The nearest figure is India's "none of the above": about two thirds of those who chose it would otherwise have abstained. That is a share of blank voters, not of abstainers, the option has no consequence there, and nobody in that study has "left politics". Read as "two thirds of blank voters are returners", it would mean a share of about a quarter to a third here (0.36 at 100 citizens, 0.28 at 500), a transfer too weak to set a default on. **Values to test: 0 (today), 0.25, 0.5, 0.75.** Not 1: the owner expects a part to stay home.
 
-### Built off, and what stays identical
+### At 0, what stays identical
 
 At 0, a run journals what it journaled before: no new key, no random draw, **no golden journal moved**. What does move is the config hash (two new settings): the three profiles take a new version (flagship 12, exploration 12, scenario 18), the fingerprints and the explorer fixture's manifest are regenerated, and a checkpoint from before does not resume.
 
@@ -263,7 +266,7 @@ Written before step 1 was merged; all five steps are run ([steps 1 to 3](#result
 
 ```bash
 cd fast_api_voter
-# today
+# today (from version 19, add --set vote.blank_return_gave_up=0 --set vote.blank_return_left=0)
 PYTHONHASHSEED=0 python scripts/polity_blank_count.py --profile scenario --out today.json
 # one arm: S and L are 0.25, 0.5 or 0.75, or 0 for the group left out
 PYTHONHASHSEED=0 python scripts/polity_blank_count.py --profile scenario \
@@ -365,7 +368,7 @@ Five values pass the turnout rule. In plain words:
 
 **For the later consequences it depends on the threshold.** At 0.25 for both, a **5%** threshold is reached by 80 of 243 presidential elections at 100 citizens (37 today, so a third instead of 15%) and by 28 of 240 at 500 (20 today). A **10%** threshold is still rarely reached, by 11 (3 today) and by 1 (1 today), and **20%** by none. A bigger blank vote (0.5 or more of those who left) fails the rule, because turnout goes over 0.85 in too many runs. Shares between 0.25 and 0.5 were not tested.
 
-**After your choice:** step 4 reads it once on seeds 1001-1030, and step 5 measures diversity on seeds 1-10 ([both done](#results-of-steps-4-and-5)). No profile turns the setting on.
+**After your choice:** step 4 reads it once on seeds 1001-1030, and step 5 measures diversity on seeds 1-10 ([both done](#results-of-steps-4-and-5)). The setting was [turned on](#turned-on-in-the-scenario-profiles-rule-runs) after them.
 
 ### Steps 4 and 5: what was fixed before their first run
 
@@ -384,7 +387,7 @@ Five values pass the turnout rule. In plain words:
 
 ### Results of steps 4 and 5
 
-**Confirmed: 0.25 of both groups passes on the new seeds**, with 22 of 30 runs inside the turnout band at 100 citizens and 23 of 30 at 500 (20 needed). **It is not turned on:** no profile has it, and that is the owner's call. **Diversity: no new label and not shown to be more varied, but the registered expectation is wrong at 100 citizens**, where the ten split on the blank.
+**Confirmed: 0.25 of both groups passes on the new seeds**, with 22 of 30 runs inside the turnout band at 100 citizens and 23 of 30 at 500 (20 needed). No profile had it then; the owner [turned it on](#turned-on-in-the-scenario-profiles-rule-runs) the next day. **Diversity: no new label and not shown to be more varied, but the registered expectation is wrong at 100 citizens**, where the ten split on the blank.
 
 Run on 2026-12-27, 22:05 to 22:15 (UTC-5), all eight runs at commit `51507028` (the code of `polity` after #1321; that commit changes only this page). Outputs are in `/data/polity-runs/blank-return-confirmation-2026-12-27/`: `commands.log` has each command as run, `.txt` what the script printed, `.json` its rows, `analyze.py` and `results.txt` the readings below, `SHA256SUMS` the rows' checksums.
 
@@ -422,20 +425,20 @@ The changes in blank and turnout are close to those of seeds 1-30. The cost in t
 - **The plan's falsifier is met at 100 citizens:** the ten split on the blank, 4 runs reaching 10% and 6 never. So the expectation is **wrong at 100** and held at 500. Today's rules split there too (1 run of 10), so the value widens a split more than it makes one.
 - **The ten runs do not differ in kind, with or without it:** all ten are "alternation", below the engine's divergence thresholds (at least 1 bit, no label over half). That is a fact about today's rules on these seeds, not about the returners.
 
-### What turning it on would change
+### Turned on in the scenario profile's rule runs
 
-It is not done here. The change would be `polity-engine`'s.
+**2026-12-28, the owner's call:** the scenario profile sets both shares to 0.25 on the rule engine, and goes from version 18 to 19.
 
-- **The scenario profile** sets both shares to 0.25 and goes from version 18 to 19, with its fingerprints regenerated (`gen_polity_profiles.py`). A scenario checkpoint from before no longer resumes. The test that asserts every profile ships at 0 changes. Flagship and exploration keep their versions.
-- **A choice to make: rule runs only, or model runs too.** The profile casts ballots by rule on both engines, so the setting would apply to its model runs, where it was not tested and where the count is part of what agents are told. The coalition rules (ADR-048) were turned on for rule runs only.
-- **The three reference runs** ([`docs/runs/`](../../runs/README.md), and the site's export) stay as they are: they record version 10, so they are already behind the current profile. A rerun is not required. Seeds 1 and 2 already fail the turnout check (0.866 and 0.854 at version 10). Step 5 ran both at the current profile and the reference size: 0.867 and 0.854 today, 0.877 and 0.869 with the value, further above 0.85. Seed 42 was not run.
-- **Published figures that describe the current profile** would need a rerun to describe the new one: the [realism readings](realism-targets.md) (the returners add turnout, so fewer runs would pass the band; R1 to R3 not measured here) and the catalogue of scenarios if it is run again. The count of section 2 and the other dated tests stay records of their own versions.
+- **Rule runs only.** A run with a model keeps both at 0: the setting is untested with a model, and there the count is part of what agents are told. As for the coalition rules (ADR-048), the profile sets it by engine. Flagship and exploration keep their versions.
+- **Old scenario checkpoints no longer resume**, a model run's included: the profile's version is part of the resume check, though a model run's rules are unchanged.
+- **The three reference runs** ([`docs/runs/`](../../runs/README.md), and the site's export) stay as they are: they record version 10. A rerun is not required. Step 5 ran seeds 1 and 2 at the reference size on version 18: their turnout, 0.867 and 0.854 (already above 0.85), goes to 0.877 and 0.869 with the value. Seed 42 was not run.
+- **Published figures that describe an older profile**, not recomputed: the [realism readings](realism-targets.md) (the returners add turnout, so fewer runs would pass the band; R1 to R3 not measured with them), the [coalition rules' tests](coalition-rules-tests.md) and the [failure signs](failure-signs.md), the count of section 2 and the tests of this section, the reference runs, and the catalogue of scenarios ([EXP-033](../../exploration/EXP-033-institutional-catalogue-ten-seeds.md)).
 
 ## 9. The order of work after it
 
 The owner's "Reasons first" and "Wait for the list" (S4) set it:
 
-1. Step 1, built and tested: 25% of both groups, confirmed. Turning it on is the owner's call.
+1. Step 1, built and tested: 25% of both groups, confirmed, and on in the scenario profile's rule runs since 2026-12-28.
 2. **The list of reasons**, written by a model chamber, with "other". It needs model runs on the GPU. A rule voter cannot read a written list, so either voters are model-cast too, or the list is limited to what rules read (issues, the incumbent's record).
 3. **Then the consequences:** the 5, 10 and 20% thresholds, the capped effect on the mandate (Q5 to Q8 open) and the chamber's bill (Q4).
 

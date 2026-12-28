@@ -5,7 +5,8 @@ Usage (from fast_api_voter/):
     PYTHONHASHSEED=0 python scripts/polity_blank_count.py [--population 100] [--seats 14] [--first-seed 1] [--seeds 30]
         [--years 30] [--workers 6] [--out rows.json] [--profile scenario] [--set SECTION.FIELD=VALUE ...]
 
-`--set vote.blank_return_gave_up=0.5` sets what no profile turns on (value in JSON).
+`--set SECTION.FIELD=VALUE` sets a field over the profile (value in JSON). From version 19 the scenario profile has
+`vote.blank_return_gave_up` and `vote.blank_return_left` at 0.25; set both to 0 for a run without returners.
 
 A rule run journals a presidential election's blank share only when it invalidates the election, so the presidential
 ballots are read by wrapping the engine's own ballot builder. The legislative counts come from the journal. For both,
@@ -290,7 +291,8 @@ def main() -> None:
             rows += of_profile
             print(f"{profile}, {args.population} citizens, {args.years} years, seeds "
                   f"{args.first_seed}-{args.first_seed + args.seeds - 1}" + "".join(f", {s}" for s in args.set))
-            summarise(of_profile, estimate=not args.set)  # the estimate starts from a run without returners
+            # the estimate starts from a run without returners: not the scenario profile's, from version 19
+            summarise(of_profile, estimate=not any(r.get("returned") for r in of_profile))
     if args.out:
         args.out.write_text(json.dumps(rows))
 

@@ -271,7 +271,10 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     2026-12-25, although it still runs a pledge story 73% of the time, to be improved later), and, on the deterministic engine,
     ADR-048's coalition discipline and an override at 2/3 (the owner's call, 2026-12-27, after coalition-rules-tests.md:
     62% of executive bills enacted on fresh seeds instead of 15% before it; the config refuses both with a model president, who is not
-    told them). On the deterministic engine it is the exploration profile plus those."""
+    told them), and, on the deterministic engine,
+    ADR-051's blank return: 0.25 of those who gave up and of those who left come back to vote blank for president (the
+    owner's call, 2026-12-27 and 28; confirmed on seeds 1001-1030, never run with a model). On the deterministic engine it
+    is the exploration profile plus those."""
     explored = exploration_config(config)
     return dataclasses.replace(
         explored,
@@ -282,7 +285,8 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
             turnout_cost=explored.vote.turnout_cost if explored.llm.enabled else 0.02,
             # ADR-045: calibrated on the model engine only; the twin keeps ADR-039's calibration
             habitual_abstention=0.05 if explored.llm.enabled else 0.0,
-            **(PRESS if explored.llm.enabled else {}),
+            # ADR-046's press on the model engine; ADR-051's blank return on the twin, untested with a model
+            **(PRESS if explored.llm.enabled else {"blank_return_gave_up": 0.25, "blank_return_left": 0.25}),
         ),
         agents=dataclasses.replace(explored.agents, forum_size=10),
         # ADR-048: the rule engine only, a model president's briefing does not tell these rules
@@ -357,7 +361,7 @@ PROFILES: dict[str, Callable[[PolityConfig], PolityConfig]] = {
 }
 """--profile: what each profile does to the flagship config. run_polity_seed_sweep.py reads the keys."""
 
-PROFILE_VERSIONS: dict[str, int] = {"flagship": 12, "exploration": 12, "scenario": 18}
+PROFILE_VERSIONS: dict[str, int] = {"flagship": 12, "exploration": 12, "scenario": 19}
 """Bump a profile's number whenever its resolved config changes, the flagship base in `flagship_config` included
 (the flagship profile IS that base). A profile changed after it shipped (the scenario profile took ADR-038's
 economic-voting weight and ADR-039's turnout cost days after its first sweep), and the earlier sweeps can be

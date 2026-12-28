@@ -14,7 +14,7 @@ from api.domain.polity.citizen import Citizen, Office, Role
 from api.domain.polity.config import PolityConfig, PolityConfigError, load_config
 from api.domain.polity.journal import Journal
 from api.domain.polity.parties import Party
-from api.domain.polity.profiles import PROFILES, apply_profile, flagship_config
+from api.domain.polity.profiles import PROFILES, flagship_config
 from api.domain.polity.run_polity_simulation import (
     _hold_legislative_election, _hold_presidential_election, _presidential_ballots, _referendum_ballots, _voters, blank_returners, run_simulation,
 )
@@ -51,10 +51,15 @@ def _ids(citizens: list[Citizen], config: PolityConfig, tick: int = 0) -> set[in
     return {c.citizen_id for c in blank_returners(citizens, NOMINEES, config, tick, None)}
 
 
-def test_the_settings_ship_off_in_every_profile_are_shares_and_refuse_the_models_ballots(tmp_path: Path) -> None:
+def test_only_the_scenario_rule_runs_have_them_on_and_they_are_shares_and_refuse_the_models_ballots(tmp_path: Path) -> None:
     config = load_config()
-    for built in (config, *(apply_profile(name, config) for name in PROFILES)):
-        assert (built.vote.blank_return_gave_up, built.vote.blank_return_left) == (0.0, 0.0)
+    assert (config.vote.blank_return_gave_up, config.vote.blank_return_left) == (0.0, 0.0)
+    for name in PROFILES:
+        for engine in ("deterministic", "llm"):
+            built = flagship_config(engine=engine, years=2, population=50, seats=8, seed=1, output_dir=tmp_path,
+                                    max_batch_replays=0, provider=None, workers=1, profile=name)
+            share = 0.25 if (name, engine) == ("scenario", "deterministic") else 0.0
+            assert (built.vote.blank_return_gave_up, built.vote.blank_return_left) == (share, share), (name, engine)
     for setting, value, mode in (("blank_return_gave_up", 1.5, "utility"), ("blank_return_gave_up", 0.5, "llm"),
                                  ("blank_return_left", 0.5, "llm")):
         raw = json.loads(json.dumps(config.raw))

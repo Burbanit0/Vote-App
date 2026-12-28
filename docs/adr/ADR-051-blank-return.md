@@ -1,8 +1,8 @@
 # ADR-051: some of those who stay home come back to vote blank (amends ADR-021)
 
-**Status**: Accepted — built, off by default (`vote.blank_return_gave_up` and `vote.blank_return_left` 0). No profile turns
-either on. The owner picked 0.25 for both (2026-12-27); it passes on the confirmation seeds
-([results](../plan/polity/blank-vote.md#results-of-steps-4-and-5)) and is not turned on.
+**Status**: Accepted — built, off by default (`vote.blank_return_gave_up` and `vote.blank_return_left` 0), and on at 0.25
+for both in the scenario profile's rule runs since version 19 (the owner's call, 2026-12-28). The owner picked 0.25 on
+2026-12-27; it passes on the confirmation seeds ([results](../plan/polity/blank-vote.md#results-of-steps-4-and-5)).
 **Date**: 2026-12-27
 **Context**: in the scenario profile 1 to 2% of voters vote blank for president, while 6 to 10% of all citizens stay home
 who would have found nobody acceptable ([count, studies and estimate](../plan/polity/blank-vote.md)). The owner expects more
@@ -43,9 +43,15 @@ Run on 2026-12-27 ([step 5](../plan/polity/blank-vote.md#results-of-steps-4-and-
 both, every run keeps its label, so no new label, and it is not shown to be more varied. At 100 citizens the blank reaches 10% in
 4 runs of 10 (1 today), which meets the plan's falsifier there: the expectation is wrong at that size.
 
+## Turned on (2026-12-28)
+
+In the scenario profile, on the rule engine only: nothing was run with a model, so a model run keeps both at 0, as it
+does not get ADR-048's coalition rules. Scenario version 18 to 19: an earlier scenario checkpoint does not resume.
+[What it changes, and which published figures predate it](../plan/polity/blank-vote.md#turned-on-in-the-scenario-profiles-rule-runs).
+
 ## Not settled
 
-- **Turning it on**, and on which engine: the owner's call.
+- **A model run.** The setting is untested there, and refused with `vote.mode: llm`.
 - **The share.** No study gives how many abstainers would come back to vote blank.
 - **Turnout.** From a share of 0.5 of those who left, more than a third of runs go above ADR-039's band (seeds 1-30).
 - **Forecasts** (today's ballots, for a president's method stakes and a referendum) do not count returners.
