@@ -282,6 +282,19 @@ PYTHONHASHSEED=0 python scripts/polity_blank_count.py --profile scenario \
 | How many came back | `blank voters who came back` |
 | Diversity | `diversity:` |
 
+#### How the plan is read (fixed before the first run)
+
+Rules 1 to 3 are taken as written: a **value** is one arm (a variant and a share), and it passes with at least 20 of the 30 runs inside the band at 100 citizens **and** at 500. The expectations above are looser, so their reading is fixed here:
+
+- **Blank and turnout rises** are in points, against today's arm of the same size: blank pooled over elections as a share of voters, turnout as 1 minus the abstainers' share of registered.
+- **"Those who gave up are too few to matter"** holds if each gave-up-only arm adds under 1 point of blank at both sizes.
+- **"With those who left"** means every arm that brings them back: left only and both. The ranges (2 to 7 points of blank, 1.5 to 6.5 of turnout) are taken without tolerance. The falsifier is read apart: turnout up with blank not up, or turnout up by more points than the returners are of registered.
+- **"The band breaks from 0.5"** is marked on the left-only and both arms at 0.5: held with more than 10 of 30 runs above 0.85, wrong with 20 or more inside.
+- **The mandate** is the mean over winners, as a drop relative to today's (the median is reported too). **"Recalls move beyond the spread between seeds"** means the arm's mean recalls per run differ from today's by more than the standard deviation of today's 30 runs.
+- **"The blank wins no presidential election"** is wrong if it wins one, in any arm at either size.
+- In section 4, only **E6** concerns this step; E1 to E5 and E7 are about consequences that are not built.
+- The script prints a diversity line on every arm. It is not step 5 (seeds 1-10 at the value picked) and is not read here.
+
 ## 9. The order of work after it
 
 The owner's "Reasons first" and "Wait for the list" (S4) set it:
