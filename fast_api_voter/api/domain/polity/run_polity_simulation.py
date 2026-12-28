@@ -125,7 +125,7 @@ from api.domain.polity.regime import refusal_succeeds
 from api.domain.polity.salience import raise_salience, reached, sample_heard
 from api.domain.polity.progress import HeartbeatClient, ProgressTracker
 from api.domain.polity.snapshots import expected_snapshot_rows, is_snapshot_tick, write_snapshot
-from api.domain.polity.citizen import EXITED, Citizen, LatentStructure, Office, Role, generate_population, latent_structure
+from api.domain.polity.citizen import DISENGAGED, EXITED, Citizen, LatentStructure, Office, Role, generate_population, latent_structure
 from api.domain.polity.codebook import BallotFormat, EventType, PressureAct, ReactionMotif
 from api.domain.polity.compaction import compact_run
 from api.domain.polity.config import (
@@ -281,6 +281,8 @@ from api.domain.polity.sortition_chamber import select_sortition_chamber
 from api.domain.polity.simple_rules import (
     BLANK_LABEL,
     reads_press,
+    returns_to_vote_blank,
+    candidate_utility,
     candidate_label,
     apply_party_move,
     founding_lock_ticks,
@@ -2957,14 +2959,31 @@ def stays_home(citizen: Citizen, config: PolityConfig, tick: int) -> bool:
     return int(hashlib.sha256(f"{config.run.seed}:{tick}:{citizen.citizen_id}:home".encode()).hexdigest()[:8], 16) < share * 2**32
 
 
+def blank_returners(
+    citizens: list[Citizen], nominees: list[Citizen], config: PolityConfig, tick: int, incumbent: IncumbentRecord | None,
+) -> list[Citizen]:
+    """ADR-051: who, having given up or left (ADR-021), comes back at this presidential election to vote blank: their
+    fixed draw is under their group's share, life does not keep them away (ADR-045) and no candidate is acceptable to
+    them, by the utility every ballot uses. Nobody while the Blank is not a choice."""
+    shares = {DISENGAGED: config.vote.blank_return_gave_up, EXITED: config.vote.blank_return_left}
+    if not config.institutions.blank_vote_enabled or not any(shares.values()):
+        return []
+    return [
+        citizen for citizen in citizens
+        if returns_to_vote_blank(config.run.seed, citizen.citizen_id, shares.get(citizen.engagement or "", 0.0))
+        and not stays_home(citizen, config, tick)
+        and all(candidate_utility(citizen, c, config.vote, incumbent) < -citizen.blank_threshold for c in nominees)
+    ]
+
+
 def _abstention_causes(
-    citizens: list[Citizen], config: PolityConfig, tick: int, *, indifferent: int = 0, blank_only: int = 0,
+    citizens: list[Citizen], config: PolityConfig, tick: int, *, indifferent: int = 0, blank_only: int = 0, returned: int = 0,
 ) -> dict[str, int]:
     """Why those an election counts in `abstained` did: they gave up (ADR-021), life kept them away (ADR-045), no
     candidate was worth the trip (ADR-039), or their ballot held only a Blank that is not a choice. Only the causes
     someone had."""
     causes = {
-        "gave_up": sum(not c.engaged for c in citizens),
+        "gave_up": sum(not c.engaged for c in citizens) - returned,  # ADR-051: the returners voted
         "away": sum(c.engaged and stays_home(c, config, tick) for c in citizens),
         "indifferent": indifferent,
         "blank_only": blank_only,
@@ -2986,7 +3005,8 @@ def _presidential_ballots(
     citizens: list[Citizen], nominees: list[Citizen], config: PolityConfig, journal: Journal, tick: int,
     llm_client: LlmClientProtocol | None, incumbent: IncumbentRecord | None,
 ) -> tuple[list[list[str]], int]:
-    """Every ballot the election counts, and how many voters abstained (S4.1, D2).
+    """Every ballot the election counts, and how many voters abstained (S4.1, D2). Those who come back to vote blank
+    (ADR-051, `blank_returners`) are counted with a ballot that holds the Blank alone, so no runoff counts them for a finalist.
 
     `vote.mode` "llm" on a run with a model: vote_cast casts every ballot, as before S4.1.
     Otherwise -- and always on the deterministic engine -- utility_ballot casts them
@@ -3000,6 +3020,7 @@ def _presidential_ballots(
         assert llm_client is not None
         _journal_vote_decisions(journal, tick, cast_votes(sample, nominees, config, llm_client), nominees, config, audit=True)
     ballots = [ballot for ballot in cast if ballot is not None]
+    ballots += [[BLANK_LABEL] for _ in blank_returners(citizens, nominees, config, tick, incumbent)]
     return ballots, len(citizens) - len(ballots)
 
 
@@ -3084,13 +3105,13 @@ def _hold_presidential_election(
     invalidated = False
     blank_share_value: float | None = None
     all_candidate_ids: set[int] = set()
-    abstained = indifferent = blank_only = 0
+    abstained = indifferent = blank_only = returned = 0
     if nominees:
         all_candidate_ids = {c.citizen_id for c in nominees}
-        ballots, abstained = _presidential_ballots(
-            citizens, nominees, config, journal, tick, llm_client, _judged_incumbent(citizens, incumbent_id, config, policy),
-        )
-        indifferent = len(_voters(citizens, config, tick)) - len(ballots)
+        judged = _judged_incumbent(citizens, incumbent_id, config, policy)
+        ballots, abstained = _presidential_ballots(citizens, nominees, config, journal, tick, llm_client, judged)
+        returned = len(blank_returners(citizens, nominees, config, tick, judged))
+        indifferent = len(_voters(citizens, config, tick)) - (len(ballots) - returned)
         if ballots_out is not None:
             ballots_out[:] = ballots
         offered = [candidate_label(c) for c in nominees]
@@ -3190,7 +3211,8 @@ def _hold_presidential_election(
                 candidate_ids=sorted(all_candidate_ids),
                 barred_candidate_ids=sorted(barred_next),
                 next_attempt_tick=new_pending_rerun.next_tick,
-                abstained_by=_abstention_causes(citizens, config, tick, indifferent=indifferent),
+                abstained_by=_abstention_causes(citizens, config, tick, indifferent=indifferent, returned=returned),
+                returned_blank=returned or OMIT,
             ),
             citizen_id=None,
         )
@@ -3222,13 +3244,20 @@ def _hold_presidential_election(
     # ambiguous -- they are already documented as non-representative
     # (uniform/seed=42, THEORY.md §10.10).
     turnout_abstained = abstained if abstained else OMIT  # S4.1: present once anyone stays home
-    abstained_by = _abstention_causes(citizens, config, tick, indifferent=indifferent, blank_only=blank_only) if abstained else OMIT
+    abstained_by = _abstention_causes(
+        citizens, config, tick, indifferent=indifferent, blank_only=blank_only, returned=returned,
+    ) if abstained else OMIT
+    returned_blank = returned or OMIT
     outcome_event: Event = (
-        Elected(office=Office.PRESIDENT.value, attempt=attempt, forced=forced, abstained=turnout_abstained, abstained_by=abstained_by)
+        Elected(
+            office=Office.PRESIDENT.value, attempt=attempt, forced=forced, abstained=turnout_abstained,
+            abstained_by=abstained_by, returned_blank=returned_blank,
+        )
         if winner is not None
         else ElectionNoWinner(
             office=Office.PRESIDENT.value, attempt=attempt, forced=forced,
             reason="no_candidates" if not nominees else OMIT, abstained=turnout_abstained, abstained_by=abstained_by,
+            returned_blank=returned_blank,
         )
     )
     journal.write_event(

@@ -1,0 +1,43 @@
+# ADR-051: some of those who stay home come back to vote blank (amends ADR-021)
+
+**Status**: Accepted — built, off by default (`vote.blank_return_gave_up` and `vote.blank_return_left` 0). No profile turns
+either on; the [test plan](../plan/polity/blank-vote.md#test-plan-not-run) has not been run.
+**Date**: 2026-12-27
+**Context**: in the scenario profile 1 to 2% of voters vote blank for president, while 6 to 10% of all citizens stay home
+who would have found nobody acceptable ([count, studies and estimate](../plan/polity/blank-vote.md)). The owner expects more
+people to vote when the blank is in the result, and a part of them to stay home still.
+
+## Decision (the owner's, 2026-12-27)
+
+At a **presidential** election, a citizen comes back to vote blank when all of these hold:
+
+- they gave up (`disengaged`) or left (`exited`), ADR-021;
+- no candidate on the field is acceptable to them, by the utility every ballot uses;
+- ADR-045's habitual abstention does not keep them away;
+- their draw, fixed for the run from (seed, citizen), is under their group's share. A larger share keeps a smaller one's
+  returners.
+
+Their ballot holds the blank alone: it counts in the first round, in the 50% rule and against the winner's mandate, and for
+no finalist in a runoff. Nothing else of ADR-021 changes: their state stays, they sign no petition and cast no legislative,
+confidence or referendum vote. The condition is that the blank counts among the valid votes
+(`institutions.blank_vote_enabled`); at a legislative election it gets no seat and is outside the threshold, so nobody comes
+back there. ADR-039's indifferent abstainers stay home.
+
+The outcome event records `returned_blank` when some did; `abstained` and `abstained_by.gave_up` drop by as many. Both
+settings are refused with `vote.mode: llm`.
+
+## Alternatives set aside
+
+- **One share for both groups**: which group comes back is not known, and those who only gave up are too few to move
+  anything (under 1 point of blank), so the two are tested apart.
+- **A full ranking under the blank**, as other blank voters cast: a citizen who came back to say "none" would help pick
+  the winner.
+- **A fresh draw at each tick** (ADR-045's way): the same people returning keeps runs comparable across shares.
+- **A fixed list of reasons written by us**: not adopted; the list waits for a model chamber, and the consequences with it.
+
+## Not settled
+
+- **The share.** No study gives how many abstainers would come back to vote blank.
+- **Turnout.** A first-order estimate puts more than a third of runs above ADR-039's band from a share of about 0.5.
+- **Forecasts** (today's ballots, for a president's method stakes and a referendum) do not count returners.
+- A newcomer who takes a citizen's slot (ADR-035) takes the slot's draw.

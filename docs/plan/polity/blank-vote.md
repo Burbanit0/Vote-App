@@ -1,6 +1,6 @@
 # The blank vote with consequences: the count, the studies, the questions
 
-> **status:** written 2026-12-27; the owner answered Q1 to Q4 the same day ([section 7](#7-the-owners-answers-and-what-is-still-open)). **Nothing is built**: no setting, no test, no ADR. A first step is designed ([section 8](#8-the-first-step-some-of-those-who-stay-home-vote-blank)) and waits for [S1 to S3](#10-questions-before-coding). The count below is a description, not a confirmatory test. [Item 4 of the 0.4.0 features](features-0.4.0.md) has the choices already made (2026-12-25): enough blank votes make the citizen chamber examine the issue and weaken the leader's mandate, up to a cap; voters pick a reason from a list the chamber writes, with "other"; blanks are tested inside and outside the valid votes, at 5%, 10% and 20%.
+> **status:** written 2026-12-27; the owner answered the same day ([section 7](#7-the-owners-answers-and-what-is-still-open)). **The first step is built, off** ([section 8](#8-the-first-step-some-of-those-who-stay-home-vote-blank), [ADR-051](../../adr/ADR-051-blank-return.md)): no profile turns it on, and its [test plan](#test-plan-not-run) has not been run. The consequences (the chamber's bill, the weaker mandate) wait for the list of reasons. The count below is a description, not a confirmatory test. [Item 4 of the 0.4.0 features](features-0.4.0.md) has the choices already made (2026-12-25): enough blank votes make the citizen chamber examine the issue and weaken the leader's mandate, up to a cap; voters pick a reason from a list the chamber writes, with "other"; blanks are tested inside and outside the valid votes, at 5%, 10% and 20%.
 
 ## In short
 
@@ -159,11 +159,22 @@ Answered 2026-12-27. Q2 is in the owner's own words; the others are the option p
 | # | Question | Answer | What it changes |
 |---|---|---|---|
 | Q1 | Reasons before consequences? | "Reasons first" | The order of work, [section 9](#9-the-order-of-work-after-it) |
-| Q2 | May a citizen with nobody acceptable vote blank instead of staying home? (offered: both groups, only those who gave up, neither) | "If blank vote is in the result, people would go voted more but I do expect a part of them to stay home still I am not sure which group thought" | Read here as: **some come back and vote blank, some still stay home**; which group is to be tested. The reading is to be confirmed (S2). Section 8 |
+| Q2 | May a citizen with nobody acceptable vote blank instead of staying home? (offered: both groups, only those who gave up, neither) | "If blank vote is in the result, people would go voted more but I do expect a part of them to stay home still I am not sure which group thought" | Read here as: **some come back and vote blank, some still stay home**; which group is to be tested. Confirmed by S2 below. Section 8 |
 | Q3 | Who writes the list of reasons? | "Wait for a model chamber": the 25 December choice stays as it is | **The suggested fixed list of four is not adopted.** The reasons need model runs on the GPU, so that part waits |
 | Q4 | What does the examination do? | "Put a bill to a vote": the chamber puts a bill on the most-cited issue before the assembly, voted on like any other | A new power for the chamber; [ADR-009](../../adr/ADR-009-ordinary-legislation.md) changes when it is built |
 
-**Not answered. The suggestions below are not agreed.**
+**The first step's questions, answered 2026-12-27** (the option picked):
+
+| # | Question | Answer |
+|---|---|---|
+| S1 | What makes the blank "count in the result"? | "Counted in valid votes": presidential elections only, for now |
+| S2 | Is Q2 read right, with a share for each group? | "Yes, test both groups": both start at 0, 25%, 50% and 75% are tested, and the owner chooses a value after the results. Asked with the estimate that at 50% for both, 13 of 30 societies go above the realistic turnout range |
+| S3 | What does a returner's ballot carry into a runoff? | "Stays blank": it does not help choose between the finalists |
+| S4 | Do the consequences wait for the list too? | "Wait for the list": **the suggestion was not taken.** The chamber's bill and the weaker mandate come after the list a model chamber writes |
+
+S5 (which issue the examination could use before a list exists) falls with S4 for now. S6 (the confirmation seeds) was not put to the owner: **the manager chose 121-150.** S7 (the 50% rule) was not asked: the rule stays because nothing changes it, not because the owner decided it.
+
+**Not answered. The suggestions below are not agreed.** Q5 to Q8 and Q10 to Q11 concern the consequences, so they can wait with them.
 
 | # | Question | Suggestion |
 |---|---|---|
@@ -178,11 +189,11 @@ Answered 2026-12-27. Q2 is in the owner's own words; the others are the option p
 
 ## 8. The first step: some of those who stay home vote blank
 
-Designed, not built. It needs no model and no list of reasons.
+Built 2026-12-27, off ([ADR-051](../../adr/ADR-051-blank-return.md)). It needs no model and no list of reasons.
 
 ### The condition: "blank counts in the result"
 
-It can mean that the blank is counted inside the valid votes, that it can change who is elected, or that it has item 4's new consequences. **Taken here: the blank is a choice counted inside the valid votes** (`institutions.blank_vote_enabled`). Today that is so at the presidential first round, where it can also force a runoff, reach it or cancel the election. It is not so at the legislative election, where a blank gets no seat and is left out of the threshold. So **step 1 is presidential only**, and in item 4's "outside" test nobody would come back. The condition is a rule of the run: citizens decide before the count, so no threshold is read (S1).
+It can mean that the blank is counted inside the valid votes, that it can change who is elected, or that it has item 4's new consequences. **Taken here: the blank is a choice counted inside the valid votes** (`institutions.blank_vote_enabled`). Today that is so at the presidential first round, where it can also force a runoff, reach it or cancel the election. It is not so at the legislative election, where a blank gets no seat and is left out of the threshold. So **step 1 is presidential only**, and in item 4's "outside" test nobody would come back. The condition is a rule of the run: citizens decide before the count, so no threshold is read.
 
 ### Who comes back
 
@@ -195,21 +206,21 @@ A citizen comes back at a presidential election when all of these hold:
 
 The others stay home: those who would find someone acceptable, the rest of the two groups, and the **indifferent** of [ADR-039](../../adr/ADR-039-turnout-cost.md). The indifferent see too little difference between their best candidate and the blank to make the trip; some of them have nobody acceptable (0.4 to 0.7% of registered), and ADR-039 is left as it is.
 
-**What they cast:** a blank and nothing else, so they are not counted for a finalist in a runoff (S3).
+**What they cast:** a blank and nothing else, so they are not counted for a finalist in a runoff.
 
 **What else stays ADR-021's:** their state does not change. They sign no petition and cast no legislative, confidence or referendum vote, and leaving is still final as a state. Only "a disengaged or exited citizen abstains" is amended.
 
 ### How many
 
-Two settings, shares from 0 to 1, **0 by default**: `vote.blank_return_gave_up` and `vote.blank_return_left`. That gives the three variants: only those who gave up (s, 0), only those who left (0, s), both (s, s). Each citizen's draw is fixed, from a hash of the run's seed and their id, as ADR-045 does per tick: the same people return at every election, a larger share keeps the smaller share's returners, and no random stream is read.
+Two settings, shares from 0 to 1, **0 by default**: `vote.blank_return_gave_up` and `vote.blank_return_left`. That gives the three variants: only those who gave up (s, 0), only those who left (0, s), both (s, s). Each citizen's draw is fixed, from the run's seed and their id, as ADR-046 draws who reads the press: the same people return at every election, a larger share keeps the smaller share's returners, and no other random stream moves. A newcomer who takes a citizen's place (ADR-035) takes their draw with the id.
 
 **No study gives the share of abstainers who would come back to vote blank.** The nearest figure is India's "none of the above": about two thirds of those who chose it would otherwise have abstained. That is a share of blank voters, not of abstainers, the option has no consequence there, and nobody in that study has "left politics". Read as "two thirds of blank voters are returners", it would mean a share of about a quarter to a third here (0.36 at 100 citizens, 0.28 at 500), a transfer too weak to set a default on. **Values to test: 0 (today), 0.25, 0.5, 0.75.** Not 1: the owner expects a part to stay home.
 
 ### Built off, and what stays identical
 
-At 0: the same journals byte for byte, no new journal key, no random draw, no golden journal moved. What does move is the config hash (two new settings): the three profiles take a new version, the fingerprints and the explorer fixture's manifest are regenerated, and a checkpoint from before does not resume.
+At 0, a run journals what it journaled before: no new key, no random draw, **no golden journal moved**. What does move is the config hash (two new settings): the three profiles take a new version (flagship 12, exploration 12, scenario 18), the fingerprints and the explorer fixture's manifest are regenerated, and a checkpoint from before does not resume.
 
-On: the presidential result (and a cancelled election) records how many returned, only when some did, and `abstained` and `abstained_by.gave_up` drop by the same number. Refused when a model casts the ballots (`vote.mode: llm`). No profile turns it on before the test below.
+On: the presidential outcome (`elected`, `election_no_winner` or `election_invalidated`) records `returned_blank`, only when some did, and `abstained` and `abstained_by.gave_up` drop by the same number. Refused with `vote.mode: llm`. Nobody comes back while the blank is not a choice. The forecasts a president or a referendum reads (today's ballots) do not count returners. In a run with model agents, the count is part of the public record they are told.
 
 ### Expected effects
 
@@ -241,39 +252,42 @@ Ten seeds (1-10) on one commit at the value chosen: block labels, their entropy,
 
 ### Test plan (not run)
 
+To be run once step 1 is merged. Rules fixed here, before any run:
+
 1. Scenario profile, rule engine, 30 years, 100 and 500 citizens, **seeds 1-30**: today, then 0.25, 0.5 and 0.75 for each of the three variants.
 2. Read: blank share, thresholds reached, turnout, mandate, recalls, runoffs the blank reaches and wins.
-3. **A value may enter the scenario profile if** at least two thirds of the 30 runs keep their mean turnout inside 0.5 to 0.85. No data says which share is right, so the test shows what each does; the owner picks.
-4. The value picked is read once on **seeds 61-90**, same rule. Those seeds have been read by the [coalition and re-election tests](coalition-rules-tests.md), not for blank votes (S6).
+3. **A value may enter the scenario profile if**, at both sizes, at least two thirds of the 30 runs keep their mean presidential turnout inside 0.5 to 0.85. No data says which share is right, so the test shows what each does; the owner picks.
+4. The value picked is read once on **seeds 121-150** (the manager's choice: no test page names them, and the catalogue's seeds are 100,000 and above), same rule.
+5. Diversity: seeds 1-10 at the value picked, as above.
+
+```bash
+cd fast_api_voter
+# today
+PYTHONHASHSEED=0 python scripts/polity_blank_count.py --profile scenario --out today.json
+# one arm: S and L are 0.25, 0.5 or 0.75, or 0 for the group left out
+PYTHONHASHSEED=0 python scripts/polity_blank_count.py --profile scenario \
+    --set vote.blank_return_gave_up=S --set vote.blank_return_left=L --out arm.json
+# 500 citizens: add --population 500 --seats 75
+# confirmation: add --first-seed 121
+# diversity: add --seeds 10
+```
+
+| Read | Line the script prints |
+|---|---|
+| Blank share and thresholds | `president, first round` |
+| Turnout and the band | `runs: ... inside the 0.5-0.85 band` |
+| Mandate | `winners: ... mandate` |
+| Recalls, cancellations | `recalls:` |
+| Runoffs the blank reaches and wins | `runoffs: ... Blank a finalist in ... Blank won` |
+| How many came back | `blank voters who came back` |
+| Diversity | `diversity:` |
 
 ## 9. The order of work after it
 
-| Can be built without a model | Waits for a model chamber |
-|---|---|
-| Step 1 above | The list of reasons with "other" |
-| A record of one issue for each blank voter | Voters picking a reason from that list |
-| The 5, 10 and 20% thresholds and the capped effect on the mandate (Q5 to Q8 open) | Anything keyed on a reason in the chamber's words |
-| The chamber's bill (Q4), if it may work from that issue (S5) | |
+The owner's "Reasons first" and "Wait for the list" (S4) set it:
 
-A rule voter cannot read a written list. So when the list comes, either voters are model-cast too, or the list is limited to what rules read (issues, the incumbent's record).
+1. Step 1, built. Then its test plan.
+2. **The list of reasons**, written by a model chamber, with "other". It needs model runs on the GPU. A rule voter cannot read a written list, so either voters are model-cast too, or the list is limited to what rules read (issues, the incumbent's record).
+3. **Then the consequences:** the 5, 10 and 20% thresholds, the capped effect on the mandate (Q5 to Q8 open) and the chamber's bill (Q4).
 
-**Can the examination (Q4) work before any list exists?** Technically yes. The rule engine knows the issue each blank voter weighs most (`issue_priorities`), so "the most-cited issue" can be counted, and the chamber can draft a bill on it, moving policy toward its members' median. But the issue one weighs most is not necessarily why one votes blank. The issue with the largest weighted gap to their best candidate is closer to that, and the engine knows it too. This is the owner's choice (S5).
-
-## 10. Questions before coding
-
-Needed for step 1:
-
-| # | Question | Suggestion |
-|---|---|---|
-| S1 | What makes the blank "count in the result"? | **Counted inside the valid votes**: presidential only today. A legislative consequence, if built, brings the legislative election in |
-| S2 | Is Q2 read right (some come back, some stay home), with a separate share for those who gave up and those who left? | **Yes**, both built, both 0, the values above tested |
-| S3 | What does a returner's ballot carry into a runoff? | **Nothing but the blank.** They came back to say "none". Under the two-round count they then change who is elected only if the blank reaches the runoff. A full ranking, like other blank voters', would have them help pick the winner |
-
-Not blocking step 1:
-
-| # | Question | Suggestion |
-|---|---|---|
-| S4 | "Reasons first" and a list that waits for a model: do the consequences wait too? | **No**: step 1 and the recorded issue stand for the reasons for now; consequences may follow without the list. This loosens your Q1 answer, so it is yours to say |
-| S5 | May the examination work, before the list exists, from an issue the rule engine records for each blank voter? | **Yes**: the issue with the largest weighted gap to their best candidate, rather than the one they weigh most |
-| S6 | Seeds 61-90 were already read by other tests: confirm on them, or on 121-150, which no test page names? | **121-150** |
-| S7 | Keep the 50% rule as it is ([section 5](#5-the-50-rule))? | **Yes** |
+For later, when the examination is designed: the rule engine could count an issue for each blank voter before any list exists (the one they weigh most, `issue_priorities`, or closer to why they voted blank, the one with the largest weighted gap to their best candidate). Under S4 nothing waits on that.

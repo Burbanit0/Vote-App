@@ -1,14 +1,17 @@
-"""How many citizens vote blank today, on the rule engine (docs/plan/polity/blank-vote.md). A description, not a test.
+"""The blank vote on the rule engine (docs/plan/polity/blank-vote.md): how many vote blank, and every quantity the
+test plan of ADR-051 reads. It reports; it decides nothing.
 
 Usage (from fast_api_voter/):
     PYTHONHASHSEED=0 python scripts/polity_blank_count.py [--population 100] [--seats 14] [--first-seed 1] [--seeds 30]
-        [--years 30] [--workers 6] [--out rows.json]
+        [--years 30] [--workers 6] [--out rows.json] [--profile scenario] [--set SECTION.FIELD=VALUE ...]
+
+`--set vote.blank_return_gave_up=0.5` sets what no profile turns on (value in JSON).
 
 A rule run journals a presidential election's blank share only when it invalidates the election, so the presidential
 ballots are read by wrapping the engine's own ballot builder. The legislative counts come from the journal. For both,
 "no acceptable choice" among abstainers is what each would have found had they gone: no candidate, or no party,
 within their blank line. Abstainers are split by why they stayed home: gave up (ADR-021, may come back), left for
-good, or indifferent (ADR-039).
+good, or indifferent (ADR-039). Those who come back to vote blank (ADR-051) are counted apart, not as abstainers.
 """
 from __future__ import annotations
 
@@ -24,11 +27,16 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from polity_realism import with_settings  # noqa: E402
 from api.domain.polity import run_polity_simulation as engine  # noqa: E402
+from api.domain.polity.config import validate_config  # noqa: E402
 from api.domain.polity.legitimacy import mandate_strength  # noqa: E402
 from api.domain.polity.profiles import flagship_config  # noqa: E402
+from api.domain.polity.run_digest import build_digest  # noqa: E402
 from api.domain.polity.simple_rules import BLANK_LABEL, candidate_utility, choose_party, utility_ballot  # noqa: E402
+from api.domain.polity.trajectory import diversity, pairwise_distances  # noqa: E402
 from api.engine.utils.simulation_ranked_utils import (  # noqa: E402
     _first_choice_tally, _runoff_finalists, get_two_round_winner,
 )
@@ -53,9 +61,11 @@ def two_rounds(ballots: list[list[str]]) -> dict[str, Any]:
     winner = next((label for label, votes in tally.items() if votes > len(ballots) // 2), None)
     if winner is None:
         finalists = _runoff_finalists(tally, 0)
-        counted = [next(label for label in ballot if label in finalists) for ballot in ballots]
+        # a ballot that ranks neither finalist (a returner's lone Blank) counts for none
+        counted = [label for ballot in ballots for label in [next((c for c in ballot if c in finalists), None)] if label]
         winner = max(finalists, key=counted.count)
-        neither = sum(ballot.index(BLANK_LABEL) < min(ballot.index(f) for f in finalists if f != BLANK_LABEL) for ballot in ballots)
+        others = [f for f in finalists if f != BLANK_LABEL]
+        neither = sum(next((c for c in ballot if c == BLANK_LABEL or c in others), None) == BLANK_LABEL for ballot in ballots)
         reading["round2"] = {
             "blank": counted.count(BLANK_LABEL), "neither": neither, "blank_finalist": BLANK_LABEL in finalists,
             "tied": len({counted.count(f) for f in finalists}) < len(finalists),
@@ -68,8 +78,8 @@ def two_rounds(ballots: list[list[str]]) -> dict[str, Any]:
     return reading
 
 
-def read_run(profile: str, population: int, seats: int, years: int, seed: int) -> list[dict[str, Any]]:
-    """One run's elections, one row each."""
+def read_run(profile: str, population: int, seats: int, years: int, settings: Sequence[str], seed: int) -> list[dict[str, Any]]:
+    """One run's elections, one row each, and one "run" row."""
     rows: list[dict[str, Any]] = []
     assembly_abstainers: dict[int, tuple[dict[str, int], dict[str, int]]] = {}
     original = engine._presidential_ballots
@@ -83,12 +93,14 @@ def read_run(profile: str, population: int, seats: int, years: int, seed: int) -
             v.citizen_id for v in engine._voters(citizens, config, tick)
             if utility_ballot(v, nominees, config.vote, incumbent=incumbent) is not None
         }
-        assert len(cast) == len(ballots)
-        home = [c for c in citizens if c.citizen_id not in cast]
+        returned = {c.citizen_id for c in engine.blank_returners(citizens, nominees, config, tick, incumbent)}
+        assert len(cast) + len(returned) == len(ballots)
+        home = [c for c in citizens if c.citizen_id not in cast | returned]
         hidden = [c for c in home if max(candidate_utility(c, n, config.vote, incumbent) for n in nominees) < -c.blank_threshold]
         rows.append({
             "office": "president", "tick": tick, "registered": len(citizens), "abstained": abstained,
-            "candidates": len(nominees), "why": by_cause(home), "hidden_why": by_cause(hidden), **two_rounds(ballots),
+            "candidates": len(nominees), "why": by_cause(home), "hidden_why": by_cause(hidden), "returned": len(returned),
+            **two_rounds(ballots),
         })
         return ballots, abstained
 
@@ -111,8 +123,11 @@ def read_run(profile: str, population: int, seats: int, years: int, seed: int) -
                 engine="deterministic", years=years, population=population, seats=seats, seed=seed,
                 output_dir=Path(out), max_batch_replays=0, provider=None, workers=1, profile=profile,
             )
+            config = with_settings(config, settings)
+            validate_config(config)
             journal = engine.run_simulation(config, run_id="blank-count")
             events = [json.loads(line) for line in journal.read_text().splitlines()]
+            trajectory = build_digest(journal, config, run_id="blank-count", outcome="completed", resume=False)["trajectory"]
     finally:
         engine._presidential_ballots = original
         engine._hold_legislative_election = original_assembly
@@ -131,9 +146,18 @@ def read_run(profile: str, population: int, seats: int, years: int, seed: int) -
         e["payload"]["next_attempt_tick"]: "recall" if e["payload"].get("recalled_citizen_id") is not None else "no winner"
         for e in events if e["event_type"] == "snap_election_triggered"
     }
+    cancelled = {e["tick"] for e in events if e["event_type"] == "election_invalidated"}
+    # The run itself, read as the digest reads it: the turnout band and the archetype are trajectory.py's
+    rows.append({
+        "office": "run", "turnout": statistics.mean(p["turnout"] for p in trajectory["elections"]),
+        "turnout_in_band": "turnout" not in trajectory["plausibility_failed"],
+        "recalls": sum(e["event_type"] == "recalled" for e in events), "cancelled": len(cancelled),
+        "archetype": trajectory["archetype"], "yearly": trajectory["yearly"],
+    })
     for row in rows:
         if row["office"] == "president":
             row["snap_after"] = snap.get(row["tick"])  # None: a scheduled election
+            row["cancelled"] = row["tick"] in cancelled  # by the 50% rule: its count elected nobody
         row.update(profile=profile, population=population, seed=seed, ticks_per_year=config.run.ticks_per_year, years=years)
     return rows
 
@@ -188,7 +212,21 @@ def return_estimate(president: list[dict[str, Any]]) -> None:
                   f"seeds with mean turnout above 0.85: {sum(t > 0.85 for t in turnout)}/{len(seeds)}")
 
 
-def summarise(rows: list[dict[str, Any]]) -> None:
+def run_readings(runs: list[dict[str, Any]]) -> None:
+    """One row per run: what the plan of ADR-051 reads of a whole run."""
+    turnout = [r["turnout"] for r in runs]
+    print(f"  runs: {len(runs)}; mean presidential turnout {statistics.mean(turnout):.1%} "
+          f"({min(turnout):.1%} to {max(turnout):.1%}); inside the 0.5-0.85 band {sum(r['turnout_in_band'] for r in runs)}/{len(runs)}")
+    print(f"  recalls: {sum(r['recalls'] for r in runs)}, per run {min(r['recalls'] for r in runs)} to "
+          f"{max(r['recalls'] for r in runs)}; elections cancelled by the 50% rule: {sum(r['cancelled'] for r in runs)}")
+    ensemble = diversity(
+        {str(r["seed"]): r["archetype"] for r in runs}, pairwise_distances({str(r["seed"]): r["yearly"] for r in runs}),
+    )
+    print(f"  diversity: {ensemble['archetypes']}; entropy {ensemble['archetype_entropy_bits']:.2f} bits; largest share "
+          f"{ensemble['largest_archetype_share']:.0%}; mean pairwise distance {ensemble['mean_pairwise_distance'] or 0.0:.2f}")
+
+
+def summarise(rows: list[dict[str, Any]], *, estimate: bool) -> None:
     president = [r for r in rows if r["office"] == "president"]
     assembly = [r for r in rows if r["office"] == "assembly"]
     runoffs = [r for r in president if r["round2"] is not None]
@@ -199,14 +237,15 @@ def summarise(rows: list[dict[str, Any]]) -> None:
     report("president, second round, neither finalist acceptable", [{**r, "blank": r["round2"]["neither"]} for r in runoffs])
     report("assembly", assembly)
     print(f"  runoffs: {len(runoffs)}/{len(president)}; Blank a finalist in "
-          f"{sum(r['round2']['blank_finalist'] for r in runoffs)}; Blank won {sum(r['blank_won'] for r in president)}, "
+          f"{sum(r['round2']['blank_finalist'] for r in runoffs)}; Blank won {sum(r['blank_won'] and not r['cancelled'] for r in president)}, "
           f"of them drawn by lot on a tie {sum(r['blank_won'] and r['round2']['tied'] for r in runoffs)}")
     print("  snap elections, by what vacated the office: " + ", ".join(
         f"{cause} {sum(r['snap_after'] == cause for r in president)}" for cause in ("recall", "no winner")))
-    elected = [r for r in president if r["mandate"] is not None]
+    print(f"  blank voters who came back (ADR-051): {sum(r['returned'] for r in president)} over {len(president)} elections")
+    elected = [r for r in president if r["mandate"] is not None and not r["cancelled"]]
     print(f"  candidates per election, median {statistics.median(r['candidates'] for r in president):g}")
     print(f"  winners: {len(elected)}; mandate (share ranking the winner above the Blank), median "
-          f"{statistics.median(r['mandate'] for r in elected):.1%}; of those not ranking the winner above the Blank, "
+          f"{statistics.median(r['mandate'] for r in elected):.1%}, mean {statistics.mean(r['mandate'] for r in elected):.1%}; of those not ranking the winner above the Blank, "
           f"voted blank {sum(r['blank'] for r in elected) / sum(r['voters'] * (1 - r['mandate']) for r in elected):.1%}")
     for office, held in (("president", president), ("assembly", assembly)):
         registered = sum(r["registered"] for r in held)
@@ -226,7 +265,8 @@ def summarise(rows: list[dict[str, Any]]) -> None:
                   for name, low, high in (("first ten years", 0, 10), ("last ten years", held[0]["years"] - 10, held[0]["years"] + 1))}
         print(f"  {office}, blank of voters: " + "; ".join(
             f"{name} {sum(r['blank'] for r in part) / sum(r['voters'] for r in part):.1%}" for name, part in decade.items() if part))
-    if any(r["abstained"] for r in president):
+    run_readings([r for r in rows if r["office"] == "run"])
+    if estimate and any(r["abstained"] for r in president):
         return_estimate(president)
 
 
@@ -238,17 +278,19 @@ def main() -> None:
     parser.add_argument("--first-seed", type=int, default=1)
     parser.add_argument("--seeds", type=int, default=30)
     parser.add_argument("--workers", type=int, default=6)
-    parser.add_argument("--out", type=Path, help="write one JSON row per election")
+    parser.add_argument("--profile", choices=PROFILES, action="append", help="default: both")
+    parser.add_argument("--set", action="append", default=[], metavar="SECTION.FIELD=VALUE")
+    parser.add_argument("--out", type=Path, help="write one JSON row per election, and one per run")
     args = parser.parse_args()
     rows: list[dict[str, Any]] = []
     with concurrent.futures.ProcessPoolExecutor(args.workers) as pool:
-        for profile in PROFILES:
-            run = functools.partial(read_run, profile, args.population, args.seats, args.years)
+        for profile in args.profile or PROFILES:
+            run = functools.partial(read_run, profile, args.population, args.seats, args.years, args.set)
             of_profile = [r for run_rows in pool.map(run, range(args.first_seed, args.first_seed + args.seeds)) for r in run_rows]
             rows += of_profile
             print(f"{profile}, {args.population} citizens, {args.years} years, seeds "
-                  f"{args.first_seed}-{args.first_seed + args.seeds - 1}")
-            summarise(of_profile)
+                  f"{args.first_seed}-{args.first_seed + args.seeds - 1}" + "".join(f", {s}" for s in args.set))
+            summarise(of_profile, estimate=not args.set)  # the estimate starts from a run without returners
     if args.out:
         args.out.write_text(json.dumps(rows))
 

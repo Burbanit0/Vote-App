@@ -283,6 +283,13 @@ class VoteConfig:
     recall vote, drawn afresh each tick from a hash of (seed, tick, citizen) so no other draw moves. Without it only
     anger (ADR-021) and indifference (`turnout_cost`) keep anyone home, and a president nobody resents brings turnout
     toward 1. 0 keeps everyone who is engaged voting."""
+    blank_return_gave_up: float = 0.0
+    """ADR-051: the share of the citizens who gave up (ADR-021, `disengaged`) who come back at a presidential election to vote
+    blank when nobody on the field is acceptable to them. Each citizen's draw is fixed for the run, from (seed, citizen), so a
+    larger share keeps a smaller one's returners. A returner's ballot holds the Blank alone. Nobody returns while the Blank is
+    not a choice (`institutions.blank_vote_enabled`). 0 keeps them home. Needs `vote.mode: utility`."""
+    blank_return_left: float = 0.0
+    """ADR-051: the same share for those who left politics for good (`exited`)."""
     press_reach: float = 0.0
     """ADR-046: the share of citizens who read the press, each fixed for the run by a draw from (seed, citizen). A reader
     is told the distance between the president's pledge and where they now stand, and judges the incumbent by it (`press_weight`),
@@ -1088,6 +1095,8 @@ def _parse_vote(raw: dict[str, Any]) -> VoteConfig:
         economic_voting=_get_nonneg_float(s, "vote", "economic_voting"),
         strategic_margin=_get_nonneg_float(s, "vote", "strategic_margin"),
         habitual_abstention=_get_ratio(s, "vote", "habitual_abstention"),
+        blank_return_gave_up=_get_ratio(s, "vote", "blank_return_gave_up"),
+        blank_return_left=_get_ratio(s, "vote", "blank_return_left"),
         press_reach=_get_ratio(s, "vote", "press_reach"),
         press_weight=_get_nonneg_float(s, "vote", "press_weight"),
         press_journalist=_get(s, "vote", "press_journalist", bool),
@@ -1512,6 +1521,10 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "which Ollama has no equivalent of -- set it to null for any other provider"
     ) if c.llm.enabled and c.llm.thinking_token_budget is not None and c.llm.provider != "vllm" else None,
     _scripted_events_problem,
+    lambda c: (
+        "'vote.blank_return_gave_up' and 'vote.blank_return_left' require 'vote.mode: utility' (ADR-051): with mode llm the "
+        "model casts every ballot, so no citizen would come back"
+    ) if (c.vote.blank_return_gave_up > 0 or c.vote.blank_return_left > 0) and c.vote.mode == "llm" else None,
     lambda c: (
         "'vote.press_weight' must be a finite number (ADR-046)"
     ) if not math.isfinite(c.vote.press_weight) else None,
