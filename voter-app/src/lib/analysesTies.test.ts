@@ -62,9 +62,11 @@ describe('analyses on exact ties, candidates listed both ways', () => {
   });
 
   it('the coalition probe tries the same challengers', () => {
+    // Ben leads; Ann, Cal and Dee tie for the second challenger's place.
+    const voters = crowd({ Ann: 2, Ben: 4, Cal: 2, Dee: 2 });
     for (const rule of ['plurality', 'two_round', 'irv', 'borda'] as Rule[])
-      expect(manipulationProbe(TIED_SECOND, REVERSED, rule), rule).toEqual(
-        manipulationProbe(TIED_SECOND, FIELD, rule)
+      expect(manipulationProbe(voters, REVERSED, rule), rule).toEqual(
+        manipulationProbe(voters, FIELD, rule)
       );
   });
 
