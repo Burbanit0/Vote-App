@@ -11,6 +11,7 @@
 import { condorcetWinnerIdx, pairwise, type NamedPt } from './playgroundVoting';
 import type { VoteTrace } from './voteTrace';
 import { bestOther } from './tieLot';
+import { lotParams } from './lotDraws';
 
 export interface WinnerExplanation {
   /** i18n key under the `playground` namespace (explain.*). */
@@ -43,6 +44,10 @@ function runnerUpOf(trace: VoteTrace, bars: number[], cands: NamedPt[], w: numbe
 export function explainWinner(trace: VoteTrace, cands: NamedPt[]): WinnerExplanation {
   const w = trace.winner;
   const winner = cands[w]?.name ?? '';
+  // A winner drawn by lot: that is why, and a method's own sentence ("has the most",
+  // "survives") would be false. The duel counts stay true, so pairwise methods keep theirs.
+  const drawn = trace.draws.find((d) => d.place === 'winner');
+  if (drawn && trace.family !== 'pairwise') return { key: 'lot.winner', params: lotParams(drawn) };
   const final = trace.frames[trace.frames.length - 1];
   const bars = final?.bars ?? [];
   const ru = runnerUpOf(trace, bars, cands, w);

@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import type { NamedPt } from '../../lib/playgroundVoting';
 import type { VoteTrace } from '../../lib/voteTrace';
 import { explainWinner } from '../../lib/explainWinner';
+import LotDraws from './LotDraws';
 
 // WinnerExplanation — the one plain sentence that names WHY the winner won, in
 // the language of the method. Thin: all logic is in explainWinner (pure); this
@@ -32,9 +33,12 @@ const WinnerExplanation: React.FC<{
       <p className="text-sm font-bold text-muted-foreground">
         {ruleLabel ? t('explain.kickerRule', { rule: ruleLabel, ...raw }) : t('explain.kicker')}
       </p>
-      <p className="mt-0.5 text-sm leading-relaxed text-foreground">
-        {t(key, { ...params, ...raw })}
-      </p>
+      {key !== 'lot.winner' && (
+        <p className="mt-0.5 text-sm leading-relaxed text-foreground">
+          {t(key, { ...params, ...raw })}
+        </p>
+      )}
+      <LotDraws draws={trace.draws} className="mt-0.5 text-sm leading-relaxed text-foreground" />
     </div>
   );
 };

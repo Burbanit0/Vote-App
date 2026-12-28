@@ -11,6 +11,9 @@ import { computeRanks, computeScores, type Rule } from '../../../lib/playgroundV
 import { buildTraceFromBallots } from '../../../lib/voteTrace';
 import { explainWinner, condorcetOf, headToHead } from '../../../lib/explainWinner';
 import WinnerExplanation from '../WinnerExplanation';
+import LotDraws from '../LotDraws';
+import { type LotDraw } from '../../../lib/lotDraws';
+import { listNames } from '../../../lib/listNames';
 import { LEADER_RULES, hasFixedWinner, winnersByRule, groupByWinner } from '../../../lib/scorecard';
 import NoFixedWinner from '../NoFixedWinner';
 import { METHOD_FAMILY, FAMILY_ORDER, type MethodFamily } from '../../../data/methodFamily';
@@ -93,10 +96,11 @@ const BilanMoment: React.FC = () => {
     }),
     [expressedVoters, leaderCandidates]
   );
-  const liveWinners = useMemo(
-    () => winnersByRule(expressedVoters, leaderCandidates, activeRules, ballots),
-    [expressedVoters, leaderCandidates, activeRules, ballots]
-  );
+  const [liveWinners, lots] = useMemo(() => {
+    const drawn: Partial<Record<Rule, LotDraw[]>> = {};
+    const winners = winnersByRule(expressedVoters, leaderCandidates, activeRules, ballots, drawn);
+    return [winners, drawn] as const;
+  }, [expressedVoters, leaderCandidates, activeRules, ballots]);
 
   // Group methods by the candidate they elect (most-backed first) — the synthesis
   // that makes the thesis literal: does the winner depend on the rule? The lottery
@@ -104,6 +108,24 @@ const BilanMoment: React.FC = () => {
   const winnerGroups = useMemo(
     () => groupByWinner(liveWinners, activeRules),
     [liveWinners, activeRules]
+  );
+
+  // A group's card explains its first method, draw included. The draws behind its other
+  // methods are told under it, each once, with the methods it decided.
+  const groupLots = useMemo(
+    () =>
+      winnerGroups.map(([, rules]) => {
+        const told = new Map<string, { draw: LotDraw; rules: Rule[] }>();
+        for (const rule of rules.slice(1))
+          for (const draw of lots[rule] ?? []) {
+            const key = `${draw.place} ${draw.picked} ${draw.tied.join()}`;
+            const seen = told.get(key);
+            if (seen) seen.rules.push(rule);
+            else told.set(key, { draw, rules: [rule] });
+          }
+        return [...told.values()];
+      }),
+    [winnerGroups, lots]
   );
 
   // Why each group's winner wins, in the words of the group's first method: a trace
@@ -273,6 +295,14 @@ const BilanMoment: React.FC = () => {
                       className="mt-2"
                     />
                   )}
+                  {groupLots[k]?.map(({ draw, rules: drawn }) => (
+                    <LotDraws
+                      key={`${draw.place}-${draw.picked}-${draw.tied.join()}`}
+                      draws={[draw]}
+                      suffix={listNames(drawn.map((r) => ruleLabels[r]))}
+                      className="mt-1 text-xs leading-relaxed text-foreground"
+                    />
+                  ))}
                 </div>
               </div>
             ))}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { NamedPt } from '../../lib/playgroundVoting';
 import type { VoteTrace } from '../../lib/voteTrace';
 import { candidateColor, textTone } from '../../lib/palette';
+import LotDraws from './LotDraws';
 
 // ReplayStage — the "what is being counted right now" visual: one bar per
 // candidate for the current frame, the unit label, and the beat's caption.
@@ -66,7 +67,10 @@ const ReplayStage: React.FC<{
           compact ? 'text-xs' : 'text-sm'
         }`}
       >
-        {t(cur.caption.key, cur.caption.params)}
+        {/* A winner drawn by lot: the beat's own verdict ("has the most votes") would be
+            false, so the draw's sentence stands alone. */}
+        {!cur.lot?.some((d) => d.place === 'winner') && t(cur.caption.key, cur.caption.params)}
+        <LotDraws draws={cur.lot} className="m-0 font-semibold" />
       </div>
     </>
   );

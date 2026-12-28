@@ -984,6 +984,11 @@ const pgFr = {
       small: 'Un petit parti peut-il être effacé par une simple barre ?',
     },
   },
+  lot: {
+    winner: '{{names}} à égalité ; le tirage au sort désigne {{winner}}.',
+    runoff:
+      '{{names}} à égalité pour une place au second tour ; le tirage au sort désigne {{picked}}.',
+  },
   explain: {
     kicker: 'Pourquoi ce gagnant ?',
     count:

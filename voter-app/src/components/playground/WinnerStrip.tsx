@@ -17,6 +17,8 @@ import {
 } from './PlaygroundController';
 import NoFixedWinner from './NoFixedWinner';
 import LiveAnnouncement from '../shared/ui/LiveAnnouncement';
+import LotDraws from './LotDraws';
+import { lotParams } from '../../lib/lotDraws';
 
 /** How long "the winner changed" stays up. */
 const FLIP_VISIBLE_MS = 8000;
@@ -69,17 +71,19 @@ const WinnerStrip: React.FC = () => {
   // winner is not the one these ballots elect, and a sentence about the sincere tally would
   // name the wrong reasons. (Keyed on the behaviour, not on the strategic result, which arrives
   // ~200 ms late: the sentence would show, then vanish.)
-  const why = React.useMemo(() => {
-    if (!ballots || behavior !== 'sincere' || sincere == null || !hasFixedWinner(leaderRule))
-      return null;
-    const trace = buildTraceFromBallots(
-      leaderCandidates,
-      ballots.ranks,
-      ballots.scores,
-      leaderRule
-    );
-    return explainWinner(trace, leaderCandidates);
-  }, [ballots, behavior, sincere, leaderRule, leaderCandidates]);
+  const trace = React.useMemo(
+    () =>
+      !ballots || behavior !== 'sincere' || sincere == null || !hasFixedWinner(leaderRule)
+        ? null
+        : buildTraceFromBallots(leaderCandidates, ballots.ranks, ballots.scores, leaderRule),
+    [ballots, behavior, sincere, leaderRule, leaderCandidates]
+  );
+  const why = React.useMemo(
+    () => (trace ? explainWinner(trace, leaderCandidates) : null),
+    [trace, leaderCandidates]
+  );
+  // The draws by lot behind the winner shown: the sincere count's, or the strategic one's.
+  const draws = strategic ? strategicOutcome.draws : (trace?.draws ?? []);
 
   // "The winner changed": read off the sincere winner, under the same method and the same field
   // of candidates (see winnerFlip). Sincere votes only: the strategic result trails its inputs by
@@ -121,8 +125,13 @@ const WinnerStrip: React.FC = () => {
           ...raw,
         })
       : t('strip.announceNone', { rule: ruleLabels[leaderRule], ...raw });
-  // The winner is spoken once it settles; so is the change, which the sighted read below.
-  const spoken = flip ? `${announced} ${t('strip.flip', { ...flip, ...raw })}` : announced;
+  // The winner is spoken once it settles; so are a draw and the change, which the sighted
+  // read below.
+  const spoken = [
+    announced,
+    ...draws.map((d) => t(`lot.${d.place}`, { ...lotParams(d), ...raw })),
+    ...(flip ? [t('strip.flip', { ...flip, ...raw })] : []),
+  ].join(' ');
   const name = (i: number) => (
     <strong style={{ color: textTone(candidateColor(i)) }}>{leaderCandidates[i]?.name}</strong>
   );
@@ -175,11 +184,12 @@ const WinnerStrip: React.FC = () => {
           {behavior !== 'sincere' && ` ${t('strip.sincere')}`}
         </span>
       )}
-      {why && (
+      {why && why.key !== 'lot.winner' && (
         <p data-testid="winner-why" className="m-0 basis-full text-[0.8rem] text-muted-foreground">
           {t(why.key, { ...why.params, ...raw })}
         </p>
       )}
+      <LotDraws draws={draws} className="m-0 basis-full text-[0.8rem] font-bold" />
       {flip && (
         <p data-testid="winner-flip" className="m-0 basis-full text-[0.8rem] font-bold">
           {t('strip.flip', { ...flip, ...raw })}

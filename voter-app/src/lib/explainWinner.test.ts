@@ -25,6 +25,7 @@ const trace = (
   rule,
   frames: [{ caption: { key: 'x' }, bars }],
   winner,
+  draws: [],
   unitKey: 'votes',
   sampleSize: bars.reduce((s, n) => s + n, 0),
 });

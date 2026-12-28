@@ -1,0 +1,114 @@
+import React from 'react';
+import { render, screen, act, within } from '@testing-library/react';
+import '@testing-library/jest-dom';
+import { MemoryRouter } from 'react-router';
+
+// The winner strip, the Bilan verdict and the replay say when a winner or a runoff place
+// came from a draw, and say nothing otherwise.
+
+// Not under test: the live diagnostics' and the assembly's calls.
+vi.mock('../../../services/profileApi', () => ({
+  runProfileSimulate: vi.fn().mockRejectedValue(new Error('not under test')),
+}));
+vi.mock('../../../services/assemblyApi', () => ({
+  runAssembly: vi.fn().mockRejectedValue(new Error('not under test')),
+  runAssemblyScorecard: vi.fn().mockRejectedValue(new Error('not under test')),
+}));
+
+import { PlaygroundProvider, useJourneyCtx, useMethodSelection } from '../PlaygroundController';
+import WinnerStrip from '../WinnerStrip';
+import BilanMoment from '../moments/BilanMoment';
+import ReplayStage from '../ReplayStage';
+import { buildTraceFromBallots } from '../../../lib/voteTrace';
+import { drawName } from '../../../lib/tieLot';
+import {
+  useElectionStore,
+  DEFAULT_CONFIG,
+  DEFAULT_PLAYGROUND,
+} from '../../../stores/useElectionStore';
+
+let journey: ReturnType<typeof useJourneyCtx>;
+let methods: ReturnType<typeof useMethodSelection>;
+const Probe: React.FC = () => {
+  journey = useJourneyCtx();
+  methods = useMethodSelection();
+  return null;
+};
+
+/** Alice and Bob on one spot tie exactly under every score; Carol is far off. */
+const TWINS = [
+  { name: 'Alice', x: 0, y: 0 },
+  { name: 'Bob', x: 0, y: 0 },
+  { name: 'Carol', x: 0.9, y: 0.9 },
+];
+const picked = drawName(['Alice', 'Bob']);
+const sentence = `Alice, Bob tied; ${picked} was drawn by lot.`;
+
+function mount(candidates = DEFAULT_CONFIG.candidates) {
+  localStorage.clear();
+  useElectionStore.setState({
+    config: { ...DEFAULT_CONFIG, candidates },
+    playground: { ...DEFAULT_PLAYGROUND },
+    scenarioMeta: null,
+  });
+  render(
+    <MemoryRouter>
+      <PlaygroundProvider>
+        <WinnerStrip />
+        <BilanMoment />
+        <Probe />
+      </PlaygroundProvider>
+    </MemoryRouter>
+  );
+  act(() => {
+    journey.setLeaderRule('score');
+    // Three score rules on the twins' side, so the verdict has draws to group.
+    methods.setEnabledRules(new Set(['plurality', 'approval', 'score', 'cumulative']));
+  });
+}
+
+afterEach(() => vi.useRealTimers());
+
+describe('the tie message', () => {
+  it('is in the winner strip, spoken once settled, and in the Bilan verdict', () => {
+    vi.useFakeTimers();
+    mount(TWINS);
+    const strip = screen.getByTestId('winner-strip');
+    expect(within(strip).getByTestId('lot-draw')).toHaveTextContent(sentence);
+    expect(within(strip).getByTestId('winner-strip-current')).toHaveTextContent(picked);
+    expect(within(strip).queryByTestId('winner-why')).not.toBeInTheDocument();
+    expect(screen.getByTestId('winner-announce')).not.toHaveTextContent('drawn by lot');
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.getByTestId('winner-announce')).toHaveTextContent(sentence);
+    // In the verdict: with the methods it decided, under the card that elects the drawn name.
+    const verdict = screen.getAllByTestId('lot-draw').filter((p) => !strip.contains(p));
+    expect(verdict.length).toBeGreaterThan(0);
+    for (const p of verdict) expect(p).toHaveTextContent(sentence);
+    expect(verdict.some((p) => /\(.+\)$/.test(p.textContent ?? ''))).toBe(true);
+  });
+
+  it('is absent when every winner is clear', () => {
+    mount();
+    expect(screen.getByTestId('winner-strip')).toBeInTheDocument();
+    expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+  });
+
+  it('is in the replay at the beat that shows it, and nowhere else', () => {
+    const ranks = [
+      [0, 1],
+      [1, 0],
+    ];
+    const trace = buildTraceFromBallots(TWINS.slice(0, 2), ranks, ranks, 'plurality');
+    const stage = (frame: number) => (
+      <ReplayStage trace={trace} frame={frame} candidates={TWINS.slice(0, 2)} />
+    );
+    const { rerender } = render(stage(0));
+    expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+    rerender(stage(trace.frames.length - 1));
+    // The count's own verdict would claim a lead nobody has: the draw stands alone.
+    expect(screen.getByTestId('replay-caption')).not.toHaveTextContent('most votes');
+    expect(screen.getByTestId('lot-draw')).toHaveTextContent(
+      `Alice, Bob tied; ${TWINS[trace.winner].name} was drawn by lot.`
+    );
+  });
+});

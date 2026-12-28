@@ -1057,6 +1057,11 @@ const pgPseudo: PlaygroundKeys = {
       small: '⟦Úñ~ pétít~~ pártí~~ péút-íl~~~ êtré~~ éffáçé~~~ pár~~ úñé~~ símplé~~~ bárré~~ ?~⟧',
     },
   },
+  lot: {
+    winner: '⟦{{names}} à~ égálíté~~~ ;~ lé~ tírágé~~~ áú~ sórt~~ désígñé~~~ {{winner}}.~⟧',
+    runoff:
+      '⟦{{names}} à~ égálíté~~~ póúr~~ úñé~~ pláçé~~ áú~ séçóñd~~~ tóúr~~ ;~ lé~ tírágé~~~ áú~ sórt~~ désígñé~~~ {{picked}}.~⟧',
+  },
   explain: {
     kicker: '⟦Póúrqúóí~~~ çé~ gágñáñt~~~ ?~⟧',
     count:
