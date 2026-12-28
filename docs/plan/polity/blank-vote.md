@@ -173,7 +173,7 @@ Answered 2026-12-27. Q2 is in the owner's own words; the others are the option p
 | S3 | What does a returner's ballot carry into a runoff? | "Stays blank": it does not help choose between the finalists |
 | S4 | Do the consequences wait for the list too? | "Wait for the list": **the suggestion was not taken.** The chamber's bill and the weaker mandate come after the list a model chamber writes |
 
-S5 (which issue the examination could use before a list exists) falls with S4 for now. S6 (the confirmation seeds) was not put to the owner: **the manager chose 121-150.** S7 (the 50% rule) was not asked: the rule stays because nothing changes it, not because the owner decided it.
+S5 (which issue the examination could use before a list exists) falls with S4 for now. S6 (the confirmation seeds) was not put to the owner: **the manager chose 121-150**, then 1001-1030 when 121-150 turned out to have been used before ([steps 4 and 5](#steps-4-and-5-what-was-fixed-before-their-first-run)). S7 (the 50% rule) was not asked: the rule stays because nothing changes it, not because the owner decided it.
 
 **Not answered. The suggestions below are not agreed.** Q5 to Q8 and Q10 to Q11 concern the consequences, so they can wait with them.
 
@@ -258,7 +258,7 @@ Written before step 1 was merged; steps 1 to 3 are run ([results](#results-of-st
 1. Scenario profile, rule engine, 30 years, 100 and 500 citizens, **seeds 1-30**: today, then 0.25, 0.5 and 0.75 for each of the three variants.
 2. Read: blank share, thresholds reached, turnout, mandate, recalls, runoffs the blank reaches and wins.
 3. **A value may enter the scenario profile if**, at both sizes, at least two thirds of the 30 runs keep their mean presidential turnout inside 0.5 to 0.85. No data says which share is right, so the test shows what each does; the owner picks.
-4. The value picked is read once on **seeds 121-150** (the manager's choice: no test page names them, and the catalogue's seeds are 100,000 and above), same rule.
+4. The value picked is read once on **seeds 1001-1030**, same rule. This rule first named seeds 121-150: [why it changed](#steps-4-and-5-what-was-fixed-before-their-first-run).
 5. Diversity: seeds 1-10 at the value picked, as above.
 
 ```bash
@@ -269,7 +269,7 @@ PYTHONHASHSEED=0 python scripts/polity_blank_count.py --profile scenario --out t
 PYTHONHASHSEED=0 python scripts/polity_blank_count.py --profile scenario \
     --set vote.blank_return_gave_up=S --set vote.blank_return_left=L --out gave-up-S-left-L.json   # one file per arm and size
 # 500 citizens: add --population 500 --seats 75
-# confirmation: add --first-seed 121
+# confirmation: add --first-seed 1001
 # diversity: add --seeds 10
 ```
 
@@ -365,7 +365,22 @@ Five values pass the turnout rule. In plain words:
 
 **For the later consequences it depends on the threshold.** At 0.25 for both, a **5%** threshold is reached by 80 of 243 presidential elections at 100 citizens (37 today, so a third instead of 15%) and by 28 of 240 at 500 (20 today). A **10%** threshold is still rarely reached, by 11 (3 today) and by 1 (1 today), and **20%** by none. A bigger blank vote (0.5 or more of those who left) fails the rule, because turnout goes over 0.85 in too many runs. Shares between 0.25 and 0.5 were not tested.
 
-**After your choice:** step 4 reads it once on seeds 121-150, and step 5 measures diversity on seeds 1-10. Neither is done, and no profile turns the setting on.
+**After your choice:** step 4 reads it once on seeds 1001-1030, and step 5 measures diversity on seeds 1-10. Neither is done, and no profile turns the setting on.
+
+### Steps 4 and 5: what was fixed before their first run
+
+**The owner's choice, 2026-12-27:** 25% of both groups (`vote.blank_return_gave_up` and `vote.blank_return_left` at 0.25). They were told: "Your choice is then checked on 30 new simulated societies; nothing is turned on until you have seen that result."
+
+**The confirmation seeds are 1001-1030, not 121-150** (the manager's decision, taken before any result on either block had been seen; 121-150 was the manager's choice, not the owner's). This page said no test page named 121-150. That was wrong: seeds 101-160 built the populations of an LLM test of the order of nomination lists ([OBS log](observations.md), `scripts/check_nomination_position_bias.py`, [EXP-024](../../exploration/EXP-024-bakeoff-position-bias-wording-field-order.md)), and seeds 101-140 gave a Blank win rate under an old configuration ([distribution plan](plan-distribution-positions-seeds.md)). Neither involved this mechanism or the choice of 0.25. **How 1001-1030 was checked as unused:** no seed of that block and no range reaching past 1000 in any tracked file (`git grep` over this branch, and over `docs/` and `fast_api_voter/` of every remote branch), and none in the notes, scripts, logs, run manifests or folder names under `/data/polity-runs/`. The highest block recorded below the catalogue's 100,000 is 601-1000 (press). The pass rule is unchanged. **1001-1030 is read once:** if the value fails there, it is not confirmed, and 121-150 is not gone back to.
+
+**Step 4.** 30 years, 100 and 500 citizens, seeds 1001-1030: 0.25/0.25, and today's rules (0/0) on the same seeds. The value is **confirmed** if at least 20 of 30 runs keep their mean presidential turnout inside 0.5 to 0.85 **at both sizes**. Today's arm only shows what the value changes; it does not enter the rule. All four runs are made before any is read.
+
+**Step 5.** Seeds 1-10, both sizes, 0.25/0.25 and today's rules, one commit. These seeds are not new (the plan fixes them), and the diversity line of today's rules on seeds 1-30 was seen in steps 1 to 3; that of 0.25/0.25 was not read.
+
+- The measurement is that of the ten runs with the value on, compared to each other: run labels (`trajectory.py`'s), their entropy, the largest label's share, mean pairwise distance, and the engine's divergence thresholds (entropy at least 1 bit, largest share at most half).
+- **A new kind of run** is a label some run has with the value on that no run of today's rules has, same seeds and size.
+- **More varied than today's rules** needs both, at both sizes: higher label entropy, and a mean pairwise distance at least 10% higher, the two sets of ten standardised together (the script's line standardises each set by itself, so its two distances do not compare). Anything less is "not shown". 10% is a choice, not a finding, and ten runs cannot resolve a small difference. The comparison with today's rules is context the manager asked for; [the period's rule](polity-state-2026-11.md#4-the-plan) compares runs to each other.
+- **The plan's falsifier, "the ten split on it",** is met if, with the value on, between one and nine of the ten runs have the blank at 10% or more of voters in some presidential first round, or in some runoff. Today's rules can split the same way, so their count is given beside it.
 
 ## 9. The order of work after it
 
