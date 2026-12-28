@@ -63,7 +63,10 @@ const WinnerStrip: React.FC = () => {
 
   const sincere = winners[leaderRule];
   // The map's readout shows the strategic winner when voters are strategic; mirror it.
-  const strategic = behavior !== 'sincere' && strategicOutcome != null;
+  // Not under a method with no fixed winner: the strategic result trails a change of method, and
+  // its draws would contradict "no fixed winner".
+  const strategic =
+    behavior !== 'sincere' && strategicOutcome != null && hasFixedWinner(leaderRule);
   const current = strategic ? strategicOutcome.strategicWinner : sincere;
   const sincereName = sincere == null ? undefined : leaderCandidates[sincere]?.name;
 

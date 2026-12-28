@@ -84,7 +84,18 @@ describe('the tie message', () => {
     const verdict = screen.getAllByTestId('lot-draw').filter((p) => !strip.contains(p));
     expect(verdict.length).toBeGreaterThan(0);
     for (const p of verdict) expect(p).toHaveTextContent(sentence);
-    expect(verdict.some((p) => /\(.+\)$/.test(p.textContent ?? ''))).toBe(true);
+    expect(verdict.map((p) => p.textContent)).toContain(`${sentence} (Score, Cumulative voting)`);
+  });
+
+  it('leaves with the method when the strategic count still trails it', () => {
+    vi.useFakeTimers();
+    mount(TWINS);
+    act(() => useElectionStore.getState().setPlayground({ behavior: 'strategic' }));
+    act(() => vi.advanceTimersByTime(250));
+    const strip = screen.getByTestId('winner-strip');
+    expect(within(strip).getByTestId('lot-draw')).toHaveTextContent(sentence);
+    act(() => journey.setLeaderRule('random_ballot'));
+    expect(within(strip).queryByTestId('lot-draw')).not.toBeInTheDocument();
   });
 
   it('is absent when every winner is clear', () => {
