@@ -8,7 +8,7 @@
 - **That is not satisfaction.** About 20% of citizens stay home there, and a third to a half of those would have found nobody acceptable had they voted: 6 to 10% of all citizens. Most of these have left politics for good.
 - **In the flagship profile** (the runner's default, where nobody abstains) blanks are common: 7.7% to 13.5% in the presidential first round.
 - **So the reasons come first**, as item 4 foresaw and the owner chose: with today's rules, consequences at 10% or 20% would almost never fire in scenario runs. The list of reasons waits for a model chamber, so the first step is about who votes blank.
-- **The first step, tested:** 0.25 of those who left, alone or with those who gave up, takes the blank to about 4% (100 citizens) and 3% (500) and passes the turnout rule; 0.5 or more of them fails it ([for you to choose](#for-you-to-choose)). The owner picked 0.25 of both; it [passes on new seeds too](#results-of-steps-4-and-5), adds no new kind of run, and is not turned on.
+- **The first step, tested:** 0.25 of those who left, alone or with those who gave up, takes the blank to about 4% (100 citizens) and 3% (500) and passes the turnout rule; 0.5 or more of them fails it ([for you to choose](#for-you-to-choose)). The owner picked 0.25 of both; it [passes on new seeds too](#results-of-steps-4-and-5) and is not turned on. No new label appears across ten seeds, but at 100 citizens the blank splits them.
 
 ## 1. What a blank does today
 
@@ -384,7 +384,7 @@ Five values pass the turnout rule. In plain words:
 
 ### Results of steps 4 and 5
 
-**Confirmed: 0.25 of both groups passes on the new seeds**, with 22 of 30 runs inside the turnout band at 100 citizens and 23 of 30 at 500 (20 needed). **It is not turned on:** no profile has it, and that is the owner's call. **Diversity: no new kind of run, and not shown to be more varied.**
+**Confirmed: 0.25 of both groups passes on the new seeds**, with 22 of 30 runs inside the turnout band at 100 citizens and 23 of 30 at 500 (20 needed). **It is not turned on:** no profile has it, and that is the owner's call. **Diversity: no new label and not shown to be more varied, but the registered expectation is wrong at 100 citizens**, where the ten split on the blank.
 
 Run on 2026-12-27, 22:05 to 22:15 (UTC-5), all eight runs at commit `51507028` (the code of `polity` after #1321; that commit changes only this page). Outputs are in `/data/polity-runs/blank-return-confirmation-2026-12-27/`: `commands.log` has each command as run, `.txt` what the script printed, `.json` its rows, `analyze.py` and `results.txt` the readings below, `SHA256SUMS` the rows' checksums.
 
@@ -405,7 +405,7 @@ Run on 2026-12-27, 22:05 to 22:15 (UTC-5), all eight runs at commit `51507028` (
 | Runoffs; blank a finalist; blank won | 209; 0; 0 | 218; 0; 0 | 239; 0; 0 | 239; 0; 0 |
 | Presidential elections | 243 | 243 | 240 | 240 |
 
-The changes are close to those of seeds 1-30, with less room to spare at 100 citizens: 2 runs above the 20 needed (5 there), and 3 at 500 (as there).
+The changes in blank and turnout are close to those of seeds 1-30. The cost in the band at 100 citizens is larger: 4 runs leave it (26 to 22), against 1 there (26 to 25), so 2 runs are to spare instead of 5. At 500 it is 4 runs (27 to 23) against 3 (26 to 23).
 
 **Step 5, seeds 1-10.**
 
@@ -417,7 +417,7 @@ The changes are close to those of seeds 1-30, with less room to spare at 100 cit
 | Mean pairwise distance, standardised together | 3.34 | 3.46 (+3.5%) | 3.13 | 3.11 (-0.5%) |
 | Runs with the blank at 10% or in a runoff | 1 (seed 8) | 4 (seeds 3, 6, 7, 8) | 0 | 0 |
 
-- **No new kind of run**, as expected: every seed keeps its label.
+- **No new label:** every seed keeps its own.
 - **Not shown to be more varied:** the entropy is the same, and the distance moves by less than the 10% bar.
 - **The plan's falsifier is met at 100 citizens:** the ten split on the blank, 4 runs reaching 10% and 6 never. So the expectation is **wrong at 100** and held at 500. Today's rules split there too (1 run of 10), so the value widens a split more than it makes one.
 - **The ten runs do not differ in kind, with or without it:** all ten are "alternation", below the engine's divergence thresholds (at least 1 bit, no label over half). That is a fact about today's rules on these seeds, not about the returners.
@@ -428,7 +428,7 @@ It is not done here. The change would be `polity-engine`'s.
 
 - **The scenario profile** sets both shares to 0.25 and goes from version 18 to 19, with its fingerprints regenerated (`gen_polity_profiles.py`). A scenario checkpoint from before no longer resumes. The test that asserts every profile ships at 0 changes. Flagship and exploration keep their versions.
 - **A choice to make: rule runs only, or model runs too.** The profile casts ballots by rule on both engines, so the setting would apply to its model runs, where it was not tested and where the count is part of what agents are told. The coalition rules (ADR-048) were turned on for rule runs only.
-- **The three reference runs** ([`docs/runs/`](../../runs/README.md), and the site's export) stay as they are: they record version 10, so they are already behind the current profile. A rerun is not required. If they were rerun, seeds 1 and 2 already fail the turnout check (0.866 and 0.854), and turnout would be expected to rise further; not measured.
+- **The three reference runs** ([`docs/runs/`](../../runs/README.md), and the site's export) stay as they are: they record version 10, so they are already behind the current profile. A rerun is not required. Seeds 1 and 2 already fail the turnout check (0.866 and 0.854 at version 10). Step 5 ran both at the current profile and the reference size: 0.867 and 0.854 today, 0.877 and 0.869 with the value, further above 0.85. Seed 42 was not run.
 - **Published figures that describe the current profile** would need a rerun to describe the new one: the [realism readings](realism-targets.md) (the returners add turnout, so fewer runs would pass the band; R1 to R3 not measured here) and the catalogue of scenarios if it is run again. The count of section 2 and the other dated tests stay records of their own versions.
 
 ## 9. The order of work after it

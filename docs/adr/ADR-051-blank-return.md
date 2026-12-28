@@ -37,11 +37,15 @@ settings are refused with `vote.mode: llm`.
 - **A fresh draw at each tick** (ADR-045's way): the same people returning keeps runs comparable across shares.
 - **A fixed list of reasons written by us**: not adopted; the list waits for a model chamber, and the consequences with it.
 
+## Diversity measurement
+
+Run on 2026-12-27 ([step 5](../plan/polity/blank-vote.md#results-of-steps-4-and-5), seeds 1-10, 100 and 500 citizens). At 0.25 for
+both, every run keeps its label, so no new label, and it is not shown to be more varied. At 100 citizens the blank reaches 10% in
+4 runs of 10 (1 today), which meets the plan's falsifier there: the expectation is wrong at that size.
+
 ## Not settled
 
-- **Diversity, measured 2026-12-27** ([step 5](../plan/polity/blank-vote.md#results-of-steps-4-and-5), seeds 1-10, 100 and 500
-  citizens): at 0.25 for both, every run keeps its label, so no new kind of run, and it is not shown to be more varied. At 100
-  citizens the blank reaches 10% in 4 runs of 10 (1 today), which meets the plan's falsifier there.
+- **Turning it on**, and on which engine: the owner's call.
 - **The share.** No study gives how many abstainers would come back to vote blank.
 - **Turnout.** From a share of 0.5 of those who left, more than a third of runs go above ADR-039's band (seeds 1-30).
 - **Forecasts** (today's ballots, for a president's method stakes and a referendum) do not count returners.
