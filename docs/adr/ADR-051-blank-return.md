@@ -1,7 +1,8 @@
 # ADR-051: some of those who stay home come back to vote blank (amends ADR-021)
 
 **Status**: Accepted — built, off by default (`vote.blank_return_gave_up` and `vote.blank_return_left` 0). No profile turns
-either on; steps 1 to 3 of the test plan are run ([results](../plan/polity/blank-vote.md#results-of-steps-1-to-3)) and no value is picked.
+either on. The owner picked 0.25 for both (2026-12-27); it passes on the confirmation seeds
+([results](../plan/polity/blank-vote.md#results-of-steps-4-and-5)) and is not turned on.
 **Date**: 2026-12-27
 **Context**: in the scenario profile 1 to 2% of voters vote blank for president, while 6 to 10% of all citizens stay home
 who would have found nobody acceptable ([count, studies and estimate](../plan/polity/blank-vote.md)). The owner expects more
@@ -38,8 +39,9 @@ settings are refused with `vote.mode: llm`.
 
 ## Not settled
 
-- **Diversity measurement: owed.** It was built off without one; the [test plan](../plan/polity/blank-vote.md#test-plan)
-  has it (ten seeds at the value picked), and no profile turns the setting on before it.
+- **Diversity, measured 2026-12-27** ([step 5](../plan/polity/blank-vote.md#results-of-steps-4-and-5), seeds 1-10, 100 and 500
+  citizens): at 0.25 for both, every run keeps its label, so no new kind of run, and it is not shown to be more varied. At 100
+  citizens the blank reaches 10% in 4 runs of 10 (1 today), which meets the plan's falsifier there.
 - **The share.** No study gives how many abstainers would come back to vote blank.
 - **Turnout.** From a share of 0.5 of those who left, more than a third of runs go above ADR-039's band (seeds 1-30).
 - **Forecasts** (today's ballots, for a president's method stakes and a referendum) do not count returners.
