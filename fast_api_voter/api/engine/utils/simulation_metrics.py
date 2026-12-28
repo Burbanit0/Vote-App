@@ -365,7 +365,9 @@ def compare_all_methods(
     qv_utilities: List[Dict[str, float]] = [
         utilities[v["id"]].copy() for v in voters
     ]
-    qv_result = apply_quadratic_voting(qv_utilities, budget=100, seed=seed)
+    qv_result = apply_quadratic_voting(
+        qv_utilities, budget=100, seed=seed, voter_ids=[v["id"] for v in voters]
+    )
     qv_winner: Optional[str] = qv_result.get("winner")
     methods_result["quadratic"] = {
         "winner":                qv_winner,

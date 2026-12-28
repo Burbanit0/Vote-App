@@ -66,7 +66,8 @@ def _no_show_report(
         if len(gids) >= len(ids):
             continue
         gset = set(gids)
-        sub = {i: matrix[vid] for i, vid in enumerate(v for v in ids if v not in gset)}
+        # Voters who stay keep their id, which is what draws their ties.
+        sub = {vid: matrix[vid] for vid in ids if vid not in gset}
         res = compare_all_methods(
             [{"id": i} for i in sub], [{"name": n} for n in names], [],
             override_utilities=sub,
