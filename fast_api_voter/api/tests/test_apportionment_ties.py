@@ -687,7 +687,7 @@ def test_cumulative_strengths_are_compared_exactly(monkeypatch):
 class TestMinimalWinningCoalitions:
     SEATS = {"A": 40, "B": 40, "C": 40}
 
-    def test_equal_spans_end_by_name_whatever_the_listing(self):
+    def test_equal_spans_end_the_same_way_whatever_the_listing(self):
         positions = {"A": (0.0, 0.0), "B": (1.0, 0.0), "C": (0.0, 1.0)}  # AB = AC = 1
         for seats in (self.SEATS, dict(reversed(list(self.SEATS.items())))):
             got = [c["parties"] for c in play_mod._minimal_winning_coalitions(seats, positions, 61)]
@@ -695,7 +695,7 @@ class TestMinimalWinningCoalitions:
 
     def test_spans_apart_by_less_than_the_output_rounding_still_rank_by_span(self):
         """1.00001 and 1.0 both print as 1.0, but A-C is the narrower: it comes
-        first, where rounding first sent the tie to A-B by name."""
+        first, where rounding first made it a tie with A-B."""
         positions = {"A": (0.0, 0.0), "B": (1.00001, 0.0), "C": (0.0, 1.0)}
         for seats in ({"C": 40, "B": 40, "A": 40}, self.SEATS):
             got = play_mod._minimal_winning_coalitions(seats, positions, 61)
@@ -711,7 +711,7 @@ class TestMinimalWinningCoalitions:
             assert play_mod._minimal_winning_coalitions(seats, positions, 51)[0]["parties"] == ["B", "C"]
 
 
-def test_no_show_groups_a_tied_favourite_by_name_not_listing():
+def test_no_show_groups_a_tied_favourite_whatever_the_listing():
     from api.engine.utils.simulation_metrics import compare_all_methods
 
     names = ["A", "B", "C", "D"]

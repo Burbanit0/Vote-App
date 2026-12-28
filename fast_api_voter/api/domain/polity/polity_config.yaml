@@ -307,6 +307,10 @@ vote:
   habitual_abstention: 0.0      # [ADR-045] probabilité qu'un citoyen reste chez lui à un scrutin pour
                                 #   des raisons hors de la politique, tirée à chaque tick (hachage de
                                 #   graine, tick, citoyen) ; 0 : tout citoyen engagé vote
+  blank_return_gave_up: 0.0     # [ADR-051] part des citoyens qui ont décroché qui reviennent voter blanc à la
+  blank_return_left: 0.0        #   présidentielle quand aucun candidat ne leur convient ; de même pour ceux partis
+                                #   pour de bon (tirage fixe sur graine et citoyen) ; 0 : ils restent chez eux.
+                                #   Requiert vote.mode utility
   press_reach: 0.0              # [ADR-046] part des citoyens qui lisent la presse (tirage fixe sur graine et
                                 #   citoyen) : le lecteur juge le sortant sur l'écart entre sa promesse et
                                 #   sa position ; 0 : pas de presse. Requiert vote.mode utility, mandate.enabled

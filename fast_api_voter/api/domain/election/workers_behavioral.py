@@ -1184,8 +1184,9 @@ def _shy_voter_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     second_choices: Dict[int, str] = {}
     for v in voters:
         vid = v["id"]
-        order = sorted(sincere_utilities[vid].keys(),
-                       key=lambda k: -sincere_utilities[vid][k])
+        order = tie_lot.ranking(
+            sincere_utilities[vid], sincere_utilities[vid].__getitem__, vid
+        )
         sc = next((c for c in order if c != shy_candidate),
                   cand_names[(shy_idx + 1) % len(cand_names)])
         second_choices[vid] = sc
