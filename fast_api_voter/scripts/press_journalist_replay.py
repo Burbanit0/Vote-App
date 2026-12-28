@@ -3,7 +3,9 @@
 The cases are (run, tick) pairs drawn from journals of press-on rule runs: the stories the journalist would be
 offered at that tick (press_ledger + press_journalist.term_candidates), where one story has a clear largest gap.
 Each case is sent twice, once per wire order of the answer (ADR-030): `alphabetical`, what production sends for
-a class `WIRE_ORDER` does not list, and `declared` (story_id, headline, framing). Nothing here runs the engine or
+a class `WIRE_ORDER` does not list, and `declared` (story_id, headline, framing). A third arm, sent only on request
+(`--arms alphabetical reversed`), is `alphabetical` with the list shown newest first: `story_id` is a position in the
+list shown, so the script reads each answer back against that list. Nothing here runs the engine or
 changes a table; the rule that reads the report is written in press-journalist-replay.md (docs/plan/polity), before any call.
 
     python scripts/press_journalist_replay.py JOURNAL_DIR... --out DIR --build-only      # draw the cases, send nothing
@@ -48,7 +50,9 @@ from api.domain.polity.press_journalist import (  # noqa: E402
 )
 from api.domain.polity.press_ledger import InvalidStory, Story, check_story, pledge_gap_stories  # noqa: E402
 
-ARMS = {"alphabetical": {}, "declared": {"JournalistTurn": ("story_id", "headline", "framing")}}
+ARMS = {"alphabetical": {}, "declared": {"JournalistTurn": ("story_id", "headline", "framing")}, "reversed": {}}
+"""Arm -> the wire order of the answer's fields. `reversed` differs from `alphabetical` only by the list shown (`_shown`)."""
+DEFAULT_ARMS = ("alphabetical", "declared")
 MIN_OFFER = 3  # a choice needs at least three stories
 CLEAR_MARGIN = 0.02  # the largest gap leads the second largest by at least this
 THINKING_BUDGET = 6144  # the flagship's, as the agree27b runs sent it
@@ -115,7 +119,14 @@ def _offer(case: dict[str, Any]) -> list[Story]:
     return [Story(o["kind"], o["tick"], tuple(o["cited_event_ids"]), o["figure"]) for o in case["offer"]]
 
 
-def send(cases: list[dict[str, Any]], out: Path, workers: int, base_url: str, model: str) -> None:
+def _shown(case: dict[str, Any], arm: str) -> list[Story]:
+    """The list an arm shows: oldest first, as production does, except in `reversed`. `story_id` is a position in it."""
+    return _offer(case)[::-1] if arm == "reversed" else _offer(case)
+
+
+def send(
+    cases: list[dict[str, Any]], out: Path, workers: int, base_url: str, model: str, arms: Sequence[str] = DEFAULT_ARMS,
+) -> None:
     results = out / "results.jsonl"
     done = {(r["case_id"], r["arm"]) for r in map(json.loads, results.read_text(encoding="utf-8").splitlines()) if r["raw"] is not None} if results.exists() else set()
     llm = load_config().llm
@@ -123,7 +134,8 @@ def send(cases: list[dict[str, Any]], out: Path, workers: int, base_url: str, mo
     os.environ["POLITY_LLM_STRUCTURED_OUTPUT"] = "schema"  # llama-server takes the schema, not vLLM's grammar field
     budget = {model_profile(llm.provider, llm.model).budget_field: THINKING_BUDGET}
     lock = threading.Lock()
-    for arm, order in ARMS.items():  # one pass and one client per arm: the order is the client's, read when a request is sent
+    for arm in arms:  # one pass and one client per arm: the order is the client's, read when a request is sent
+        order = ARMS[arm]
         todo = [c for c in cases if (c["case_id"], arm) not in done]
         if not todo:
             continue
@@ -135,7 +147,7 @@ def send(cases: list[dict[str, Any]], out: Path, workers: int, base_url: str, mo
                 try:
                     raw: str | None = client.complete_json(
                         system_prompt=journalist_system_prompt(order),
-                        user_prompt=journalist_user_prompt(_offer(case), tick=case["tick"], term_start=case["term_start"]),
+                        user_prompt=journalist_user_prompt(_shown(case, arm), tick=case["tick"], term_start=case["term_start"]),
                         json_schema=JOURNALIST_TURN_JSON_SCHEMA, max_tokens=MAX_TOKENS, think=True, extra_body=budget,
                     )
                 except LlmError as exc:  # a response or a transport failure: no answer, sent again on a rerun
@@ -149,9 +161,12 @@ def send(cases: list[dict[str, Any]], out: Path, workers: int, base_url: str, mo
                 list(pool.map(one, todo))
 
 
-def score(case: dict[str, Any], raw: str | None, journal: dict[int, JournalEvent]) -> dict[str, Any]:
-    offer = _offer(case)
-    row: dict[str, Any] = {"case_id": case["case_id"], "answered": False, "picked_top": False, "invented": [], "ledger_ok": False}
+def score(case: dict[str, Any], raw: str | None, journal: dict[int, JournalEvent], arm: str = "alphabetical") -> dict[str, Any]:
+    offer = _shown(case, arm)
+    newest = max(offer, key=lambda s: s.tick)
+    top = len(offer) + 1 - case["top"] if arm == "reversed" else case["top"]  # the largest gap's position in the list shown
+    row: dict[str, Any] = {"case_id": case["case_id"], "answered": False, "picked_top": False, "picked_newest": False,
+                           "picked_last": False, "top": top, "invented": [], "ledger_ok": False}
     try:
         if raw is None:
             raise ValueError("no answer")
@@ -160,8 +175,8 @@ def score(case: dict[str, Any], raw: str | None, journal: dict[int, JournalEvent
         story = chosen_story(turn, offer)
     except (ValueError, InvalidChoice):
         return row
-    row.update(answered=True, picked_top=turn.story_id == case["top"], story_id=turn.story_id, framing=turn.framing, headline=turn.headline,
-               other_gap=f"{story.figure:.3f}" != f"{offer[-1].figure:.3f}",  # at the decimals the prompt shows: an equal gap changes nothing
+    row.update(answered=True, picked_top=turn.story_id == top, picked_newest=story == newest, picked_last=turn.story_id == len(offer), story_id=turn.story_id, framing=turn.framing, headline=turn.headline,
+               other_gap=f"{story.figure:.3f}" != f"{newest.figure:.3f}",  # at the decimals the prompt shows: an equal gap changes nothing
                too_long=len(turn.headline) > HEADLINE_LIMIT, invented=invented_numbers(turn.headline, offer, tick=case["tick"], term_start=case["term_start"]))
     try:
         check_story(story, journal)
@@ -179,11 +194,12 @@ def report(out: Path) -> str:
             results[(r["case_id"], r["arm"])] = r["raw"]  # a later answer replaces a failed call
     journals: dict[str, dict[int, JournalEvent]] = {}
     lines = [f"{len(cases)} cases, {Counter((c['script'], c['newest']) for c in cases.values())}"]
-    for arm in ARMS:
-        rows = []
+    picks: dict[str, list[dict[str, Any]]] = {}
+    for arm in [a for a in ARMS if any(key[1] == a for key in results)]:
+        rows = picks[arm] = []
         for cid, case in cases.items():
             journal = journals.setdefault(case["run"], {e.event_id: e for e in _events(Path(case["run"]))})
-            rows.append(score(case, results.get((cid, arm)), journal))
+            rows.append(score(case, results.get((cid, arm)), journal, arm))
         n = len(rows)
         got = [r for r in rows if r["answered"]]
         lines += [
@@ -192,6 +208,10 @@ def report(out: Path) -> str:
             f"picked the largest gap: {sum(r['picked_top'] for r in rows)}/{n}"
             f" (newest-max cases {sum(r['picked_top'] for r in rows if cases[r['case_id']]['newest'])}/{sum(c['newest'] for c in cases.values())},"
             f" older-max cases {sum(r['picked_top'] for r in rows if not cases[r['case_id']]['newest'])}/{sum(not c['newest'] for c in cases.values())})",
+            f"picked the newest story: {sum(r['picked_newest'] for r in rows)}/{n}"
+            f" (newest-max cases {sum(r['picked_newest'] for r in rows if cases[r['case_id']]['newest'])},"
+            f" older-max cases {sum(r['picked_newest'] for r in rows if not cases[r['case_id']]['newest'])})",
+            f"picked the story listed last: {sum(r['picked_last'] for r in rows)}/{n}",
             f"picked another gap than the newest story's: {sum(r['other_gap'] for r in got)}/{n}",
             f"headlines with an invented number: {sum(bool(r['invented']) for r in got)}/{len(got)}  {[(r['case_id'], r['invented']) for r in got if r['invented']]}",
             f"headlines over {HEADLINE_LIMIT} characters: {sum(r['too_long'] for r in got)}/{len(got)}",
@@ -199,7 +219,13 @@ def report(out: Path) -> str:
             f"framing: {dict(Counter(r['framing'] for r in got))}",
             f"story_id chosen (position): {dict(sorted(Counter(r['story_id'] for r in got).items()))}",
         ]
-        lines += [f"  case {r['case_id']:>2} top={cases[r['case_id']]['top']} picked={r['story_id']} {r['framing']:<14} {r['headline']}" for r in got]
+        lines += [f"  case {r['case_id']:>2} top={r['top']} picked={r['story_id']} {r['framing']:<14} {r['headline']}" for r in got]
+    if {"alphabetical", "reversed"} <= picks.keys():  # the two list orders, paired by case
+        pairs = list(zip(picks["alphabetical"], picks["reversed"]))
+        newest = sum(a["picked_newest"] and b["picked_newest"] for a, b in pairs)
+        last = sum(a["picked_last"] and b["picked_last"] for a, b in pairs)
+        lines += [f"\n== both list orders: the newest story in both {newest}/{len(pairs)},"
+                  f" the story listed last in both {last}/{len(pairs)}, neither {len(pairs) - newest - last}/{len(pairs)}"]
     return "\n".join(lines)
 
 
@@ -211,6 +237,7 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--base-url", default="http://localhost:8001/v1")
     parser.add_argument("--model", default="qwen3.8:27b-iq3_s")
+    parser.add_argument("--arms", nargs="+", choices=list(ARMS), default=list(DEFAULT_ARMS), help="the arms to send")
     parser.add_argument("--build-only", action="store_true", help="draw the cases, send nothing")
     parser.add_argument("--report", action="store_true", help="score what DIR holds, send nothing")
     args = parser.parse_args()
@@ -222,7 +249,7 @@ def main() -> None:
     cases = build(args.journals, args.out, args.seed)
     print(f"{len(cases)} cases in {args.out / 'cases.jsonl'}")
     if not args.build_only:
-        send(cases, args.out, args.workers, args.base_url, args.model)
+        send(cases, args.out, args.workers, args.base_url, args.model, args.arms)
 
 
 if __name__ == "__main__":

@@ -182,3 +182,44 @@ So criterion 4 misses too, by one headline that the engine does not read.
   among different **subjects** is not tested here.
 
 **(b) is still to do** and needs the owner's go and a GPU ask: one 8-year seed on the 27B beside the rule-only press on the same seed.
+
+## A fourth replay: the order of the list (2026-12-28, written before any new call)
+
+In the three replays the newest story was also the last one listed, so "it runs the newest story" and "it runs the
+last one listed" were the same answer. This replay separates them.
+
+**What is sent:** the 20 cases of the third replay (`journalist-3/cases.jsonl`, seed 20261225), the production prompt
+(unchanged since that replay), the `alphabetical` answer order, one sample per case, in two arms: the list as
+production shows it (oldest first) and `reversed` (newest first). `story_id` is the position in the list shown, so each
+answer is read back against its own list. 40 calls on the 27B, on the setup of
+[ADR-052](../../adr/ADR-052-llama-server-for-the-27b-runs.md) (`polity-llama:ac5b7b693`, its server flags, 8 slots of
+8,192 tokens, thinking budget 6144, 4 requests at once). The third replay's answers came from another server setup, so
+both orders are run now and those answers are background only. The output goes to `bench/press/journalist-4-order/`.
+
+No sentence of the prompt speaks of the list's order. It does name recency ("an older measurement is as open to you as
+the latest"), each line gives its tick and the question opens with the current tick, so the newest story can be told
+from either list.
+
+**What is counted**, per arm: the answers that run the newest story, and those that run the story listed last (the
+newest in the first arm, the oldest in `reversed`). An answer that is missing or invalid counts as neither.
+
+**The reading**, on the 20 cases:
+
+1. The first arm runs the newest story in at least 16 of 20. Below that, the behaviour in question is not there on this
+   setup: **cannot tell**.
+2. **Follows recency** if `reversed` runs the newest story (listed first) in at least 16 of 20.
+3. **Follows the list's order** if `reversed` runs the story listed last (the oldest) in at least 16 of 20.
+4. Otherwise **cannot tell**, and the counts are given as they are.
+
+**What 20 cases cannot do:** they separate the two pure behaviours, not a mixture or a small one. Either verdict allows
+up to 4 cases of 20 that go the other way. With one sample per case, a case that changes between the arms may be
+sampling, not order, and even no change at all only puts the share of choices the order changes below 14% (95%). No
+call will be added to settle a "cannot tell". Reversing the list also changes the number the newest story carries (1
+instead of the highest), so "order" here means the line's place and its number together.
+
+Reported with no bar: the paired counts, the largest-gap picks, the split between the cases whose largest gap is the
+newest and the others (in the first kind, "newest" and "largest" are the same story), framing, headlines.
+
+This is about the journalist of the pledge-gap stories (`press_journalist.py`, `vote.press_journalist`), which no
+profile switches on. Scenario runs on a model engine use the other one, the journalist of the year's news
+(`news_journalist.py`, `vote.press_editor: journalist`), which this does not replay.
