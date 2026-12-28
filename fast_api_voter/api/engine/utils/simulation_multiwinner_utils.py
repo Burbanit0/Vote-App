@@ -77,6 +77,8 @@ def get_stv_result(
     votes:      List[List[str]],
     num_seats:  int,
     quota_type: str = "droop",
+    *,
+    seed: object = 0,
 ) -> Dict[str, Any]:
     """
     STV (Single Transferable Vote) with complete per-round audit trail.
@@ -86,6 +88,7 @@ def get_stv_result(
     votes      : List of full candidate rankings (each = one ballot).
     num_seats  : Number of seats to fill.
     quota_type : "droop" (default) or "hare".
+    seed       : the lot that draws an exact tie (to elect or to eliminate).
 
     Returns
     -------
@@ -160,8 +163,9 @@ def get_stv_result(
         above_quota = [(c, v) for c, v in counts.items() if v >= quota]
 
         if above_quota:
-            above_quota.sort(key=lambda x: (-x[1], x[0]))
-            winner, winner_votes = above_quota[0]
+            # The largest tally, which is above quota; a tie by lot, never by name.
+            winner          = tie_lot.best(counts, counts.__getitem__, seed)
+            winner_votes    = counts[winner]
             surplus         = winner_votes - quota
             transfer_factor = surplus / winner_votes if winner_votes > 0 else 0.0
 
@@ -199,9 +203,8 @@ def get_stv_result(
             round_num += 1
 
         else:
-            # Eliminate: candidate with fewest votes (tie-break alphabetical)
-            min_v = min(counts.values())
-            loser = min(c for c, v in counts.items() if v == min_v)
+            # Eliminate: candidate with fewest votes (a tie by lot, never by name)
+            loser = tie_lot.best(counts, lambda c: -counts[c], seed)
             eliminated.add(loser)
 
             new_counts = _tally()

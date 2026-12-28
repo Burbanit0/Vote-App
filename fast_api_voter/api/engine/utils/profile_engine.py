@@ -483,8 +483,9 @@ def _frontrunners(matrix: UtilityMatrix, names: List[str]) -> Tuple[str, str]:
     for utils in matrix.values():
         for n in names:
             totals[n] += utils[n]
-    ordered = sorted(names, key=lambda n: -totals[n])
-    return ordered[0], ordered[1]
+    # A tie for a place by the lot, at seed 0 like the rest of this engine.
+    first = tie_lot.best(names, totals.__getitem__)
+    return first, tie_lot.best([n for n in names if n != first], totals.__getitem__)
 
 
 def apply_behavior(
@@ -514,8 +515,10 @@ def apply_behavior(
         # builder then broke that invented tie by listing order.
         new = utils.copy()
         pref, other = (f1, f2) if utils[f1] >= utils[f2] else (f2, f1)
-        for cand, extreme in ((pref, max), (other, min)):
-            holder = extreme(new, key=new.__getitem__)
+        # `end` of the voter's own ranking: their top, then their bottom. Two tied holders
+        # are told apart by the voter's lot, not by the listing.
+        for cand, end in ((pref, 0), (other, -1)):
+            holder = tie_lot.ranking(new, new.__getitem__, vid)[end]
             new[cand], new[holder] = new[holder], new[cand]
         out[vid] = new
     return out

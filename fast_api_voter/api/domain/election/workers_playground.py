@@ -21,6 +21,7 @@ from api.engine.utils.profile_engine import (
     build_profile, cycle_rate, project_ballot, ballot_metrics, compatible_methods,
     turnout_mask, community_voters, spatial_cycle_rate,
 )
+from api.engine.utils import tie_lot
 from api.engine.utils.tie_lot import nearest
 from api.engine.utils.simulation_multiwinner_utils import (
     compute_proportionality_metrics, get_dhondt_winners, get_sainte_lague_winners, top_k,
@@ -58,9 +59,8 @@ def _no_show_report(
     if len(ids) < 4 or len(names) < 3:
         return viol
     groups: Dict[str, List[int]] = {}
-    by_name = sorted(names)  # a voter's tied favourites: the first by name, not by listing
     for vid in ids:
-        fav = max(by_name, key=lambda n: matrix[vid][n])
+        fav = tie_lot.favourite(names, matrix[vid].__getitem__, vid)  # a tie by their lot
         groups.setdefault(fav, []).append(vid)
     for gids in groups.values():
         if len(gids) >= len(ids):
@@ -274,7 +274,8 @@ def _assembly_voters(
 
 
 def _minimal_winning_coalitions(
-    seats: Dict[str, int], positions: Dict[str, tuple[float, float]], majority: int
+    seats: Dict[str, int], positions: Dict[str, tuple[float, float]], majority: int,
+    seed: object = 0,
 ) -> List[Dict[str, Any]]:
     """Minimal winning coalitions (every member pivotal), with ideological span =
     max pairwise distance between member parties. Sorted by smallest span (the
@@ -298,8 +299,11 @@ def _minimal_winning_coalitions(
     # Ranked on the span to 9 places, rounded to 4 only for output: 4 places
     # made spans 1e-5 apart tie, and a tie kept the mask's listing order; 9
     # still lets equal spans that differ by float noise (0.3-0.1 vs 0.5-0.3)
-    # reach the seat count. Equal coalitions end by name.
-    out.sort(key=lambda c: (round(c["span"], 9), -c["seats"], c["parties"]))
+    # reach the seat count. Equal coalitions end by lot, never by name: the
+    # first is taken as the government. The sort below is stable, so the lot's order holds.
+    by_parties = {tuple(c["parties"]): c for c in out}
+    out = [by_parties[k] for k in tie_lot.ranking(by_parties, lambda _: 0.0, seed)]
+    out.sort(key=lambda c: (round(c["span"], 9), -c["seats"]))
     return [{**c, "span": round(c["span"], 4)} for c in out[:12]]
 
 
@@ -498,7 +502,7 @@ def _assembly_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {n: float(votes[n]) for n in names}, seats
     )
     majority = assembly_size // 2 + 1
-    coalitions = _minimal_winning_coalitions(seats, positions, majority)
+    coalitions = _minimal_winning_coalitions(seats, positions, majority, seed)
 
     # ── Representation → governance (frontier FB-1) ─────────────────────────
     # (a) Ideological congruence: how far the elected body sits from the

@@ -1377,7 +1377,8 @@ def _run_one_backsliding_election(
         guardrails_triggered.append("international_pressure")
 
     # ── Determine election winner ─────────────────────────────────────────
-    election_winner = max(shares, key=shares.get)  # type: ignore[arg-type]
+    # A tie for the most votes by lot, not to whoever is listed first.
+    election_winner = tie_lot.best(shares, shares.__getitem__, seed + n)
     incumbent_won = (election_winner == incumbent_name)
 
     # ── Update democratic quality index ───────────────────────────────────
@@ -1898,10 +1899,15 @@ def _epistocracy_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
 
     # ── "Omniscient" correct candidate: always candidate with lowest |x| (centrist) ──
     # This is the "best" choice for Bayesian welfare maximisation in a spatial model
-    best_cand_idx = min(range(n_cands),
-                        key=lambda i: abs(candidates_raw[i].get("x", 0.0)))
-    best_cand_name = candidates_raw[best_cand_idx]["name"]
     cand_names = [c["name"] for c in candidates_raw]
+    # Two candidates equally near the centre: the lot over their names, not the first listed.
+    centrality = {c["name"]: -abs(c.get("x", 0.0)) for c in candidates_raw}
+    best_cand_idx = cand_names.index(tie_lot.best(cand_names, centrality.__getitem__, seed))
+    # The wrong votes are drawn from this, left to right, so a draw follows no listing.
+    other_idx = sorted(
+        (j for j in range(n_cands) if j != best_cand_idx),
+        key=lambda j: (candidates_raw[j].get("x", 0.0), cand_names[j]),
+    )
 
     # ── Simulate multiple elections per scheme across many trials ─────────────
     n_trials = 40   # Monte Carlo over voter preference noise
@@ -1911,6 +1917,7 @@ def _epistocracy_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
 
     for scheme in schemes:
         wins_best = 0
+        trial_winners: Dict[str, int] = {}
         total_regret = 0.0
         participates_total = 0.0
 
@@ -1938,8 +1945,7 @@ def _epistocracy_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
                 if trial_rng.random() < picked_comp:
                     winner_idx = best_cand_idx
                 else:
-                    alts = [j for j in range(n_cands) if j != best_cand_idx]
-                    winner_idx = trial_rng.choice(alts)
+                    winner_idx = trial_rng.choice(other_idx)
             else:
                 # Tally votes
                 tally: List[float] = [0.0] * n_cands
@@ -1947,8 +1953,7 @@ def _epistocracy_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
                     if trial_rng.random() < comp:
                         vote = best_cand_idx
                     else:
-                        alts = [j for j in range(n_cands) if j != best_cand_idx]
-                        vote = trial_rng.choice(alts)
+                        vote = trial_rng.choice(other_idx)
 
                     if scheme == "competence_weighted":
                         weight = comp
@@ -1959,6 +1964,9 @@ def _epistocracy_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
                 # Drawn with the trial's own seed (derived from the request's), so a tie that
                 # recurs is not settled the same way in all 40 trials, whatever the lot says.
                 winner_idx = _tally_winner_index(tally, cand_names, trial_seed)
+
+            name = cand_names[winner_idx]
+            trial_winners[name] = trial_winners.get(name, 0) + 1
 
             # Regret: 0 if best, 1/n_cands baseline for random
             if winner_idx == best_cand_idx:
@@ -1973,8 +1981,8 @@ def _epistocracy_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
             total_regret += trial_regret
 
         results[scheme] = {
-            "winner":              best_cand_name if wins_best > n_trials // 2 else
-                                   candidates_raw[0]["name"],  # placeholder
+            # Who won the most trials, not the first listed whenever the best one did not.
+            "winner":              tie_lot.best(trial_winners, trial_winners.__getitem__, seed),
             "bayesian_regret":     round(total_regret / n_trials, 4),
             "correct_choice_pct":  round(wins_best / n_trials, 4),
             "participates_pct":    round(participates_total / n_trials, 4),
@@ -2347,6 +2355,12 @@ def _assumption_testing_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], in
                     else rng_l.gauss(0.5, 0.2) for _ in range(n)]
         return [rng_l.uniform(-1, 1) for _ in range(n)]
 
+    # What a random ballot or a measurement error is drawn over: left to right, so a draw
+    # follows neither the listing nor, but for two candidates on one point, the names.
+    by_position = [
+        c["name"] for c in sorted(candidates_raw, key=lambda c: (c.get("x", 0.0), c["name"]))
+    ]
+
     def _nearest(pos: float, bump: Dict[str, float]) -> str:
         dists = {c["name"]: abs(pos - c.get("x", 0.0) + bump.get(c["name"], 0.0))
                  for c in candidates_raw}
@@ -2380,14 +2394,14 @@ def _assumption_testing_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], in
                 elif assumption == "single_peaked":
                     # 20% of voters have multi-modal prefs: skip nearest, pick random
                     if t_rng.random() < 0.20:
-                        votes.append(t_rng.choice(cand_names))
+                        votes.append(t_rng.choice(by_position))
                     else:
                         votes.append(_nearest(pos, {}))
 
                 elif assumption == "rational_voters":
                     # 15% of voters have intransitive preferences → vote randomly
                     if t_rng.random() < 0.15:
-                        votes.append(t_rng.choice(cand_names))
+                        votes.append(t_rng.choice(by_position))
                     else:
                         votes.append(_nearest(pos, {}))
 
@@ -2402,7 +2416,7 @@ def _assumption_testing_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], in
 
                 elif assumption == "measurable_utilities":
                     # Add measurement error ±0.1 to perceived candidate positions
-                    bumps = {c["name"]: t_rng.gauss(0, 0.10) for c in candidates_raw}
+                    bumps = {n: t_rng.gauss(0, 0.10) for n in by_position}
                     votes.append(_nearest(pos, bumps))
 
                 else:
@@ -2634,7 +2648,7 @@ def _collective_will_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
                 pair_matrix[a][b] = pref_a / n_v
 
     # ── Agenda permutations ────────────────────────────────────────────────────
-    all_perms = list(_it_cw.permutations(cand_names))
+    all_perms = list(_it_cw.permutations(sorted(cand_names)))  # the sample follows no listing
     rng.shuffle(all_perms)
     selected_perms = all_perms[:min(num_agendas, len(all_perms))]
     agenda_labels  = [" → ".join(p) for p in selected_perms]
@@ -2670,13 +2684,11 @@ def _collective_will_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
             sim_pos = [sim_rng.uniform(-1, 1) for _ in range(num_voters)]
         sim_pos = [max(-1.0, min(1.0, p)) for p in sim_pos]
 
-        sim_rankings = [
-            [cand_names[j]
-             for j in sorted(range(n_cands),
-                             key=lambda k, sp=sp: -_utility(sp, candidates_raw[k]))]  # type: ignore
-            for sp in sim_pos
-        ]
         sim_utilities = [[_utility(sp, c) for c in candidates_raw] for sp in sim_pos]
+        sim_rankings = [
+            tie_lot.ranking(cand_names, dict(zip(cand_names, row)).__getitem__, i)
+            for i, row in enumerate(sim_utilities)
+        ]
         # lightweight: top 3 methods only
         all_results.extend(
             w

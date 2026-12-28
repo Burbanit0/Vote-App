@@ -1,6 +1,6 @@
 # Listing-order ties
 
-> **status:** live — #662–#667 are fixed (PLAN_BEYOND_CI W5), and so are the lot's finaliser (#1066), the ranked rules (#1074), the workers' tallies (#1076), the lock order of ranked pairs and River (#1083), Kemeny-Young's equal rankings (#1088), the last aggregates, tallies and runners-up (#1090) and the last two orders (Hotelling's moves, identity voting's default groups) (#1092), then the last two multi-winner ties and the six-candidate cut (2026-12-27) (#926); what remains of the 2026-10-09 decision is below. (Set 2026-10-08; `docs/README.md` lists every plan.)
+> **status:** live — #662–#667 are fixed (PLAN_BEYOND_CI W5), and so are the lot's finaliser (#1066), the ranked rules (#1074), the workers' tallies (#1076), the lock order of ranked pairs and River (#1083), Kemeny-Young's equal rankings (#1088), the last aggregates, tallies and runners-up (#1090) and the last two orders (Hotelling's moves, identity voting's default groups) (#1092), then the last two multi-winner ties and the six-candidate cut (#1309), the client's voter ties (#1310) and, from a last check of #926's list, the sites in the last row of "Fixed"; what is left is under "Open". (Set 2026-10-08; `docs/README.md` lists every plan.)
 
 **Invariant.** Reordering the candidates (or parties, or proposals) in a request
 must not change the result. Where a rule reaches an exact tie, the tie is broken
@@ -85,25 +85,29 @@ the tied-electorate snapshot (the tied electorates in them are where a draw show
 | #1092 | Two orders that followed the listing but were not ties (owner decision D3). Hotelling's candidates best-respond one after another, each to the moves before it: the order is now drawn by the seeded lot over their names, a new one each round (seeded with the request's seed and the round); reversing the listing changed the final positions in 12 of 12 seeds, and now in none. Identity voting's three default groups were bound to the first, second and third listed candidates: each now backs the candidate nearest its centre (the axis the voters judge candidates on), an exact tie drawn by the lot, in the worker and in the Lab's panel (which always sent its own groups, bound to `candidates[i % n]`); the worker no longer raises with fewer than three candidates (the endpoint's schema still asks for three) |
 | #662 | A voter's own tie (an indifferent voter, a truncated ballot's tail, twin candidates) is ordered by a lot seeded with the voter's id, so it falls differently from voter to voter and never by listing order: `tie_lot.ranking`, used by `project_ballot`, `rankings_from_utilities`, `compare_all_methods` (blank-vote path and Monte-Carlo twin included), `vote_ranked`, and the 19 worker sites that built a voter's ranking with the same stable sort |
 | #1309 | Equal Shares' main loop (an equal price) and Phragmén's sequential rule (an equal load) elected by name: both now draw by the seeded lot, with the request's seed. Hotelling's Borda ranking broke a voter's tie by column index: it now draws it by that voter's lot, as plurality does. Hotelling kept the first six candidates listed, and so did 22 other workers, while their schemas accept eight: each now keeps every candidate the request may send (`test_candidate_cap.py`) |
+| #1310 | The client draws a voter's own tie by the backend's per-voter lot (`voterLotOrder`), not by the listing |
+| this check of #926 | Found by running every worker with its candidates listed the other way round. Ties: STV's election and elimination (by name), `/adaptive`'s and `/shy-voter`'s ballots and `/collective-will`'s later simulations (a voter's tie by listing), the no-show check's favourite (by name), equal governing coalitions (by name), the strategic frontrunners of `/profile-simulate` and the holder its swap moves, `/epistocracy`'s centre candidate, `/power-indices`' strongest party and `/democratic-backsliding`'s winner. Random draws bound to the listing (not ties): `/compulsory-voting`'s random voters, `/epistocracy`'s wrong votes, `/assumption-testing`'s random ballots and measurement errors, `/collective-will`'s sample of agendas. `/epistocracy` also reported the first-listed candidate as a scheme's `winner` whenever the centre one won half the trials or fewer: it is now the one that won most trials |
 
 ## Open
 
-#926 tracks what remains (the lot's finaliser, #1066, and the ranked rules' end-of-rule ties,
-#1074, are in, each with the parity fixture regenerated):
-- ties inside a rule that are not its final answer and still follow the names: above the exact
-  cap (10 candidates: only polity reaches it, no request does), Kemeny-Young's KwikSort
-  approximation takes the middle of the candidate list as its pivot and its caller sorts that
-  list by name, so its answer follows the names. The client falls back to Borda there, so the
-  two engines differ on purpose and neither draws. (The lock order of ranked pairs and River,
-  and Kemeny-Young's exact path, are fixed: see the table. The elimination rules need
-  nothing: IRV, Coombs, Nanson, Baldwin, Raynaud, Benham and Smith-IRV drop every candidate
-  tied for last together, so a round has no tie to break; only a tie among the last survivors
-  is left, and that is drawn.)
+Nothing a request can reach breaks a tie by name or listing order among the rules and the
+workers #926 lists. Left, and not part of it:
+- above the exact cap (10 candidates: only polity reaches it, no request does), Kemeny-Young's
+  KwikSort approximation takes the middle of the candidate list as its pivot and its caller sorts
+  that list by name. The client falls back to Borda there, so the two engines differ on purpose.
 - Hotelling's best-response loop reads each candidate's current score from the utilities taken at
-  the start of the round, but tries its moves against the positions earlier candidates already
-  moved to, and a candidate that finds no improving move is frozen for good (`converged_set`,
-  never re-evaluated). Neither follows the listing now that the order is a lot, but both make the
-  result depend on that order's draw. Found while doing P3-4; not a tie, not changed.
+  the start of the round, and freezes a candidate that finds no improving move. Neither follows the
+  listing now that the order is a lot, but both make the result depend on that order's draw.
+- The client's analyses, outside its counting rules, still break some ties by listing order:
+  `compressRanks` and the coalition challengers (`scorecard.ts`), the name `shakeWinRates` puts
+  first (`playgroundDynamics.ts`), the replay's two-round finalists (`voteTrace.ts`) and its
+  runner-up (`explainWinner.ts`). They were not swept one by one.
+- Display only: the 3D view and the parliament map colour an equidistant voter as the first-listed
+  candidate's (the map's text summary counts the same way).
+- Where the listing is the input: `/profile-simulate`'s synthetic sources give each position in the
+  list its own random draws (Mallows takes the listing as its reference ranking), the first
+  candidate of `/democratic-backsliding` is the incumbent, and `/simulate-pipeline` labels parties
+  by position.
 
 ## By design
 

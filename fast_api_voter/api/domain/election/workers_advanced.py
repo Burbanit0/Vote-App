@@ -12,7 +12,6 @@ import itertools
 import math
 import random as _random
 from collections import Counter
-from operator import itemgetter
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as _np
@@ -430,7 +429,7 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
                 comp_vote[vid] = _NULL
                 null_count += 1
             elif r < rel_null + rel_rnd:
-                comp_vote[vid] = noise_rng.choice(cand_names)
+                comp_vote[vid] = noise_rng.choice(sorted(cand_names))
                 rnd_count += 1
             else:
                 comp_vote[vid] = sincere_vote[vid]
@@ -1430,7 +1429,9 @@ def _pi_note(party_results: List[Dict[str, Any]]) -> str:
     if not party_results:
         return "Aucun parti fourni."
 
-    top = max(party_results, key=itemgetter("shapley_index"))
+    by_name = {p["name"]: p for p in party_results}
+    # Equal power is common (three parties, any two a majority): the lot, not the first listed.
+    top = by_name[tie_lot.best(by_name, lambda n: by_name[n]["shapley_index"])]
     note = (
         f"Shapley-Shubik 1954 : le parti '{top['name']}' détient "
         f"{round(top['shapley_index']*100, 1)}% du pouvoir de coalition "
