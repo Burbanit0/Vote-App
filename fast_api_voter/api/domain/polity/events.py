@@ -161,6 +161,7 @@ class ElectionInvalidated(Event):
     next_attempt_tick: int
     # No `abstained` count here: a new whole number on a public event reaches the agents' prompts.
     abstained_by: dict[str, int] = OMIT
+    returned_blank: int = OMIT  # ADR-051, as on Elected
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -173,6 +174,7 @@ class Elected(Event):
     forced: int = OMIT
     abstained: int = OMIT  # S4.1: voters who stayed home, present once any did
     abstained_by: dict[str, int] = OMIT  # why, present with `abstained`; see _abstention_causes
+    returned_blank: int = OMIT  # ADR-051: those who gave up or left and came back to vote blank, present once any did
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -186,6 +188,7 @@ class ElectionNoWinner(Event):
     reason: str = OMIT  # "no_candidates" when the field was empty
     abstained: int = OMIT
     abstained_by: dict[str, int] = OMIT
+    returned_blank: int = OMIT  # ADR-051, as on Elected
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -2,7 +2,7 @@
 
 > Where each part of the project stands and what comes next. One page, updated at
 > the end of each phase of [`PLAN_BEYOND_CI.md`](plan/PLAN_BEYOND_CI.md) and whenever
-> the next steps change. Last update: **2026-12-27** (Polity's step 3d is closed). Before that,
+> the next steps change. Last update: **2026-12-27** (Polity's step 3d is closed; the blank vote's first step is built, off). Before that,
 > 2026-12-25 (the owner's plan up to 0.4.0, and the list of
 > what waits on them), and 2026-12-24 (Polity and the owner's list only): `polity` is
 > synced into `develop` (#1256), and Polity's simulated society is to be made more realistic before
@@ -40,7 +40,8 @@ also waits for every [work order](plan/vote-app/WORK_ORDERS_2026-11.md) (the thr
 included) and for the realism work (item 3 below, put first on 2026-12-24). The Polity feature
 list is [decided](plan/polity/features-0.4.0.md) since 2026-12-27: five are kept. Built and off by default today: the press (rule press and model journalist, ADR-046),
 citizens with a stake (ADR-047) and the three
-re-election settings (ADR-049).
+re-election settings (ADR-049). The blank vote's first step, some of those who stay home coming back to vote blank,
+is built and off ([ADR-051](adr/ADR-051-blank-return.md), [page](plan/polity/blank-vote.md)); its test is not run.
 
 1. **Correctness** ([Phase 3](plan/vote-app/PLAN_GLOBAL_2026-11.md#phase-3-correctness)),
    what is left: one stated convention for truncated ballots per rule and one shared
