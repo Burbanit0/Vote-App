@@ -1,7 +1,7 @@
 # ADR-051: some of those who stay home come back to vote blank (amends ADR-021)
 
 **Status**: Accepted — built, off by default (`vote.blank_return_gave_up` and `vote.blank_return_left` 0). No profile turns
-either on; the [test plan](../plan/polity/blank-vote.md#test-plan-not-run) has not been run.
+either on; steps 1 to 3 of the test plan are run ([results](../plan/polity/blank-vote.md#results-of-steps-1-to-3)) and no value is picked.
 **Date**: 2026-12-27
 **Context**: in the scenario profile 1 to 2% of voters vote blank for president, while 6 to 10% of all citizens stay home
 who would have found nobody acceptable ([count, studies and estimate](../plan/polity/blank-vote.md)). The owner expects more
@@ -38,9 +38,9 @@ settings are refused with `vote.mode: llm`.
 
 ## Not settled
 
-- **Diversity measurement: owed.** It was built off without one; the [test plan](../plan/polity/blank-vote.md#test-plan-not-run)
+- **Diversity measurement: owed.** It was built off without one; the [test plan](../plan/polity/blank-vote.md#test-plan)
   has it (ten seeds at the value picked), and no profile turns the setting on before it.
 - **The share.** No study gives how many abstainers would come back to vote blank.
-- **Turnout.** A first-order estimate puts more than a third of runs above ADR-039's band from a share of about 0.5.
+- **Turnout.** From a share of 0.5 of those who left, more than a third of runs go above ADR-039's band (seeds 1-30).
 - **Forecasts** (today's ballots, for a president's method stakes and a referendum) do not count returners.
 - A newcomer who takes a citizen's slot (ADR-035) takes the slot's draw.
