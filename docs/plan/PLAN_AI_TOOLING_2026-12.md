@@ -98,8 +98,8 @@ The research's strongest point: nothing below can be judged without a baseline.
     signature format too subtle to state), #901 and #969 (an exact note text and output format), #972 and #792 (a statistic and a new
     script). #884, #861 and #1102 were not read. `validate` cannot see this: a scan of the identifiers the hidden tests add
     that are neither in the base tree nor in the request found only stdlib, mock and OpenTelemetry names.
-  - *Not covered:* no doc-fix task (no merged doc PR has a gate that fails when the docs are wrong, which is this plan's own
-    criterion), and no frontend task (its tests need `node_modules` per commit). Two tasks say in `check_limits` what their check does not
+  - *Not covered at first:* no doc-fix task (no merged doc PR has a gate that fails when the docs are wrong, which is this plan's own
+    criterion), and no frontend task (its tests need `node_modules` per commit). Both got one task on 2026-12-27, below. Two tasks say in `check_limits` what their check does not
     see: #1088 changes both engines but only the backend half is checked, and #1042's bash tests run under this machine's `/bin/bash`.
   - *Caveat on the requests.* The PRs' own requests are the owner's chat answers and make no sense alone (eight PRs have none), so
     each task's request was **written for the eval**, with the solution in view, and the PR's own is kept beside it as `pr_request`.
@@ -144,6 +144,24 @@ The research's strongest point: nothing below can be judged without a baseline.
     limit (`error_max_budget_usd`), so how `invalid_reason` sorts those on a real reply is unobserved. One known limit: a timeout counts as a task the agent did not finish, even if the agent never started
     (a hang on a login prompt looks the same); read a timed-out run's `.claude.err` and change size before trusting it.
   - *Not measured:* review minutes (the owner's time), the diffs' quality beyond the hidden tests (only #748 was read), and variance on the other 11 tasks.
+  - *Two harder tasks, added 2026-12-27* (19 tasks now), because nearly every task above passes, so the eval may not tell B1 to B4 apart.
+    **"Harder" is a prediction from their shape: no agent has run on either.** Both pass the three legs of `validate`.
+    - `pr1083-lock-order-parity` (parity): two ranked rules on both engines, a new lot key that must hash the same in Python and TypeScript, and
+      `engineParity.json` to regenerate. No earlier task needs the client engine judged or a generated file rebuilt (#1088 checks the backend half only).
+      The check runs the PR's backend tests, then its vitest files (`check.vitest`) with this checkout's packages; the parity test reads the agent's
+      own fixture, so a stale one fails. Applying the merge's source without the fixture, or one engine only, fails the check.
+    - `pr958-docs-drift` (documentation): the request names two documents and not the facts, so the agent has to find what is wrong by reading the code.
+      The PR shipped no test, so the check was written for the eval (`scripts/agent_eval/checks/`, `check.local`). It judges five facts that can be
+      read off the code at the base: the README's routes and their count, its number of write-ups, what `ruff check` gates, the e2e projects, and the
+      pinned vLLM version. It cannot judge wording, a false sentence added elsewhere, drift the PR did not fix, or the PR's edits to files that
+      `--setup` replaces (`CLAUDE.md`, `.claude/`). Today's `CLAUDE.md`, handed over by `--setup`, names one of the five.
+    - *Packages:* a frontend check needs `npm ci` in `voter-app/` of the checkout `run` is started from. An old base runs with today's packages:
+      `validate` caught that #1083's change to the axioms test no longer imports under `fast-check` 5, so that file is left out.
+    - *Run rules:* `run` now also gives the agent `PYTHONHASHSEED=0`, which `gen_engine_parity.py` demands.
+  - *Review minutes:* `check --review-minutes` existed, but `run` writes `review_minutes: null` and nothing could fill it (a second `check --record`
+    would count the run twice). Now, after reading a run's diff: `eval_tasks.py review DIR/runs.jsonl TASK MINUTES --label L [--rep N]`; `report` shows the
+    median and how many runs have a time. The minutes are the reviewer's own measurement: **none is recorded yet.**
+  - *Still unmeasured:* whether the two new tasks are harder, and whether they tell two setups apart; review minutes; what a run of them costs.
 - **A3. Hygiene (S).** Record model ID, effort level and engine version on every AI-generated artifact and experiment
   (a retired model silently breaks reproducibility: Sonnet 4.5 went on 2026-11-30). Check `claude -p` and the Stop hook
   on the current Claude Code (2.1.346 here). *Measure:* run provenance already stamps vLLM and prompt hash; add the Claude
