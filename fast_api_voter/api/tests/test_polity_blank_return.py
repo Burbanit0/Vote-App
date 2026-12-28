@@ -16,7 +16,7 @@ from api.domain.polity.journal import Journal
 from api.domain.polity.parties import Party
 from api.domain.polity.profiles import PROFILES, apply_profile, flagship_config
 from api.domain.polity.run_polity_simulation import (
-    _hold_legislative_election, _presidential_ballots, _referendum_ballots, _voters, blank_returners, run_simulation,
+    _hold_legislative_election, _hold_presidential_election, _presidential_ballots, _referendum_ballots, _voters, blank_returners, run_simulation,
 )
 from api.domain.polity.tick_state import TickState
 from api.tests.polity_golden import golden_config
@@ -105,6 +105,30 @@ def test_a_returner_casts_the_blank_alone_at_the_presidential_election_and_votes
                       rupture_rng=np.random.default_rng(0), events_rng=np.random.default_rng(0),
                       sortition_rng=np.random.default_rng(0), last_ballots=[["citizen_1", "citizen_2"]] * 5)
     assert _referendum_ballots(state, off, 0) == _referendum_ballots(state, on, 0)
+
+
+def test_returners_count_against_the_mandate_and_the_50_percent_rule_and_pick_no_finalist(tmp_path: Path) -> None:
+    config = _with(load_config(), 1.0, 1.0)
+    config = dataclasses.replace(config, legitimacy=dataclasses.replace(config.legitimacy, enabled=True),
+                                 institutions=dataclasses.replace(config.institutions, blank_vote_competitive=True))
+
+    def held(returners: int, shares: PolityConfig) -> tuple[dict[str, Any], Citizen]:
+        # three voters for the first candidate and two for the second, the candidates included
+        nominees = [_citizen(1, 0.1, role=Role.CANDIDATE), _citizen(2, 0.3, role=Role.CANDIDATE)]
+        electors = [_citizen(3, 0.1), _citizen(4, 0.1), _citizen(5, 0.3),
+                    *(_citizen(100 + i, FAR, "disengaged") for i in range(returners))]
+        path = tmp_path / f"{returners}-{shares.vote.blank_return_gave_up}.jsonl"
+        with Journal(path, "r") as journal:
+            _hold_presidential_election([*nominees, *electors], [], shares, journal, 0, None, staggered=True)
+        return json.loads(path.read_text().splitlines()[0]), nominees[0]
+
+    alone, winner = held(1, _with(config, 0.0, 0.0))
+    assert (alone["event_type"], winner.mandate_strength) == ("elected", 3 / 5)
+    runoff, winner = held(1, config)  # 3 of 6 is no majority: the runoff, where the lone Blank counts for neither
+    assert (runoff["event_type"], runoff["citizen_id"], runoff["payload"]["returned_blank"]) == ("elected", 1, 1)
+    assert winner.mandate_strength == 3 / 6
+    cancelled, _ = held(6, config)  # 6 blanks of 11
+    assert (cancelled["event_type"], cancelled["payload"]["returned_blank"]) == ("election_invalidated", 6)
 
 
 def _events(tmp_path: Path, config: PolityConfig) -> list[dict[str, Any]]:
