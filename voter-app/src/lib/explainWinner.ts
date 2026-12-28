@@ -10,6 +10,7 @@
 
 import { condorcetWinnerIdx, pairwise, type NamedPt } from './playgroundVoting';
 import type { VoteTrace } from './voteTrace';
+import { bestOther } from './tieLot';
 
 export interface WinnerExplanation {
   /** i18n key under the `playground` namespace (explain.*). */
@@ -20,21 +21,21 @@ export interface WinnerExplanation {
 /** Round for display: real-election transfers can be fractional; ballots aren't. */
 const r = (n: number): number => Math.round(n);
 
-/** Highest-scoring candidate in `bars` other than `except`, or -1 if none. */
-function runnerUpIn(bars: number[], except: number): number {
-  let best = -1;
-  for (let i = 0; i < bars.length; i++) {
-    if (i === except) continue;
-    if (best < 0 || bars[i] > bars[best]) best = i;
-  }
-  return best;
+/** Highest-scoring candidate in `bars` other than `except` (a tie by lot), or -1 if none. */
+function runnerUpIn(bars: number[], cands: NamedPt[], except: number): number {
+  if (bars.length < 2) return -1;
+  return bestOther(
+    bars,
+    cands.map((c) => c.name),
+    [except]
+  );
 }
 
 /** STAR's runner-up is the other finalist of its runoff (the frame before the last
  * names both), not whoever scores highest among the rest: a finalist with no runoff
  * votes ties every non-finalist at 0. */
-function runnerUpOf(trace: VoteTrace, bars: number[], w: number): number {
-  if (trace.rule !== 'star') return runnerUpIn(bars, w);
+function runnerUpOf(trace: VoteTrace, bars: number[], cands: NamedPt[], w: number): number {
+  if (trace.rule !== 'star') return runnerUpIn(bars, cands, w);
   const [a, b] = trace.frames[trace.frames.length - 2].highlight!;
   return a === w ? b : a;
 }
@@ -44,7 +45,7 @@ export function explainWinner(trace: VoteTrace, cands: NamedPt[]): WinnerExplana
   const winner = cands[w]?.name ?? '';
   const final = trace.frames[trace.frames.length - 1];
   const bars = final?.bars ?? [];
-  const ru = runnerUpOf(trace, bars, w);
+  const ru = runnerUpOf(trace, bars, cands, w);
   const runnerUp = ru >= 0 ? (cands[ru]?.name ?? '') : '';
   const winnerVal = r(bars[w] ?? 0);
   const runnerUpVal = ru >= 0 ? r(bars[ru]) : 0;

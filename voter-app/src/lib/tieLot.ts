@@ -105,3 +105,17 @@ export function bestIndex(values: readonly number[], names: readonly string[], s
   if (tied.length === 0) return 0;
   return tied.length === 1 ? tied[0] : drawIndex(tied, names, seed);
 }
+
+/** `bestIndex` with the indices in `out` set aside: a second place, as the runoff rules take it. */
+export function bestOther(
+  values: readonly number[],
+  names: readonly string[],
+  out: readonly number[],
+  seed = 0
+): number {
+  return bestIndex(
+    values.map((v, i) => (out.includes(i) ? -Infinity : v)),
+    names,
+    seed
+  );
+}

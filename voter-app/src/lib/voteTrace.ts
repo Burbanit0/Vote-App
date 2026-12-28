@@ -12,7 +12,7 @@
 //   twophase  — score everyone, then a final runoff (STAR / majority judgment)
 //   lottery   — draw a single ballot (random ballot)
 
-import { bestIndex } from './tieLot';
+import { bestIndex, bestOther } from './tieLot';
 import {
   argmax,
   bordaAlive,
@@ -366,8 +366,10 @@ function traceTwoRound(cands: NamedPt[], ranks: number[][], m: number): TraceFra
     });
     return frames;
   }
-  const order = counts.map((_, i) => i).sort((a, b) => counts[b] - counts[a]);
-  const [a, b] = [order[0], order[1]];
+  // The finalists as the engine takes them (winTwoRound).
+  const names = cands.map((c) => c.name);
+  const a = bestIndex(counts, names);
+  const b = bestOther(counts, names, [a]);
   const alive: boolean[] = new Array(m).fill(false);
   alive[a] = true;
   alive[b] = true;
@@ -720,7 +722,11 @@ function traceMJ(cands: NamedPt[], ranks: number[][], scores: number[][], m: num
 // ── lottery ─────────────────────────────────────────────────────────────────
 function traceLottery(cands: NamedPt[], ranks: number[][], m: number): TraceFrame[] {
   const counts = pluralityCounts(ranks, new Array(m).fill(true), m);
-  const w = argmax(counts);
+  // The engine's stand-in for the draw is plurality's winner: the caption names the same.
+  const w = bestIndex(
+    counts,
+    cands.map((c) => c.name)
+  );
   return [
     { caption: { key: 'replay.lottery.shares' }, bars: counts.slice() },
     {
