@@ -100,7 +100,7 @@ def get_stv_result(
                 "round":     int,
                 "action":    "elect" | "eliminate" | "auto_elect",
                 "candidate": str,
-                "tallies":   {str: float},   # after transfers
+                "tallies":   {str: float},   # after transfers, everyone still in the race
                 "transfers": {str: float},   # new votes received this round
             }
         ]
@@ -122,32 +122,29 @@ def get_stv_result(
     eliminated: set[str] = set()
     rounds:    List[Dict[str, Any]] = []
     round_num  = 0
+    names      = sorted(set(chain.from_iterable(votes)))
 
     def _tally() -> Dict[str, float]:
+        # Everyone still in the race, at zero too: one with no votes goes out first.
         excluded = eliminated | set(elected)
-        counts: Dict[str, float] = defaultdict(float)
+        counts: Dict[str, float] = {c: 0.0 for c in names if c not in excluded}
         for w, r in pool:
-            first = next((c for c in r if c not in excluded), None)
-            if first:
+            first = next((c for c in r if c in counts), None)
+            if first is not None:
                 counts[first] += w
-        return dict(counts)
+        return counts
 
     while len(elected) < num_seats:
-        excluded     = eliminated | set(elected)
-        counts       = _tally()
+        counts = _tally()
 
-        if not counts:
+        if not counts:  # nobody left standing
             break
 
         remaining_seats = num_seats - len(elected)
 
-        # All active candidates (with or without current votes)
-        all_candidate_names = sorted(set(chain.from_iterable(votes)))
-        active_candidates   = [c for c in all_candidate_names if c not in excluded]
-
         # Auto-elect when active candidates ≤ remaining seats
-        if len(active_candidates) <= remaining_seats:
-            for c in tie_lot.ranking(active_candidates, lambda x: counts.get(x, 0), seed):
+        if len(counts) <= remaining_seats:
+            for c in tie_lot.ranking(counts, counts.__getitem__, seed):
                 if c not in elected:
                     rounds.append({
                         "round":     round_num,

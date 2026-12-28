@@ -205,3 +205,21 @@ def test_the_assembly_draws_equal_coalitions_with_the_requests_seed(monkeypatch)
     monkeypatch.setattr(workers_playground, "_minimal_winning_coalitions", spy)
     assert workers_playground._assembly_worker({"parties": PAIRS, "seed": 7})[1] == 200
     assert seeds == [7]
+
+
+def test_no_show_keeps_each_remaining_voters_id(monkeypatch):
+    # A voter's id draws their ties: renumbering the voters who stay redrew them.
+    names = ["A", "B", "C"]
+    matrix = {vid: {n: float(n == names[vid % 3]) for n in names} for vid in range(10, 22)}
+    seen = []
+
+    def spy(voters, candidates, issues, *, override_utilities):
+        seen.append(override_utilities)
+        return {"methods": {}}
+
+    monkeypatch.setattr(workers_playground, "compare_all_methods", spy)
+    workers_playground._no_show_report([{"name": n} for n in names], matrix, {})
+
+    assert len(seen) == 3  # one run per favourite group left out
+    for sub in seen:
+        assert all(utils is matrix[vid] for vid, utils in sub.items()), sorted(sub)
