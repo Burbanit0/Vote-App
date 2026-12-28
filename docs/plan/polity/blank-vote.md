@@ -334,7 +334,7 @@ Run on 2026-12-27, 20:20 to 20:54 (UTC-5), all twenty arm-and-size runs at commi
 | both, 0.5 | 4.7% | 3696 (3.1%) | 84.0% | 18/30 | 89 (101) | 3 (11) | 0 | 0 | 82.6% (83.4%) | 0 | 1 / 0 | **no** |
 | both, 0.75 | 6.3% | 5424 (4.5%) | 85.5% | 11/30 | 162 (170) | 23 (35) | 0 | 0 | 81.2% (82.4%) | 0 | 6 / 0 | **no** |
 
-**Passes:** gave up only at 0.25, 0.5 and 0.75; left only at 0.25; both at 0.25. **Fails:** left only and both, at 0.5 and 0.75 (left only at 0.5 misses by one run at 100 citizens).
+**Passes:** gave up only at 0.25, 0.5 and 0.75; left only at 0.25; both at 0.25. **Fails:** left only and both, at 0.5 and 0.75 (left only at 0.5 misses by one run at 100 citizens and two at 500).
 
 #### The registered expectations
 
@@ -346,7 +346,7 @@ Run on 2026-12-27, 20:20 to 20:54 (UTC-5), all twenty arm-and-size runs at commi
 | With those who left, more than a third of runs above 0.85 from a share of 0.5 | **Held** | Above 0.85 at 0.5: left 11 / 12, both 13 / 12, of 30 (left at 100 by one run) |
 | The winner's mandate drops by a few points, 4 to 5% of itself for both at 0.5 | **Held at 500, wrong at 100** on the size | Mean -5.1% (-4.4 points) / -4.0% (-3.5 points). Medians -6.3% / -5.1% |
 | No recall comes of it | **Held** | 3 / 0 recalls in every arm, as today. Today has no recall at 500, so there any recall would have counted; none happened |
-| The blank wins no presidential election | **Held** | 0 in all 18 arm-and-size runs. It is a finalist once or twice at 0.5 and 6 times at 0.75 (of 228 to 236 runoffs), never at 0.25 |
+| The blank wins no presidential election | **Held** | 0 in all 18 arm-and-size runs. With those who left it is a finalist once or twice at 0.5 and 6 times at 0.75 (of 228 to 236 runoffs), never at 0.25; with only those who gave up, never |
 | E6: blank and turnout rise together | **Held** | In all 18 |
 
 The first-order estimate above was close: for example both at 0.5 gives blank 6.6 / 4.7% against 6.9 / 4.6% estimated, and 13 / 12 runs above 0.85 against 13 / 13.
@@ -363,7 +363,7 @@ Five values pass the turnout rule. In plain words:
 
 **My suggestion: both groups, 0.25.** It passes at both sizes (25 and 23 runs of 30 inside the band, 20 needed). It has a visible effect, which "gave up only" has not. And it is closest to what you said: some come back, the rest (three in four of those who gave up or left and would find nobody acceptable) still stay home, without choosing between the two groups, since no data says which. "Left only" at 0.25 gives nearly the same figures, if you would rather those who only gave up stayed home.
 
-**What it will not do:** make the later consequences fire. At 0.25 for both, a 10% threshold is reached by 11 of 243 presidential elections at 100 citizens (3 today) and by 1 of 240 at 500 (1 today), and 20% by none. A bigger blank vote (0.5 or more of those who left) fails the rule, because turnout goes over 0.85 in too many runs. Shares between 0.25 and 0.5 were not tested.
+**For the later consequences it depends on the threshold.** At 0.25 for both, a **5%** threshold is reached by 80 of 243 presidential elections at 100 citizens (37 today, so a third instead of 15%) and by 28 of 240 at 500 (20 today). A **10%** threshold is still rarely reached, by 11 (3 today) and by 1 (1 today), and **20%** by none. A bigger blank vote (0.5 or more of those who left) fails the rule, because turnout goes over 0.85 in too many runs. Shares between 0.25 and 0.5 were not tested.
 
 **After your choice:** step 4 reads it once on seeds 121-150, and step 5 measures diversity on seeds 1-10. Neither is done, and no profile turns the setting on.
 
