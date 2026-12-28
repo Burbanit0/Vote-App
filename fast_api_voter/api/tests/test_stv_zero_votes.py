@@ -50,3 +50,13 @@ def test_several_at_zero_go_out_in_an_order_drawn_by_lot():
         assert {r["candidate"] for r in rounds[1:4]} == {"C", "D", "E"}
         firsts.add(rounds[1]["candidate"])
     assert firsts == {"C", "D", "E"}
+
+
+def test_ballots_that_name_nobody_elect_nobody():
+    assert get_stv_result([[]], 1) == {"elected": [], "quota": 1, "rounds": []}
+
+
+def test_a_surplus_passed_to_an_empty_name_is_recorded():
+    ballots = [["A", ""]] * 4 + [["B", ""]]
+    elect = get_stv_result(ballots, 1)["rounds"][-1]
+    assert (elect["candidate"], elect["transfers"]) == ("A", {"": 1.0})
