@@ -41,6 +41,11 @@ completed their 120 ticks in one attempt. Plan and decisions:
 [`plan-full-run.md`](../plan/polity/plan-full-run.md). They predate the fixes recorded in OBS-028
 and later, and the exploration-profile mechanisms (ADR-014 onward).
 
+**Dated note, 2026-12-27: these three runs predate the agent mechanisms.** They started on 26 and 27
+September 2026 (UTC); ADR-014, the first of them, was added on 28 September. No agent, forum,
+founded party, coalition talk or amendable constitution is in them. They are the runs the
+[publication checklist](../preprint/publication-checklist.md) archives.
+
 | Run | Seed | Code commit | Wall clock | Explorer key | Story |
 |---|---|---|---|---|---|
 | `full-30y-p500-seed1-20260926` | 1 | `cca7d12a` | 7,162 s | `81aa1c96f54109d1` | [story](full-30y-p500-seed1.md) |

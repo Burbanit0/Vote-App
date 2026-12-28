@@ -272,6 +272,10 @@ and the two reference documents refreshed (#1101).
 - **Publication, finishing what exists:** the preprint's author line and submission, and the Zenodo
   upload, prepared as a checklist with a dated note that the data predate the agency mechanisms. The
   owner submits.
+  **Checklist prepared 2026-12-27
+  ([`publication-checklist.md`](../../preprint/publication-checklist.md)); nothing is uploaded or
+  submitted.** It corrects one sentence of section 3 above: the preprint's *September* measurements
+  predate the agency mechanisms, but its threshold probe (OBS-045, October) asks an agent's forum turn.
 - **A reference run:** one 30-year run on the scenario profile and a fresh explorer export, on the
   owner's go. The three runs of 2026-09-26 predate every agency mechanism.
   **Done 2026-12-23 ([`docs/runs/README.md`](../../runs/README.md)):** seeds 1, 2 and 42 on the
