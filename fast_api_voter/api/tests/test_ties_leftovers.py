@@ -14,6 +14,7 @@ from api.domain.election import (
 )
 from api.domain.theory import workers as theory
 from api.engine.utils import tie_lot
+from api.engine.utils.simulation_metrics import compare_all_methods
 from api.engine.utils.simulation_multiwinner_utils import (
     compute_proportionality_metrics,
     get_stv_result,
@@ -223,3 +224,21 @@ def test_no_show_keeps_each_remaining_voters_id(monkeypatch):
     assert len(seen) == 3  # one run per favourite group left out
     for sub in seen:
         assert all(utils is matrix[vid] for vid, utils in sub.items()), sorted(sub)
+
+
+def test_a_voter_who_stays_splits_the_same_quadratic_ballot():
+    # Every voter is tied: their leftover credits go by a lot of their own, which
+    # their position in the list used to seed.
+    names = ["A", "B", "C"]
+    utilities = {vid: dict.fromkeys(names, 0.6) for vid in range(10, 30)}
+
+    def totals(ids):
+        methods = compare_all_methods(
+            [{"id": i} for i in ids], [{"name": n} for n in names], [],
+            override_utilities={i: utilities[i] for i in ids},
+        )["methods"]
+        return methods["quadratic"]["qv_scores"]
+
+    stayed = list(utilities)[5:]
+    alone = [totals([i]) for i in stayed]
+    assert totals(stayed) == {n: sum(one[n] for one in alone) for n in names}

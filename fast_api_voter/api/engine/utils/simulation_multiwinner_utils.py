@@ -180,7 +180,7 @@ def get_stv_result(
                     new_pool.append((new_w, new_r))
                     # Next active candidate after winner receives these votes
                     next_c = next((c for c in new_r if c not in prev_excl and c != winner), None)
-                    if next_c:
+                    if next_c is not None:
                         transfers[next_c] += new_w
                 else:
                     new_pool.append((w, new_r))

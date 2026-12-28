@@ -32,7 +32,7 @@ Posner, E. A. & Weyl, E. G. (2018). Radical Markets: Uprooting Capitalism
 from __future__ import annotations
 
 import math
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from api.engine.utils.tie_lot import best, favourite
 
@@ -42,6 +42,7 @@ def apply_quadratic_voting(
     budget: int = 100,
     *,
     seed: object = 0,
+    voter_ids: Optional[Sequence[Any]] = None,
 ) -> dict[str, Any]:
     """
     Simulate Quadratic Voting on a population with known sincere utilities.
@@ -53,6 +54,8 @@ def apply_quadratic_voting(
         in [0, 1] derived from the spatial model.
     budget : int
         Credit budget per voter (default 100).
+    voter_ids : sequence, optional
+        One id per voter, which draws their own ties; by default their position in the list.
 
     Returns
     -------
@@ -108,7 +111,7 @@ def apply_quadratic_voting(
             best_c = favourite(
                 affordable,
                 lambda c: util_values[c] / (2 * votes[c] + 1),
-                (seed, voter_index),
+                (seed, voter_index if voter_ids is None else voter_ids[voter_index]),
             )
             votes[best_c] += 1
             marginal = 2 * (votes[best_c] - 1) + 1
