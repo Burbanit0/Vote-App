@@ -17,7 +17,7 @@ import { blankVerdict } from './blankVote';
 import { backtest, type RealElection } from './realElections';
 import { iterateDynamics } from './candidateDynamics';
 import { CAMPAIGN_SCENARIOS, driftOf } from './campaignScenarios';
-import { orderOf, PAPER_NAMES } from './ballotLanguages';
+import { ballotSpace, orderOf, pipsFrom, PAPER_NAMES } from './ballotLanguages';
 import { campLeader, yourRankOf } from './votePlay';
 
 // The analyses around the counting rules: listing the candidates the other way round
@@ -132,6 +132,21 @@ describe('analyses on exact ties, candidates listed both ways', () => {
     expect(orderOf(affinity).map((_, k) => yourRankOf(affinity, orderOf(affinity)[k]))).toEqual([
       1, 2, 3, 4,
     ]);
+  });
+
+  it('the paper’s other ties follow that order too', () => {
+    // The last three liked alike: the lot's first is the last listed of them.
+    const alike = [0.1, 0.5, 0.5, 0.5];
+    const first = orderOf(alike)[0];
+    expect(first).toBe(3);
+    for (const lang of ['one', 'points'] as const)
+      expect(ballotSpace(alike, lang)[0].rank[0], lang).toBe(first);
+    expect(ballotSpace(alike, 'approve')[1].score![first]).toBe(1);
+    // Two pips over three equal shares go to the first two of the voter's order.
+    const pips = pipsFrom([1, 1, 1], 2);
+    expect(orderOf([1, 1, 1]).map((i) => pips[i])).toEqual([1, 1, 0]);
+    // A field longer than the paper's still has an order.
+    expect([...orderOf([1, 1, 1, 1, 1, 1])].sort()).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
   it('the leading camp is plurality’s winner of the first choices', () => {

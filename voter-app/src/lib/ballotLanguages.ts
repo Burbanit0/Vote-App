@@ -72,7 +72,10 @@ export const PAPER_NAMES: readonly string[] = ['Alice', 'Bruno', 'Carla', 'Diane
 
 /** Candidate indices best→worst. A tie of the voter's own is ordered by their lot over the
  * names, never by the listing (the same draw as `computeRanks`, for one voter). */
-export function orderOf(affinity: number[], names: readonly string[] = PAPER_NAMES): number[] {
+export function orderOf(
+  affinity: number[],
+  names: readonly string[] = affinity.map((_, i) => PAPER_NAMES[i] ?? String(i))
+): number[] {
   const order = affinity.map((_, i) => i).sort((a, b) => affinity[b] - affinity[a]);
   for (let i = 0, j = 1; i < order.length; i = j++) {
     while (j < order.length && isTied(affinity[order[j]], affinity[order[i]])) j++;
@@ -132,9 +135,10 @@ export function pipsFrom(share: number[], budget = 10): number[] {
   // Largest-remainder so the displayed pips always sum to exactly `budget`.
   const floors = raw.map(Math.floor);
   let left = budget - floors.reduce((a, x) => a + x, 0);
-  const order = raw
-    .map((x, i) => ({ i, frac: x - Math.floor(x) }))
-    .sort((a, b) => b.frac - a.frac || a.i - b.i);
+  // Equal remainders follow the voter's own order (the sort is stable), not the listing's.
+  const order = orderOf(share)
+    .map((i) => ({ i, frac: raw[i] - floors[i] }))
+    .sort((a, b) => b.frac - a.frac);
   const out = floors.slice();
   for (const { i } of order) {
     if (left <= 0) break;
@@ -168,10 +172,12 @@ export function ballotSpace(affinity: number[], lang: BallotLanguage): Ballot[] 
   const headed = (c: number): number[] => [c, ...sincere.filter((i) => i !== c)];
   const each = <T>(f: (c: number) => T): T[] => Array.from({ length: m }, (_, c) => f(c));
 
+  // Ballots come in the voter's own order, never the listing's: a caller keeps the first of
+  // two equally good ones.
   switch (lang) {
     // Only rank[0] is read; the tail keeps your sincere order.
     case 'one':
-      return each((c) => ({ rank: headed(c) }));
+      return sincere.map((c) => ({ rank: headed(c) }));
 
     case 'rank':
       // ponytail: exhaustive up to 6 candidates (720 orders). Beyond that, only the
@@ -182,13 +188,13 @@ export function ballotSpace(affinity: number[], lang: BallotLanguage): Ballot[] 
     case 'score': {
       const out: Ballot[] = [];
       for (let mask = 0; mask < 1 << m; mask++) {
-        out.push({ rank: sincere, score: each((c) => ((mask >> c) & 1 ? 1 : 0)) });
+        out.push({ rank: sincere, score: each((c) => (mask >> sincere.indexOf(c)) & 1) });
       }
       return out;
     }
 
     case 'points':
-      return each((c) => ({ rank: headed(c), score: each((j) => (j === c ? 1 : 0)) }));
+      return sincere.map((c) => ({ rank: headed(c), score: each((j) => (j === c ? 1 : 0)) }));
   }
 }
 
