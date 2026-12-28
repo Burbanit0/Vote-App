@@ -273,6 +273,8 @@
     "approval": 0.0,
     "approval_party_carryover": 0.0,
     "audit_fraction": 0.1,
+    "blank_return_gave_up": 0.0,
+    "blank_return_left": 0.0,
     "economic_voting": 0.0,
     "habitual_abstention": 0.0,
     "mode": "llm",
