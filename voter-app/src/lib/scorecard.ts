@@ -33,6 +33,7 @@ import {
   type Rule,
   type TurnoutModel,
 } from './playgroundVoting';
+import { bestIndex, bestOther } from './tieLot';
 import { composeElectorate, type Community } from './playgroundElectorate';
 
 export interface TurnoutConfig {
@@ -238,13 +239,15 @@ export function condorcetFromRanks(ranks: number[][], m: number): number {
 /** Duverger-style compression probe: preferred frontrunner top, other bottom. */
 export function compressRanks(
   ranks: number[][],
-  m: number
+  m: number,
+  names: readonly string[]
 ): { ranks: number[][]; scores: number[][] } {
   // Frontrunners = top-2 by sincere first preferences.
   const firsts: number[] = new Array(m).fill(0);
   for (const r of ranks) firsts[r[0]] += 1;
-  const order = firsts.map((_, i) => i).sort((a, b) => firsts[b] - firsts[a]);
-  const [f1, f2] = [order[0], order[1]];
+  // A tie for a place is drawn by lot over the names, as the two-round runoff draws it.
+  const f1 = bestIndex(firsts, names);
+  const f2 = bestOther(firsts, names, [f1]);
   const out: number[][] = [];
   const scores: number[][] = [];
   for (const r of ranks) {
@@ -293,7 +296,7 @@ export function leaderScorecard(
     const ranks = computeRanks(voters, candidates);
     const scores = computeScores(voters, candidates);
     const cw = condorcetFromRanks(ranks, m);
-    const probe = compressRanks(ranks, m);
+    const probe = compressRanks(ranks, m, names);
 
     // Per-candidate mean utility (= mean score) for welfare/regret.
     const meanU = new Array(m).fill(0);
@@ -420,11 +423,8 @@ export function manipulationProbe(voters: Pt[], cands: NamedPt[], rule: Rule): M
   // Two strongest challengers by first preferences (excluding the winner).
   const firsts: number[] = new Array(m).fill(0);
   for (const r of ranks) firsts[r[0]] += 1;
-  const challengers = firsts
-    .map((_, i) => i)
-    .filter((i) => i !== w)
-    .sort((a, b) => firsts[b] - firsts[a])
-    .slice(0, 2);
+  const c1 = bestOther(firsts, names, [w]);
+  const challengers = [c1, bestOther(firsts, names, [w, c1])];
 
   let best: number | null = null;
   let backfired = false;

@@ -23,7 +23,7 @@
 // · The trajectory is computed ONCE and then replayed by t — the animation never
 //   re-optimises on a frame.
 
-import { isTied } from './tieLot';
+import { isTied, voterLotOrder } from './tieLot';
 import {
   computeRanks,
   utility,
@@ -145,7 +145,14 @@ export function iterateDynamics(
   let field = candidates.map((c) => ({ ...c }));
   for (let s = 0; s < sweeps; s++) {
     let moved = false;
-    for (let i = 0; i < field.length; i++) {
+    // Each moves after the ones before it, so the order counts: drawn by lot each sweep,
+    // never the listing's (as the backend's Hotelling does).
+    const movers = voterLotOrder(
+      field.map((_, i) => i),
+      field.map((c) => c.name),
+      s
+    );
+    for (const i of movers) {
       const next = bestResponseStep(field, sample, rule, i, opts);
       if (next.x !== field[i].x || next.y !== field[i].y) {
         field = field.map((c, j) => (j === i ? next : c));

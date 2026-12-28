@@ -13,6 +13,8 @@
 // Borda/score-family rules need a points convention the ballots don't supply, so
 // they're out of scope here on purpose — see the note in the UI.
 
+import { bestIndex, drawIndex, isTied } from './tieLot';
+
 export interface RealBallot {
   /** Number of voters who cast exactly this order. */
   n: number;
@@ -87,27 +89,29 @@ function tallyAlive(el: RealElection, alive: boolean[]): number[] {
   return counts;
 }
 
-const argmax = (a: number[], ok: (i: number) => boolean = () => true): number => {
-  let best = -1;
-  for (let i = 0; i < a.length; i++) if (ok(i) && (best < 0 || a[i] > a[best])) best = i;
-  return best;
-};
+/** The candidate with the highest value among those `ok`; a tie by the voting rules' lot. */
+const top = (el: RealElection, a: number[], ok: (i: number) => boolean = () => true): number =>
+  bestIndex(
+    a.map((v, i) => (ok(i) ? v : -Infinity)),
+    el.candidates
+  );
 
 function plurality(el: RealElection): MethodResult {
   const c = tallyAlive(
     el,
     el.candidates.map(() => true)
   );
-  const w = argmax(c);
+  const w = top(el, c);
+  const second = runnerUp(el, c, w);
   return {
     method: 'plurality',
     winner: el.candidates[w],
-    detail: `${el.candidates[w]} ${Math.round(c[w])} · ${el.candidates[runnerUp(c, w)]} ${Math.round(c[runnerUp(c, w)])}`,
+    detail: `${el.candidates[w]} ${Math.round(c[w])} · ${el.candidates[second]} ${Math.round(c[second])}`,
   };
 }
 
-function runnerUp(c: number[], winner: number): number {
-  return argmax(c, (i) => i !== winner);
+function runnerUp(el: RealElection, c: number[], winner: number): number {
+  return top(el, c, (i) => i !== winner);
 }
 
 function twoRound(el: RealElection, pair: number[][]): MethodResult {
@@ -115,9 +119,10 @@ function twoRound(el: RealElection, pair: number[][]): MethodResult {
     el,
     el.candidates.map(() => true)
   );
-  const a = argmax(first);
-  const b = runnerUp(first, a);
-  const w = pair[a][b] >= pair[b][a] ? a : b;
+  const a = top(el, first);
+  const b = runnerUp(el, first, a);
+  const w =
+    pair[a][b] === pair[b][a] ? drawIndex([a, b], el.candidates) : pair[a][b] > pair[b][a] ? a : b;
   const l = w === a ? b : a;
   return {
     method: 'two_round',
@@ -132,17 +137,17 @@ function irv(el: RealElection): MethodResult {
   let counts = tallyAlive(el, alive);
   let aliveN = m;
   while (aliveN > 2) {
-    // Eliminate the alive candidate with the fewest current votes.
-    const loser = argmax(
-      counts.map((v) => -v),
-      (i) => alive[i]
-    );
-    alive[loser] = false;
-    aliveN--;
+    // Eliminate every alive candidate tied for the fewest current votes, as the engine's IRV.
+    const min = Math.min(...counts.filter((_, i) => alive[i]));
+    const doomed = counts.flatMap((v, i) => (alive[i] && isTied(v, min) ? [i] : []));
+    // Fewer than two would be left: stop, and name the two from the tallies as they stand.
+    if (aliveN - doomed.length < 2) break;
+    for (const i of doomed) alive[i] = false;
+    aliveN -= doomed.length;
     counts = tallyAlive(el, alive);
   }
-  const a = argmax(counts, (i) => alive[i]);
-  const b = argmax(counts, (i) => alive[i] && i !== a);
+  const a = top(el, counts, (i) => alive[i]);
+  const b = top(el, counts, (i) => alive[i] && i !== a);
   return {
     method: 'irv',
     winner: el.candidates[a],
@@ -158,14 +163,17 @@ function condorcet(el: RealElection, pair: number[][]): MethodResult {
   for (let a = 0; a < m; a++)
     for (let b = 0; b < m; b++)
       if (a !== b) score[a] += pair[a][b] > pair[b][a] ? 1 : pair[a][b] < pair[b][a] ? -1 : 0;
-  const w = argmax(score);
+  const wins = el.candidates.map((_, a) => pair[a].filter((v, b) => v > pair[b][a]).length);
+  // Copeland score, then duels won, then the lot: the engine's `winCondorcet`.
+  const w = top(
+    el,
+    score.map((s, i) => s * (m + 1) + wins[i])
+  );
   // Pairwise wins out of m-1 possible duels (m-1 = beats everyone = Condorcet winner).
-  let wins = 0;
-  for (let b = 0; b < m; b++) if (b !== w && pair[w][b] > pair[b][w]) wins++;
   return {
     method: 'condorcet',
     winner: el.candidates[w],
-    detail: `${wins}/${m - 1}`,
+    detail: `${wins[w]}/${m - 1}`,
   };
 }
 
@@ -177,7 +185,10 @@ function minimax(el: RealElection, pair: number[][]): MethodResult {
     for (let b = 0; b < m; b++)
       if (a !== b) worstDefeat[a] = Math.max(worstDefeat[a], pair[b][a] - pair[a][b]);
   // Least worst-defeat wins → maximise the negated value.
-  const w = argmax(worstDefeat.map((v) => -v));
+  const w = top(
+    el,
+    worstDefeat.map((v) => -v)
+  );
   // Worst pairwise margin against the winner; ≤0 means no head-to-head loss.
   return {
     method: 'minimax',

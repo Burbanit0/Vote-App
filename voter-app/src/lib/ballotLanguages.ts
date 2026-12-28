@@ -14,6 +14,7 @@
 //      is the thing to show.
 
 import type { Rule } from './playgroundVoting';
+import { isTied, voterLotOrder } from './tieLot';
 
 export type BallotLanguage = 'one' | 'rank' | 'approve' | 'score' | 'points';
 
@@ -66,9 +67,18 @@ export const RULES_FOR: Record<BallotLanguage, Rule[]> = {
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
-/** Candidate indices best→worst. Ties break by index so the model stays deterministic. */
-export function orderOf(affinity: number[]): number[] {
-  return affinity.map((_, i) => i).sort((a, b) => affinity[b] - affinity[a] || a - b);
+/** The names on the paper: the page's fixed field, whose ballots this module translates. */
+export const PAPER_NAMES: readonly string[] = ['Alice', 'Bruno', 'Carla', 'Diane'];
+
+/** Candidate indices best→worst. A tie of the voter's own is ordered by their lot over the
+ * names, never by the listing (the same draw as `computeRanks`, for one voter). */
+export function orderOf(affinity: number[], names: readonly string[] = PAPER_NAMES): number[] {
+  const order = affinity.map((_, i) => i).sort((a, b) => affinity[b] - affinity[a]);
+  for (let i = 0, j = 1; i < order.length; i = j++) {
+    while (j < order.length && isTied(affinity[order[j]], affinity[order[i]])) j++;
+    if (j - i > 1) order.splice(i, j - i, ...voterLotOrder(order.slice(i, j), names, 0));
+  }
+  return order;
 }
 
 /** Translate ONE opinion into a ballot in the given language. */
