@@ -156,6 +156,12 @@ def reads_press(seed: int, citizen_id: int, reach: float) -> bool:
     return bool(np.random.default_rng(np.random.SeedSequence([seed, 46, citizen_id])).random() < reach)
 
 
+def returns_to_vote_blank(seed: int, citizen_id: int, share: float) -> bool:
+    """ADR-051: whether this citizen's fixed draw falls under `share`. From (seed, citizen) alone, as `reads_press`: no
+    other random stream moves, the same citizens return at every election, and a larger share keeps a smaller one's."""
+    return bool(np.random.default_rng(np.random.SeedSequence([seed, 51, citizen_id])).random() < share)
+
+
 def _press_penalty(voter: Citizen, vote: VoteConfig, incumbent: IncumbentRecord) -> float:
     """ADR-046: what a reader of the press loses of the incumbent's record: `press_weight` x the pledge gap. 0.0 exactly
     unless the press is on, the president has a gap and this voter reads it."""
