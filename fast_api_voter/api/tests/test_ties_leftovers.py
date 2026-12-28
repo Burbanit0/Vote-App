@@ -169,7 +169,8 @@ def test_the_agenda_panel_does_not_follow_the_listing():
 
 def test_the_first_fifty_coalitions_do_not_follow_the_listing():
     parties = [{"name": f"P{i}", "seats": 10} for i in range(10)]  # 386 winning coalitions
-    one, other = _both_ways(workers_advanced._power_indices_worker, {"parties": parties}, "parties")
+    data = {"parties": parties, "calculate_shapley": False}  # 12 s per call with it
+    one, other = _both_ways(workers_advanced._power_indices_worker, data, "parties")
     shown = one[0]["viable_coalitions"]
     assert shown == other[0]["viable_coalitions"]
     assert [len(c["parties"]) for c in shown] == [6] * 50  # smallest first, as before
