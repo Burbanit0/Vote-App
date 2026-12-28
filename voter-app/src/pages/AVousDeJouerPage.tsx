@@ -37,6 +37,7 @@ import {
   winnerWith,
   tallyBallots,
   yourRankOf,
+  campLeader,
   type Posture,
 } from '../lib/votePlay';
 import type { Rule } from '../lib/playgroundVoting';
@@ -393,7 +394,7 @@ const AVousDeJouerPage: React.FC = () => {
     () => ELECTORATE_FIRST_CHOICE.map((base, i) => base + (i === myFav ? bloc : 0)),
     [myFav, bloc]
   );
-  const leader = camps.reduce((best, n, i) => (n > camps[best] ? i : best), 0);
+  const leader = campLeader(camps);
   const totalVoters = VOTER_COUNT + bloc;
 
   // ── The booth's live preview (draft, not sealed). Strategic previews against the

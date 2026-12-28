@@ -95,10 +95,11 @@ export function ballotsAtShare(
   ranks: number[][],
   scores: number[][],
   m: number,
-  share: number
+  share: number,
+  names: readonly string[]
 ): { ranks: number[][]; scores: number[][] } {
   if (share <= 0 || m < 2) return { ranks, scores };
-  const probe = compressRanks(ranks, m);
+  const probe = compressRanks(ranks, m, names);
   return {
     ranks: ranks.map((r, i) => (isStrategic(i, share) ? probe.ranks[i] : r)),
     scores: scores.map((s, i) => (isStrategic(i, share) ? probe.scores[i] : s)),
@@ -158,7 +159,7 @@ export function vseSweep(
     const scores = computeScores(voters, cands);
     const meanU = meanUtility(scores, m);
     // Ballots depend only on the share, not the rule — build each set once.
-    const ballots = shares.map((s) => ballotsAtShare(ranks, scores, m, s));
+    const ballots = shares.map((s) => ballotsAtShare(ranks, scores, m, s, names));
     for (const rule of rules) {
       for (let si = 0; si < shares.length; si++) {
         const b = ballots[si];
