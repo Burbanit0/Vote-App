@@ -147,7 +147,7 @@ def get_stv_result(
 
         # Auto-elect when active candidates ≤ remaining seats
         if len(active_candidates) <= remaining_seats:
-            for c in sorted(active_candidates, key=lambda x: -counts.get(x, 0)):
+            for c in tie_lot.ranking(active_candidates, lambda x: counts.get(x, 0), seed):
                 if c not in elected:
                     rounds.append({
                         "round":     round_num,
@@ -338,7 +338,8 @@ def compute_proportionality_metrics(
 
     # Largest absolute deviation
     deviations = {p: seat_pct[p] - vote_pct[p] for p in all_parties}
-    ld_party = max(deviations, key=lambda p: abs(deviations[p]))
+    # Two parties always tie here: the lot, not the order a set happens to iterate in.
+    ld_party = tie_lot.best(deviations, lambda p: abs(deviations[p]))
 
     # Laakso-Taagepera: 1 / Σp²
     eff_votes = 1.0 / sum(v ** 2 for v in vote_pct.values() if v > 0)

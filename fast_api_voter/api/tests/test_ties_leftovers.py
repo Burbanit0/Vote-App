@@ -13,7 +13,11 @@ from api.domain.election import (
     workers_playground,
 )
 from api.domain.theory import workers as theory
-from api.engine.utils.simulation_multiwinner_utils import get_stv_result
+from api.engine.utils import tie_lot
+from api.engine.utils.simulation_multiwinner_utils import (
+    compute_proportionality_metrics,
+    get_stv_result,
+)
 
 
 def _cands(*specs):
@@ -138,3 +142,65 @@ def test_a_voters_tied_favourite_is_not_the_first_by_name(monkeypatch):
         [{"name": n} for n in "ABC"], matrix, {"plurality": "A"})
 
     assert len(left_out) == 2 and sum(left_out) == 20
+
+
+def _both_ways(worker, data, field):
+    """The worker's two answers: `data` as written, and with `data[field]` reversed."""
+    return [worker({**data, field: listed}) for listed in (data[field], data[field][::-1])]
+
+
+@pytest.mark.parametrize("candidates", [
+    # Nobody reaches the threshold, so every trial's winner is drawn over all the candidates.
+    _cands(("Zed", -0.8), ("Amy", 0.0), ("Bob", 0.6)),
+    # Two candidates share a name: the one nearest the centre is still the one meant.
+    _cands(("Amy", 0.0), ("Bob", 0.5), ("Amy", 0.9)),
+], ids=["nobody-eligible", "shared-name"])
+def test_epistocracy_follows_neither_the_listing_nor_a_shared_name(candidates):
+    data = {"candidates": candidates, "seed": 1, "epistocracy_threshold": 0.95}
+    one, other = _both_ways(theory._epistocracy_worker, data, "candidates")
+    assert one[0]["results"] == other[0]["results"]
+
+
+def test_the_agenda_panel_does_not_follow_the_listing():
+    data = {"alternatives": ["Carol", "Alice", "Bob"], "seed": 3, "target_outcome": "Bob"}
+    one, other = _both_ways(theory._agenda_manipulation_worker, data, "alternatives")
+    assert one == other
+
+
+def test_the_first_fifty_coalitions_do_not_follow_the_listing():
+    parties = [{"name": f"P{i}", "seats": 10} for i in range(10)]  # 386 winning coalitions
+    one, other = _both_ways(workers_advanced._power_indices_worker, {"parties": parties}, "parties")
+    shown = one[0]["viable_coalitions"]
+    assert shown == other[0]["viable_coalitions"]
+    assert [len(c["parties"]) for c in shown] == [6] * 50  # smallest first, as before
+
+
+def test_stv_lists_two_candidates_elected_together_in_a_drawn_order():
+    ballots = [["Aaron"]] * 5 + [["Zoe"]] * 5  # two seats, two candidates: both are in
+    orders = {tuple(get_stv_result(ballots, 2, seed=s)["elected"]) for s in range(32)}
+    assert orders == {("Aaron", "Zoe"), ("Zoe", "Aaron")}
+
+
+@pytest.mark.parametrize("pair", [(f"A{i}", f"B{i}") for i in range(8)])
+def test_the_most_distorted_of_two_parties_is_a_drawn_one(pair):
+    a, b = pair  # 3 seats of 4 for half the votes: both are off by a quarter
+    got = compute_proportionality_metrics({a: 50.0, b: 50.0}, {a: 3, b: 1})
+    assert got["largest_deviation"]["party"] == tie_lot.draw(pair)
+
+
+def test_candidates_all_named_alike_still_answer():
+    data = {"candidates": _cands(("A", -0.5), ("A", 0.5)), "behavior": "strategic"}
+    assert workers_playground._profile_simulate_worker(data)[1] == 200
+
+
+def test_the_assembly_draws_equal_coalitions_with_the_requests_seed(monkeypatch):
+    seeds = []
+    real = workers_playground._minimal_winning_coalitions
+
+    def spy(seats, positions, majority, seed=0):
+        seeds.append(seed)
+        return real(seats, positions, majority, seed)
+
+    monkeypatch.setattr(workers_playground, "_minimal_winning_coalitions", spy)
+    assert workers_playground._assembly_worker({"parties": PAIRS, "seed": 7})[1] == 200
+    assert seeds == [7]

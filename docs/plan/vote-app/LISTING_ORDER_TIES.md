@@ -86,12 +86,12 @@ the tied-electorate snapshot (the tied electorates in them are where a draw show
 | #662 | A voter's own tie (an indifferent voter, a truncated ballot's tail, twin candidates) is ordered by a lot seeded with the voter's id, so it falls differently from voter to voter and never by listing order: `tie_lot.ranking`, used by `project_ballot`, `rankings_from_utilities`, `compare_all_methods` (blank-vote path and Monte-Carlo twin included), `vote_ranked`, and the 19 worker sites that built a voter's ranking with the same stable sort |
 | #1309 | Equal Shares' main loop (an equal price) and Phragmén's sequential rule (an equal load) elected by name: both now draw by the seeded lot, with the request's seed. Hotelling's Borda ranking broke a voter's tie by column index: it now draws it by that voter's lot, as plurality does. Hotelling kept the first six candidates listed, and so did 22 other workers, while their schemas accept eight: each now keeps every candidate the request may send (`test_candidate_cap.py`) |
 | #1310 | The client draws a voter's own tie by the backend's per-voter lot (`voterLotOrder`), not by the listing |
-| this check of #926 | Found by running every worker with its candidates listed the other way round. Ties: STV's election and elimination (by name), `/adaptive`'s and `/shy-voter`'s ballots and `/collective-will`'s later simulations (a voter's tie by listing), the no-show check's favourite (by name), equal governing coalitions (by name), the strategic frontrunners of `/profile-simulate` and the holder its swap moves, `/epistocracy`'s centre candidate, `/power-indices`' strongest party and `/democratic-backsliding`'s winner. Random draws bound to the listing (not ties): `/compulsory-voting`'s random voters, `/epistocracy`'s wrong votes, `/assumption-testing`'s random ballots and measurement errors, `/collective-will`'s sample of agendas. `/epistocracy` also reported the first-listed candidate as a scheme's `winner` whenever the centre one won half the trials or fewer: it is now the one that won most trials |
+| this check of #926 | Found by running every worker with its candidates listed the other way round. Ties: STV's election, elimination and the order of the seats filled last (by name), the most distorted party (by set order, which changed between server restarts), `/power-indices`' first 50 coalitions (by listing), `/adaptive`'s and `/shy-voter`'s ballots and `/collective-will`'s later simulations (a voter's tie by listing), the no-show check's favourite (by name), equal governing coalitions (by name), the strategic frontrunners of `/profile-simulate` and the holder its swap moves, `/epistocracy`'s centre candidate, `/power-indices`' strongest party and `/democratic-backsliding`'s winner. Random draws bound to the listing (not ties): `/compulsory-voting`'s random voters, `/epistocracy`'s wrong votes, `/assumption-testing`'s random ballots and measurement errors, `/collective-will`'s sample of agendas, `/agenda-manipulation`'s utilities and agendas. `/epistocracy` also reported the first-listed candidate as a scheme's `winner` whenever the centre one won half the trials or fewer: it is now the one that won most trials |
 
 ## Open
 
-Nothing a request can reach breaks a tie by name or listing order among the rules and the
-workers #926 lists. Left, and not part of it:
+This check found no other tie a request can reach that the rules or the workers break by name
+or by listing order. Left, and not part of #926:
 - above the exact cap (10 candidates: only polity reaches it, no request does), Kemeny-Young's
   KwikSort approximation takes the middle of the candidate list as its pivot and its caller sorts
   that list by name. The client falls back to Borda there, so the two engines differ on purpose.
@@ -106,8 +106,10 @@ workers #926 lists. Left, and not part of it:
   candidate's (the map's text summary counts the same way).
 - Where the listing is the input: `/profile-simulate`'s synthetic sources give each position in the
   list its own random draws (Mallows takes the listing as its reference ranking), the first
-  candidate of `/democratic-backsliding` is the incumbent, and `/simulate-pipeline` labels parties
-  by position.
+  candidate of `/democratic-backsliding` is the incumbent, `/behavioral-biases` gives its primacy
+  bonus to the first listed unless `candidate_order` says otherwise, `shy_candidate_idx` and
+  `/agenda-manipulation`'s default target point at a position, and `/simulate-pipeline` labels
+  parties by position.
 
 ## By design
 

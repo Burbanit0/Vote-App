@@ -444,7 +444,9 @@ def _agenda_manipulation_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
         target = alternatives[0]
 
     np_rng = _np_t.random.RandomState(seed)
-    alt_idx = {a: i for i, a in enumerate(alternatives)}
+    # By name, so each alternative keeps its draws however the request lists them.
+    by_name = sorted(alternatives)
+    alt_idx = {a: i for i, a in enumerate(by_name)}
 
     # ── Random voter utilities ────────────────────────────────────────────
     utils: _np_t.ndarray = np_rng.uniform(0, 1, (num_voters, n))
@@ -479,7 +481,7 @@ def _agenda_manipulation_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
         return current
 
     # ── Enumerate all permutations ────────────────────────────────────────
-    all_perms = list(_itertools_ag.permutations(alternatives))
+    all_perms = list(_itertools_ag.permutations(by_name))
 
     achievable:          set[Any]           = set()
     sample_outcomes:     Dict[str, Any]     = {}
@@ -1901,13 +1903,14 @@ def _epistocracy_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     # This is the "best" choice for Bayesian welfare maximisation in a spatial model
     cand_names = [c["name"] for c in candidates_raw]
     # Two candidates equally near the centre: the lot over their names, not the first listed.
-    centrality = {c["name"]: -abs(c.get("x", 0.0)) for c in candidates_raw}
-    best_cand_idx = cand_names.index(tie_lot.best(cand_names, centrality.__getitem__, seed))
-    # The wrong votes are drawn from this, left to right, so a draw follows no listing.
-    other_idx = sorted(
-        (j for j in range(n_cands) if j != best_cand_idx),
-        key=lambda j: (candidates_raw[j].get("x", 0.0), cand_names[j]),
+    best_cand_idx = _tally_winner_index(
+        [-abs(c.get("x", 0.0)) for c in candidates_raw], cand_names, seed
     )
+    # Random votes are drawn from these, left to right, so a draw follows no listing.
+    by_position = sorted(
+        range(n_cands), key=lambda j: (candidates_raw[j].get("x", 0.0), cand_names[j])
+    )
+    other_idx = [j for j in by_position if j != best_cand_idx]
 
     # ── Simulate multiple elections per scheme across many trials ─────────────
     n_trials = 40   # Monte Carlo over voter preference noise
@@ -1938,7 +1941,7 @@ def _epistocracy_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
 
             if not eligible:
                 # No one qualifies: fallback to random
-                winner_idx = trial_rng.randrange(n_cands)
+                winner_idx = trial_rng.choice(by_position)
             elif scheme == "lottery":
                 # Random dictator
                 picked_voter_idx, picked_comp = trial_rng.choice(eligible)

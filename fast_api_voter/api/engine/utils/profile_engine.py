@@ -485,7 +485,8 @@ def _frontrunners(matrix: UtilityMatrix, names: List[str]) -> Tuple[str, str]:
             totals[n] += utils[n]
     # A tie for a place by the lot, at seed 0 like the rest of this engine.
     first = tie_lot.best(names, totals.__getitem__)
-    return first, tie_lot.best([n for n in names if n != first], totals.__getitem__)
+    # `or names`: nothing stops a request naming every candidate the same.
+    return first, tie_lot.best([n for n in names if n != first] or names, totals.__getitem__)
 
 
 def apply_behavior(

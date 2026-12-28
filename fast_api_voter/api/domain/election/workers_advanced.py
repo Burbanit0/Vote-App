@@ -1364,6 +1364,11 @@ def _pi_banzhaf(
                 "minimal": len(critical) == len(combo),
             })
 
+    # Smallest first; equal sizes by lot, so the reply's first 50 follow no listing.
+    lot = tie_lot.ranking({tuple(c["parties"]) for c in viable}, lambda k: -len(k))
+    place = {k: i for i, k in enumerate(lot)}
+    viable.sort(key=lambda c: place[tuple(c["parties"])])
+
     total_critical = sum(critical_counts.values())
     banzhaf = {
         name: round(critical_counts[name] / total_critical, 6) if total_critical else 0.0
