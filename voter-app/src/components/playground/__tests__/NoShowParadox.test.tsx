@@ -22,4 +22,15 @@ describe('NoShowParadox', () => {
     fireEvent.change(screen.getByTestId('noshow-abstain'), { target: { value: '3' } });
     expect(screen.getByTestId('noshow-verdict')).toHaveTextContent(/Paradox/);
   });
+
+  it('says when the demo’s winner or runoff place was drawn by lot', () => {
+    render(<NoShowParadox />);
+    const at = (n: number) => {
+      fireEvent.change(screen.getByTestId('noshow-abstain'), { target: { value: String(n) } });
+      return screen.queryByTestId('lot-draw')?.textContent ?? null;
+    };
+    expect(at(1)).toBe('A, C tied for a place in the runoff; A was drawn by lot.');
+    expect(at(4)).toBe('A, B tied; A was drawn by lot.');
+    expect(at(0)).toBeNull();
+  });
 });
