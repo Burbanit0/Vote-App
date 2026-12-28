@@ -19,10 +19,12 @@ no measured advantage over llama-server.
 ## Decision
 
 - **llama-server serves the 27B runs.** vLLM stays what `llm.provider: vllm` means by default, the server of the 8B and
-  the alternative for the 27B; Ollama stays selectable. Nothing is removed.
+  the alternative; Ollama stays selectable. Nothing is removed. On the 16 GB card the 27B has no vLLM setup: its only vLLM
+  profile is the FP8 checkpoint served on an 80 GB card (`docker-compose.llm-h100.yml`).
 - **The client does not change.** A run reaches llama-server with `--provider vllm`, a `--base-url` on its port, and
   `POLITY_LLM_STRUCTURED_OUTPUT=schema` (the switch `structured_output_mode` already has: llama-server has no
-  `structured_outputs.grammar` field). There is no provider of its own.
+  `structured_outputs.grammar` field). There is no provider of its own: the model name `qwen3.8:27b-iq3_s` selects a profile
+  marked `server="llama-server"` (`model_profiles.py`), and the client refuses that model without the switch.
 - **The setup**, for the next study:
 
   | Part | Value |
@@ -49,11 +51,12 @@ no measured advantage over llama-server.
 
   A new image needs all four and its unit tests. So does a flag that changes how requests are computed (speculation, the
   cache, the number of slots, how many requests are sent at once). A flag that only changes the output's format needs its
-  own replay check, then test 4.
-- **The four patches** are one commit each on llama.cpp's `polity` branch, each with a unit test: reasoning tokens in
-  `usage.completion_tokens_details.reasoning_tokens`; vLLM's field name `thinking_token_budget` accepted as the reasoning
-  budget (it was silently ignored); `--json-fixed-spacing`, one layout for schema output (two commits). No run needs them
-  today: the image runs a full seed at the speed of the official one.
+  own replay check, then test 4. The commands of the four tests are in `REPORT.md`, section 1b.
+- **The patches** are four commits on llama.cpp's `polity` branch for three additions, each with a unit test: reasoning
+  tokens in `usage.completion_tokens_details.reasoning_tokens`; vLLM's field name `thinking_token_budget` accepted as the
+  reasoning budget (it was silently ignored; this repository's client already sends llama-server its own name);
+  `--json-fixed-spacing`, one layout for schema output, and the fix of a fault in it. No run needs them today: the image
+  runs a full seed at the speed of the official one.
 - **`--json-fixed-spacing` is off.** In schema mode the model chooses its spacing (12 answers of 15 spaced, 3 compact),
   so ADR-041's layout is not enforced on llama-server. The option gives `", "` and `": "` and the schema's field order on
   15 answers of 15. It changes every answer's layout, so it is switched on at the start of a study, never inside one.
@@ -69,17 +72,20 @@ does not check: it removes a running `bench-llama` and starts its own.
 tree) with upstream's own Dockerfile and prints the tag, `polity-llama:<commit>`. About 22 minutes on every core.
 `docker image inspect polity-llama:ac5b7b693` says whether it is already there.
 
-**Several seeds, the usual way: the launcher.** From the repository root, on a commit with no uncommitted change:
+**A set of seeds, the usual way: the launcher.** From the repository root, on a commit with no uncommitted change:
 
 ```bash
 B=~/Documents/Dev/polity-runs/bench
-LLAMA_IMG=polity-llama:ac5b7b693 SPEC="--spec-type draft-mtp -kvu --kv-unified-per-slot 16384" SLOTS=8 CTX=8192 \
+LLAMA_IMG=polity-llama:ac5b7b693 SPEC="--spec-type draft-mtp -kvu --kv-unified-per-slot 16384" SLOTS=8 CTX=8192 JOBS=1 \
   $B/parallel.sh fast_api_voter <new output folder> "21 22 23"
 ```
 
 `PY=<python>` names another Python environment than the launcher's default.
 
-It starts the server, runs the seeds (3 at once at most), stops the server and keeps its log. It writes the commit, the
+It starts the server, runs the seeds one after the other, stops the server and keeps its log. `JOBS=1` is what was
+validated. Without it the launcher runs up to 3 seeds at once, which is not measured on this setup: the 8 slots then stay
+busy on a pool of 65,536 tokens, and requests wait longer against the 600 s timeout. Run one full set that way and check
+it as below before relying on it; `JOBS` is part of `SETTINGS`. It writes the commit, the
 image, the server flags and the run options to `<output folder>/SETTINGS` and refuses a folder made with other settings,
 which is what keeps one study on one setup. Started again after a stop, it skips finished seeds and resumes cut ones.
 `DRY=1` prints what it would do. Its run options are those of the stage 2 runs (`--profile scenario --without forum
@@ -103,11 +109,14 @@ docker logs bench-llama > <output folder>/server.log 2>&1; docker rm -f bench-ll
 command line (`vllm_command`), `llm_structured_output: "schema"` and the commit. The field names say vLLM because the
 client is the vLLM one; `vllm_version` is empty.
 
-**After a run**, before its figures are used: `"llm_fallback": 1` appears in no line of `events.jsonl`, every call of
-`llm_calls.jsonl` ended with `stop`, and the server log has no `truncated = 1`, no "non-consecutive token position" and
+**After a run**, before its figures are used: `"llm_fallback": 1` appears in no line of `events.jsonl`, every call of kind
+`decision` in `llm_calls.jsonl` has `finish_reason` `stop` (the `budget_probe` calls ask for one token and end with
+`length`), and the server log has no `truncated = 1`, no "non-consecutive token position" and
 no "empty grammar stack".
 
-**Back to vLLM**: start the vLLM server as before and leave `POLITY_LLM_STRUCTURED_OUTPUT` unset. Nothing else differs.
+**Back to vLLM**: start the vLLM server as before, give the run that server's `--model` and `--base-url` (port 8000), and
+leave `POLITY_LLM_STRUCTURED_OUTPUT` unset. The commands above do not work against vLLM as they are: they name the
+llama-server model and port 8001.
 
 ## Measured
 
@@ -118,7 +127,7 @@ All on the owner's RTX 5070 Ti, image `polity-llama:ac5b7b693` unless said, 0 er
 | Full run of seed 11 (scenario profile, 8 years) | 3,654 s, 11.0 s per decision (stage 2: official image, no speculation, 4 slots) | 1,910 s, 5.7 s per decision, 0 fallbacks, 0 retries |
 | Tokens per second, one request at a time | 57.8 | 102 |
 | Tokens per second, 8 requests pending | 212 (speculation and shared cache, 4 slots) | 294 |
-| Leak test, 8 requests at once | 0 leaks in 168 requests on each of 7 earlier configurations | 0 leaks in 336 requests |
+| Leak test | 0 leaks in 168 requests on each of 7 earlier configurations (a cache per slot, 4 slots, the test's default of 4 requests at once) | 0 leaks in 336 requests, 8 at once |
 | Answer test, 8 requests at once, 712 requests | reference: no speculation | 0 of 6 comparisons outside its interval, in each round and over 8 seeds against 8 |
 
 - **The steps on seed 11**: speculation alone 2,043 s and 6.6 s per decision; with the shared cache 2,395 s and 6.3; with 8
@@ -154,11 +163,11 @@ All on the owner's RTX 5070 Ti, image `polity-llama:ac5b7b693` unless said, 0 er
   patches' three additions.
 - ADR-041's layout is not enforced on these runs until `--json-fixed-spacing` is switched on or the client sends its
   grammar to llama-server.
-- Not measured: several seeds at once on 8 slots. The launcher's limit of 3 was worked out for 4 slots, from the 600 s
-  request timeout.
+- Not measured: several seeds at once on 8 slots (`JOBS` above 1). The launcher's limit of 3 was worked out for 4 slots,
+  from the 600 s request timeout.
 - Not done, each a change of its own in this repository: a pinned llama-server setup beside the vLLM and Ollama compose
   files, with an update check like vLLM's; llama-server as a default provider; counting prompt tokens through the
-  endpoint above (132 model calls per run today, 4.6% of seed 11's time in stage 2); reading `reasoning_tokens`; one
+  endpoint above (132 model calls in seed 11's stage 2 run, one per decision); reading `reasoning_tokens`; one
   sampling seed per call.
 
 ## Not chosen
@@ -170,6 +179,6 @@ All on the owner's RTX 5070 Ti, image `polity-llama:ac5b7b693` unless said, 0 er
 - **Longer or shorter drafts, a higher acceptance threshold**: draft length 2 gains nothing, 6 and `--spec-draft-p-min 0.5`
   lose. Lengths 4 and 5 gain under load on one seed's prompts and were not taken to the answer test.
 - **`--cache-ram 0 --no-cache-idle-slots`**: the default flags do not leak, so there is nothing to fix.
-- **A newer llama.cpp** (b13719, about 23% faster at 4 requests without speculation) and two upstream changes: left for a
-  study boundary, since the base is part of the baseline.
+- **A newer llama.cpp** (b13719: 19 to 23% faster at 4 requests without speculation, on a figure later found unstable)
+  and two upstream changes: left for a study boundary, since the base is part of the baseline.
 - **Moving the 27B to vLLM, or the runs back to Ollama**: not measured on this model; nothing in the comparison asks for it.
