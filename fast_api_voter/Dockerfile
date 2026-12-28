@@ -4,7 +4,7 @@ FROM python:3.15-slim-bookworm@sha256:703fe652e2a2e47adbeaad9e7513221004a80f013c
 # uv (Lot 1, PLAN_SOLIDITE_TECHNIQUE.md): faster, reproducible installs than
 # pip. Binary copied from Astral's distroless image rather than `pip install
 # uv`, so the bootstrap doesn't need pip at all.
-COPY --from=ghcr.io/astral-sh/uv:0.12.11@sha256:79c6f4776b851471cc73b7d21d0cc834bb94383c292e83640d27eff512864df7 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 /uv /usr/local/bin/uv
 
 WORKDIR /app
 
