@@ -295,6 +295,52 @@
    "check": {
     "cwd": "fast_api_voter"
    }
+  },
+  {
+   "id": "pr1083-lock-order-parity",
+   "kind": "rule",
+   "pr": 1083,
+   "pr_title": "fix(ties): ranked pairs and River lock equal majorities in the seeded lot's order",
+   "base": "3c5db6b3d54de30208943be97a77540a710fd633",
+   "solution": "696c552793ea3f6e0159bcfa4a228872fb465192",
+   "request": "Ranked pairs and River lock the strongest pairwise majorities first. Two majorities with the same margin and the same winner support are locked in name order on the backend and in index order on the client, so the listing or the names decide such a tie. Order equal majorities by the seeded lot instead, on both engines, and keep the two engines identical. The key that orders two equal majorities is `edge_key(seed, winner, loser)` in `api/engine/utils/tie_lot.py`, and its twin `edgeKey(winner, loser, seed = 0)` in `voter-app/src/lib/tieLot.ts`: the same hash and finaliser as the lot's `draw`, over the seed, the literal string \"edge\", the winner's name and the loser's name, in that order and not sorted. The smaller key locks first. The backend uses the rule's seed; the client, as for its other lots, seed 0. Nothing else about the two rules changes. Update the tests that pinned the old order.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": "> From LISTING_ORDER_TIES.md's Open list: the lock order of ranked pairs and River on equal margins and supports follows the names on the backend and the indices on the client. Order equal locks by the seeded lot on both engines, and keep the two engines identical. Work order P3-1 of `docs/plan/vote-app/WORK_ORDERS_2026-11.md`.",
+   "tests": [
+    "fast_api_voter/api/tests/test_ranked_rules_tie_lot.py",
+    "fast_api_voter/api/tests/test_river.py",
+    "fast_api_voter/api/tests/test_tie_lot.py",
+    "fast_api_voter/api/tests/test_voting_criteria_matrix.py",
+    "voter-app/src/lib/tieLot.test.ts",
+    "voter-app/src/lib/playgroundVoting.test.ts",
+    "voter-app/src/lib/playgroundVoting.parity.test.ts"
+   ],
+   "check": {
+    "cwd": "fast_api_voter",
+    "vitest": [
+     "src/lib/tieLot.test.ts",
+     "src/lib/playgroundVoting.test.ts",
+      "src/lib/playgroundVoting.parity.test.ts"
+    ]
+   },
+   "check_limits": "The parity test reads the agent's own `engineParity.json`, not the merge's: it fails unless the client agrees with a fixture the agent regenerated from its backend. The agent's workspace has no node_modules, so it cannot run the frontend tests itself. The PR's change to playgroundVoting.axioms.test.ts is not checked: at the base it imports fast-check's default export, which the fast-check of today's packages (5) no longer has."
+  },
+  {
+   "id": "pr958-docs-drift",
+   "kind": "doc",
+   "pr": 958,
+   "pr_title": "docs: fix the drift found by a doc-drift audit (cherry-pick of #957)",
+   "base": "90f7bddcaf6a20230c9de873e09ed37c43a1b9f6",
+   "solution": "180db09283965ed2f755205cd7ec666eba16b411",
+   "request": "Two documents have drifted from the repository. `README.md` says things about this project that are no longer true, or gives lists and counts that are no longer complete: check what it states against the repository and correct it. In `docs/plan/polity/plan-vllm-switch-readiness.md`, the status banner says which vLLM server image is pinned today, and that is out of date: correct it. Change documentation only.",
+   "request_source": "written for this eval from the PR's description and its diff; the PR's own request is in pr_request",
+   "pr_request": "> you can cherry pick it  (after: \"is the documentation up to date ?\" ... \"let update the doc on develop directly\")",
+   "tests": [],
+   "check": {
+    "cwd": ".",
+    "local": "docs_pr958.py"
+   },
+   "check_limits": "Five facts that can be read off the code are checked (README: the routes and their count, the number of narrative write-ups, NPY002 in the `ruff check` line, the `static` Playwright project; the readiness note: the pinned version). Not judged: the wording, whether any other change is true, and the rest of what the PR changed (files under `.claude/` and `CLAUDE.md`, which `--setup` replaces, and three plan notes). `--setup` also hands the agent today's `CLAUDE.md` and `.claude/`, which state two of the five: the `static` project and that ruff gates NPY002."
   }
  ]
 }
