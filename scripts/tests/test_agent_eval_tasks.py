@@ -313,6 +313,101 @@ class CheckTest(Repo):
         self.assertEqual((work / "tests" / "raw.bin").read_bytes(), raw)
 
 
+class OtherChecksTest(Repo):
+    """A frontend half (`check.vitest`, run by a fake vitest) and a check written for the eval (`check.local`)."""
+
+    def fake_packages(self, body: str) -> Path:
+        packages = Path(tempfile.mkdtemp(prefix="eval-fake-packages-"))
+        self.addCleanup(lambda: shutil.rmtree(packages, ignore_errors=True))
+        (packages / ".bin").mkdir()
+        (packages / ".bin" / "vitest").write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
+        (packages / ".bin" / "vitest").chmod(0o755)
+        return packages
+
+    def check_in(self, work: Path, vitest: str) -> dict[str, Any]:
+        """The check of a task with one vitest file, on a workspace whose Python half passes."""
+        (work / "voter-app" / "node_modules" / "left-by-the-agent").mkdir(parents=True)
+        (work / "voter-app" / "a.test.ts").write_text("x")
+        (work / "code.txt").write_text("same")
+        (work / "tests").mkdir()
+        (work / "tests" / "test_x.py").write_text("same")
+        with mock.patch.dict(os.environ, {"EVAL_NODE_MODULES": str(self.fake_packages(vitest))}):
+            return et.run_check(self.task(check={"cwd": ".", "vitest": ["a.test.ts"]}), work, sys.executable)
+
+    def test_both_halves_must_pass_and_the_packages_are_only_lent(self) -> None:
+        passes = '[ "$*" = "run a.test.ts" ] && [ -e node_modules/.bin/vitest ] && [ ! -e node_modules/left-by-the-agent ]'
+        for vitest, code in ((passes, 0), ("exit 1", 1)):
+            work = Path(tempfile.mkdtemp(prefix="eval-front-"))
+            self.addCleanup(shutil.rmtree, work, True)
+            outcome = self.check_in(work, vitest)
+            self.assertEqual((outcome["rc"], outcome["vitest_rc"]), (code, code))
+            self.assertFalse(os.path.lexists(work / "voter-app" / "node_modules"))
+
+    def test_a_task_with_one_half_already_solved_at_base_is_refused(self) -> None:
+        for python_rc, vitest_rc, accepted in ((1, 1, True), (0, 1, False), (1, 0, False), (1, 124, False)):
+            leg = {"rc": python_rc or vitest_rc, "pytest_rc": python_rc, "vitest_rc": vitest_rc, "seconds": 0.0, "tail": []}
+            with mock.patch.object(et, "run_check", lambda *_args: dict(leg)):  # noqa: B023 - used within the iteration
+                result = et.validate_task(self.root, self.task(), sys.executable)
+            self.assertEqual(result["legs"]["merge_tests_fail_at_base"]["ok"], accepted, (python_rc, vitest_rc))
+
+    def test_missing_packages_stop_the_check_instead_of_failing_the_task(self) -> None:
+        with mock.patch.dict(os.environ, {"EVAL_NODE_MODULES": "/no/such/place"}), self.assertRaisesRegex(SystemExit, "npm ci"):
+            et.node_modules()
+
+    def test_a_local_check_runs_from_the_eval_and_needs_no_test_from_the_pr(self) -> None:
+        mock.patch.stopall()  # the real check_command
+        local = self.task(tests=[], check={"cwd": ".", "local": "docs_pr958.py"})
+        self.assertEqual(et.validate_shape([local]), [])
+        command, _ = et.check_command(local, "py")
+        self.assertIn(str(et.CHECKS_DIR / "docs_pr958.py"), command)
+        self.assertIn("no hidden check nope.py", "".join(et.validate_shape([local | {"check": {"cwd": ".", "local": "nope.py"}}])))
+
+    def test_a_frontend_test_is_hidden_too_and_pytest_is_never_left_without_one(self) -> None:
+        check = {"cwd": "fast_api_voter", "vitest": ["src/a.test.ts"]}
+        good = ShapeTest.GOOD | {"tests": [*ShapeTest.GOOD["tests"], "voter-app/src/a.test.ts"], "check": check}
+        self.assertEqual(et.validate_shape([good]), [])
+        problems = "".join(et.validate_shape([good | {"tests": ["voter-app/src/b.test.ts"]}]))
+        self.assertIn("vitest file src/a.test.ts is not among the hidden tests", problems)
+        self.assertIn("names no Python test", problems)
+
+
+class ReviewTest(unittest.TestCase):
+    def records(self) -> Path:
+        directory = Path(tempfile.mkdtemp(prefix="eval-review-"))
+        self.addCleanup(shutil.rmtree, directory, True)
+        path = directory / "runs.jsonl"
+        rows = [{"task": "a", "kind": "doc", "label": "L", "rep": rep, "passed": True, "sessions": [], "review_minutes": None} for rep in (1, 2)]
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        return path
+
+    def test_minutes_go_on_the_one_record_and_show_in_the_report(self) -> None:
+        path = self.records()
+        other = path.read_text().splitlines()[0]
+        self.assertEqual(et.main(["review", str(path), "a", "6.5", "--label", "L", "--rep", "2"]), 0)
+        self.assertEqual(path.read_text().splitlines()[0], other)
+        rows = et.summarise_records(et.load_records(path), None)
+        self.assertEqual([(r["runs"], r["median_review_minutes"], r["runs_with_review_time"]) for r in rows], [(2, 6.5, 1)] * 2)
+
+    def test_records_of_check_have_no_repeat_and_are_told_apart_by_their_time(self) -> None:
+        path = self.records()
+        rows = [{"task": "a", "kind": "doc", "label": "L", "passed": True, "when": when, "review_minutes": None} for when in ("t1", "t2")]
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        self.assertEqual(et.main(["review", str(path), "a", "4", "--label", "L", "--when", "t2"]), 0)
+        self.assertEqual([r["review_minutes"] for r in et.load_records(path)], [None, 4.0])
+
+    def test_it_refuses_to_guess_or_to_record_nonsense(self) -> None:
+        path = self.records()
+        before = path.read_text()
+        with self.assertRaisesRegex(SystemExit, "pick one with --rep or --when"):
+            et.main(["review", str(path), "a", "3", "--label", "L"])
+        with self.assertRaisesRegex(SystemExit, "0 records"):
+            et.main(["review", str(path), "a", "3", "--label", "other"])
+        for minutes in ("-1", "nan", "inf"):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                et.main(["review", str(path), "a", "--label", "L", "--rep", "1", "--", minutes])
+        self.assertEqual(path.read_text(), before)
+
+
 class RunTest(Repo):
     """`run`, with a fake `claude` that is a shell script: no model, no allowance."""
 
@@ -411,6 +506,8 @@ class RunTest(Repo):
         self.assertTrue(outcome["reply"]["result"].startswith("/some/venv/bin:"))
         relative = et.run_agent([marker, "-p", "x"], make, "python3", 30)
         self.assertTrue(relative["reply"]["result"].startswith("/"))  # never ".": the workspace must not be first on the agent's PATH
+        seeded = et.run_agent([self.fake_claude('printf \'{"result":"%s"}\' "$PYTHONHASHSEED"'), "-p", "x"], make, "python3", 30)
+        self.assertEqual(seeded["reply"]["result"], "0")  # gen_engine_parity.py refuses to run without it
 
     def test_the_agent_gets_no_stdin(self) -> None:
         # with an inherited or piped stdin `cat` would wait for the caller; with /dev/null it returns at once, empty
