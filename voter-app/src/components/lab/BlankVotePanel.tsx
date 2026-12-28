@@ -72,7 +72,7 @@ const BlankVotePanel: React.FC = () => {
   const shares = useReal && real ? real.shares : w.cands.map((c) => c / manualTotal);
   const blank = useReal && real ? real.blank : w.blank / manualTotal;
   const names = useReal && real ? real.names : CAND_LETTERS;
-  const verdicts = allBlankVerdicts(shares, blank);
+  const verdicts = allBlankVerdicts(shares, blank, names);
 
   const setCand = (i: number, v: number) =>
     setW((prev) => ({ ...prev, cands: prev.cands.map((c, j) => (j === i ? v : c)) }));
