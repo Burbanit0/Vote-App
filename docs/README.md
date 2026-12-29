@@ -72,7 +72,7 @@ Every plan's first lines say its status: **live** (being executed or maintained)
 | [`polity/realism-targets.md`](plan/polity/realism-targets.md), what a realistic run should read, fixed before tuning (written 2026-12-24) | |
 | [`polity/coalition-rules-tests.md`](plan/polity/coalition-rules-tests.md), two tests of the coalition and re-election rules (run 2026-12-27: the coalition rules are on for rule runs, the re-election settings stay off) | |
 | [`polity/features-0.4.0.md`](plan/polity/features-0.4.0.md), the Polity features for 0.4.0: five kept by the owner on 2026-12-27 | |
-| [`polity/blank-vote.md`](plan/polity/blank-vote.md), the blank vote with consequences: the count of blanks today, the studies and the expected effects, with the questions the owner must answer (written 2026-12-27; the first step is built and tested, off) | |
+| [`polity/blank-vote.md`](plan/polity/blank-vote.md), the blank vote with consequences: the count of blanks today, the studies and the expected effects, with the questions the owner must answer (written 2026-12-27; the first step is built, tested and on in the scenario profile's rule runs) | |
 | [`polity/budget.md`](plan/polity/budget.md), the budget: what exists, the studies, the designs and the questions the owner must answer (written 2026-12-28; nothing built) | |
 | [`polity/failure-signs.md`](plan/polity/failure-signs.md), the four failure signs: measures, sources and the pass test (run 2026-12-26: the three measurable signs fail; press freedom later) | |
 | [`polity/plan-test-readiness.md`](plan/polity/plan-test-readiness.md), what the architecture must settle before the experiments | |

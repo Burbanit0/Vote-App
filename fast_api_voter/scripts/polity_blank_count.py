@@ -5,7 +5,8 @@ Usage (from fast_api_voter/):
     PYTHONHASHSEED=0 python scripts/polity_blank_count.py [--population 100] [--seats 14] [--first-seed 1] [--seeds 30]
         [--years 30] [--workers 6] [--out rows.json] [--profile scenario] [--set SECTION.FIELD=VALUE ...]
 
-`--set vote.blank_return_gave_up=0.5` sets what no profile turns on (value in JSON).
+`--set SECTION.FIELD=VALUE` sets a field over the profile (value in JSON). From version 19 the scenario profile has
+`vote.blank_return_gave_up` and `vote.blank_return_left` at 0.25; set both to 0 for a run without returners.
 
 A rule run journals a presidential election's blank share only when it invalidates the election, so the presidential
 ballots are read by wrapping the engine's own ballot builder. The legislative counts come from the journal. For both,
@@ -226,7 +227,7 @@ def run_readings(runs: list[dict[str, Any]]) -> None:
           f"{ensemble['largest_archetype_share']:.0%}; mean pairwise distance {ensemble['mean_pairwise_distance'] or 0.0:.2f}")
 
 
-def summarise(rows: list[dict[str, Any]], *, estimate: bool) -> None:
+def summarise(rows: list[dict[str, Any]]) -> None:
     president = [r for r in rows if r["office"] == "president"]
     assembly = [r for r in rows if r["office"] == "assembly"]
     runoffs = [r for r in president if r["round2"] is not None and not r["cancelled"]]  # a cancelled one held none
@@ -266,7 +267,8 @@ def summarise(rows: list[dict[str, Any]], *, estimate: bool) -> None:
         print(f"  {office}, blank of voters: " + "; ".join(
             f"{name} {sum(r['blank'] for r in part) / sum(r['voters'] for r in part):.1%}" for name, part in decade.items() if part))
     run_readings([r for r in rows if r["office"] == "run"])
-    if estimate and any(r["abstained"] for r in president):
+    # The estimate starts from a run without returners, and needs someone who could be one
+    if not any(r["returned"] for r in president) and any(r["hidden_why"][c] for r in president for c in RETURNS["both"]):
         return_estimate(president)
 
 
@@ -290,7 +292,7 @@ def main() -> None:
             rows += of_profile
             print(f"{profile}, {args.population} citizens, {args.years} years, seeds "
                   f"{args.first_seed}-{args.first_seed + args.seeds - 1}" + "".join(f", {s}" for s in args.set))
-            summarise(of_profile, estimate=not args.set)  # the estimate starts from a run without returners
+            summarise(of_profile)
     if args.out:
         args.out.write_text(json.dumps(rows))
 

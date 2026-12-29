@@ -17,6 +17,8 @@ tuning, so that a change is judged by numbers chosen in advance.
 
 **Since 2026-12-27** the coalition rules (ADR-048) are on in the profile's rule runs: R1 is 59% on seeds 1-30 and 62% on 61-90, R2 49% and 55%
 ([test](coalition-rules-tests.md)). The "now" column is the profile before them. Seeds 31-60 were used by the failure signs, so 61-90 served as the holdout.
+Since 2026-12-28 (version 19) some citizens also come back to vote blank ([ADR-051](../../adr/ADR-051-blank-return.md)):
+no reading on this page includes them.
 
 **Reported, no target:** the share of eligible presidents who run (67%, 100 of 150). A president the party does not
 nominate has not "run", so R2 alone can be met by dropping weak incumbents: a change that lowers this share to reach R2
