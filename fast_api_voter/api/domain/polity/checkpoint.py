@@ -76,6 +76,8 @@ def config_hash(config: PolityConfig) -> str:
     old config nor the new one."""
     payload = dataclasses.asdict(config)
     payload.pop("raw", None)
+    if not payload["budget"]["enabled"]:
+        del payload["budget"]  # ADR-053: off, its settings do nothing, so a run hashes (and resumes) as before them
     payload["journal"].pop("output_dir", None)
     if payload["run"]["profile"] == "custom" and payload["run"]["profile_version"] == 0:
         # A config built by hand names no profile, and hashes as it did before profiles were versioned: the hashes
@@ -322,6 +324,8 @@ def _optional_tuple(values: list[Any] | None) -> tuple[Any, ...] | None:
 
 def _legislature_to_dict(legislature: Legislature) -> dict[str, Any]:
     data = dataclasses.asdict(legislature)
+    if legislature.budget_start is None:  # ADR-053: a run without a budget checkpoints as before
+        del data["budget_start"], data["debt"]
     if legislature.seats is not None:
         data["seats"] = {str(k): v for k, v in legislature.seats.items()}
     if legislature.votes is not None:
@@ -349,6 +353,8 @@ def _legislature_from_dict(data: Mapping[str, Any]) -> Legislature:
         ),
         bills_drafted=data["bills_drafted"],
         bills_enacted=data["bills_enacted"],
+        budget_start=_optional_tuple(data.get("budget_start")),
+        debt=data.get("debt", 0.0),
     )
 
 

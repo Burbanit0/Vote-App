@@ -286,6 +286,10 @@ Steps, in order:
 - **E4. Parquet export with a version manifest (S to M).** DuckDB is in `compaction.py` and `indexer.py` and already on
   2.0.1, so the research's migration item is done. What remains is an export of the cache and traces with a manifest of
   versions. *Measure:* the golden journal byte-identical.
+  *Status (2026-12-28):* done. `scripts/export_polity_parquet.py` writes the call log (the replay cache) and the prompt
+  sidecar as Parquet with `manifest.json`; usage in `polity-llm-reference.md` §8. It only reads runs, so the golden journal
+  is unchanged. The journal is not exported (`compaction.py` already puts it in `events.duckdb`), and a run records no
+  library versions, so the manifest has the exporter's only.
 
 ### Track F. Research and citations (weeks 3 to 6)
 

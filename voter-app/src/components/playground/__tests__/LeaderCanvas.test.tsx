@@ -282,6 +282,7 @@ describe('LeaderCanvas', () => {
         strategicOutcome: {
           sincereWinner: 0,
           strategicWinner: 2,
+          draws: [],
           defectors: [],
           defectRate: 0,
           sampled: 0,

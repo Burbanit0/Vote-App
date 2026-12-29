@@ -578,6 +578,24 @@ choices follow from it.
 | `replays.log` | Every rejected batch, with the reason. Appended across resumed attempts |
 | `TIMELINE.md` | The human-readable story, written from the digest by the `run-narrator` agent |
 
+**Parquet export** (E4). `python scripts/export_polity_parquet.py <run_dir> <out_dir>`, from
+`fast_api_voter/`, copies a finished run's `llm_calls.jsonl` and `llm_prompts.jsonl` to Parquet and
+writes `manifest.json` (commit, profile, model, server image and command, prompt-source hash,
+codebook versions, row counts, checksums). Use it to query many runs' calls at once, or to keep a
+run's calls with what they ran under in about a tenth of the space. It never writes into the run.
+The rows are verbatim, prompts and reasoning included, and replay still reads the JSONL.
+
+```sql
+-- calls across every export (filename tells the runs apart)
+SELECT filename, decision_type, count(*), sum(completion_tokens)
+FROM read_parquet('<exports>/*/llm_calls.parquet', filename = true, hive_partitioning = false) GROUP BY ALL;
+-- the prompt behind each call of one export
+WITH p AS (FROM '<export>/llm_prompts.parquet'),
+     blobs AS (SELECT DISTINCT blob, text FROM p WHERE blob IS NOT NULL)
+SELECT DISTINCT c.call_id, s.text AS system, u.text AS "user"
+FROM p AS c JOIN blobs AS s ON s.blob = c.system JOIN blobs AS u ON u.blob = c."user";
+```
+
 <!-- [[[cog
 import cog
 from api.domain.polity.events import EVENT_TYPES
@@ -590,12 +608,12 @@ cog.outl("")
 for label, names in (("institutional", institutional), ("LLM decisions", decisions), ("other", other)):
     cog.outl(f"- {label} ({len(names)}): " + ", ".join(f"`{n}`" for n in names))
 ]]] -->
-**63 event types** can be journaled -- generated from the registry in
+**64 event types** can be journaled -- generated from the registry in
 `api/domain/polity/events.py` (S3.3), checked by `scripts/check_generated_docs.sh`:
 
 - institutional (26): `amendment_proposed`, `amendment_resolved`, `bill_blocked`, `bill_enacted`, `bill_proposed`, `campaign_run`, `coalition_failed`, `coalition_formed`, `coalition_ruptured`, `confidence_vote_result`, `confidence_vote_triggered`, `constitution_amended`, `economic_shock_tick`, `elected`, `election_invalidated`, `election_no_winner`, `extra_legal_act`, `legislative_result`, `party_dissolved`, `party_founded`, `petition_expired`, `petition_launched`, `recalled`, `referendum_held`, `scandal_occurred`, `snap_election_triggered`
 - LLM decisions (15): `agent_turn`, `amendment_vote`, `campaign_positioning`, `candidacy_considered`, `chamber_deliberation`, `coalition_decision`, `forum_post`, `party_nomination_choice`, `press_chosen`, `press_news`, `pressure_action`, `reaction_to_event`, `representative_response`, `stakeholder_turn`, `vote_cast`
-- other (22): `bill_reviewed`, `bill_voted`, `candidacy_declared`, `citizen_replaced`, `clamped_at_bound`, `emotions_updated`, `engagement_updated`, `legitimacy_updated`, `mandate_deviation_recorded`, `mandate_pledge_declared`, `nomination_lost`, `opinion_dynamics_step`, `party_repositioned`, `petition_signed`, `policy_status`, `president_repositioned`, `press_story`, `private_message`, `sortition_rotation`, `stakeholders_drawn`, `ties_rewired`, `vote_intention_poll`
+- other (23): `bill_reviewed`, `bill_voted`, `budget_status`, `candidacy_declared`, `citizen_replaced`, `clamped_at_bound`, `emotions_updated`, `engagement_updated`, `legitimacy_updated`, `mandate_deviation_recorded`, `mandate_pledge_declared`, `nomination_lost`, `opinion_dynamics_step`, `party_repositioned`, `petition_signed`, `policy_status`, `president_repositioned`, `press_story`, `private_message`, `sortition_rotation`, `stakeholders_drawn`, `ties_rewired`, `vote_intention_poll`
 <!-- [[[end]]] -->
 
 The digest reports a count for every one of them, per year, including zeros — so "this did not

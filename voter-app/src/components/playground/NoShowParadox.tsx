@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { CANDIDATE_PALETTE, textTone } from '../../lib/palette';
 import { useTranslation } from 'react-i18next';
-import { ruleWinnerFromRanks } from '../../lib/playgroundVoting';
+import { countWithLot } from '../../lib/lotDraws';
+import LotDraws from './LotDraws';
 
 // NoShowParadox — a constructed, interactive demonstration of the participation
 // (no-show) paradox: voting can hurt you. On this fixed profile the two-round
@@ -36,9 +37,13 @@ function buildRanks(abstain: number): number[][] {
   return ranks;
 }
 
-/** Two-round winner index for the demo profile with `abstain` C-supporters absent. */
+/** The two-round count of the demo profile with `abstain` C-supporters absent. */
+const noShowCount = (abstain: number) =>
+  countWithLot(buildRanks(abstain), 3, 'two_round', undefined, NAMES);
+
+/** Its winner index. */
 export function noShowWinner(abstain: number): number {
-  return ruleWinnerFromRanks(buildRanks(abstain), 3, 'two_round', undefined, NAMES);
+  return noShowCount(abstain).winner;
 }
 
 /** First-preference counts (for the mini bar display). */
@@ -53,7 +58,7 @@ const COLORS = CANDIDATE_PALETTE; // the map's palette: same candidate, same col
 const NoShowParadox: React.FC = () => {
   const { t } = useTranslation('playground');
   const [abstain, setAbstain] = useState(0);
-  const winner = noShowWinner(abstain);
+  const { winner, draws } = noShowCount(abstain);
   const baseWinner = noShowWinner(0);
   const flipped = winner !== baseWinner;
   const counts = firstPrefs(abstain);
@@ -121,6 +126,7 @@ const NoShowParadox: React.FC = () => {
         ) : (
           <span className="text-muted-foreground">{t('noshow.noFlip')}</span>
         )}
+        <LotDraws draws={draws} className="m-0 font-semibold" />
       </div>
     </div>
   );

@@ -11,6 +11,8 @@ import { computeRanks, computeScores, type Rule } from '../../../lib/playgroundV
 import { buildTraceFromBallots } from '../../../lib/voteTrace';
 import { explainWinner, condorcetOf, headToHead } from '../../../lib/explainWinner';
 import WinnerExplanation from '../WinnerExplanation';
+import { OtherLotDraws } from '../LotDraws';
+import { type LotDraw } from '../../../lib/lotDraws';
 import { LEADER_RULES, hasFixedWinner, winnersByRule, groupByWinner } from '../../../lib/scorecard';
 import NoFixedWinner from '../NoFixedWinner';
 import { METHOD_FAMILY, FAMILY_ORDER, type MethodFamily } from '../../../data/methodFamily';
@@ -93,10 +95,11 @@ const BilanMoment: React.FC = () => {
     }),
     [expressedVoters, leaderCandidates]
   );
-  const liveWinners = useMemo(
-    () => winnersByRule(expressedVoters, leaderCandidates, activeRules, ballots),
-    [expressedVoters, leaderCandidates, activeRules, ballots]
-  );
+  const [liveWinners, lots] = useMemo(() => {
+    const drawn: Partial<Record<Rule, LotDraw[]>> = {};
+    const winners = winnersByRule(expressedVoters, leaderCandidates, activeRules, ballots, drawn);
+    return [winners, drawn] as const;
+  }, [expressedVoters, leaderCandidates, activeRules, ballots]);
 
   // Group methods by the candidate they elect (most-backed first) — the synthesis
   // that makes the thesis literal: does the winner depend on the rule? The lottery
@@ -273,6 +276,14 @@ const BilanMoment: React.FC = () => {
                       className="mt-2"
                     />
                   )}
+                  {/* The card explains its first method, draw included: the draws behind its
+                      other methods are told under it. */}
+                  <OtherLotDraws
+                    rules={rules.slice(1)}
+                    lots={lots}
+                    labels={ruleLabels}
+                    className="mt-1 text-xs leading-relaxed text-foreground"
+                  />
                 </div>
               </div>
             ))}
