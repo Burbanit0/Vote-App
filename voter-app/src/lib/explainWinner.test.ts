@@ -220,10 +220,9 @@ describe('explainWinner on real traces: every method gets a complete sentence', 
     for (const rule of LEADER_RULES.filter((r) => FAMILY_OF[r] === 'pairwise')) {
       const tr = buildTraceFromBallots(DEFAULT_CONFIG.candidates, cycle, cycleScores, rule);
       if (tr.winner < 0) continue;
-      // A winner the lot picked among equals: the lot is the reason given.
-      const drawn = tr.draws.some((d) => d.place === 'winner');
+      // Copeland scores a perfect cycle all equal: the lot picks, and is the reason given.
       expect(explainWinner(tr, DEFAULT_CONFIG.candidates).key, rule).toBe(
-        drawn ? 'lot.winner' : 'explain.pairwiseCycle'
+        rule === 'condorcet' ? 'lot.winner' : 'explain.pairwiseCycle'
       );
     }
   });

@@ -21,6 +21,7 @@ import BilanMoment from '../moments/BilanMoment';
 import ReplayStage from '../ReplayStage';
 import { buildTraceFromBallots } from '../../../lib/voteTrace';
 import { drawName } from '../../../lib/tieLot';
+import i18n from '../../../i18n';
 import {
   useElectionStore,
   DEFAULT_CONFIG,
@@ -86,7 +87,10 @@ describe('the tie message', () => {
     const verdict = screen.getAllByTestId('lot-draw').filter((p) => !strip.contains(p));
     expect(verdict.length).toBeGreaterThan(0);
     for (const p of verdict) expect(p).toHaveTextContent(sentence);
-    expect(verdict.map((p) => p.textContent)).toContain(`${sentence} (Score, Cumulative voting)`);
+    const told = verdict.map((p) => p.textContent);
+    // The card's first method says it in its own explanation, the others under it.
+    expect(told).toContain(sentence);
+    expect(told).toContain(`${sentence} (Score, Cumulative voting)`);
   });
 
   it('leaves with the method when the strategic count still trails it', () => {
@@ -137,6 +141,12 @@ describe('the tie message', () => {
     expect(within(strip()).queryByTestId('lot-draw')).not.toBeInTheDocument();
     act(() => vi.advanceTimersByTime(300));
     expect(within(strip()).getByTestId('lot-draw')).toHaveTextContent(sentence);
+  });
+
+  it('reads in French, the names joined with “et”', () => {
+    expect(
+      i18n.t('playground:lot.winner', { lng: 'fr', names: ['Alice', 'Bob'], winner: 'Alice' })
+    ).toBe('Alice et Bob à égalité ; le tirage au sort désigne Alice.');
   });
 
   it('is absent when every winner is clear', () => {
