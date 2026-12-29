@@ -350,6 +350,23 @@ class LegislationConfig:
 
 
 @dataclass(frozen=True)
+class BudgetConfig:
+    """ADR-053 (docs/plan/polity/budget.md): the money behind the policy in force, booked once a year. Off, there is no
+    money at all. Rule engine only. `tax_weight`, `interest_rate` and `interest_per_year_of_debt` are the design page's
+    choices, not sourced figures."""
+
+    enabled: bool
+    committed_share: float
+    """The share of spending the lines cannot move: 0.7 (the owner's; 0.5 and 0.85 are tested too)."""
+    tax_weight: float
+    """What a rise of taxation brings in, against what a rise of the lines costs: 0.3, at any committed share."""
+    interest_rate: float
+    """The yearly rate on no debt: 0.02."""
+    interest_per_year_of_debt: float
+    """Added to the rate per year of budget owed: 0.015, from 3-4 basis points per point of GDP with a budget of 40% of GDP."""
+
+
+@dataclass(frozen=True)
 class DynamicsConfig:
     """S4.3 (docs/adr/ADR-012-dynamic-citizens.md): citizens' views move between ticks.
 
@@ -923,6 +940,7 @@ class PolityConfig:
     campaign: CampaignConfig
     vote: VoteConfig
     legislation: LegislationConfig
+    budget: BudgetConfig
     dynamics: DynamicsConfig
     emotions: EmotionsConfig
     legitimacy: LegitimacyConfig
@@ -1120,6 +1138,17 @@ def _parse_legislation(raw: dict[str, Any]) -> LegislationConfig:
         cohabitation_block=_get(s, "legislation", "cohabitation_block", bool),
         coalition_discipline=_get(s, "legislation", "coalition_discipline", bool),
         block_override_ratio=_get_ratio(s, "legislation", "block_override_ratio"),
+    )
+
+
+def _parse_budget(raw: dict[str, Any]) -> BudgetConfig:
+    s = _section(raw, "budget")
+    return BudgetConfig(
+        enabled=_get(s, "budget", "enabled", bool),
+        committed_share=_get_ratio(s, "budget", "committed_share"),
+        tax_weight=_get_ratio(s, "budget", "tax_weight"),
+        interest_rate=_get_ratio(s, "budget", "interest_rate"),
+        interest_per_year_of_debt=_get_ratio(s, "budget", "interest_per_year_of_debt"),
     )
 
 
@@ -1632,6 +1661,12 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "(ADR-048): the president's briefing does not tell the model these rules yet"
     ) if c.agents.president and (c.legislation.coalition_discipline or c.legislation.block_override_ratio) else None,
     lambda c: (
+        "'budget.enabled' requires 'legislation.enabled' (ADR-053): without it there is no policy to cost"
+    ) if c.budget.enabled and not c.legislation.enabled else None,
+    lambda c: (
+        "'budget.enabled' cannot be on with 'llm.enabled' (ADR-053): rule engine only, no model is told about a budget"
+    ) if c.budget.enabled and c.llm.enabled else None,
+    lambda c: (
         "'candidacy.president_step' > 0 requires 'candidacy.incumbent_keeps_record' (ADR-049): otherwise the president "
         "runs on their sincere views again and the move never reaches the vote"
     ) if c.candidacy.president_step and not c.candidacy.incumbent_keeps_record else None,
@@ -1915,6 +1950,7 @@ def load_config(path: Path | str | None = None) -> PolityConfig:
         campaign=_parse_campaign(raw),
         vote=_parse_vote(raw),
         legislation=_parse_legislation(raw),
+        budget=_parse_budget(raw),
         dynamics=_parse_dynamics(raw),
         emotions=_parse_emotions(raw),
         legitimacy=legitimacy,

@@ -548,6 +548,18 @@ class PolicyStatus(Event):
     mean_citizen_distance: float
 
 
+@dataclass(frozen=True, kw_only=True)
+class BudgetStatus(Event):
+    """Yearly, with budget.enabled: what the policy in force costs and brings in (budget.py, ADR-053), in years of the
+    run's starting budget. The year's deficit is spending - revenue + interest."""
+
+    EVENT_TYPE = "budget_status"
+    spending: float
+    revenue: float
+    interest: float  # on the debt owed when the year opened
+    debt: float  # owed after this year's deficit; below 0, savings
+
+
 # ── dynamic citizens (S4.3) ───────────────────────────────────────────────
 
 @dataclass(frozen=True, kw_only=True)
@@ -843,7 +855,7 @@ EVENT_CLASSES: tuple[type[Event], ...] = (
     ScandalOccurred, EconomicShockTick, ReactionToEvent, RepresentativeResponse, MandateDeviationRecorded,
     PressureAction, PetitionLaunched, PetitionSigned, LegitimacyUpdated, ConfidenceVoteTriggered,
     ConfidenceVoteResult, PetitionExpired, Recalled, SortitionRotation, ChamberDeliberation,
-    OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus,
+    OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus, BudgetStatus,
     AgentTurn, VoteIntentionPoll, ConstitutionAmended, AmendmentProposed, AmendmentVote, AmendmentResolved, ForumPost,
     ReferendumHeld, EngagementUpdated, ExtraLegalAct, CampaignRun, PartyFounded, PartyDissolved, PartyRepositioned,
     PresidentRepositioned,

@@ -171,6 +171,7 @@ from api.domain.polity.events import (
     BillEnacted,
     BillProposed,
     BillReviewed,
+    BudgetStatus,
     BillVoted,
     ElectionNoWinner,
     EmotionsUpdated,
@@ -217,6 +218,7 @@ from api.domain.polity.news_journalist import Edition, run_news_journalist
 from api.domain.polity.newsroom import Newsroom
 from api.domain.polity.press_story import NewsStory
 from api.domain.polity.press_journalist import HEADLINE_LIMIT, run_journalist
+from api.domain.polity.budget import year_budget
 from api.domain.polity.legislation import (
     GOVERNMENT,
     PRESIDENT,
@@ -864,7 +866,7 @@ def _fresh_tick_state(config: PolityConfig) -> TickState:
             np.random.default_rng(np.random.SeedSequence([config.run.seed, 40])) if config.parties.leader_rule != "sticker" else None
         ),
         # S4.2: policy starts at the population's per-issue median, a neutral origin.
-        legislature=Legislature(policy=population_median(citizens)) if config.legislation.enabled else None,
+        legislature=_new_legislature(citizens, config),
         # pending_rerun (v4 Lot 9, §6bis.2): None whenever blank_vote_competitive
         # is off (the shipped default) or no cycle is currently open.
         # staggered_declared_cids (Track E): None unless institutions.staggered_
@@ -879,6 +881,14 @@ def _fresh_tick_state(config: PolityConfig) -> TickState:
         # decide_pressure_actions batches a cohort in one frozen call, so a
         # neighbor's SAME-tick decision cannot be seen by construction.
     )
+
+
+def _new_legislature(citizens: list[Citizen], config: PolityConfig) -> Legislature | None:
+    """S4.2: policy starts at the population's per-issue median, a neutral origin; ADR-053: the budget counts from it."""
+    if not config.legislation.enabled:
+        return None
+    start = population_median(citizens)
+    return Legislature(policy=start, budget_start=start if config.budget.enabled else None)
 
 
 @dataclass
@@ -1509,6 +1519,7 @@ def _phase_legislation(context: TickContext, state: TickState) -> None:
             tick=tick, citizen_id=None,
             event=PolicyStatus(policy=list(legislature.policy), median_distance=fit.median_distance, mean_citizen_distance=fit.mean_citizen_distance),
         )
+        _book_year(context, legislature)
     president = next((h for h in current_office_holders(state.citizens, Office.PRESIDENT) if h.revealed_position is not None), None)
     if legislature.seats is None or president is None:
         return
@@ -1518,6 +1529,15 @@ def _phase_legislation(context: TickContext, state: TickState) -> None:
     elif suspended.returns_at_tick is not None and tick >= suspended.returns_at_tick:
         legislature.suspended = None
         _read_bill(context, state, legislature, president, suspended, reading=2)
+
+
+def _book_year(context: TickContext, legislature: Legislature) -> None:
+    """ADR-053: the year opening is budgeted on the policy then in force, before this tick's bill."""
+    if legislature.budget_start is None:
+        return
+    books = year_budget(legislature.policy, legislature.budget_start, legislature.debt, context.config.budget)
+    legislature.debt = books.debt
+    context.journal.write_event(tick=context.tick, citizen_id=None, event=BudgetStatus(**books._asdict()))
 
 
 def _propose_bill(context: TickContext, state: TickState, legislature: Legislature, president: Citizen) -> None:
