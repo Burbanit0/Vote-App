@@ -25,7 +25,7 @@ vote blank. The roadmap wants them able to stop taking part, and to leave.
 
 ## Amended
 
-[ADR-051](ADR-051-blank-return.md) (off by default): at a presidential election, some of those who gave up or left, with
+[ADR-051](ADR-051-blank-return.md) (off by default; on in the scenario profile's rule runs since version 19): at a presidential election, some of those who gave up or left, with
 nobody acceptable, come back and vote blank.
 
 ## Not settled
