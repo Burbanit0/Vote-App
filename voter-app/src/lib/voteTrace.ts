@@ -13,6 +13,7 @@
 //   lottery   — draw a single ballot (random ballot)
 
 import { bestIndex, bestOther } from './tieLot';
+import { countWithLot, type LotDraw } from './lotDraws';
 import {
   argmax,
   bordaAlive,
@@ -49,6 +50,8 @@ export interface TraceFrame {
   eliminated?: boolean[];
   /** Candidate indices to emphasise this beat (the duel pair, finalists, winner). */
   highlight?: number[];
+  /** Draws by lot to tell at this beat (see lotDraws). */
+  lot?: LotDraw[];
 }
 
 export interface VoteTrace {
@@ -57,6 +60,8 @@ export interface VoteTrace {
   frames: TraceFrame[];
   /** Authoritative winner index (from the engine). */
   winner: number;
+  /** The draws by lot that decided the winner or a runoff place; usually none. */
+  draws: LotDraw[];
   /** i18n key for the bar unit label (votes / points / duels / grade). */
   unitKey: string;
   sampleSize: number;
@@ -775,7 +780,7 @@ export function buildTraceFromBallots(
 ): VoteTrace {
   const m = cands.length;
   const family = FAMILY_OF[rule];
-  const winner = ruleWinnerFromRanks(
+  const { winner, draws } = countWithLot(
     ranks,
     m,
     rule,
@@ -797,5 +802,10 @@ export function buildTraceFromBallots(
   else frames = traceElimGeneric(cands, ranks, m, ELIM_SPECS[rule]!);
 
   frames[frames.length - 1] = engineVerdict(frames[frames.length - 1], winner, cands, family);
-  return { family, rule, frames, winner, unitKey: UNIT_OF[rule], sampleSize };
+  // A runoff place is told where the finalists are named (the beat before last) and again,
+  // with any draw for the win, at the end.
+  const places = draws.filter((d) => d.place === 'runoff');
+  if (places.length) frames[frames.length - 2] = { ...frames[frames.length - 2], lot: places };
+  if (draws.length) frames[frames.length - 1] = { ...frames[frames.length - 1], lot: draws };
+  return { family, rule, frames, winner, draws, unitKey: UNIT_OF[rule], sampleSize };
 }

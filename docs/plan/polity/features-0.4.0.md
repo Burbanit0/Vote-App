@@ -1,6 +1,6 @@
 # Polity features for 0.4.0
 
-> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Of the five, items 1 to 3 are done, except the re-election settings, which failed their test and stay off; of item 4 only the first step is built, and item 5 is not.
+> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Of the five, items 1 to 3 are done, except the re-election settings, which failed their test and stay off; of item 4 only the first step is built, and of item 5 only the money and its journal ([page](budget.md)).
 
 0.4.0 waits for the new Polity features and the screens that go with them (the owner's call, 2026-12-25). This page proposes which ones.
 
@@ -20,7 +20,7 @@ Size is in pull requests, a rough guess.
 | 2 | Coalition and re-election rules | Coalition rules on in rule runs since 2026-12-27; re-election off | A law that passed over the president's block is marked in the record view and on the public page | 3-4 | **Keep**, rule runs only |
 | 3 | The journalist's stories | Shown in the explorer's record view since 2026-12-27 | The story of each quarter in the record view | 1-2 | **Keep** |
 | 4 | Blank vote with consequences | First step on in the scenario profile's rule runs ([page](blank-vote.md)); the rest waits for the list of reasons | Blank share, reasons, what it triggered | 4-5 | **Keep** |
-| 5 | Budget | Main choices made, not built | Spending by area, debt, who reacts to a cut | 6-8 | **Keep**, in full |
+| 5 | Budget | The money and its journal built, off; no vote yet ([page](budget.md)) | Spending by area, debt, who reacts to a cut | 6-8 | **Keep**, in full |
 | 6 | Citizens with a stake | Built, off, read on one seed | Mostly there: the record view shows their turns and messages | 1 | Later |
 | 7 | Petitions told more often | [Plan written](press-petitions-plan.md) | None | 1-2 | Later (decided 2026-12-26) |
 | 8 | Press freedom, and a way to censor the press | Not designed | A sign on the public page | 3-4 | Later |
@@ -91,9 +91,9 @@ Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for 
 
 ### 5. Budget
 
-**Decided on 2026-12-25:** 70% of spending is already committed (50% and 85% are tested too). Debt has no fixed limit but costs more and more. Only citizens who care about an area react when it is cut, in a weak and a strong version. Drifts, such as gifts before an election, are watched and not programmed.
+**Decided on 2026-12-25:** 70% of spending is already committed (50% and 85% are tested too). Debt has no fixed limit but costs more and more. Only citizens who care about an area react when it is cut, in a weak and a strong version. Drifts, such as gifts before an election, are watched and not programmed. The studies, the design chosen and the pull requests: [budget.md](budget.md); the first, the money and its journal, is built and off ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)).
 
-**Already there:** the society has positions on taxes, public spending, welfare, healthcare, education, defence and more, and laws move them. There is no money: a law costs nothing.
+**Already there:** the society has positions on taxes, public spending, welfare, healthcare, education, defence and more, and laws move them. No money is behind them: a law costs nothing.
 
 **Why it comes last:** a budget has to be voted. While 15% of bills pass, it would mostly measure deadlock, so item 2 comes first (the coalition rules are on: 58% and 63% pass at version 19). It starts, like the blank vote, with a page of studies.
 

@@ -23,6 +23,7 @@ import {
   type Pt,
   type Rule,
 } from './playgroundVoting';
+import { countWithLot, type LotDraw } from './lotDraws';
 import { LEADER_RULES } from './scorecard';
 
 export interface SincerityVerdict {
@@ -336,6 +337,8 @@ export interface StrategicOutcome {
   sincereWinner: number;
   /** Winner index once tempted voters cast their strategic ballot. */
   strategicWinner: number;
+  /** The draws by lot behind `strategicWinner`; usually none. */
+  draws: LotDraw[];
   /** Per sampled voter: did they actually defect from sincere voting? */
   defectors: boolean[];
   /** Share of the sample that defected, [0,1]. */
@@ -377,8 +380,17 @@ export function strategicVote(
 
   const defectors = new Array<boolean>(n).fill(false);
   // No dilemma when sincere, strategyproof, decisive winner missing, or < 3 cands.
-  if (behavior === 'sincere' || m < 3 || rule === 'random_ballot' || sincereWinner < 0)
-    return { sincereWinner, strategicWinner: sincereWinner, defectors, defectRate: 0, sampled: n };
+  if (behavior === 'sincere' || m < 3 || rule === 'random_ballot' || sincereWinner < 0) {
+    const { draws } = countWithLot(baseRanks, m, rule, baseScores, names);
+    return {
+      sincereWinner,
+      strategicWinner: sincereWinner,
+      draws,
+      defectors,
+      defectRate: 0,
+      sampled: n,
+    };
+  }
 
   const blocSize = Math.max(1, Math.round(Math.max(0.01, Math.min(1, blocShare)) * n));
   const stratRanks = baseRanks.map((r) => r.slice());
@@ -404,7 +416,7 @@ export function strategicVote(
     stratRanks[v] = probe.rank;
     if (stratScores && probe.score) stratScores[v] = probe.score;
   }
-  const strategicWinner = ruleWinnerFromRanks(stratRanks, m, rule, stratScores, names);
+  const { winner: strategicWinner, draws } = countWithLot(stratRanks, m, rule, stratScores, names);
   const acted = defectors.reduce((s, d) => s + (d ? 1 : 0), 0);
-  return { sincereWinner, strategicWinner, defectors, defectRate: acted / n, sampled: n };
+  return { sincereWinner, strategicWinner, draws, defectors, defectRate: acted / n, sampled: n };
 }
