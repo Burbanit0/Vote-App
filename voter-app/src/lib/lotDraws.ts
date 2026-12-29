@@ -6,7 +6,6 @@
 
 import { pluralityCounts, ruleWinnerFromRanks, type Rule } from './playgroundVoting';
 import { bestIndex, bestOther, withDraws, type Draw } from './tieLot';
-import { listNames } from './listNames';
 
 export interface LotDraw extends Draw {
   /** What the draw gave: the election, or a place in the runoff. */
@@ -78,9 +77,10 @@ export function drawsByRule(
   return [...out.values()];
 }
 
-/** The message's i18n params (`lot.winner`, `lot.runoff`). */
-export const lotParams = (d: LotDraw): { names: string; winner: string; picked: string } => ({
-  names: listNames(d.tied),
+/** The message's i18n params (`lot.winner`, `lot.runoff`). The strings join `names` with
+ * i18next's `list` formatter: "Alice and Bob", "Alice et Bob". */
+export const lotParams = (d: LotDraw): { names: string[]; winner: string; picked: string } => ({
+  names: d.tied,
   winner: d.picked,
   picked: d.picked,
 });

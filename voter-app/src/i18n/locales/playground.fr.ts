@@ -985,9 +985,9 @@ const pgFr = {
     },
   },
   lot: {
-    winner: '{{names}} à égalité ; le tirage au sort désigne {{winner}}.',
+    winner: '{{names, list}} à égalité ; le tirage au sort désigne {{winner}}.',
     runoff:
-      '{{names}} à égalité pour une place au second tour ; le tirage au sort désigne {{picked}}.',
+      '{{names, list}} à égalité pour une place au second tour ; le tirage au sort désigne {{picked}}.',
   },
   explain: {
     kicker: 'Pourquoi ce gagnant ?',

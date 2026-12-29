@@ -192,7 +192,7 @@ describe('what the Playground and the replay say', () => {
     const picked = CANDS[t.winner].name;
     expect(explainWinner(t, CANDS)).toEqual({
       key: 'lot.winner',
-      params: { names: 'Ann, Ben', winner: picked, picked },
+      params: { names: ['Ann', 'Ben'], winner: picked, picked },
     });
     expect(t.frames.at(-1)!.lot).toEqual(t.draws);
   });

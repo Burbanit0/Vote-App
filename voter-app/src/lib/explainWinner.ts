@@ -16,7 +16,7 @@ import { lotParams } from './lotDraws';
 export interface WinnerExplanation {
   /** i18n key under the `playground` namespace (explain.*). */
   key: string;
-  params: Record<string, string | number>;
+  params: Record<string, string | number | string[]>;
 }
 
 /** Round for display: real-election transfers can be fractional; ballots aren't. */

@@ -1058,9 +1058,9 @@ const pgPseudo: PlaygroundKeys = {
     },
   },
   lot: {
-    winner: '⟦{{names}} à~ égálíté~~~ ;~ lé~ tírágé~~~ áú~ sórt~~ désígñé~~~ {{winner}}.~⟧',
+    winner: '⟦{{names, list}} à~ égálíté~~~ ;~ lé~ tírágé~~~ áú~ sórt~~ désígñé~~~ {{winner}}.~⟧',
     runoff:
-      '⟦{{names}} à~ égálíté~~~ póúr~~ úñé~~ pláçé~~ áú~ séçóñd~~~ tóúr~~ ;~ lé~ tírágé~~~ áú~ sórt~~ désígñé~~~ {{picked}}.~⟧',
+      '⟦{{names, list}} à~ égálíté~~~ póúr~~ úñé~~ pláçé~~ áú~ séçóñd~~~ tóúr~~ ;~ lé~ tírágé~~~ áú~ sórt~~ désígñé~~~ {{picked}}.~⟧',
   },
   explain: {
     kicker: '⟦Póúrqúóí~~~ çé~ gágñáñt~~~ ?~⟧',

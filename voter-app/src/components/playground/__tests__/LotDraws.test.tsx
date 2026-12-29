@@ -42,7 +42,7 @@ const TWINS = [
   { name: 'Carol', x: 0.9, y: 0.9 },
 ];
 const picked = drawName(['Alice', 'Bob']);
-const sentence = `Alice, Bob tied; ${picked} was drawn by lot.`;
+const sentence = `Alice and Bob tied; ${picked} was drawn by lot.`;
 
 function mount(candidates = DEFAULT_CONFIG.candidates) {
   localStorage.clear();
@@ -132,7 +132,7 @@ describe('the tie message', () => {
     // The count's own verdict would claim a lead nobody has: the draw stands alone.
     expect(screen.getByTestId('replay-caption')).not.toHaveTextContent('most votes');
     expect(screen.getByTestId('lot-draw')).toHaveTextContent(
-      `Alice, Bob tied; ${TWINS[trace.winner].name} was drawn by lot.`
+      `Alice and Bob tied; ${TWINS[trace.winner].name} was drawn by lot.`
     );
   });
 });
