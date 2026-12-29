@@ -56,6 +56,33 @@ cd fast_api_voter && PYTHONHASHSEED=0 python scripts/polity_realism.py --first-s
 
 The rule-only scenario profile (v12 when written), 30 years, 100 citizens, 14 seats. CPU, under a minute.
 
+## Re-reading at version 19: what is read, and how
+
+Written on 2026-12-28, before the first run. A re-reading of the published figures, **not a test**: nothing passes or
+fails by it, and no setting is changed or tuned whatever it gives. **Neither block of seeds is new**: 1-30 and 61-90
+were read for the [coalition rules](coalition-rules-tests.md), and the blank return's [own test](blank-vote.md#results-of-steps-1-to-3)
+read the turnout band on 1-30.
+
+- **Read:** R1, R2, R3, the share of eligible presidents who run, the runs inside the band, and the runs failing each
+  of its four checks, at the page's size, on seeds 1-30 and 61-90.
+- **Two arms, one commit:** the profile as it is (version 19), and the same with both blank-return shares at 0. What
+  differs between them is put down to the blank return.
+- **Check of the arm at 0:** it is compared with the [figures published for the coalition rules](coalition-rules-tests.md#results).
+  A difference is traced to its cause, or reported as unexplained.
+- **A target is read as met** only if both blocks are in range, as in the coalition rules' test.
+- **Spread:** a run is the unit. Each figure gets a 95% interval from 10,000 resamples of its 30 runs, and each
+  difference between the arms one from resampling seeds in pairs. A difference whose interval holds 0 is reported as
+  not told apart from nothing on these runs.
+
+```bash
+cd fast_api_voter && export PYTHONHASHSEED=0
+ZERO="--set vote.blank_return_gave_up=0 --set vote.blank_return_left=0"
+for first in 1 61; do
+    python scripts/polity_realism.py --first-seed $first --out v19-$first.json
+    python scripts/polity_realism.py --first-seed $first $ZERO --out zero-$first.json
+done
+```
+
 ## Rules for reaching them
 
 - A change is a mechanism with a reason that does not mention the target. A setting that fixes the number directly (for
