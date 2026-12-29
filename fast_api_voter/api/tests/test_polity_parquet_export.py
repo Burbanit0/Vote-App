@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import platform
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +41,14 @@ def _rows(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
+#: The version fields a run records; the manifest must keep every one.
+VERSIONS = {
+    "config_hash": "h", "prompt_source_sha256": "p", "model_profile": {"weights": "w.gguf"}, "vllm_version": "0.36.0",
+    "vllm_image": "i:1", "vllm_image_id": "sha256:2", "served_model_name": "m", "served_model_repo": "r",
+    "served_model_revision": "rev",
+}
+
+
 @pytest.fixture
 def run_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A finished run's files, the two logs written by the engine's own writers, under a folder
@@ -57,7 +66,7 @@ def run_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (run / "events.jsonl").write_text("".join(json.dumps({"codebook_version": v}) + "\n" for v in ("9", "", "9")))
     (run / "run_metadata.json").write_text(json.dumps({
         "profile": "scenario", "profile_version": 18, "git_sha": "abc", "llm_model": "m",
-        "llm_base_url": "http://secret-host/v1", "git_dirty_paths": ["x"], "llm_client_injected": "ReplayClient",
+        "llm_base_url": "http://secret-host/v1", "git_dirty_paths": ["x"], **VERSIONS, "llm_client_injected": "ReplayClient",
         "vllm_command": ["llama-server", "-m", "/home/Zoé Test/models/m.gguf"],
         "config_overrides": {"journal.output_dir": "/home/someone/runs", "llm.base_url": "u", "llm.enabled": True},
         "resumes": [{"git_sha": "def", "resumed_at": "later", "llm_base_url": "http://secret-host/v1"}],
@@ -87,10 +96,12 @@ def test_the_manifest_names_the_versions_and_no_local_path(run_dir: Path, tmp_pa
         "llm_client_injected": "ReplayClient",
         "vllm_command": ["llama-server", "-m", "~/models/m.gguf"],
         "config_overrides": {"llm.enabled": True},
-        "resumes": [{"git_sha": "def", "resumed_at": "later"}],
+        "resumes": [{"git_sha": "def", "resumed_at": "later"}], **VERSIONS,
     }
     assert manifest["codebook_versions"] == ["9"]
     assert manifest["exporter"]["duckdb"] == duckdb.__version__
+    assert manifest["exporter"]["python"] == platform.python_version()
+    assert manifest["exporter"]["git_sha"] == export.git_provenance()["git_sha"]
     assert manifest["tables"]["llm_calls.parquet"]["rows"] == 2
     assert manifest["tables"]["llm_prompts.parquet"]["rows"] == len(_jsonl(run_dir / PROMPT_LOG_FILENAME))
     assert set(manifest["sources"]) == {CALL_LOG_FILENAME, PROMPT_LOG_FILENAME, "events.jsonl", "run_metadata.json"}
