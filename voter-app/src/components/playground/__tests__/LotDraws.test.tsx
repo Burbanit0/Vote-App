@@ -80,7 +80,8 @@ describe('the tie message', () => {
     expect(within(strip).queryByTestId('winner-why')).not.toBeInTheDocument();
     expect(screen.getByTestId('winner-announce')).not.toHaveTextContent('drawn by lot');
     act(() => vi.advanceTimersByTime(1000));
-    expect(screen.getByTestId('winner-announce')).toHaveTextContent(sentence);
+    // After a full stop: the screen reader must not run the two sentences together.
+    expect(screen.getByTestId('winner-announce')).toHaveTextContent(`wins. ${sentence}`);
     // In the verdict: with the methods it decided, under the card that elects the drawn name.
     const verdict = screen.getAllByTestId('lot-draw').filter((p) => !strip.contains(p));
     expect(verdict.length).toBeGreaterThan(0);
@@ -94,7 +95,13 @@ describe('the tie message', () => {
     act(() => useElectionStore.getState().setPlayground({ behavior: 'strategic' }));
     act(() => vi.advanceTimersByTime(250));
     const strip = screen.getByTestId('winner-strip');
-    expect(within(strip).getByTestId('lot-draw')).toHaveTextContent(sentence);
+    // The other methods' winners are sincere counts: their draw is told beside the map's
+    // strategic one, even when the sentence is the same.
+    expect(
+      within(strip)
+        .getAllByTestId('lot-draw')
+        .map((p) => p.textContent)
+    ).toEqual([sentence, `${sentence} (Approval, Cumulative voting)`]);
     act(() => journey.setLeaderRule('random_ballot'));
     // The map's method has no winner: what is left names the method it belongs to.
     expect(within(strip).queryByText(sentence)).not.toBeInTheDocument();
@@ -109,6 +116,27 @@ describe('the tie message', () => {
       .getAllByTestId('lot-draw')
       .map((p) => p.textContent);
     expect(told).toEqual([`${sentence} (Approval, Score, Cumulative voting)`]);
+  });
+
+  // The strip stands above the map: a line that came and went with each frame of a drag
+  // would move the map under the pointer.
+  it('adds no line to the strip until the count holds still', () => {
+    vi.useFakeTimers();
+    mount();
+    const move = (candidates: typeof TWINS) =>
+      act(() =>
+        useElectionStore.setState({ config: { ...DEFAULT_CONFIG, candidates: [...candidates] } })
+      );
+    const strip = () => screen.getByTestId('winner-strip');
+    // The map's rule's winner drawn: that sentence stands where the reason did, at once.
+    move(TWINS);
+    expect(within(strip()).getByTestId('lot-draw').textContent).toBe(sentence);
+    // Another method's draw is one line more: it waits.
+    act(() => journey.setLeaderRule('plurality'));
+    move(TWINS);
+    expect(within(strip()).queryByTestId('lot-draw')).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(300));
+    expect(within(strip()).getByTestId('lot-draw')).toHaveTextContent(sentence);
   });
 
   it('is absent when every winner is clear', () => {

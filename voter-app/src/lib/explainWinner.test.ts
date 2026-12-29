@@ -169,10 +169,14 @@ describe('explainWinner on real traces: every method gets a complete sentence', 
   }
 
   it('a tied duel is a win for neither, so a winner who only tied one does not "win every duel"', () => {
-    // Alice and Bruno tie head to head (50-50); both beat Carla.
+    // Alice and Bruno tie head to head (50-50), Alice beats Carla and Carla beats Bruno:
+    // Alice wins outright, with no lot, on 1 duel of 2.
     const tied = [
-      ...Array.from({ length: 50 }, () => [0, 1, 2]),
-      ...Array.from({ length: 50 }, () => [1, 0, 2]),
+      ...Array.from({ length: 40 }, () => [0, 2, 1]),
+      ...Array.from({ length: 10 }, () => [2, 0, 1]),
+      ...Array.from({ length: 20 }, () => [1, 0, 2]),
+      ...Array.from({ length: 20 }, () => [1, 2, 0]),
+      ...Array.from({ length: 10 }, () => [2, 1, 0]),
     ];
     const tr = buildTraceFromBallots(
       DEFAULT_CONFIG.candidates,
@@ -180,7 +184,8 @@ describe('explainWinner on real traces: every method gets a complete sentence', 
       tied.map(() => [1, 1, 0]),
       'condorcet'
     );
-    expect(tr.winner).toBeGreaterThanOrEqual(0);
+    expect(tr.winner).toBe(0);
+    expect(tr.draws).toEqual([]);
     const e = explainWinner(tr, DEFAULT_CONFIG.candidates);
     expect(e.key).toBe('explain.pairwiseCycle');
     expect(e.params).toMatchObject({ wins: 1, duels: 2 });
@@ -215,7 +220,11 @@ describe('explainWinner on real traces: every method gets a complete sentence', 
     for (const rule of LEADER_RULES.filter((r) => FAMILY_OF[r] === 'pairwise')) {
       const tr = buildTraceFromBallots(DEFAULT_CONFIG.candidates, cycle, cycleScores, rule);
       if (tr.winner < 0) continue;
-      expect(explainWinner(tr, DEFAULT_CONFIG.candidates).key, rule).toBe('explain.pairwiseCycle');
+      // A winner the lot picked among equals: the lot is the reason given.
+      const drawn = tr.draws.some((d) => d.place === 'winner');
+      expect(explainWinner(tr, DEFAULT_CONFIG.candidates).key, rule).toBe(
+        drawn ? 'lot.winner' : 'explain.pairwiseCycle'
+      );
     }
   });
 });

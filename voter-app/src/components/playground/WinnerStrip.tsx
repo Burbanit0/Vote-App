@@ -23,6 +23,8 @@ import { lotParams, type LotDraw } from '../../lib/lotDraws';
 
 /** How long "the winner changed" stays up. */
 const FLIP_VISIBLE_MS = 8000;
+/** How long the ballots must hold still before the strip gains a line for a draw by lot. */
+const DRAW_SETTLE_MS = 300;
 
 /** Winner strip, above every moment: the map's rule and the winner the map shows
  * (strategic, when voters are), then what the other ticked methods elect on the same
@@ -86,6 +88,19 @@ const WinnerStrip: React.FC = () => {
   );
   // The draws by lot behind the winner shown: the sincere count's, or the strategic one's.
   const draws = strategic ? strategicOutcome.draws : (trace?.draws ?? []);
+  // The strip stands above the map, and an exact tie can come and go between two frames of a
+  // drag: a line added then would move the map under the pointer. So a draw that adds a line
+  // waits for the ballots to hold still. The winner's draw that stands where the reason did
+  // adds none.
+  const [counted, setCounted] = React.useState(ballots);
+  React.useEffect(() => {
+    const id = setTimeout(() => setCounted(ballots), DRAW_SETTLE_MS);
+    return () => clearTimeout(id);
+  }, [ballots]);
+  const still = counted === ballots;
+  const shownDraws = still
+    ? draws
+    : draws.filter((d) => d.place === 'winner' && why?.key === 'lot.winner');
 
   // "The winner changed": read off the sincere winner, under the same method and the same field
   // of candidates (see winnerFlip). Sincere votes only: the strategic result trails its inputs by
@@ -129,11 +144,11 @@ const WinnerStrip: React.FC = () => {
       : t('strip.announceNone', { rule: ruleLabels[leaderRule], ...raw });
   // The winner is spoken once it settles; so are a draw and the change, which the sighted
   // read below.
-  const spoken = [
-    announced,
+  const more = [
     ...draws.map((d) => t(`lot.${d.place}`, { ...lotParams(d), ...raw })),
     ...(flip ? [t('strip.flip', { ...flip, ...raw })] : []),
-  ].join(' ');
+  ];
+  const spoken = more.length ? `${announced}. ${more.join(' ')}` : announced;
   const name = (i: number) => (
     <strong style={{ color: textTone(candidateColor(i)) }}>{leaderCandidates[i]?.name}</strong>
   );
@@ -191,12 +206,13 @@ const WinnerStrip: React.FC = () => {
           {t(why.key, { ...why.params, ...raw })}
         </p>
       )}
-      <LotDraws draws={draws} className="m-0 basis-full text-[0.8rem] font-bold" />
+      <LotDraws draws={shownDraws} className="m-0 basis-full text-[0.8rem] font-bold" />
       {/* The draws behind the other methods' winners named above. */}
       <OtherLotDraws
-        rules={otherRules}
+        rules={still ? otherRules : []}
         lots={lots}
-        told={draws}
+        // Those winners are sincere counts: a strategic draw above does not tell theirs.
+        told={strategic ? [] : draws}
         labels={ruleLabels}
         className="m-0 basis-full text-[0.8rem] text-muted-foreground"
       />

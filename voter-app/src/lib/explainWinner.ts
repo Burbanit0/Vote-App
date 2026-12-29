@@ -45,9 +45,9 @@ export function explainWinner(trace: VoteTrace, cands: NamedPt[]): WinnerExplana
   const w = trace.winner;
   const winner = cands[w]?.name ?? '';
   // A winner drawn by lot: that is why, and a method's own sentence ("has the most",
-  // "survives") would be false. The duel counts stay true, so pairwise methods keep theirs.
+  // "survives", "weighs the duels") would be false.
   const drawn = trace.draws.find((d) => d.place === 'winner');
-  if (drawn && trace.family !== 'pairwise') return { key: 'lot.winner', params: lotParams(drawn) };
+  if (drawn) return { key: 'lot.winner', params: lotParams(drawn) };
   const final = trace.frames[trace.frames.length - 1];
   const bars = final?.bars ?? [];
   const ru = runnerUpOf(trace, bars, cands, w);

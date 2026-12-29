@@ -197,6 +197,19 @@ describe('what the Playground and the replay say', () => {
     expect(t.frames.at(-1)!.lot).toEqual(t.draws);
   });
 
+  it('the draw is the reason under a pairwise method too', () => {
+    // Ann and Ben tie head to head: no weighing of the duels separated them.
+    const t = trace(
+      [
+        [0, 1, 2],
+        [1, 0, 2],
+      ],
+      'condorcet'
+    );
+    expect(t.family).toBe('pairwise');
+    expect(explainWinner(t, CANDS).key).toBe('lot.winner');
+  });
+
   it('a runoff place is told with the finalists and at the end', () => {
     const t = trace(ballots([[0, 1, 2], 4], [[1, 0, 2], 3], [[2, 0, 1], 3]), 'two_round');
     expect(t.frames.map((f) => f.lot?.length ?? 0)).toEqual([0, 1, 1]);
