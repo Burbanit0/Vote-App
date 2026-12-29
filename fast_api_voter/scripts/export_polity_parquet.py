@@ -13,7 +13,8 @@ ran under which versions (PLAN_AI_TOOLING_2026-12.md, E4). It only reads the run
   and the sha256 of every source and output.
 
 The Parquet rows are verbatim, prompts and model reasoning included: nothing is redacted. The
-manifest keeps a chosen list of run_metadata.json's fields, without local paths or server URLs.
+manifest keeps a chosen list of run_metadata.json's fields, without server URLs, the run's output
+folder, or the user name in a home directory's path.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ import hashlib
 import json
 import platform
 import re
+import shutil
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -53,10 +55,10 @@ RUN_FIELDS = (
     "run_id", "started_at", "resumed_at", "engine", "profile", "profile_version", "seed", "population_size",
     "duration_years", "total_ticks", "config_hash", "config_overrides", "git_sha", "git_branch", "git_dirty",
     "prompt_source_sha256", "llm_provider", "llm_model", "llm_reproducibility", "llm_structured_output",
-    "model_profile", *SERVER_FIELDS, "gpu_driver_version", "gpu_cuda_version",
+    "model_profile", "llm_client_injected", *SERVER_FIELDS, "gpu_driver_version", "gpu_cuda_version",
 )
 _LOCAL_OVERRIDES = {"journal.output_dir", "llm.base_url"}
-_HOME = re.compile(r"/(?:home|Users)/[^/\"\\\s]+")
+_HOME = re.compile(r"/(?:home|Users)/[^/\"\\]+")
 
 
 def _sha256(path: Path) -> str:
@@ -112,34 +114,45 @@ def export_run(run_dir: Path, out_dir: Path) -> dict[str, Any]:
         if (run_dir / name).is_file()
     }
 
+    metadata = _read_object(run_dir / "run_metadata.json")
+    # ensure_ascii=False: _HOME must see the name, not its \u escapes.
+    run = json.loads(_HOME.sub("~", json.dumps(_run_record(metadata), ensure_ascii=False))) if metadata else None
+
     out_dir.mkdir(parents=True)
+    try:
+        tables = _write_tables(run_dir, out_dir, rows)
+        exporter = git_provenance()
+        manifest = {
+            "manifest_version": 1,
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+            # The exporter's own code and libraries: a run does not record the libraries it ran on.
+            "exporter": {
+                "git_sha": exporter["git_sha"], "git_dirty": exporter["git_dirty"],
+                "python": platform.python_version(), "duckdb": duckdb.__version__,
+            },
+            "run": run,  # null: the run has no run_metadata.json
+            "codebook_versions": codebook,
+            "sources": sources,
+            "tables": tables,
+        }
+        (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    except BaseException:
+        shutil.rmtree(out_dir)  # ours, made above: no half export for a later query to count
+        raise
+    return manifest
+
+
+def _write_tables(run_dir: Path, out_dir: Path, rows: dict[str, int]) -> dict[str, dict[str, Any]]:
     tables = {}
     with duckdb.connect() as connection:
-        for name in rows:
+        for name, count in rows.items():
             target = out_dir / Path(name).with_suffix(".parquet")
-            connection.read_json(str(run_dir / name), format="newline_delimited", columns=TABLES[name]).write_parquet(
-                str(target), compression="zstd"
-            )
-            tables[target.name] = {"source": name, "rows": rows[name], "bytes": target.stat().st_size, "sha256": _sha256(target)}
-
-    metadata = _read_object(run_dir / "run_metadata.json")
-    exporter = git_provenance()
-    manifest = {
-        "manifest_version": 1,
-        "exported_at": datetime.now(timezone.utc).isoformat(),
-        # The exporter's own code and libraries: a run does not record the libraries it ran on.
-        "exporter": {
-            "git_sha": exporter["git_sha"], "git_dirty": exporter["git_dirty"],
-            "python": platform.python_version(), "duckdb": duckdb.__version__,
-        },
-        # null: the run has no run_metadata.json.
-        "run": json.loads(_HOME.sub("~", json.dumps(_run_record(metadata)))) if metadata else None,
-        "codebook_versions": codebook,
-        "sources": sources,
-        "tables": tables,
-    }
-    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    return manifest
+            # hive_partitioning off: a run under `seed=42/` would else export the folder's value as its seed.
+            connection.read_json(
+                str(run_dir / name), format="newline_delimited", columns=TABLES[name], hive_partitioning=False
+            ).write_parquet(str(target), compression="zstd")
+            tables[target.name] = {"source": name, "rows": count, "bytes": target.stat().st_size, "sha256": _sha256(target)}
+    return tables
 
 
 def main(argv: list[str] | None = None) -> None:

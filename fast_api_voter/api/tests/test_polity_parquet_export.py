@@ -42,8 +42,9 @@ def _rows(path: Path) -> list[dict[str, Any]]:
 
 @pytest.fixture
 def run_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A finished run's files, the two logs written by the engine's own writers."""
-    run = tmp_path / "run"
+    """A finished run's files, the two logs written by the engine's own writers, under a folder
+    named like a Hive partition of one of their columns."""
+    run = tmp_path / "seed=42" / "run"
     monkeypatch.setenv("POLITY_LOG_PROMPTS", "1")
     request = {"system_prompt": "tu es un citoyen", "json_schema": {"title": "B"}, "max_tokens": 9}
     with call_logged(_Model(), run / CALL_LOG_FILENAME, lambda: 3) as client:
@@ -56,8 +57,8 @@ def run_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (run / "events.jsonl").write_text("".join(json.dumps({"codebook_version": v}) + "\n" for v in ("9", "", "9")))
     (run / "run_metadata.json").write_text(json.dumps({
         "profile": "scenario", "profile_version": 18, "git_sha": "abc", "llm_model": "m",
-        "llm_base_url": "http://secret-host/v1", "git_dirty_paths": ["x"],
-        "vllm_command": ["llama-server", "-m", "/home/someone/models/m.gguf"],
+        "llm_base_url": "http://secret-host/v1", "git_dirty_paths": ["x"], "llm_client_injected": "ReplayClient",
+        "vllm_command": ["llama-server", "-m", "/home/Zoé Test/models/m.gguf"],
         "config_overrides": {"journal.output_dir": "/home/someone/runs", "llm.base_url": "u", "llm.enabled": True},
         "resumes": [{"git_sha": "def", "resumed_at": "later", "llm_base_url": "http://secret-host/v1"}],
     }))
@@ -83,6 +84,7 @@ def test_the_manifest_names_the_versions_and_no_local_path(run_dir: Path, tmp_pa
     assert json.loads((tmp_path / "out" / "manifest.json").read_text()) == manifest
     assert manifest["run"] == {
         "profile": "scenario", "profile_version": 18, "git_sha": "abc", "llm_model": "m",
+        "llm_client_injected": "ReplayClient",
         "vllm_command": ["llama-server", "-m", "~/models/m.gguf"],
         "config_overrides": {"llm.enabled": True},
         "resumes": [{"git_sha": "def", "resumed_at": "later"}],
@@ -112,7 +114,7 @@ def test_a_run_without_metadata_or_prompts_still_exports(run_dir: Path, tmp_path
         (CALL_LOG_FILENAME, '{"call_id": "a", "new_field": 1}\n', "out", "new_field"),
         ("progress.json", None, "out", "not a finished run"),
         (CALL_LOG_FILENAME, None, "out", "nothing to export"),
-        (None, None, "run/out", "inside the run folder"),
+        (None, None, "seed=42/run/out", "inside the run folder"),
         (None, None, ".", "already exists"),
     ],
 )
@@ -128,3 +130,13 @@ def test_it_refuses_and_writes_nothing(
         export.export_run(run_dir, tmp_path / out)
     assert not (tmp_path / "out").exists() and not (run_dir / "out").exists()
     assert not (tmp_path / "manifest.json").exists()
+
+
+def test_a_failed_export_leaves_no_folder(run_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def disk_full(*args: Any) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(export, "_write_tables", disk_full)
+    with pytest.raises(OSError, match="disk full"):
+        export.export_run(run_dir, tmp_path / "out")
+    assert not (tmp_path / "out").exists()

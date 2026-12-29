@@ -588,7 +588,7 @@ The rows are verbatim, prompts and reasoning included, and replay still reads th
 ```sql
 -- calls across every export (filename tells the runs apart)
 SELECT filename, decision_type, count(*), sum(completion_tokens)
-FROM read_parquet('<exports>/*/llm_calls.parquet', filename = true) GROUP BY ALL;
+FROM read_parquet('<exports>/*/llm_calls.parquet', filename = true, hive_partitioning = false) GROUP BY ALL;
 -- the prompt behind each call of one export
 WITH p AS (FROM '<export>/llm_prompts.parquet'),
      blobs AS (SELECT DISTINCT blob, text FROM p WHERE blob IS NOT NULL)
