@@ -19,7 +19,8 @@ tuning, so that a change is judged by numbers chosen in advance.
 ([test](coalition-rules-tests.md)). The last column of the table is the profile before them. Seeds 31-60 were used by the failure signs, so 61-90 served as the holdout.
 Since 2026-12-28 (version 19) some citizens also come back to vote blank ([ADR-051](../../adr/ADR-051-blank-return.md)).
 **Read with them, on seeds 1-30 and 61-90:** R1 58% and 63%, R2 49% and 56%, R3 -0.072 and -0.062; 10 and 6 of 30 runs
-are inside the band. R3 is the only target met ([results](#results-at-version-19)). The figures above and below are older records.
+are inside the band. R3 is the only target met ([results](#results-at-version-19)). The table above, the 2026-12-27 figures
+and the two 2026-12-24 figures below are older records.
 
 **Reported, no target:** the share of eligible presidents who run (67%, 100 of 150, on 2026-12-24). A president the party does not
 nominate has not "run", so R2 alone can be met by dropping weak incumbents: a change that lowers this share to reach R2
@@ -57,6 +58,10 @@ cd fast_api_voter && PYTHONHASHSEED=0 python scripts/polity_realism.py --first-s
 
 The rule-only scenario profile (v12 when written), 30 years, 100 citizens, 14 seats. CPU, under a minute.
 Since 2026-12-28 the script also prints the runs failing each of the band's checks, and `--out` writes one row per run.
+
+**Note, 2026-12-28:** seeds 31-60 have since been used by the [failure signs](failure-signs.md), and 61-90 by the
+[coalition rules' test](coalition-rules-tests.md) and the re-reading below. Neither is a holdout for a new change: it needs
+seeds that no recorded test has used.
 
 ## Re-reading at version 19: what is read, and how
 

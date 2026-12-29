@@ -109,14 +109,14 @@ def main() -> None:
             changes.append(change)
             in_band += not failed
             rows.append({"seed": seed, **count, "r3": change, "failed": failed, "presidential_turnout": presidential})
-    if args.out:
-        args.out.write_text(json.dumps(rows, indent=1) + "\n")
     print(f"R1 executive bills enacted: {share(total['enacted'], total['bills'])}")
     print(f"R2 eligible presidents re-elected when running: {share(total['won'], total['ran'])}")
     print(f"   (reported) eligible presidents who run: {share(total['ran'], total['eligible'])}")
     print(f"R3 turnout change, last two against first two legislative elections, median: {statistics.median(changes):+.3f}")
     print(f"   runs inside the plausibility band: {in_band}/{args.seeds}")
     print("   runs failing each check: " + ", ".join(f"{name} {checks[name]}" for name in PLAUSIBILITY_BAND))
+    if args.out:
+        args.out.write_text(json.dumps(rows, indent=1) + "\n")
 
 
 if __name__ == "__main__":

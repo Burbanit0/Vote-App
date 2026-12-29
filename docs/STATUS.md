@@ -42,7 +42,7 @@ included) and for the realism work (item 3 below, put first on 2026-12-24). The 
 list is [decided](plan/polity/features-0.4.0.md) since 2026-12-27: five are kept. Built and off by default today: the press (rule press and model journalist, ADR-046),
 citizens with a stake (ADR-047) and the three
 re-election settings (ADR-049). The blank vote's first step, some of those who stay home coming back to vote blank,
-is on at 25% of both groups in the scenario profile's rule runs since 2026-12-28 (version 19; confirmed on seeds 1001-1030; off in runs with a model, untested there) ([ADR-051](adr/ADR-051-blank-return.md), [page](plan/polity/blank-vote.md)).
+is on at 25% of both groups in the scenario profile's rule runs since 2026-12-28 (version 19; confirmed on seeds 1001-1030, though on 61-90 only [16 of 30 runs](plan/polity/realism-targets.md#results-at-version-19) keep turnout inside the band; off in runs with a model, untested there) ([ADR-051](adr/ADR-051-blank-return.md), [page](plan/polity/blank-vote.md)).
 
 1. **Correctness** ([Phase 3](plan/vote-app/PLAN_GLOBAL_2026-11.md#phase-3-correctness)),
    what is left: one stated convention for truncated ballots per rule and one shared
