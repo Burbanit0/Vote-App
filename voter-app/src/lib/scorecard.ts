@@ -34,6 +34,7 @@ import {
   type TurnoutModel,
 } from './playgroundVoting';
 import { bestIndex, bestOther } from './tieLot';
+import { countWithLot, type LotDraw } from './lotDraws';
 import { composeElectorate, type Community } from './playgroundElectorate';
 
 export interface TurnoutConfig {
@@ -132,7 +133,9 @@ export function winnersByRule(
   voters: Pt[],
   cands: NamedPt[],
   rules: readonly Rule[],
-  ballots?: { ranks: number[][]; scores: number[][] }
+  ballots?: { ranks: number[][]; scores: number[][] },
+  // Filled with the draws by lot behind each winner that had one.
+  lots?: Partial<Record<Rule, LotDraw[]>>
 ): Partial<Record<Rule, number>> {
   const m = cands.length;
   const out: Partial<Record<Rule, number>> = {};
@@ -140,8 +143,12 @@ export function winnersByRule(
   const ranks = ballots?.ranks ?? computeRanks(voters, cands);
   const scores = ballots?.scores ?? computeScores(voters, cands);
   const names = cands.map((c) => c.name);
-  for (const r of rules)
-    if (hasFixedWinner(r)) out[r] = ruleWinnerFromRanks(ranks, m, r, scores, names);
+  for (const r of rules) {
+    if (!hasFixedWinner(r)) continue;
+    const { winner, draws } = countWithLot(ranks, m, r, scores, names);
+    out[r] = winner;
+    if (lots && draws.length) lots[r] = draws;
+  }
   return out;
 }
 

@@ -35,10 +35,34 @@ function byCodePoint(a: string, b: string): number {
 
 const ENCODER = new TextEncoder();
 
+/** One draw the lot made: the tied names and the one it picked. */
+export interface Draw {
+  tied: string[];
+  picked: string;
+}
+
+let recording: Draw[] | null = null;
+
+/** `count()` and the draws it made. The recorder is put back on the way out, so one count's
+ * draws never reach another's. */
+export function withDraws<T>(count: () => T): [T, Draw[]] {
+  const outer = recording;
+  const draws: Draw[] = [];
+  recording = draws;
+  try {
+    return [count(), draws];
+  } finally {
+    recording = outer;
+  }
+}
+
 /** One of `tied`, drawn by the seeded lot over their names. */
 export function drawName(tied: readonly string[], seed = 0): string {
   const names = [...tied].sort(byCodePoint);
-  return names[fmix32(fnv1a(ENCODER.encode([String(seed), ...names].join(SEP)))) % names.length];
+  const picked =
+    names[fmix32(fnv1a(ENCODER.encode([String(seed), ...names].join(SEP)))) % names.length];
+  if (names.length > 1) recording?.push({ tied: names, picked });
+  return picked;
 }
 
 // The key of a (seed, winner, loser) never changes, and a ranking sort asks for it on every
