@@ -39,6 +39,9 @@ The coalition rules, plus outsiders may run again and voters are less sure about
 
 The first two columns were run again as a check. They give the published figures.
 
+> These are the figures of 2026-12-27, before the blank return. The profile as it is now is read in
+> [the realism targets](realism-targets.md#results-at-version-19).
+
 **Test 1 holds.** On fresh seeds 62% of bills pass and turnout stays in range. By the stricter rule of the targets page (both blocks in range) R1 is **not** met: seeds 1-30 give 59%. The true share is near the bottom of the range, and either block could have fallen on the other side.
 
 **The sign "a main issue ignored" still fails,** but it separates better: it alarms in 63% of damaged runs (20% before; 80% needed) and in 13% of fresh healthy ones (10% allowed). With more laws passed, fewer citizens are ignored: 43% in the median healthy run, against 54% without the rules (on other seeds). The other two signs, read by the same command, fail too: 47% and 13% of damaged runs.

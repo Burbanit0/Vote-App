@@ -1,6 +1,6 @@
 # Realism targets for the simulated society
 
-> **status:** written 2026-12-24, before any change made to reach them. The owner accepted the ranges on 2026-12-24.
+> **status:** written 2026-12-24, before any change made to reach them. The owner accepted the ranges on 2026-12-24. Last read on 2026-12-28, at version 19 of the scenario profile ([results](#results-at-version-19)).
 
 **Why.** Before the next release the owner wants a more realistic society. The plausibility band
 (`trajectory.PLAUSIBILITY_BAND`) checks effective parties, turnout level, volatility and how stable views are. It says
@@ -9,22 +9,23 @@ tuning, so that a change is judged by numbers chosen in advance.
 
 ## Targets
 
-| | reading | target | now (seeds 1-30) |
+| | reading | target | on 2026-12-24 (seeds 1-30) |
 |---|---|---|---|
 | R1 | executive bills (president's and government's) that are enacted, pooled | **60% to 85%** | 15% (236 of 1600) |
 | R2 | an eligible sitting president who runs again is re-elected, pooled | **60% to 80%** | 42% (42 of 100) |
 | R3 | legislative turnout, mean of the last two elections minus the first two, median over runs | **-0.10 to 0.00** | -0.075 (in range) |
 
 **Since 2026-12-27** the coalition rules (ADR-048) are on in the profile's rule runs: R1 is 59% on seeds 1-30 and 62% on 61-90, R2 49% and 55%
-([test](coalition-rules-tests.md)). The "now" column is the profile before them. Seeds 31-60 were used by the failure signs, so 61-90 served as the holdout.
-Since 2026-12-28 (version 19) some citizens also come back to vote blank ([ADR-051](../../adr/ADR-051-blank-return.md)):
-no reading on this page includes them.
+([test](coalition-rules-tests.md)). The last column of the table is the profile before them. Seeds 31-60 were used by the failure signs, so 61-90 served as the holdout.
+Since 2026-12-28 (version 19) some citizens also come back to vote blank ([ADR-051](../../adr/ADR-051-blank-return.md)).
+**Read with them, on seeds 1-30 and 61-90:** R1 58% and 63%, R2 49% and 56%, R3 -0.072 and -0.062; 10 and 6 of 30 runs
+are inside the band. R3 is the only target met ([results](#results-at-version-19)). The figures above and below are older records.
 
-**Reported, no target:** the share of eligible presidents who run (67%, 100 of 150). A president the party does not
+**Reported, no target:** the share of eligible presidents who run (67%, 100 of 150, on 2026-12-24). A president the party does not
 nominate has not "run", so R2 alone can be met by dropping weak incumbents: a change that lowers this share to reach R2
 does not count. No published figure was found for it.
 
-The band stays as it is. Now 10 of 30 runs pass all four of its checks.
+The band stays as it is. On 2026-12-24, 10 of 30 runs passed all four of its checks.
 
 ## Where the ranges come from
 
@@ -55,6 +56,7 @@ cd fast_api_voter && PYTHONHASHSEED=0 python scripts/polity_realism.py --first-s
 ```
 
 The rule-only scenario profile (v12 when written), 30 years, 100 citizens, 14 seats. CPU, under a minute.
+Since 2026-12-28 the script also prints the runs failing each of the band's checks, and `--out` writes one row per run.
 
 ## Re-reading at version 19: what is read, and how
 
@@ -82,6 +84,54 @@ for first in 1 61; do
     python scripts/polity_realism.py --first-seed $first $ZERO --out zero-$first.json
 done
 ```
+
+### Results at version 19
+
+Run on 2026-12-28, 19:58 to 20:01 (UTC-5), on commit `b3fb18bc` (the code of `polity` at `cabe1b26`; that commit adds
+only the rules above to this page), with the script's new output lines not yet committed. Outputs are in
+`/data/polity-runs/realism-v19-2026-12-28/`: `run.sh` and `commands.log` have the commands, `measurement-script.patch`
+the script's change, `.txt` what it printed, `.json` one row per run, `spread.py` and `spread.txt` the intervals.
+
+In brackets, the 95% interval from resampling the runs. "At 0" is version 19 with both blank-return shares at 0.
+
+| | target | **version 19, 1-30** | **version 19, 61-90** | at 0, 1-30 | at 0, 61-90 |
+|---|---|---:|---:|---:|---:|
+| R1 bills enacted | 60% to 85% | **58%** (782/1341) [52, 64] | **63%** (832/1327) [56, 69] | 59% (791/1333) | 62% (826/1325) |
+| R2 re-elected when running | 60% to 80% | **49%** (50/103) [36, 61] | **56%** (55/99) [47, 64] | 49% (50/103) | 55% (54/98) |
+| eligible presidents who run | none | 71% (103/145) [63, 78] | 67% (99/148) [59, 75] | 71% (103/146) | 66% (98/148) |
+| R3 legislative turnout change | -0.10 to 0.00 | **-0.072** [-0.137, -0.025] | **-0.062** [-0.085, -0.020] | -0.070 | -0.058 |
+| runs inside the band, of 30 | none | **10** [5, 15] | **6** [2, 11] | 10 | 11 |
+| runs failing: effective parties | | 0 | 0 | 0 | 0 |
+| runs failing: turnout | | 5 | 14 | 4 | 9 |
+| runs failing: volatility | | 0 | 0 | 0 | 0 |
+| runs failing: stability of views | | 16 | 12 | 16 | 12 |
+| presidential turnout, mean (added to explain the band) | none | 80.9% | 83.9% | 79.1% | 82.2% |
+
+**The targets.**
+
+- **R3 is met:** both blocks are in range. On seeds 1-30 the interval reaches below -0.10.
+- **R1 is not met:** 58% on seeds 1-30, under the range, and 63% on 61-90. Both intervals hold 60%: these runs do not say
+  which side the true share is on.
+- **R2 is not met:** 49% and 56%, under the range on both blocks. Both intervals reach past 60%, barely on 1-30.
+
+**What the blank return changed** (version 19 against "at 0", same seeds):
+
+- **Presidential turnout is up** 1.7 points on 1-30 [1.2, 2.3] and 1.8 on 61-90 [1.4, 2.2].
+- **Fewer runs are inside the band on 61-90:** 6 instead of 11, a difference of -5 [-9, -1]. Seeds 62, 71, 84, 88 and 89
+  leave it, all on turnout above 0.85, and none enters. On 1-30 it stays at 10: the one run that newly fails on turnout
+  (seed 19) was already outside.
+- **R1, R2, R3 and the share who run are not told apart from nothing:** every interval of those differences holds 0
+  (R1 -1.0 and +0.4 points, R2 0.0 and +0.5, R3 -0.002 and -0.005). On R2 the runs would not see a change of a few points.
+
+**The turnout check alone, on seeds 61-90, is under two thirds:** 16 of 30 runs are inside it (21 at 0). Two thirds is
+the rule of [ADR-039](../../adr/ADR-039-turnout-cost.md) and the one the blank return's share had to pass. It passed on
+its own blocks: [25 of 30 on 1-30](blank-vote.md#results-of-steps-1-to-3), the same here, and
+[22 of 30 on 1001-1030](blank-vote.md#results-of-steps-4-and-5). Added up after seeing the result, the three blocks give
+63 of 90 (70%). No setting is changed.
+
+**The arm at 0 gives the published figures exactly** on all five readings and both blocks
+([coalition rules' tests](coalition-rules-tests.md#results): 59% and 62%, 49% and 55%, 71% and 66%, -0.070 and -0.058,
+10 and 11 runs). So the code changes since those readings (versions 17 and 18, and the tie fixes) moved none of them.
 
 ## Rules for reaching them
 
