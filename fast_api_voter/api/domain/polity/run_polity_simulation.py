@@ -1532,7 +1532,8 @@ def _phase_legislation(context: TickContext, state: TickState) -> None:
 
 
 def _book_year(context: TickContext, legislature: Legislature) -> None:
-    """ADR-053: the year opening is budgeted on the policy then in force, before this tick's bill."""
+    """ADR-053: close the year just ended, on the policy it ends on (before this tick's bill); tick 0, with no rise and no
+    debt, is the balanced opening."""
     if legislature.budget_start is None:
         return
     books = year_budget(legislature.policy, legislature.budget_start, legislature.debt, context.config.budget)

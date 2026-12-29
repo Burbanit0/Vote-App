@@ -8,7 +8,7 @@ the owner chose design B and answered its six questions the same day. This is th
 
 ## Decision
 
-Once a year the run books what the policy in force costs, in years of the starting budget, and journals it
+Once a year the run books what the policy in force costs and brings in, in years of the starting budget, and journals it
 (`budget_status`: spending, revenue, interest, debt).
 
 - **Lines.** Spending: the positions on public spending, welfare, healthcare, education and defence. Revenue: taxation.
@@ -18,9 +18,10 @@ Once a year the run books what the policy in force costs, in years of the starti
   revenue + interest. Interest = (2% + 1.5 points × debt) × debt; savings (a debt below 0) earn and cost nothing.
 - **Settings** (`budget.*`, ratios checked on load): the committed share, 0.7 (the owner's; 0.5 and 0.85 are to be tested);
   the 0.3 weight on taxation, the 2% rate and the 1.5 points are **the page's choices, not sourced figures**.
-- **When.** At each year's first tick, on the policy then in force, before that tick's bill, beside `policy_status`. The
-  interest is on the debt the year opens with. The page does not say at which moment of the year the policy is read: this is
-  the reading taken here. So tick 0 is the balanced opening, and a 30-year run ends with the books of its thirtieth year.
+- **When.** A year is closed at the next year's first tick, before that tick's bill, beside `policy_status`: its books read
+  the policy it ends on, and the interest is on the debt it opened with. The page does not say at which moment of the year
+  the policy is read: this is the reading taken here. So the record at tick 0 is the balanced opening, and a 30-year run has
+  31 records, the opening and thirty years.
 - **Carried.** The starting policy and the debt stay with the legislature, across presidents and assemblies, and in the
   checkpoint. Snapshots are per citizen and do not change.
 - **Model engine: refused**, not ignored (`llm.enabled` with `budget.enabled`), as ADR-048 and ADR-051 refuse theirs: no
@@ -34,14 +35,16 @@ Once a year the run books what the policy in force costs, in years of the starti
 - **Ignoring the setting on a model run**: a run whose config says "budget" and has none.
 - **Hashing the section always** (ADR-048 and ADR-051 moved the three profile versions for settings that were off): it would
   refuse earlier checkpoints for settings that do nothing.
-- **Reading the policy at the year's end, or averaging it over the year**: the budget vote will set a year's lines at its
-  start.
+- **Reading the policy at the year's opening**: the last record would open a thirty-first year that is never run.
+- **Averaging the policy over the year**: more state to carry, and the budget vote will set a year's lines at its start.
 
 ## Not settled
 
 - **Debt has no ceiling** (the owner's choice), and the rate is linear in it, so interest compounds quadratically: a
   deficit before interest held at 0.1 of the starting budget gives about 10 years of budget of debt after 30 years, at 0.2
-  about 1,200. The page already says a run with very high debt is outside what the model can say; nothing stops one.
+  about 1,200. The page already says a run with very high debt is outside what the model can say; nothing stops one. On a
+  longer run it overflows: at 0.2 held, the debt is infinite by year 38, and the journal then holds `Infinity`, which a
+  strict JSON reader rejects. No cap is set, since that would be a limit on the debt.
 - **The committed share sets a slope, not a floor.** A society whose five lines start above 0.5 on average and are all cut
   to 0 would spend less than the committed share. The counts see nothing near such cuts.
 - The vote, what happens without a budget, who reacts, the screen and the test's rules: the pull requests that follow.

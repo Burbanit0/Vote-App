@@ -1667,6 +1667,9 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "'budget.enabled' cannot be on with 'llm.enabled' (ADR-053): rule engine only, no model is told about a budget"
     ) if c.budget.enabled and c.llm.enabled else None,
     lambda c: (
+        f"'budget.enabled' requires 'citizens.issue_count' {ISSUE_COUNT_NAMED} (ADR-053): its lines are named issues"
+    ) if c.budget.enabled and c.citizens.issue_count != ISSUE_COUNT_NAMED else None,
+    lambda c: (
         "'candidacy.president_step' > 0 requires 'candidacy.incumbent_keeps_record' (ADR-049): otherwise the president "
         "runs on their sincere views again and the move never reaches the vote"
     ) if c.candidacy.president_step and not c.candidacy.incumbent_keeps_record else None,

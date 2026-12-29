@@ -104,13 +104,16 @@ def test_no_profile_turns_it_on(profile: str, engine: str, tmp_path: Path) -> No
     assert not config.budget.enabled
 
 
-def test_it_is_refused_with_a_model_engine_and_without_legislation(tmp_path: Path) -> None:
+def test_it_is_refused_with_a_model_engine_without_legislation_and_without_the_named_issues(tmp_path: Path) -> None:
     with pytest.raises(PolityConfigError, match="rule engine only"):
         validate_config(_config(tmp_path, budget=True, engine="llm"))
     validate_config(_config(tmp_path, budget=False, engine="llm"))
     config = load_config()
     with pytest.raises(PolityConfigError, match="'legislation.enabled'"):
         validate_config(dataclasses.replace(config, budget=dataclasses.replace(config.budget, enabled=True)))
+    on = _config(tmp_path, budget=True)
+    with pytest.raises(PolityConfigError, match="'citizens.issue_count' 20"):
+        validate_config(dataclasses.replace(on, citizens=dataclasses.replace(on.citizens, issue_count=2)))
 
 
 def test_off_its_settings_leave_the_config_hash_alone(tmp_path: Path) -> None:

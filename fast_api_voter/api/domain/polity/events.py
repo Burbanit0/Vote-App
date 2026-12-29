@@ -550,8 +550,8 @@ class PolicyStatus(Event):
 
 @dataclass(frozen=True, kw_only=True)
 class BudgetStatus(Event):
-    """Yearly, with budget.enabled: what the policy in force costs and brings in (budget.py, ADR-053), in years of the
-    run's starting budget. The year's deficit is spending - revenue + interest."""
+    """Yearly, with budget.enabled: the books of the year just ended (budget.py, ADR-053; at tick 0, the balanced
+    opening), in years of the run's starting budget. The year's deficit is spending - revenue + interest."""
 
     EVENT_TYPE = "budget_status"
     spending: float

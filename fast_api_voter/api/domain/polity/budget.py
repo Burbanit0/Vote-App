@@ -25,7 +25,7 @@ class Books(NamedTuple):
 
 
 def year_budget(policy: Sequence[float], start: Sequence[float], debt: float, config: BudgetConfig) -> Books:
-    """One year's books for `policy`, rises counted from the `start` of the run, on the `debt` owed when the year opens
+    """One year's books for `policy`, rises counted from the `start` of the run, on the `debt` owed when the year opened
     (below 0: savings, which earn and cost nothing). The year's deficit is spending - revenue + interest; `debt` in the
     result is what is owed after it."""
     rise = sum(policy[d] - start[d] for d in SPENDING_LINES) / len(SPENDING_LINES)
