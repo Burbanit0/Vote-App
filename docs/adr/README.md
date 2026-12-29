@@ -59,7 +59,7 @@ Area: **app** (Vote Lab), **polity** (the simulator's model), **LLM** (serving a
 | [048](ADR-048-coalition-discipline-and-block-override.md) | A coalition partner backs its government's bill unless it harms an issue the partner owns, and a large enough assembly majority overrides the president's cohabitation block | polity | 2026-12-24 | Accepted (on in the scenario profile's rule runs, 2026-12-27) |
 | [049](ADR-049-re-election-of-a-sitting-president.md) | An outsider president may run again, the president moves toward the mean citizen, and voters are unsure where a candidate who never held the office stands | polity | 2026-12-24 | Proposed (built, off) |
 | [050](ADR-050-alternation-is-a-change-of-camp.md) | A run alternates when the presidency changes camp (nominating party, or an outsider) at half or more of a block's elections, not when the person changes twice | polity | 2026-12-24 | Accepted |
-| [051](ADR-051-blank-return.md) | Some of those who gave up or left come back at a presidential election to vote blank (amends ADR-021) | polity | 2026-12-27 | Accepted (built, off) |
+| [051](ADR-051-blank-return.md) | Some of those who gave up or left come back at a presidential election to vote blank (amends ADR-021) | polity | 2026-12-27 | Accepted (on in the scenario profile's rule runs, 2026-12-28) |
 | [052](ADR-052-llama-server-for-the-27b-runs.md) | The 27B runs are served by llama-server (speculation, a shared cache, 8 slots), on a setup that passed four tests; a setup is a baseline; vLLM stays the default provider and the alternative | LLM | 2026-12-27 | Proposed |
 
 Also in this folder, not ADRs:

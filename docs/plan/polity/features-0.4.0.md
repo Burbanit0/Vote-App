@@ -1,6 +1,6 @@
 # Polity features for 0.4.0
 
-> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Of the five, items 1 to 3 are done, except the re-election settings, which failed their test and stay off; items 4 and 5 are not built yet.
+> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Of the five, items 1 to 3 are done, except the re-election settings, which failed their test and stay off; of item 4 only the first step is built, and item 5 is not.
 
 0.4.0 waits for the new Polity features and the screens that go with them (the owner's call, 2026-12-25). This page proposes which ones.
 
@@ -19,7 +19,7 @@ Size is in pull requests, a rough guess.
 | 1 | Why people abstain | Shown in the explorer since 2026-12-27 | Reasons next to each election's turnout | 1-2 | **Keep** |
 | 2 | Coalition and re-election rules | Coalition rules on in rule runs since 2026-12-27; re-election off | A law that passed over the president's block is marked in the record view and on the public page | 3-4 | **Keep**, rule runs only |
 | 3 | The journalist's stories | Shown in the explorer's record view since 2026-12-27 | The story of each quarter in the record view | 1-2 | **Keep** |
-| 4 | Blank vote with consequences | First step built, off ([page](blank-vote.md)); the rest waits for the list of reasons | Blank share, reasons, what it triggered | 4-5 | **Keep** |
+| 4 | Blank vote with consequences | First step on in the scenario profile's rule runs ([page](blank-vote.md)); the rest waits for the list of reasons | Blank share, reasons, what it triggered | 4-5 | **Keep** |
 | 5 | Budget | Main choices made, not built | Spending by area, debt, who reacts to a cut | 6-8 | **Keep**, in full |
 | 6 | Citizens with a stake | Built, off, read on one seed | Mostly there: the record view shows their turns and messages | 1 | Later |
 | 7 | Petitions told more often | [Plan written](press-petitions-plan.md) | None | 1-2 | Later (decided 2026-12-26) |
@@ -73,7 +73,7 @@ Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for 
 - **Reasons first**, before the consequences.
 - **The list stays the chamber's** and waits for a model chamber: it needs model runs on the GPU. **The consequences wait for it too.**
 - **The examination puts a bill to a vote:** the chamber puts a bill on the most-cited issue before the assembly, voted on like any other. A new power, so [ADR-009](../../adr/ADR-009-ordinary-legislation.md) changes.
-- **Who may vote blank instead of staying home**, in the owner's words: "If blank vote is in the result, people would go voted more but I do expect a part of them to stay home still I am not sure which group thought". So a share of each group (those who gave up, those who left), both 0 today, 25%, 50% and 75% tested, the value chosen after the results.
+- **Who may vote blank instead of staying home**, in the owner's words: "If blank vote is in the result, people would go voted more but I do expect a part of them to stay home still I am not sure which group thought". So a share of each group (those who gave up, those who left), both 0 by default, 25%, 50% and 75% tested, the value chosen after the results.
 - **It applies to presidential elections**, where the blank counts among the valid votes, and a returner's ballot does not help choose between two finalists.
 
 **Already there:**
@@ -85,7 +85,7 @@ Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for 
 
 **New:** the reasons, the chamber's examination, and the lower thresholds. The design must say whether the 50% rule stays, and what the capped effect adds to the one that exists, so that a blank is not counted twice. Both are still open.
 
-**First step, done 2026-12-27** ([the count, the studies and the design](blank-vote.md)): in scenario runs almost nobody votes blank (1.0 to 1.9% of voters in the presidential first round), so with today's rules a 10% threshold is almost never reached and the reasons come first. What needs no model, some of those who stay home coming back to vote blank, is **built and off** since 2026-12-27 ([ADR-051](../../adr/ADR-051-blank-return.md)); the owner picked 25% of both groups (2026-12-27), which [passes on new seeds](blank-vote.md#results-of-steps-4-and-5) and adds no new run label (at 100 citizens the blank does split ten seeds, against the expectation); turning it on is the owner's call, not yet made.
+**First step, done 2026-12-27** ([the count, the studies and the design](blank-vote.md)): in scenario runs, before this step was on, almost nobody voted blank (1.0 to 1.9% of voters in the presidential first round), so with today's rules a 10% threshold is almost never reached and the reasons come first. What needs no model, some of those who stay home coming back to vote blank, was built on 2026-12-27 ([ADR-051](../../adr/ADR-051-blank-return.md)); the owner picked 25% of both groups (2026-12-27), which [passes on new seeds](blank-vote.md#results-of-steps-4-and-5) and adds no new run label (at 100 citizens the blank does split ten seeds, against the expectation); it is on in the scenario profile's rule runs since 2026-12-28 (version 19, the owner's call), and off in runs with a model.
 
 ### 5. Budget
 
