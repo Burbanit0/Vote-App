@@ -6,13 +6,13 @@
 
 - **A law costs nothing today.** There are positions on taxes and spending, and laws move them, but no money, no debt and no budget.
 - **The voters already judge those moves**, each in proportion to how much they care about the issue. A budget must not count the same cut a second time.
-- **The president's block is the main way a budget could fail.** In cohabitation, 40% of years, a third of bills become law, against 81% when the president's party governs, and the block stops nearly all the rest. The suggestion is no block on the budget ([Q3](#7-questions-for-the-owner)).
+- **The president's block is the main way a budget could fail.** In cohabitation, 39% of years, a third of bills become law, against 80% when the president's party governs, and the block stops nearly all the rest. The suggestion is no block on the budget ([Q3](#7-questions-for-the-owner)).
 - **Few citizens both care and lose** when one area is cut: about 6 in 100. A weak reaction should change little.
 - **Suggested first step:** one budget a year, voted by the assembly, over the positions that already exist, with a debt that costs more as it grows. Off by default, rule runs only. 5 or 6 pull requests.
 
 ## 1. What exists today
 
-Checked in the code at `5af486bd`, under `fast_api_voter/api/domain/polity/`.
+Checked in the code at `cabe1b26`, under `fast_api_voter/api/domain/polity/`.
 
 | | today |
 |---|---|
@@ -25,7 +25,7 @@ Checked in the code at `5af486bd`, under `fast_api_voter/api/domain/polity/`.
 
 ## 2. The counts
 
-Rule engine, scenario profile, 30 years, 100 citizens, 14 seats, seeds 1-30, coalition rules on. Settings and definitions were written into the script before its first run; the last table was added after it, and a review then moved the reading of a cut to the moment the law passes (6.3% became 6.2%).
+Rule engine, scenario profile version 19, 30 years, 100 citizens, 14 seats, seeds 1-30, coalition rules on. Settings and definitions were written into the script before its first run; the last table was added after it, and a review then moved the reading of a cut to the moment the law passes. Run again on version 19, which turned the blank return on the same day: the figures moved little.
 
 ```bash
 cd fast_api_voter && PYTHONHASHSEED=0 python scripts/polity_budget_count.py   # CPU, under a minute
@@ -33,22 +33,22 @@ cd fast_api_voter && PYTHONHASHSEED=0 python scripts/polity_budget_count.py   # 
 
 | | change of policy over 30 years: median (lowest to highest) | raises, cuts per run |
 |---|---|---|
-| taxation | 0.00 (−0.26 to +0.18) | 1.6, 1.6 |
-| public spending | 0.00 (−0.20 to +0.30) | 1.5, 1.4 |
-| welfare | 0.00 (−0.30 to +0.25) | 1.5, 1.5 |
-| healthcare | 0.00 (−0.18 to +0.14) | 1.2, 1.3 |
-| education | +0.01 (−0.30 to +0.19) | 1.1, 0.9 |
-| defence | +0.01 (−0.20 to +0.29) | 1.5, 1.4 |
+| taxation | 0.00 (−0.26 to +0.18) | 1.5, 1.6 |
+| public spending | 0.00 (−0.21 to +0.30) | 1.6, 1.3 |
+| welfare | 0.00 (−0.20 to +0.20) | 1.5, 1.5 |
+| healthcare | 0.00 (−0.18 to +0.14) | 1.2, 1.2 |
+| education | 0.00 (−0.22 to +0.10) | 1.1, 1.0 |
+| defence | +0.01 (−0.20 to +0.29) | 1.5, 1.3 |
 
-- **Spending and taxes move separately.** The mean change of the five spending positions minus that of taxation ends above +0.05 in 13 runs and below −0.05 in 8. Priced, today's laws would run a debt in some societies and a surplus in others.
+- **Spending and taxes move separately.** The mean change of the five spending positions minus that of taxation ends above +0.05 in 13 runs and below −0.05 in 6. Priced, today's laws would run a debt in some societies and a surplus in others.
 - **Nothing links the two in people's heads.** 25% of citizens want lower taxes and more public spending than the starting policy, about what two unrelated views would give. No citizen has a view on debt.
 - **Who cares.** A citizen's priorities over the 20 issues average 0.05 each. 13.4% put 0.10 or more on a given area, 4.5% put 0.15 or more, and 54% put 0.10 or more on at least one of the five.
-- **Who is hit by a cut.** There are 6.4 cuts per run to the five areas, median size 0.10. Citizens who care (0.10) **and** wanted more: 6.2% on average, 14% at most. At 0.15: 2.1%, 8% at most.
+- **Who is hit by a cut.** There are 6.3 cuts per run to the five areas, median size 0.10. Citizens who care (0.10) **and** wanted more: 6.0% on average, 14% at most. At 0.15: 2.0%, 8% at most.
 
 | government when a bill is first read | share of years | bills enacted | not enacted because the president blocked |
 |---|---|---|---|
-| the president's party governs | 60% | 591 of 726 (81%) | 1 |
-| cohabitation | 40% | 196 of 603 (33%) | 389 |
+| the president's party governs | 60% | 591 of 736 (80%) | 2 |
+| cohabitation | 39% | 187 of 601 (31%) | 394 |
 | no coalition | under 1% | 4 of 4 | 0 |
 
 A budget is not a bill of two issues, so these are a guide to where it would fail, not a forecast of how often.
@@ -105,7 +105,7 @@ For B. "Spread" is the difference between seeds.
 | # | Expected | What would show it wrong |
 |---|---|---|
 | E1 | Setting off: every run is byte for byte as today | Any difference |
-| E2 | With no block, a budget passes about as often in cohabitation as when the president's party governs, and less often than an ordinary bill does there (81%), because it moves more lines and partners may own some. With the block (second arm), most cohabitation budgets fail, as bills do | Without the block, cohabitation still fails far more; with it, cohabitation passes as often as other years; or a budget passes as easily as a bill |
+| E2 | With no block, a budget passes about as often in cohabitation as when the president's party governs, and less often than an ordinary bill does there (80%), because it moves more lines and partners may own some. With the block (second arm), most cohabitation budgets fail, as bills do | Without the block, cohabitation still fails far more; with it, cohabitation passes as often as other years; or a budget passes as easily as a bill |
 | E3 | With no interest to cover, debt ends up in some runs and down in others, as in the counts | It rises, or falls, in nearly every run: a drift built into the money, which the owner wants watched and not programmed |
 | E4 | The more interest a budget must cover (none, half, all), the more cuts and tax rises | The three give about the same |
 | E5 | Covering the same debt takes twice the cut to the lines at 85% committed as at 70%, and 0.6 times at 50%: cuts are deeper at 85% | The three shares give the same readings, so the setting does nothing |
@@ -131,7 +131,7 @@ The settings are compared with each other (none, half and all; weak and strong; 
 | A new leader inherits the state of the areas and the debt | In B for the lines and the debt |
 | Who votes the budget in each system | Later: B has the assembly only |
 | Guard rails added one at a time | Fits B: none at first. Brazil's health floor shows one can lower spending above it |
-| Bargaining with the assembly instead of plain rejection | Design C. The "only 9% passed" of a first try outside the repository was not checked; here two readings above give 81% and 33% of bills |
+| Bargaining with the assembly instead of plain rejection | Design C. The "only 9% passed" of a first try outside the repository was not checked; here two readings above give 80% and 31% of bills |
 | Always test both views of the economy | B does not touch the economy. The next step would, with both arms |
 | Improving a service can cost votes | One study supports it. In B it can happen: voters who want less of a line move away when it rises |
 
@@ -148,7 +148,7 @@ The settings are compared with each other (none, half and all; weak and strong; 
 
 ## Where this comes from
 
-- **Checked in the code (`5af486bd`):** section 1. The counts: `scripts/polity_budget_count.py`.
+- **Checked in the code (`cabe1b26`):** section 1. The counts: `scripts/polity_budget_count.py`.
 - **Read outside:** section 3, as far as each row says.
 - **Taken from the owner's todo and the features page:** the decided choices and the ideas of section 6.
 - **Not consulted:** `claude/polity-hypotheses.md` and the other design pages in the claude.ai project, which are not in the repository. If they say more, they win over this page.
