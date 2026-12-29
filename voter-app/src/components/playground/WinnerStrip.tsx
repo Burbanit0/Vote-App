@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { useVotingLabels } from '../../hooks/useVotingLabels';
 import { LEADER_RULES, hasFixedWinner, winnersByRule, groupByWinner } from '../../lib/scorecard';
 import { candidateColor, textTone } from '../../lib/palette';
@@ -18,13 +19,68 @@ import {
 import NoFixedWinner from './NoFixedWinner';
 import LiveAnnouncement from '../shared/ui/LiveAnnouncement';
 import LotDraws, { OtherLotDraws } from './LotDraws';
-import type { Rule } from '../../lib/playgroundVoting';
+import type { NamedPt, Rule } from '../../lib/playgroundVoting';
 import { lotParams, type LotDraw } from '../../lib/lotDraws';
 
 /** How long "the winner changed" stays up. */
 const FLIP_VISIBLE_MS = 8000;
 /** How long the ballots must hold still before the strip gains a line for a draw by lot. */
 const DRAW_SETTLE_MS = 300;
+
+/** The draws the strip may write now, and the methods whose draws it may add. The strip stands
+ * above the map, and an exact tie can come and go between two frames of a drag: a line added
+ * then would move the map under the pointer. So a draw that adds a line waits for the ballots
+ * to hold still. The winner's draw that stands where the reason did adds none. */
+function useSettledDraws(
+  ballots: unknown,
+  draws: LotDraw[],
+  standsForReason: boolean,
+  otherRules: readonly Rule[]
+): [LotDraw[], readonly Rule[]] {
+  const [counted, setCounted] = React.useState(ballots);
+  React.useEffect(() => {
+    const id = setTimeout(() => setCounted(ballots), DRAW_SETTLE_MS);
+    return () => clearTimeout(id);
+  }, [ballots]);
+  if (counted === ballots) return [draws, otherRules];
+  return [standsForReason ? draws.filter((d) => d.place === 'winner') : [], []];
+}
+
+/** The winner is spoken once it settles; so are a draw and the change, which the sighted read
+ * below. */
+function spokenText(
+  t: TFunction<'playground'>,
+  announced: string,
+  draws: LotDraw[],
+  flip: Flip | null
+): string {
+  // Names are text, not HTML, as in the strip below.
+  const raw = { interpolation: { escapeValue: false } };
+  const more = [
+    ...draws.map((d) => t(`lot.${d.place}`, { ...lotParams(d), ...raw })),
+    ...(flip ? [t('strip.flip', { ...flip, ...raw })] : []),
+  ];
+  return more.length ? `${announced}. ${more.join(' ')}` : announced;
+}
+
+/** Why the sincere winner won, and the count's trace; nothing under strategic votes. */
+function useReason(
+  ballots: { ranks: number[][]; scores: number[][] } | undefined,
+  behavior: string,
+  sincere: number | undefined,
+  rule: Rule,
+  cands: NamedPt[]
+) {
+  const trace = React.useMemo(
+    () =>
+      !ballots || behavior !== 'sincere' || sincere == null || !hasFixedWinner(rule)
+        ? null
+        : buildTraceFromBallots(cands, ballots.ranks, ballots.scores, rule),
+    [ballots, behavior, sincere, rule, cands]
+  );
+  const why = React.useMemo(() => (trace ? explainWinner(trace, cands) : null), [trace, cands]);
+  return [why, trace] as const;
+}
 
 /** Winner strip, above every moment: the map's rule and the winner the map shows
  * (strategic, when voters are), then what the other ticked methods elect on the same
@@ -75,32 +131,15 @@ const WinnerStrip: React.FC = () => {
   // winner is not the one these ballots elect, and a sentence about the sincere tally would
   // name the wrong reasons. (Keyed on the behaviour, not on the strategic result, which arrives
   // ~200 ms late: the sentence would show, then vanish.)
-  const trace = React.useMemo(
-    () =>
-      !ballots || behavior !== 'sincere' || sincere == null || !hasFixedWinner(leaderRule)
-        ? null
-        : buildTraceFromBallots(leaderCandidates, ballots.ranks, ballots.scores, leaderRule),
-    [ballots, behavior, sincere, leaderRule, leaderCandidates]
-  );
-  const why = React.useMemo(
-    () => (trace ? explainWinner(trace, leaderCandidates) : null),
-    [trace, leaderCandidates]
-  );
+  const [why, trace] = useReason(ballots, behavior, sincere, leaderRule, leaderCandidates);
   // The draws by lot behind the winner shown: the sincere count's, or the strategic one's.
   const draws = strategic ? strategicOutcome.draws : (trace?.draws ?? []);
-  // The strip stands above the map, and an exact tie can come and go between two frames of a
-  // drag: a line added then would move the map under the pointer. So a draw that adds a line
-  // waits for the ballots to hold still. The winner's draw that stands where the reason did
-  // adds none.
-  const [counted, setCounted] = React.useState(ballots);
-  React.useEffect(() => {
-    const id = setTimeout(() => setCounted(ballots), DRAW_SETTLE_MS);
-    return () => clearTimeout(id);
-  }, [ballots]);
-  const still = counted === ballots;
-  const shownDraws = still
-    ? draws
-    : draws.filter((d) => d.place === 'winner' && why?.key === 'lot.winner');
+  const [shownDraws, shownRules] = useSettledDraws(
+    ballots,
+    draws,
+    why?.key === 'lot.winner',
+    otherRules
+  );
 
   // "The winner changed": read off the sincere winner, under the same method and the same field
   // of candidates (see winnerFlip). Sincere votes only: the strategic result trails its inputs by
@@ -142,13 +181,7 @@ const WinnerStrip: React.FC = () => {
           ...raw,
         })
       : t('strip.announceNone', { rule: ruleLabels[leaderRule], ...raw });
-  // The winner is spoken once it settles; so are a draw and the change, which the sighted
-  // read below.
-  const more = [
-    ...draws.map((d) => t(`lot.${d.place}`, { ...lotParams(d), ...raw })),
-    ...(flip ? [t('strip.flip', { ...flip, ...raw })] : []),
-  ];
-  const spoken = more.length ? `${announced}. ${more.join(' ')}` : announced;
+  const spoken = spokenText(t, announced, draws, flip);
   const name = (i: number) => (
     <strong style={{ color: textTone(candidateColor(i)) }}>{leaderCandidates[i]?.name}</strong>
   );
@@ -209,7 +242,7 @@ const WinnerStrip: React.FC = () => {
       <LotDraws draws={shownDraws} className="m-0 basis-full text-[0.8rem] font-bold" />
       {/* The draws behind the other methods' winners named above. */}
       <OtherLotDraws
-        rules={still ? otherRules : []}
+        rules={shownRules}
         lots={lots}
         // Those winners are sincere counts: a strategic draw above does not tell theirs.
         told={strategic ? [] : draws}

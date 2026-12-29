@@ -53,7 +53,7 @@ describe('i18n parity', () => {
 
   test('interpolation placeholders match between fr and en', () => {
     // The name, whatever formatter follows it (`{{names, list}}`).
-    const interpolationRegex = /\{\{(\w+)[^}]*\}\}/g;
+    const interpolationRegex = /\{\{(\w+)(?:,[^}]*)?\}\}/g;
     const mismatches: string[] = [];
 
     for (const key of frKeys) {
