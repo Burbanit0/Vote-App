@@ -95,7 +95,7 @@ Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for 
 
 **Already there:** the society has positions on taxes, public spending, welfare, healthcare, education, defence and more, and laws move them. There is no money: a law costs nothing.
 
-**Why it comes last:** a budget has to be voted. While 15% of bills pass, it would mostly measure deadlock, so item 2 comes first (done: 58% and 63% pass at version 19). It starts, like the blank vote, with a page of studies.
+**Why it comes last:** a budget has to be voted. While 15% of bills pass, it would mostly measure deadlock, so item 2 comes first (the coalition rules are on: 58% and 63% pass at version 19). It starts, like the blank vote, with a page of studies.
 
 **A smaller version for 0.4.0** is possible: spending by area, the committed share and the debt, with citizens' reactions in the next release. It would show a budget without its political cost, which is the interesting part, so it is not the suggestion.
 
