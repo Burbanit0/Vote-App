@@ -50,7 +50,7 @@ def run_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         with call_context(decision_type="vote_cast", unit_ids=[4, 5], attempt=0):
             client.complete_json(**request, user_prompt="who?", temperature=0.6, seed=7,
                                  extra_body={"kwargs": {"thinking": True, "levels": [1, 2]}})
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="cut off"):
             client.complete_json(**request, user_prompt="fails")
     (run / "progress.json").write_text(json.dumps({"tick": 8, "total_ticks": 8}))
     (run / "events.jsonl").write_text("".join(json.dumps({"codebook_version": v}) + "\n" for v in ("9", "", "9")))
