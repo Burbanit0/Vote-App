@@ -578,6 +578,24 @@ choices follow from it.
 | `replays.log` | Every rejected batch, with the reason. Appended across resumed attempts |
 | `TIMELINE.md` | The human-readable story, written from the digest by the `run-narrator` agent |
 
+**Parquet export** (E4). `python scripts/export_polity_parquet.py <run_dir> <out_dir>`, from
+`fast_api_voter/`, copies a finished run's `llm_calls.jsonl` and `llm_prompts.jsonl` to Parquet and
+writes `manifest.json` (commit, profile, model, server image and command, prompt-source hash,
+codebook versions, row counts, checksums). Use it to query many runs' calls at once, or to keep a
+run's calls with what they ran under in about a tenth of the space. It never writes into the run.
+The rows are verbatim, prompts and reasoning included, and replay still reads the JSONL.
+
+```sql
+-- calls across every export (filename tells the runs apart)
+SELECT filename, decision_type, count(*), sum(completion_tokens)
+FROM read_parquet('<exports>/*/llm_calls.parquet', filename = true) GROUP BY ALL;
+-- the prompt behind each call of one export
+WITH p AS (FROM '<export>/llm_prompts.parquet'),
+     blobs AS (SELECT DISTINCT blob, text FROM p WHERE blob IS NOT NULL)
+SELECT DISTINCT c.call_id, s.text AS system, u.text AS "user"
+FROM p AS c JOIN blobs AS s ON s.blob = c.system JOIN blobs AS u ON u.blob = c."user";
+```
+
 <!-- [[[cog
 import cog
 from api.domain.polity.events import EVENT_TYPES
