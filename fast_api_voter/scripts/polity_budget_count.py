@@ -12,7 +12,7 @@ first legislature.
 
 Added after the first run, to read how often a budget might be stopped: the share of bills enacted under each
 government, the government being the one in office when the bill was first read, and how many of those not enacted
-the president blocked.
+the president blocked. Then, after a second review: how many of the bills the sortition chamber reviewed it suspended.
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def government(coalition: tuple[int, ...] | None, president_party: int | None, v
 def read_run(seed: int) -> dict[str, Any]:
     """One 30-year run: the first and last policy, every cut with who it hits, and the government each year."""
     seen: dict[str, Any] = {"start": None, "cuts": [], "raises": collections.Counter(), "government": collections.Counter()}
-    seen["bills"] = {}
+    seen["bills"], seen["chamber"] = {}, collections.Counter()
     read_bill = engine._read_bill
 
     def read(context: Any, state: Any, legislature: Any, president: Any, bill: Any, *, reading: int) -> None:
@@ -101,6 +101,8 @@ def read_run(seed: int) -> dict[str, Any]:
             for event in map(json.loads, journal.read_text().splitlines()):
                 if event["event_type"] == "bill_blocked":
                     seen["bills"][event["payload"]["bill_id"]]["blocked"] = True
+                elif event["event_type"] == "bill_reviewed":
+                    seen["chamber"].update(reviewed=1, suspended=event["payload"]["veto"])
     finally:
         engine.TICK_PHASES, engine._read_bill = phases, read_bill
     return seen
@@ -139,6 +141,8 @@ def main() -> None:
     years: collections.Counter[str] = sum((r["government"] for r in runs), collections.Counter())
     for state, count in years.most_common():
         print(f"{state}: {count}/{sum(years.values())} = {count / sum(years.values()):.0%} of years")
+    chamber: collections.Counter[str] = sum((r["chamber"] for r in runs), collections.Counter())
+    print(f"bills the sortition chamber suspended: {chamber['suspended']} of {chamber['reviewed']} reviewed")
     bills = [b for r in runs for b in r["bills"].values()]
     for under in sorted({b["under"] for b in bills}):
         enacted = [b["enacted"] for b in bills if b["under"] == under]
