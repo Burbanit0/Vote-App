@@ -1,7 +1,7 @@
 """The three realism readings of docs/plan/polity/realism-targets.md, on the rule-only scenario twin.
 
 Usage (from fast_api_voter/):  PYTHONHASHSEED=0 python scripts/polity_realism.py [--first-seed 1] [--seeds 30]
-       [--set legislation.coalition_discipline=true ...]
+       [--set legislation.coalition_discipline=true ...] [--out runs.json]
 """
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ from api.domain.polity.config import PolityConfig, validate_config  # noqa: E402
 from api.domain.polity.profiles import flagship_config  # noqa: E402
 from api.domain.polity.run_digest import build_digest  # noqa: E402
 from api.domain.polity.run_polity_simulation import run_simulation  # noqa: E402
+from api.domain.polity.trajectory import PLAUSIBILITY_BAND  # noqa: E402
 
 
 def with_settings(config: PolityConfig, settings: Sequence[str]) -> PolityConfig:
@@ -34,8 +35,9 @@ def with_settings(config: PolityConfig, settings: Sequence[str]) -> PolityConfig
     return config
 
 
-def read_run(settings: Sequence[str], seed: int) -> tuple[collections.Counter[str], float, int]:
-    """One 30-year run: its counts, the change in legislative turnout, and the band checks it fails."""
+def read_run(settings: Sequence[str], seed: int) -> tuple[collections.Counter[str], float, list[str], float]:
+    """One 30-year run: its counts, the change in legislative turnout, the band checks it fails, and the mean
+    presidential turnout the band's turnout check reads."""
     with tempfile.TemporaryDirectory() as out:
         config = flagship_config(
             engine="deterministic", years=30, population=100, seats=14, seed=seed, output_dir=Path(out),
@@ -79,7 +81,8 @@ def read_run(settings: Sequence[str], seed: int) -> tuple[collections.Counter[st
     count["enacted"] = sum(bills.values())
 
     change = statistics.mean(turnout[-2:]) - statistics.mean(turnout[:2])
-    return count, change, len(trajectory["plausibility_failed"])
+    presidential = statistics.mean(row["turnout"] for row in trajectory["elections"])
+    return count, change, trajectory["plausibility_failed"], presidential
 
 
 def share(part: int, whole: int) -> str:
@@ -91,20 +94,29 @@ def main() -> None:
     parser.add_argument("--first-seed", type=int, default=1)
     parser.add_argument("--seeds", type=int, default=30)
     parser.add_argument("--set", action="append", default=[], metavar="SECTION.FIELD=VALUE")
+    parser.add_argument("--out", type=Path, help="one row per run, as JSON")
     args = parser.parse_args()
     total: collections.Counter[str] = collections.Counter()
+    checks: collections.Counter[str] = collections.Counter()
+    rows: list[dict[str, object]] = []
     changes: list[float] = []
     in_band = 0
+    seeds = range(args.first_seed, args.first_seed + args.seeds)
     with concurrent.futures.ProcessPoolExecutor() as pool:
-        for count, change, failed in pool.map(functools.partial(read_run, args.set), range(args.first_seed, args.first_seed + args.seeds)):
+        for seed, (count, change, failed, presidential) in zip(seeds, pool.map(functools.partial(read_run, args.set), seeds)):
             total.update(count)
+            checks.update(failed)
             changes.append(change)
-            in_band += failed == 0
+            in_band += not failed
+            rows.append({"seed": seed, **count, "r3": change, "failed": failed, "presidential_turnout": presidential})
     print(f"R1 executive bills enacted: {share(total['enacted'], total['bills'])}")
     print(f"R2 eligible presidents re-elected when running: {share(total['won'], total['ran'])}")
     print(f"   (reported) eligible presidents who run: {share(total['ran'], total['eligible'])}")
     print(f"R3 turnout change, last two against first two legislative elections, median: {statistics.median(changes):+.3f}")
     print(f"   runs inside the plausibility band: {in_band}/{args.seeds}")
+    print("   runs failing each check: " + ", ".join(f"{name} {checks[name]}" for name in PLAUSIBILITY_BAND))
+    if args.out:
+        args.out.write_text(json.dumps(rows, indent=1) + "\n")
 
 
 if __name__ == "__main__":

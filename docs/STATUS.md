@@ -42,7 +42,7 @@ included) and for the realism work (item 3 below, put first on 2026-12-24). The 
 list is [decided](plan/polity/features-0.4.0.md) since 2026-12-27: five are kept. Built and off by default today: the press (rule press and model journalist, ADR-046),
 citizens with a stake (ADR-047) and the three
 re-election settings (ADR-049). The blank vote's first step, some of those who stay home coming back to vote blank,
-is on at 25% of both groups in the scenario profile's rule runs since 2026-12-28 (version 19; confirmed on seeds 1001-1030; off in runs with a model, untested there) ([ADR-051](adr/ADR-051-blank-return.md), [page](plan/polity/blank-vote.md)).
+is on at 25% of both groups in the scenario profile's rule runs since 2026-12-28 (version 19; confirmed on seeds 1001-1030, though on 61-90 only [16 of 30 runs](plan/polity/realism-targets.md#results-at-version-19) keep turnout inside the band; off in runs with a model, untested there) ([ADR-051](adr/ADR-051-blank-return.md), [page](plan/polity/blank-vote.md)).
 
 1. **Correctness** ([Phase 3](plan/vote-app/PLAN_GLOBAL_2026-11.md#phase-3-correctness)),
    what is left: one stated convention for truncated ballots per rule and one shared
@@ -53,8 +53,10 @@ is on at 25% of both groups in the scenario profile's rule runs since 2026-12-28
    outreach, and the preprint for its author line.
 3. **Polity's realism, before the next release** (the owner's call, 2026-12-24): against the
    [targets](plan/polity/realism-targets.md), coalition discipline with an override (ADR-048, #1258) takes
-   bills enacted from 15% to about 60% (59% and 62% on two blocks of seeds) and is on in the scenario profile's rule runs
-   since 2026-12-27. Re-election has three settings
+   bills enacted from 15% to about 60% (58% and 63% on two blocks of seeds at version 19) and is on in the scenario profile's rule runs
+   since 2026-12-27. [Read at version 19](plan/polity/realism-targets.md#results-at-version-19) (2026-12-28): re-election
+   49% and 56%, under its target; turnout change in range; 10 and 6 of 30 runs inside the plausibility band (10 and 11
+   without the blank return). Re-election has three settings
    built, off too (ADR-049, #1260): with all three on, 78% of the presidents who run again win instead
    of 42%, inside the 60% to 80% target on seeds 1-30 (not yet checked on other seeds). With ADR-048 on as well
    it is 86%, above the target. `develop` has the new `/polity` page and the reference runs since

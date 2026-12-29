@@ -54,5 +54,7 @@ does not get ADR-048's coalition rules. Scenario version 18 to 19: an earlier sc
 - **A model run.** The setting is untested there, and refused with `vote.mode: llm`.
 - **The share.** No study gives how many abstainers would come back to vote blank.
 - **Turnout.** From a share of 0.5 of those who left, more than a third of runs go above ADR-039's band (seeds 1-30).
+  At 0.25, read on 2026-12-28, seeds 61-90 do too: 16 of 30 runs keep turnout inside it (21 at 0)
+  ([results](../plan/polity/realism-targets.md#results-at-version-19)).
 - **Forecasts** (today's ballots, for a president's method stakes and a referendum) do not count returners.
 - A newcomer who takes a citizen's slot (ADR-035) takes the slot's draw.
