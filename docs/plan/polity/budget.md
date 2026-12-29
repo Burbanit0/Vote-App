@@ -1,6 +1,6 @@
 # The budget: what exists, the studies, the designs
 
-> **status:** written 2026-12-28; a page of studies, **nothing built**. No engine code until the owner has chosen a design ([the questions](#7-questions-for-the-owner)). The counts below are a description, not a confirmatory test. [Item 5 of the 0.4.0 features](features-0.4.0.md#5-budget) has the choices already made (2026-12-25 and 27): the full budget goes in 0.4.0; 70% of spending is already committed (50% and 85% are tested too); debt has no fixed limit but costs more and more; only citizens who care about an area react when it is cut, in a weak and a strong version; no drift such as gifts before an election is programmed, it is watched for.
+> **status:** written 2026-12-28; a page of studies. The owner chose design B and answered [the questions](#7-questions-for-the-owner) the same day. **Built: the first pull request only** (the money and its journal, off by default, [ADR-053](../../adr/ADR-053-budget-money-and-journal.md)). The counts below are a description, not a confirmatory test. [Item 5 of the 0.4.0 features](features-0.4.0.md#5-budget) has the choices already made (2026-12-25 and 27): the full budget goes in 0.4.0; 70% of spending is already committed (50% and 85% are tested too); debt has no fixed limit but costs more and more; only citizens who care about an area react when it is cut, in a weak and a strong version; no drift such as gifts before an election is programmed, it is watched for.
 
 ## In short
 
@@ -146,6 +146,8 @@ The settings are compared with each other (none, half and all; weak and strong; 
 | Q4 | What happens when no budget passes? | **Last year's carries on**, nothing else (no new election) |
 | Q5 | Must a government cover the interest, by a cut or a tax rise? Without that, the debt is a number nothing reads | **Test none, half and all**, choose after |
 | Q6 | Who "cares", and how strong is strong? | **0.10** of a citizen's attention; weak = as today, strong = **three times** |
+
+**Answered by the owner on 2026-12-28: all six with the suggestion above** ("yes to all six, start the first budget PR").
 
 ## Where this comes from
 

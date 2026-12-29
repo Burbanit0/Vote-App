@@ -61,6 +61,10 @@ class Legislature:
     suspended: Bill | None = None
     bills_drafted: int = 0
     bills_enacted: int = 0
+    budget_start: tuple[float, ...] | None = None
+    """ADR-053: the policy the run started on, which the budget counts rises from; None with the budget off."""
+    debt: float = 0.0
+    """ADR-053: owed after the last year booked, in years of the starting budget; kept across presidents and assemblies."""
 
 
 def population_median(citizens: Sequence[Citizen]) -> tuple[float, ...]:
