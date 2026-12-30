@@ -236,6 +236,8 @@ No target's verdict changes. R2 does not read better, so the condition on the sh
 | distance between runs (on / off - 1) | 3.22 | 3.28 | +1.7% [-9.8%, +12.3%] | cannot tell | no |
 
 Turnout check: 25/30 in both arms. No reading is "worse" in any block.
+Runs failing each band check, off and on: stability of views 16 and 15, turnout 5 and 5, effective parties 0 and 0,
+volatility 0 and 0.
 
 ### Variety between runs (reported, decides nothing)
 
