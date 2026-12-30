@@ -95,6 +95,11 @@ class Settings(BaseSettings):
     # 8-year population-500 run journals about 4.4 MB).
     polity_explorer_max_journal_bytes: int = Field(default=64_000_000, ge=1)
 
+    # ── Local admin page (ADR-054) ───────────────────────────────────────────
+    # POLITY_ADMIN=1 mounts /admin, which only this computer can reach (api/routes/admin.py).
+    # Off (the default): it does not exist.
+    polity_admin: bool = Field(default=False)
+
     # ── Derived ─────────────────────────────────────────────────────────────
     @property
     def is_production(self) -> bool:
