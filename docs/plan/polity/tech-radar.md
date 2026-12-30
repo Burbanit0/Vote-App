@@ -80,6 +80,7 @@ has already decided are worth revisiting later, plus a general-purpose slot for 
 | [TR-015](#tr-015) | 2026-12-29 | project | Speculation changes llama.cpp's answers: the upstream issue, and a fix not merged | watch |
 | [TR-016](#tr-016) | 2026-12-29 | project | llama.cpp since the pinned build: what a bump would bring, and what it would cost | watch |
 | [TR-017](#tr-017) | 2026-12-29 | project | vLLM 0.36.0 cheapens batch-invariant mode, but not for AWQ (the 8B) | watch |
+| [TR-018](#tr-018) | 2026-12-29 | project | 0.4.0 includes large runs with a strong model: what that changes in TR-014 to TR-017, and the six probes again | worth a probe |
 
 ## Log
 
@@ -386,3 +387,30 @@ A bump is a new baseline whatever these pull requests report: ADR-052 treats any
 **How to test it.** (1) Serve `RedHatAI/Qwen3-8B-quantized.w4a16` on 0.36.0 with the flag off and on, and compare single-request tokens per second; stop if the flag costs more than half. (2) Compare `events.jsonl` at 1 and 8 workers with `scripts/check_intra_run_concurrency_determinism.py --years 2 --population 100 --seats 30 --workers 8`, after fixing it: its 8-worker arm lacks `llm.reproducibility: relaxed` and would be refused after the whole first arm had run (see TR-014, TR-004 row). It also takes no `--model` and asks for `qwen3:8b`, so serve the new weights with `--served-model-name qwen3:8b`; the run is then logged under the AWQ model's profile, the trap of OBS-058. The new weights are another model file, so the case bank would be re-run before any use. GPU time: unknown; the September AWQ figure with the flag (16,801 s for one arm) does not carry over to these weights.
 
 **Verdict:** `watch`.
+
+### TR-018
+
+**What it is.** A correction to a reading, not a new tool. Gate G2 made the rule engine the study instrument on 2026-12-18 ([`polity-state-2026-11.md`](polity-state-2026-11.md)), and that result stands. On 2026-12-28 the owner decided that release 0.4.0 includes large runs with a strong model, so that studies can start; the local setup on his computer is to be stabilised first, with no rented GPU for now. Which model and which study are not decided. TR-014 to TR-017, written the next day, did not take this into account.
+
+**Why it matters here.** Watch items 5 and 6. These statements are stale:
+
+- TR-014, "a role the model no longer has in any study". Model runs are expected. So watch item 5 (decisions that ignore their input) is not "outside current studies" either.
+- TR-014, the "Not worth GPU now" rows for TR-008 to TR-011, the "not urgent" of TR-012, and "none of the six probes of 2026-12-17 is worth a GPU run today". The readings below replace them.
+- TR-016, "speed buys little". It counts for large runs. Waiting for the next study that uses the 27B still holds, and a large model study is now expected. A bump, if wanted, is decided before the first of those runs, since seeds from two builds are not compared.
+
+TR-015 is unaffected. TR-017's reading stands for its own reason: it concerns the 8B only, and no 8B study is planned.
+
+**How to test it.** The six probes again. None runs as written on [ADR-052](../../adr/ADR-052-llama-server-for-the-27b-runs.md)'s setup. These are readings, not measurements, and the owner's to overrule. No GPU time is known for any of them.
+
+| Probe | Reading now | What the test plan needs |
+|---|---|---|
+| TR-004 batch invariance | Not worth a GPU run. The reason was never G2: ADR-052 accepts that model runs do not repeat, and a difference between two of them could not be pinned on #28111. A study that needs a bit-identical model run has TR-015 to settle first. | Its harness stops at the second arm (TR-014). |
+| TR-008 median anchoring | **Worth doing before those runs:** it tests whether a model leader responds to what it is given, and to which part of it. | Arm (a) runs through `polity-runs/bench/parallel.sh`, whose run options are the OBS-070 configuration (set the server variables of `bench/merge/REPORT.md` section 1, or it runs 4 slots), and the quiz runs from the same commit. Arms (b) and (c) need engine code: no option hides or moves the median. All arms are fresh runs on one setup. |
+| TR-009 Verbalized Sampling | Waits for the model. Whether seeds look alike is a property of the model, so measure that on the chosen one first. | Engine code (a schema with a probability per option, and sampling), a mechanism change for the owner. |
+| TR-010 GEPA | Waits for the model. A prompt optimised for one model is likely to be lost when the model changes. | A driver script, and a reflection model, which may cost money. |
+| TR-011 forum flip rate | **Worth doing before those runs:** it tests whether the forum responds to what it is given, and whether it changes any outcome. Step 2 remains a mechanism decision. | A forum-on block: `parallel.sh` hard-codes `--without forum`, so the script is edited. A fresh forum-off block on the same commit and setup. ADR-052's tests ran with the forum off, so check for cut requests and fallbacks. A script for the flip rate. The placebo arm needs engine code (the `placebo` editor in the code is for the press). The 7 h figure does not carry over. |
+| TR-012 quantisation ladder | Worth doing once the model is chosen, if it runs as a quantised file: a quantisation effect would be in every one of those runs. Waits, because the reference files need a rented card. | `polity_prompt_quiz.py --base-url` fits. For the replay, `polity-runs/bench/spec/run.py` with `DIST`, one output folder per model file. |
+
+TR-008 and TR-011 say how one model behaves: run them on the model chosen for those runs. A result from another model shows that the method works, not how that model behaves.
+
+**Verdict:** `worth a probe` (TR-008 and TR-011). Each still needs the owner's go for the GPU.
