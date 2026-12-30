@@ -4,8 +4,8 @@
 **Date**: 2026-12-30
 **Context**: each citizen's 20 opinions come from two hidden leanings and a loading per issue, both drawn. Related issues
 are therefore strongly tied, but which way is drawn too: high taxes go with large public services in one run and against
-them in the next. The study of citizens from survey data (PR #1344, `docs/plan/polity/survey-citizens.md`, design A)
-proposed to set the directions by hand and keep the random strengths.
+them in the next. The study of citizens from survey data (`docs/plan/polity/survey-citizens.md`, design A, in PR #1344,
+not merged when this was written) proposed to set the directions by hand and keep the random strengths.
 
 ## Decision (the owner's, 2026-12-30)
 
@@ -62,6 +62,12 @@ as left or right. The effect on turnout, bills passed and the number of parties 
   (median absolute correlation across them 0.07, sampling noise), but within a group the median pair reaches 0.91, so
   the drawn strengths no longer matter much. It is the change to make if the owner reads "independent" pair by pair.
 - **Fitted numbers from a survey** (design B): needs terms of use that are not settled.
+
+## Diversity measurement
+
+**Not run.** The setting removes one difference between runs by design: which ends of a group go together. How strongly,
+and the directions across groups, still differ. How alike the runs' parties, bills and turnout become is for the seeds
+test, comparing runs with each other, before any decision to turn it on.
 
 ## Not settled
 
