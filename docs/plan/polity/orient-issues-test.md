@@ -1,7 +1,8 @@
 # Issues oriented by hand: the test on seeds
 
-> **status:** live, written 2026-12-30 (ENG-3). **Rules only: no run of the test has been made.** The owner reads them
-> first.
+> **status:** live, written 2026-12-30 (ENG-3), **run the same day** ([Results](#results)). Nothing worse, better, higher
+> or lower on the deciding runs; four readings "cannot tell". The setting stays off: turning it on is the owner's decision.
+> The rules above the results are as the owner approved them before the run.
 
 **Variant under test:** as built ([ADR-055](../../adr/ADR-055-oriented-issues.md): each grouped issue's larger loading
 goes on its group's axis, the smaller one keeps its sign; PR #1346, `polity` at `cc332afe`).
@@ -159,3 +160,116 @@ were not changed. Seed 1 is in the block that decides nothing.
    `polity_realism.py`.
 6. **Variety is judged on against off**, as the question asks. The period's rule compares runs with each other only:
    say if the ratio should be reported and decide nothing.
+
+## Results
+
+Run on 2026-12-30, 14:51 to 15:14 (UTC-5): 660 rule runs, no model, 4 processes, commit `f10730c7` (the head of PR
+#1347: `polity` at `392fdead` plus this page and the reading script; under `fast_api_voter/` only that script differs from
+`cc332afe`). The owner approved the rules before the run, as written, the six choices included. No command or check
+failed, no seed was replaced, no margin changed. Python 3.14.7. Outputs are in `/data/polity-runs/orient-issues-test/`:
+`run.sh` (the block above), `commands.log`, `commit.txt`, the rows, `reading.txt` and `SHA256SUMS`.
+
+**Check of the setup.** The arm off on seeds 1-30 gives [version 19's published figures](realism-targets.md#results-at-version-19)
+exactly: the 30 rows of `polity_realism.py` are the same as those of 2026-12-28 (782/1341 bills, 50/103 re-elected,
+103/145 who ran, R3 -0.072, 10 runs inside the band, 16 failing the stability of views and 5 turnout), and presidential
+turnout is 80.9%.
+
+**After the run**, #1348 ([ADR-056](../../adr/ADR-056-outsiders-campaign.md), profile version 20) was merged into
+`polity`. A check outside the test: `polity_realism.py` run again on `b687261a`, seeds 1-30, both arms, gives the same
+rows as the test's (kept in `post-1348/` of the run folder).
+
+"on - off" is in points for percentages. The interval is 95%, from resampling the seeds in pairs.
+
+### Deciding: seeds 2001-2120, 100 citizens
+
+| reading | off | on | on - off [95%] | margin | verdict |
+|---|---:|---:|---:|---:|---|
+| turnout, presidential | 81.3% | 81.2% | -0.1 [-0.8, +0.6] | 2 | no visible change |
+| turnout, legislative | 78.3% | 77.9% | -0.3 [-1.1, +0.4] | 2 | no visible change |
+| R1 bills enacted | 57.7% (3099/5371) | 58.9% (3151/5346) | +1.2 [-2.6, +5.2] | 5 | **cannot tell** |
+| effective parties by seats | 4.31 | 4.35 | +0.03 [-0.02, +0.09] | 0.25 | no visible change |
+| runs inside the band | 22.5% (27/120) | 21.7% (26/120) | -0.8 [-8.3, +6.7] | 10 | no visible change |
+| eligible presidents who run | 71.8% (417/581) | 68.2% (394/578) | -3.6 [-8.1, +0.9] | 5 | **cannot tell** |
+| R2 re-elected when running | 53.2% (222/417) | 53.8% (212/394) | +0.6 [-5.2, +6.2] | 5 | **cannot tell** |
+| R3 turnout change, median | -0.080 | -0.080 | 0.000 [-0.012, +0.020] | 0.02 | no visible change |
+| distance between runs (on / off - 1) | 3.25 | 3.16 | -2.9% [-8.1%, +2.3%] | 10% | no visible change |
+
+- **R3's upper end sits exactly on the margin** (0.020). The script counts that as inside. Counted outside, R3 would read
+  "cannot tell"; the row of the decision table would be the same.
+- **Turnout check:** 86/120 runs inside off, 92/120 on. Both are two thirds or more: counts only.
+- **Runs failing each band check** (reported), off and on: turnout 34 and 28, stability of views 74 and 74, effective
+  parties 0 and 0, volatility 0 and 0.
+
+### Deciding: seeds 2001-2030, 500 citizens
+
+| reading | off | on | on - off [95%] | margin | verdict |
+|---|---:|---:|---:|---:|---|
+| turnout, presidential | 81.7% | 81.3% | -0.4 [-1.3, +0.5] | 2 | no visible change |
+| turnout, legislative | 78.7% | 78.3% | -0.4 [-1.2, +0.5] | 2 | no visible change |
+| effective parties by seats | 4.63 | 4.65 | +0.02 [-0.03, +0.07] | 0.25 | no visible change |
+| distance between runs (on / off - 1) | 3.10 | 3.01 | -2.7% [-12.7%, +9.4%] | 10% | **cannot tell** |
+
+Turnout check: 25/30 off, 26/30 on: counts only.
+
+### The targets, read in both blocks
+
+| target | off, 1-30 | off, 2001-2120 | on, 1-30 | on, 2001-2120 | met |
+|---|---:|---:|---:|---:|---|
+| R1, 60% to 85% | 58.3% | 57.7% | 54.3% | 58.9% | in neither arm |
+| R2, 60% to 80% | 48.5% | 53.2% | 46.8% | 53.8% | in neither arm |
+| R3, -0.10 to 0.00 | -0.072 | -0.080 | -0.093 | -0.080 | in both arms |
+
+No target's verdict changes. R2 does not read better, so the condition on the share who run does not apply.
+
+### The working block, seeds 1-30 (decides nothing)
+
+| reading | off | on | on - off [95%] | verdict | same sign as 2001-2120 |
+|---|---:|---:|---:|---|---|
+| turnout, presidential | 80.9% | 80.6% | -0.3 [-1.5, +1.2] | no visible change | yes |
+| turnout, legislative | 78.1% | 77.4% | -0.7 [-2.3, +0.8] | cannot tell | yes |
+| R1 bills enacted | 58.3% | 54.3% | -4.0 [-11.4, +3.5] | cannot tell | no |
+| effective parties by seats | 4.25 | 4.25 | 0.00 [-0.08, +0.08] | no visible change | no (both near 0.00) |
+| runs inside the band | 33.3% | 40.0% | +6.7 [-10.0, +23.3] | cannot tell | no |
+| eligible presidents who run | 71.0% | 64.4% | -6.7 [-15.3, +2.4] | cannot tell | yes |
+| R2 re-elected when running | 48.5% | 46.8% | -1.7 [-15.9, +12.1] | cannot tell | no |
+| R3 turnout change, median | -0.072 | -0.093 | -0.020 [-0.050, +0.030] | cannot tell | no (0.000 there) |
+| distance between runs (on / off - 1) | 3.22 | 3.28 | +1.7% [-9.8%, +12.3%] | cannot tell | no |
+
+Turnout check: 25/30 in both arms. No reading is "worse" in any block.
+Runs failing each band check, off and on: stability of views 16 and 15, turnout 5 and 5, effective parties 0 and 0,
+volatility 0 and 0.
+
+### Variety between runs (reported, decides nothing)
+
+Each arm's own runs compared with each other. The distance here is the count script's, standardised within the arm, so
+the two columns of distances are not on one scale: the on / off reading above is the one that compares them.
+
+| block | run labels, off | run labels, on | entropy, off / on (bits) | largest share, off / on | own mean distance, off / on |
+|---|---|---|---:|---:|---:|
+| 1-30, 100 | 24 alternation, 5 stasis, 1 churn | 28 alternation, 2 stasis | 0.85 / 0.35 | 80% / 93% | 3.27 / 3.23 |
+| 2001-2120, 100 | 107 alternation, 12 stasis, 1 churn | 107 alternation, 13 stasis | 0.54 / 0.49 | 89% / 89% | 3.21 / 3.21 |
+| 2001-2030, 500 | 30 alternation | 30 alternation | 0.00 / 0.00 | 100% / 100% | 3.03 / 3.10 |
+
+**The label "churn" disappears with the setting on** in both blocks at 100: one run in each had it with the setting off.
+
+Spread between runs (standard deviation), with the interval of the change:
+
+| block | figure | off | on | on / off - 1 [95%] |
+|---|---|---:|---:|---:|
+| 2001-2120, 100 | turnout, presidential | 0.053 | 0.049 | -8% [-18, +4] |
+| | effective parties | 0.267 | 0.256 | -4% [-28, +24] |
+| | bills enacted per run | 0.168 | 0.168 | 0% [-14, +17] |
+| 2001-2030, 500 | turnout, presidential | 0.036 | 0.037 | +2% [-18, +40] |
+| | effective parties | 0.139 | 0.106 | -24% [-43, +5] |
+| 1-30, 100 | turnout, presidential | 0.057 | 0.059 | +5% [-32, +40] |
+| | effective parties | 0.276 | 0.271 | -2% [-24, +32] |
+| | bills enacted per run | 0.157 | 0.163 | +3% [-28, +52] |
+
+### The row of the decision table that applies
+
+**The third: nothing is worse, higher or lower, so the test gives no reason against turning it on.** It comes with four
+"cannot tell": bills enacted, the share of eligible presidents who run and re-election (100 citizens), and the distance
+between runs at 500 citizens. The runs do not say whether those change. The test turns nothing on.
+
+Not read here: model runs, bills and the targets at 500 citizens, whether the directions are right, and whether parties
+become easier to read as left or right.
