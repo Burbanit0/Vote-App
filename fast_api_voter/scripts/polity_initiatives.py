@@ -1,12 +1,14 @@
 """What the agents of a finished run took on themselves, read from its events.jsonl (ADR-057): amendments and their
-outcome, refusals to leave, party moves, campaigns, and the acts they asked for that no rule offers. When the run's
+outcome, the president's bills and what became of them, refusals to leave, party moves, campaigns, party leaders'
+answers in coalition talks, and the acts they asked for that no rule offers. When the run's
 rules change (an adopted amendment, a president who stays past their term), it says from which tick, so that a
 comparison with a rule run keeps what came before and after apart.
 
 Usage (from fast_api_voter/):  python scripts/polity_initiatives.py <run dir or events.jsonl> [--json]
 
 A rule run has no agent, so its initiatives are "none possible", not zero. What the engine decides by rule is listed
-apart: blocked bills and partners leaving a coalition (both sides), and a party dissolved after a member left it. Of a
+apart, for both sides: the bills it drafts (a government's, or a president's from the formula) and their outcomes,
+blocked bills, coalitions formed or not, partners leaving one, and a party dissolved after a member left it. Of a
 stakeholder's turn (ADR-047) only the party move and the amendment are listed, not their petitions or candidacies.
 """
 from __future__ import annotations
@@ -14,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -21,6 +24,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.domain.polity.agents import ISSUES  # noqa: E402
+from api.domain.polity.codebook import CoalitionAction  # noqa: E402
 from api.domain.polity.run_digest import read_journal_tolerant  # noqa: E402
 
 Event = Mapping[str, Any]
@@ -56,9 +60,54 @@ def _refusal_outcome(turn: Event, events: Sequence[Event]) -> str:
     return f"{fate} at tick {act['tick']} (approval {p['approval']:.2f}, probability {p['probability']:.2f})"
 
 
+def _bill_outcomes(events: Sequence[Event]) -> dict[int, str]:
+    """By bill_id, where each bill stood when the run ended; absent means still open."""
+    outcomes: dict[int, str] = {}
+    for e in events:
+        kind, p = e["event_type"], e["payload"]
+        if kind == "bill_voted" and not p["passed"]:
+            outcomes[p["bill_id"]] = "rejected"
+        elif kind == "bill_blocked":
+            outcomes[p["bill_id"]] = "blocked"
+        elif kind == "bill_enacted":
+            outcomes[p["bill_id"]] = "passed"
+        elif kind == "bill_reviewed" and p["veto"]:  # until its second reading, if the run reaches it
+            outcomes[p["bill_id"]] = "suspended"
+    return outcomes
+
+
+def _bills(events: Sequence[Event], *, by_agent: bool) -> list[dict[str, Any]]:
+    """The bills a president agent chose (`drafted_by`), or those the engine drafted by rule."""
+    outcomes, rows = _bill_outcomes(events), []
+    for e in events:
+        p = e["payload"]
+        if e["event_type"] != "bill_proposed" or (p.get("drafted_by") == "agent") != by_agent:
+            continue
+        setter = "president" if p["agenda_setter"] == "president" else f"government, party {p['proposer']}"
+        moves = ", ".join(
+            f"{ISSUES[d].name} {new - old:+.2f}" for d, old, new in zip(p["dimensions"], p["status_quo"], p["proposal"])
+        )
+        outcome = outcomes.get(p["bill_id"], "still open")
+        rows.append({**_row(e, f"bill {p['bill_id']} ({setter}), {moves}: {outcome}"), "outcome": outcome})
+    return rows
+
+
+def _coalition_answers(events: Sequence[Event]) -> list[dict[str, Any]]:
+    """What each asked party answered, round by round. A leader who never answered is a failed turn, not a refusal."""
+    rows = []
+    for e in events:
+        p = e["payload"]
+        if e["event_type"] == "coalition_decision" and not p.get("llm_fallback"):
+            outcome = "accepted" if p["action"] == CoalitionAction.JOIN else "refused"
+            what = f"party {p['party_id']} {outcome} party {p['initiator']}'s coalition (round {p['round']})"
+            rows.append({**_row(e, what), "outcome": outcome})
+    return rows
+
+
 def _initiatives(events: Sequence[Event]) -> dict[str, list[dict[str, Any]]]:
     found: dict[str, list[dict[str, Any]]] = {
-        "amendments": [], "refusals_to_leave": [], "party_moves": [], "campaigns": [], "other_acts_asked": [],
+        "amendments": [], "bills_proposed": _bills(events, by_agent=True), "refusals_to_leave": [], "party_moves": [],
+        "campaigns": [], "coalition_answers": _coalition_answers(events), "other_acts_asked": [],
     }
     for e in events:
         kind, p = e["event_type"], e["payload"]
@@ -78,6 +127,15 @@ def _initiatives(events: Sequence[Event]) -> dict[str, list[dict[str, Any]]]:
 
 def _by_rule(events: Sequence[Event]) -> dict[str, list[dict[str, Any]]]:
     return {
+        "bills_drafted": _bills(events, by_agent=False),
+        "coalitions_formed": [
+            _row(e, f"parties {', '.join(map(str, e['payload']['coalition']))}")
+            for e in events if e["event_type"] == "coalition_formed"
+        ],
+        "coalitions_not_formed": [
+            _row(e, "talks cut short by a failed call" if "aborted_at_round" in e["payload"] else "no majority")
+            for e in events if e["event_type"] == "coalition_failed"
+        ],
         "bills_blocked_by_president": [
             _row(e, f"bill {e['payload']['bill_id']}") for e in events if e["event_type"] == "bill_blocked"
         ],
@@ -95,12 +153,15 @@ def _by_rule(events: Sequence[Event]) -> dict[str, list[dict[str, Any]]]:
 def _impossible(config: Mapping[str, Any]) -> dict[str, str]:
     """Why this run could not have an initiative of a kind, for the kinds it could not."""
     if not config["llm"]["enabled"]:
-        return dict.fromkeys(
-            ("amendments", "refusals_to_leave", "party_moves", "campaigns", "other_acts_asked"), "a rule run has no agent",
+        kinds = (
+            "amendments", "bills_proposed", "refusals_to_leave", "party_moves", "campaigns", "coalition_answers",
+            "other_acts_asked",
         )
+        return dict.fromkeys(kinds, "a rule run has no agent")
     agents = config["agents"]
     checks = {
         "amendments": (agents["amendments"], "amendments are off"),
+        "bills_proposed": (agents["president"], "the president is not an agent"),
         "refusals_to_leave": (config["regime"]["enabled"], "the act is off"),
         "party_moves": (agents["party_moves"] or agents["stakeholders"], "no forum and no stakeholders"),
         "campaigns": (agents["nominees"] and config["campaign"]["salience_step"], "nobody can campaign"),
@@ -151,6 +212,13 @@ def _lines(rows: Sequence[Mapping[str, Any]]) -> list[str]:
     ]
 
 
+def _count(rows: Sequence[Mapping[str, Any]]) -> str:
+    """How many, and for rows that have an outcome, how many of each."""
+    tally = Counter(row["outcome"] for row in rows if "outcome" in row)
+    split = ", ".join(f"{n} {outcome}" for outcome, n in tally.most_common())
+    return f"{len(rows)} ({split})" if split else str(len(rows))
+
+
 def render(report: Mapping[str, Any]) -> str:
     setup = "comparison setup" if report["comparison_setup"] else "NOT run with --compare: do not use it in a comparison"
     out = [f"{report['journal']}", f"{report['side']} run, {setup}, last tick {report['last_tick']}"]
@@ -168,7 +236,7 @@ def render(report: Mapping[str, Any]) -> str:
     out.append("\nWhat the agents initiated")
     for name, rows in report["initiatives"].items():
         why = report["impossible"].get(name)
-        count = f"none possible ({why})" if why and not rows else str(len(rows))
+        count = f"none possible ({why})" if why and not rows else _count(rows)
         if name == "refusals_to_leave" and rows:  # most declarations come when the act cannot be used
             count = f"{len(rows)} declared, {sum(row['acted_on'] for row in rows)} acted on"
         out += [f"  {name.replace('_', ' ')}: {count}", *_lines(rows)]
@@ -176,7 +244,7 @@ def render(report: Mapping[str, Any]) -> str:
         out.append("  Stakeholders' petitions, mobilisations and candidacies are not listed here.")
     out.append("\nDecided by rule, not initiatives")
     for name, rows in report["decided_by_rule"].items():
-        out += [f"  {name.replace('_', ' ')}: {len(rows)}", *_lines(rows)]
+        out += [f"  {name.replace('_', ' ')}: {_count(rows)}", *_lines(rows)]
     return "\n".join(out)
 
 

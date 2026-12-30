@@ -77,11 +77,63 @@ def test_each_initiative_is_listed_with_its_outcome_and_the_tick_the_rules_chang
     assert [(c["tick"], c["what"]) for c in report["rule_changes"]] == [
         (4, "b 1 -> 2"), (11, "the president stayed past the term limit"),
     ]
-    assert [len(rows) for rows in report["decided_by_rule"].values()] == [1, 1, 1]
+    assert {name: len(rows) for name, rows in report["decided_by_rule"].items() if rows} == {
+        "bills_blocked_by_president": 1, "coalition_partners_leaving": 1, "parties_dissolved": 1,
+    }
     assert report["failed_turns"] == 1
     out = render(report)
     assert "refusals to leave: 4 declared, 2 acted on" in out and "1 model turns failed" in out
     assert (report["side"], report["comparison_setup"], report["last_tick"]) == ("model", True, 22)
+
+
+def _bill(tick: int, bill_id: int, *, by_agent: bool = True, proposer: int = 7) -> dict[str, Any]:
+    drafted = {"drafted_by": "agent"} if by_agent else {}
+    setter = "president" if by_agent else "government"
+    return _event(
+        tick, "bill_proposed", proposer if by_agent else None, bill_id=bill_id, agenda_setter=setter, proposer=proposer,
+        dimensions=[0], status_quo=[0.5], proposal=[0.6], **drafted,
+    )
+
+
+def _voted(tick: int, bill_id: int, passed: int) -> dict[str, Any]:
+    return _event(tick, "bill_voted", bill_id=bill_id, passed=passed)
+
+
+def _answered(tick: int, party_id: int, action: int, **leader: Any) -> dict[str, Any]:
+    return _event(tick, "coalition_decision", party_id=party_id, action=action, initiator=0, round=1, **leader)
+
+
+def test_the_presidents_bills_and_coalition_answers_are_apart_from_what_the_rules_do(tmp_path: Path) -> None:
+    events = [
+        _bill(1, 1), _voted(1, 1, 1), _event(1, "bill_enacted", bill_id=1),
+        _bill(2, 2), _voted(2, 2, 0),
+        _bill(3, 3), _voted(3, 3, 1), _event(3, "bill_blocked", 3, bill_id=3),
+        _bill(4, 4), _voted(4, 4, 1), _event(4, "bill_reviewed", bill_id=4, veto=1),
+        _bill(5, 5), _voted(5, 5, 1), _event(5, "bill_reviewed", bill_id=5, veto=1),
+        _voted(7, 5, 0),  # its second reading
+        _bill(8, 6), _voted(8, 6, 1), _event(8, "bill_reviewed", bill_id=6, veto=0), _event(8, "bill_enacted", bill_id=6),
+        _bill(9, 7, by_agent=False, proposer=2), _voted(9, 7, 1), _event(9, "bill_enacted", bill_id=7),
+        _bill(10, 8),  # a journal cut before the vote
+        _answered(11, 1, 1), _answered(11, 2, 2), _answered(11, 3, 2, llm_fallback=1),
+        _event(11, "coalition_formed", coalition=[0, 1]),
+        _event(12, "coalition_failed", coalition=None),
+        _event(13, "coalition_failed", coalition=None, aborted_at_round=1),
+    ]
+    report = read_initiatives(_run(tmp_path, FREE, events))
+
+    mine, rules = report["initiatives"], report["decided_by_rule"]
+    assert [(r["outcome"], r["citizen_id"]) for r in mine["bills_proposed"]] == [
+        (outcome, 7) for outcome in ("passed", "rejected", "blocked", "suspended", "rejected", "passed", "still open")
+    ]
+    assert mine["bills_proposed"][0]["what"] == "bill 1 (president), taxation +0.10: passed"
+    assert [r["what"] for r in rules["bills_drafted"]] == ["bill 7 (government, party 2), taxation +0.10: passed"]
+    assert [r["outcome"] for r in mine["coalition_answers"]] == ["accepted", "refused"]
+    assert [r["what"] for r in rules["coalitions_formed"]] == ["parties 0, 1"]
+    assert [r["what"] for r in rules["coalitions_not_formed"]] == ["no majority", "talks cut short by a failed call"]
+    out = render(report)
+    assert "bills proposed: 7 (2 passed, 2 rejected, 1 blocked, 1 suspended, 1 still open)" in out
+    assert "coalition answers: 2 (1 accepted, 1 refused)" in out
+    assert "bills drafted: 1 (1 passed)" in out and "coalitions formed: 1" in out
 
 
 def test_a_rule_run_says_none_was_possible_rather_than_zero(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -89,7 +141,7 @@ def test_a_rule_run_says_none_was_possible_rather_than_zero(tmp_path: Path, caps
     run = _run(tmp_path, config, [_event(3, "bill_blocked", 3, bill_id=5)])
     assert main([str(run / "events.jsonl")]) == 0
     out = capsys.readouterr().out
-    assert out.count("none possible (a rule run has no agent)") == 5
+    assert out.count("none possible (a rule run has no agent)") == 7
     assert "bills blocked by president: 1" in out
     assert "The founding rules hold for the whole run." in out
     assert "NOT run with --compare" in out
