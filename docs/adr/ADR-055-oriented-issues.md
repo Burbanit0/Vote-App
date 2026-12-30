@@ -1,6 +1,6 @@
 # ADR-055: the ends the owner grouped go together in every run
 
-**Status**: Accepted (on in the scenario profile's rule runs since 2026-12-30, version 21; off in its model runs and in the
+**Status**: Accepted (on in the scenario profile's rule runs since 2026-12-30, version 21; off in its model runs, except under `--compare`, and in the
 other profiles)
 **Date**: 2026-12-30
 **Context**: each citizen's 20 opinions come from two hidden leanings and a loading per issue, both drawn. Related issues

@@ -309,7 +309,7 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     ADR-056's outsiders in the campaign: a candidate without a party's nomination is polled and campaigns like a nominee
     (the owner's call, 2026-12-30; the rule engine has no poll and no campaign), and, on the deterministic engine,
     ADR-055's oriented issues: the ends the owner grouped, economy and society, go together in every run (the owner's call,
-    2026-12-30, after the seeds test; model runs keep the drawn directions). On the deterministic engine it is the
+    2026-12-30, after the seeds test; model runs keep the drawn directions, except under --compare). On the deterministic engine it is the
     exploration profile plus those."""
     explored = exploration_config(config)
     return dataclasses.replace(
