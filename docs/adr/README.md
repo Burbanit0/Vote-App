@@ -62,6 +62,7 @@ Area: **app** (Vote Lab), **polity** (the simulator's model), **LLM** (serving a
 | [051](ADR-051-blank-return.md) | Some of those who gave up or left come back at a presidential election to vote blank (amends ADR-021) | polity | 2026-12-27 | Accepted (on in the scenario profile's rule runs, 2026-12-28) |
 | [052](ADR-052-llama-server-for-the-27b-runs.md) | The 27B runs are served by llama-server (speculation, a shared cache, 8 slots), on a setup that passed four tests; a setup is a baseline; vLLM stays the default provider and the alternative | LLM | 2026-12-27 | Proposed |
 | [053](ADR-053-budget-money-and-journal.md) | The budget's money: spending, revenue, debt and interest computed from the policy in force, journaled yearly; nothing reads it yet | polity | 2026-12-28 | Accepted (built, off) |
+| [054](ADR-054-owner-only-local-admin-page.md) | An owner-only admin page, local only: added only with `POLITY_ADMIN=1`, locked to a loopback address, a local `Host` and no forwarding header, and the Vite proxy announces itself (completes ADR-007, no accounts) | app | 2026-12-29 | Accepted (step 1 built) |
 
 Also in this folder, not ADRs:
 
