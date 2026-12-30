@@ -6,7 +6,7 @@ import { useVotingLabels } from '../../hooks/useVotingLabels';
 import { useVoteReplay, SPEEDS } from '../../hooks/useVoteReplay';
 import ReplayStage from '../playground/ReplayStage';
 import { LEADER_RULES, EXTRA_RULES, hasFixedWinner, winnersByRule } from '../../lib/scorecard';
-import type { LotDraw } from '../../lib/lotDraws';
+import { drawsByRule, type LotDraw } from '../../lib/lotDraws';
 import LotDraws from '../playground/LotDraws';
 import NoFixedWinner from '../playground/NoFixedWinner';
 import { sampleVoters } from '../../lib/voteTrace';
@@ -83,6 +83,10 @@ const DuelSide: React.FC<{
     restartKey: playToken,
   });
   const winner = winnerIdx >= 0 ? candidates[winnerIdx] : null;
+  // The header tells a draw until the replay's beat does, so it is never said twice at once.
+  const untold = drawsByRule([rule], { [rule]: draws }, trace?.frames[frame]?.lot).map(
+    (d) => d.draw
+  );
 
   return (
     <div
@@ -114,7 +118,7 @@ const DuelSide: React.FC<{
         )}
       </div>
 
-      <LotDraws draws={draws} className="m-0 text-xs font-semibold" />
+      <LotDraws draws={untold} className="m-0 text-xs font-semibold" />
 
       {trace ? (
         <ReplayStage trace={trace} frame={frame} candidates={candidates} compact />

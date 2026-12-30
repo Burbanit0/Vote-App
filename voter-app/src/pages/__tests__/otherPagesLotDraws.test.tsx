@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { MemoryRouter } from 'react-router';
 
@@ -56,9 +56,9 @@ describe('Découvrir', () => {
       </MemoryRouter>
     );
     expect(draws()).toEqual([]); // plurality: Pizza, outright
-    fireEvent.click(screen.getByRole('radio', { name: /Approval/i }));
+    fireEvent.click(screen.getByTestId('discover-rule-approval'));
     expect(draws()).toEqual([]); // top two: Thaï, outright
-    fireEvent.click(screen.getByRole('radio', { name: 'all of them' }));
+    fireEvent.click(screen.getByTestId('discover-approve-3'));
     const drawn = drawName(['Pizza', 'Sushi', 'Thaï']);
     expect(draws()).toEqual([`Pizza, Sushi, and Thaï tied; ${drawn} was drawn by lot.`]);
     expect(screen.getByTestId('discover-winner')).toHaveTextContent(drawn);
@@ -127,11 +127,16 @@ describe('the Laboratoire: the duel', () => {
     fireEvent.change(screen.getByTestId('duel-rule-a'), { target: { value: 'score' } });
   };
 
-  it('tells the draw under a tied side', () => {
+  it('tells the draw under a tied side, once, before and after the replay ends', () => {
+    vi.useFakeTimers();
     lab(TWINS);
     show();
-    expect(winnerSideDraws()).toContain(sentence);
+    expect(winnerSideDraws()).toEqual([sentence]);
     expect(screen.getByTestId('duel-winner-a')).toHaveTextContent(picked);
+    // One beat per ballot: run them all, each timer scheduling the next.
+    for (let i = 0; i < 100; i++) act(() => void vi.advanceTimersByTime(2000));
+    expect(winnerSideDraws()).toEqual([sentence]);
+    vi.useRealTimers();
   });
 
   it('says nothing without a tie', () => {
