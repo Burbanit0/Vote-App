@@ -21,8 +21,10 @@ so a tie falls like a fair coin from one voter to the next.
 import math
 import random
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
-from typing import Any, Callable, Iterable, List, Sequence, Tuple, TypeVar
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, TypeVar
 
 import numpy as np
 
@@ -64,10 +66,48 @@ def _voter_lot(seed: object, name: object) -> int:
     return _fmix32(_hash(seed, name))
 
 
+_DRAWS: ContextVar[Optional[List[Dict[str, Any]]]] = ContextVar("tie_lot_draws", default=None)
+
+
+@contextmanager
+def recording() -> Iterator[List[Dict[str, Any]]]:
+    """The draws made inside the block, as {"tied", "picked", "place"} (schemas' `LotDraw`). The
+    twin of `withDraws` in tieLot.ts: a response says the draws its count made, never ones
+    guessed afterwards. `edge_key` reports nothing (no draw between names)."""
+    draws: List[Dict[str, Any]] = []
+    token = _DRAWS.set(draws)
+    try:
+        yield draws
+    finally:
+        _DRAWS.reset(token)
+
+
 def draw(tied: Iterable[T], seed: object = 0) -> T:
     """One of `tied`, drawn by the seeded lot over their names in code-point order."""
     names = sorted(tied, key=str)
-    return names[_fmix32(_hash(seed, *names)) % len(names)]
+    picked = names[_fmix32(_hash(seed, *names)) % len(names)]
+    made = _DRAWS.get()
+    if made is not None and len(names) > 1:
+        made.append({"tied": [str(n) for n in names], "picked": str(picked), "place": "winner"})
+    return picked
+
+
+def finalists(candidates: Iterable[T], value: Callable[[T], float], seed: object = 0) -> List[T]:
+    """The two runoff places (one if there is only one candidate), each by lot among those tied
+    for it. A draw among them is recorded as one for a place in the runoff; two tied for first
+    both go through, so that draw shuts nobody out and is not recorded (as lotDraws.ts)."""
+    pool = list(candidates)
+    with recording() as first_draws:
+        out = [best(pool, value, seed)]
+    others = [c for c in pool if c != out[0]]
+    with recording() as second_draws:
+        if others:
+            out.append(best(others, value, seed))
+    made = _DRAWS.get()
+    if made is not None:
+        places = [d for d in first_draws if len(d["tied"]) > 2] + second_draws
+        made.extend({**d, "place": "runoff"} for d in places)
+    return out
 
 
 def edge_key(seed: object, winner: object, loser: object) -> int:

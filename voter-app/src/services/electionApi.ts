@@ -1,5 +1,6 @@
 import { ElectionConfig } from '../stores/useElectionStore';
 import { apiPost } from '../api/client';
+import type { LotDraw } from '../lib/lotDraws';
 
 export interface MethodResult {
   winner: string | null;
@@ -8,6 +9,8 @@ export interface MethodResult {
   bayesian_regret: number | null;
   majority_satisfaction: number | null;
   condorcet_consistent: boolean | null;
+  /** The draws by lot behind this winner; null or absent when there was none. */
+  lot_draws?: LotDraw[] | null;
 }
 
 export interface ElectionResult {
