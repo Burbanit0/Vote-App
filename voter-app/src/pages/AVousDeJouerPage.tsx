@@ -16,6 +16,7 @@ import BallotRegister from '../components/play/BallotRegister';
 import GuessPrompt from '../components/play/GuessPrompt';
 import Term from '../components/playground/Term';
 import WinnerExplanation from '../components/playground/WinnerExplanation';
+import LotDraws, { OtherLotDraws } from '../components/playground/LotDraws';
 import {
   BALLOT_LANGUAGES,
   RULES_FOR,
@@ -38,6 +39,8 @@ import {
   tallyBallots,
   yourRankOf,
   campLeader,
+  campDraws,
+  drawsWith,
   type Posture,
 } from '../lib/votePlay';
 import type { Rule } from '../lib/playgroundVoting';
@@ -395,6 +398,23 @@ const AVousDeJouerPage: React.FC = () => {
     [myFav, bloc]
   );
   const leader = campLeader(camps);
+
+  // The draws by lot behind the winners the method chips name.
+  const chipDraws = React.useMemo(
+    () =>
+      Object.fromEntries(
+        perRule.map((r) => {
+          const mine =
+            posture === 'abstain'
+              ? null
+              : posture === 'strategic'
+                ? r.strategicBallot
+                : r.sincereBallot;
+          return [r.rule, drawsWith(mine, lang, r.rule, bloc)];
+        })
+      ),
+    [perRule, posture, lang, bloc]
+  );
   const totalVoters = VOTER_COUNT + bloc;
 
   // ── The booth's live preview (draft, not sealed). Strategic previews against the
@@ -908,6 +928,7 @@ const AVousDeJouerPage: React.FC = () => {
                     <span>{t('play.crowd.squeeze')}</span>
                   )}
                 </p>
+                <LotDraws draws={campDraws(camps)} className="mt-2 text-sm font-semibold" />
               </div>
             </RevealSection>
 
@@ -969,6 +990,13 @@ const AVousDeJouerPage: React.FC = () => {
                   );
                 })}
               </div>
+
+              <OtherLotDraws
+                rules={rules}
+                lots={chipDraws}
+                labels={ruleLabels}
+                className="mt-3 text-sm"
+              />
 
               <p data-testid="play-pays-count" className="mt-3 text-base text-muted-foreground">
                 <span
@@ -1062,6 +1090,7 @@ const AVousDeJouerPage: React.FC = () => {
                       </span>
                     )}
                   </p>
+                  <LotDraws draws={trace.draws} className="mt-2 text-sm font-semibold" />
                 </div>
 
                 <div className="sm:text-right">

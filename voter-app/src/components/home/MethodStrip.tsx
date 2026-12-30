@@ -27,11 +27,24 @@ const MethodStrip: React.FC<{ active: RuleId; play: boolean }> = ({ active, play
   const [cursor, setCursor] = useState(0);
   const slips = useRef<(HTMLButtonElement | null)[]>([]);
   const shown = METHOD_WINNERS[hover ?? activeIndex];
-  const label = (i: number) =>
+  const elects = (i: number) =>
     t('home.methodsElects', {
       rule: tp(`rules.${METHOD_WINNERS[i].rule}`),
       name: CANDIDATES[METHOD_WINNERS[i].winner].name,
     });
+  // A winner drawn by lot is said so (not LotDraws: it would bring the voting engine
+  // into the homepage's bundle).
+  const lot = (i: number) => {
+    const { tied, winner } = METHOD_WINNERS[i];
+    return (
+      tied &&
+      tp('lot.winner', {
+        names: tied.map((c) => CANDIDATES[c].name),
+        winner: CANDIDATES[winner].name,
+      })
+    );
+  };
+  const label = (i: number) => [elects(i), lot(i)].filter(Boolean).join(' ');
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const d = STEP[e.key];
@@ -122,8 +135,11 @@ const MethodStrip: React.FC<{ active: RuleId; play: boolean }> = ({ active, play
         })}
       </ol>
       <p aria-hidden="true" className="min-h-[1.5em] text-[15px] text-muted-foreground">
-        {label(METHOD_WINNERS.indexOf(shown))}
+        {elects(METHOD_WINNERS.indexOf(shown))}
         {hover === null && <span> {t('home.methodsNote')}</span>}
+        {lot(METHOD_WINNERS.indexOf(shown)) && (
+          <span data-testid="lot-draw"> {lot(METHOD_WINNERS.indexOf(shown))}</span>
+        )}
       </p>
     </div>
   );

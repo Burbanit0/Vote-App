@@ -51,7 +51,6 @@ const pseudo: TranslationKeys = {
       k1: '⟦sóñ~~ préféré~~~⟧',
       k2: '⟦sés~~ 2~ préférés~~~⟧',
       k3: '⟦tóús~~⟧',
-      tie: '⟦Égálíté~~~⟧',
     },
     anim: {
       replay: '⟦Réjóúér~~~⟧',

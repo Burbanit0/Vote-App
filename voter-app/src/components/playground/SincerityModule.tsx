@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { type NamedPt, type Pt, type Rule } from '../../lib/playgroundVoting';
 import { useVotingLabels } from '../../hooks/useVotingLabels';
+import { OtherLotDraws } from './LotDraws';
 import {
   sincerityProbe,
   sincerityScan,
@@ -193,6 +194,13 @@ const SincerityModule: React.FC<{
           </div>
         </div>
       )}
+
+      <OtherLotDraws
+        rules={report.verdicts.map((v) => v.rule)}
+        lots={Object.fromEntries(report.verdicts.map((v) => [v.rule, v.draws]))}
+        labels={ruleLabels}
+        className="m-0 text-[0.7rem]"
+      />
 
       {/* Electorate sweep — the synthesis: which methods minimise the vote utile? */}
       <div className="flex flex-col gap-1.5 border-t border-border pt-2">
