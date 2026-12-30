@@ -15,3 +15,8 @@
   https://www.sciencespo.fr/recherche/fr/actualites/science-ouverte-l-enquete-electorale-2022-du-cevipof-publiee-par-le-cdsp/ ;
   the CDSP terms page refused the fetch.
 - ANES: registration and terms; its pages refused the fetch.
+
+**Measured** (`fast_api_voter/scripts/polity_citizen_draws.py`, seeds 1-30, 100 citizens): the sign of the correlation between two
+issues is random per seed (taxation with public spending positive in 15 of 30, -0.96 to +0.94; welfare with healthcare positive
+in 11 of 30); the mean |correlation| over all pairs is 0.42 to 0.60 by seed, median 0.54. Priorities, thresholds and ambition are
+independent of positions.
