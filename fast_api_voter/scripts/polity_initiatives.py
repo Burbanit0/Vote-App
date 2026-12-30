@@ -8,7 +8,8 @@ Usage (from fast_api_voter/):  python scripts/polity_initiatives.py <run dir or 
 
 A rule run has no agent, so its initiatives are "none possible", not zero. What the engine decides by rule is listed
 apart, for both sides: the bills it drafts (a government's, or a president's from the formula) and their outcomes,
-blocked bills, coalitions formed or not, partners leaving one, and a party dissolved after a member left it. Of a
+blocked bills, coalitions formed or not (each saying whether the leaders' talks or the rule gave it), partners leaving
+one, and a party dissolved after a member left it. Of a
 stakeholder's turn (ADR-047) only the party move and the amendment are listed, not their petitions or candidacies.
 """
 from __future__ import annotations
@@ -93,13 +94,19 @@ def _bills(events: Sequence[Event], *, by_agent: bool) -> list[dict[str, Any]]:
 
 
 def _coalition_answers(events: Sequence[Event]) -> list[dict[str, Any]]:
-    """What each asked party answered, round by round. A leader who never answered is a failed turn, not a refusal."""
+    """Each party leader's last answer in each talks (a tick's): talks run over rounds, and counting every round would
+    count one refusal twice or more. A leader who never answered is a failed turn, not a refusal; an answer with no
+    `leader` is the crowd batch's."""
+    last = {
+        (e["tick"], e["payload"]["party_id"]): e
+        for e in events if e["event_type"] == "coalition_decision" and "leader" in e["payload"]
+    }
     rows = []
-    for e in events:
+    for e in last.values():
         p = e["payload"]
-        if e["event_type"] == "coalition_decision" and not p.get("llm_fallback"):
+        if not p.get("llm_fallback"):
             outcome = "accepted" if p["action"] == CoalitionAction.JOIN else "refused"
-            what = f"party {p['party_id']} {outcome} party {p['initiator']}'s coalition (round {p['round']})"
+            what = f"party {p['party_id']} {outcome} party {p['initiator']}'s coalition (at round {p['round']})"
             rows.append({**_row(e, what), "outcome": outcome})
     return rows
 
@@ -125,15 +132,22 @@ def _initiatives(events: Sequence[Event]) -> dict[str, list[dict[str, Any]]]:
     return found
 
 
+def _coalition(event: Event, what: str) -> dict[str, Any]:
+    """A coalition that came out, and whether it did from talks or from the rule (a rupture's re-forming included)."""
+    p = event["payload"]
+    how = "after talks" if p.get("rounds_used") or "aborted_at_round" in p else "by rule"
+    return {**_row(event, f"{what}, {how}"), "outcome": how}
+
+
 def _by_rule(events: Sequence[Event]) -> dict[str, list[dict[str, Any]]]:
     return {
         "bills_drafted": _bills(events, by_agent=False),
         "coalitions_formed": [
-            _row(e, f"parties {', '.join(map(str, e['payload']['coalition']))}")
+            _coalition(e, f"parties {', '.join(map(str, e['payload']['coalition']))}")
             for e in events if e["event_type"] == "coalition_formed"
         ],
         "coalitions_not_formed": [
-            _row(e, "talks cut short by a failed call" if "aborted_at_round" in e["payload"] else "no majority")
+            _coalition(e, "talks cut short by a failed call" if "aborted_at_round" in e["payload"] else "no majority")
             for e in events if e["event_type"] == "coalition_failed"
         ],
         "bills_blocked_by_president": [
@@ -162,6 +176,7 @@ def _impossible(config: Mapping[str, Any]) -> dict[str, str]:
     checks = {
         "amendments": (agents["amendments"], "amendments are off"),
         "bills_proposed": (agents["president"], "the president is not an agent"),
+        "coalition_answers": (agents["coalition"], "no party leader is an agent"),
         "refusals_to_leave": (config["regime"]["enabled"], "the act is off"),
         "party_moves": (agents["party_moves"] or agents["stakeholders"], "no forum and no stakeholders"),
         "campaigns": (agents["nominees"] and config["campaign"]["salience_step"], "nobody can campaign"),
@@ -242,7 +257,7 @@ def render(report: Mapping[str, Any]) -> str:
         out += [f"  {name.replace('_', ' ')}: {count}", *_lines(rows)]
     if report["stakeholders"]:
         out.append("  Stakeholders' petitions, mobilisations and candidacies are not listed here.")
-    out.append("\nDecided by rule, not initiatives")
+    out.append("\nNot initiatives: what the rules did, and the coalitions that came out")
     for name, rows in report["decided_by_rule"].items():
         out += [f"  {name.replace('_', ' ')}: {_count(rows)}", *_lines(rows)]
     return "\n".join(out)

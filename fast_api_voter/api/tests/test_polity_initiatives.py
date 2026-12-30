@@ -15,7 +15,7 @@ from polity_initiatives import main, read_initiatives, render  # noqa: E402
 FREE = {
     "llm": {"enabled": True}, "run": {"run_label": "compare-8y-p100"}, "regime": {"enabled": True},
     "agents": {
-        "president": True, "nominees": True, "amendments": True, "party_moves": False, "stakeholders": 0,
+        "president": True, "nominees": True, "amendments": True, "party_moves": False, "stakeholders": 0, "coalition": True,
     },
     "campaign": {"salience_step": 0.15},
 }
@@ -99,8 +99,9 @@ def _voted(tick: int, bill_id: int, passed: int) -> dict[str, Any]:
     return _event(tick, "bill_voted", bill_id=bill_id, passed=passed)
 
 
-def _answered(tick: int, party_id: int, action: int, **leader: Any) -> dict[str, Any]:
-    return _event(tick, "coalition_decision", party_id=party_id, action=action, initiator=0, round=1, **leader)
+def _answered(tick: int, party_id: int, action: int, round_number: int = 1, **leader: Any) -> dict[str, Any]:
+    spoken = {"leader": 10 + party_id, **leader}
+    return _event(tick, "coalition_decision", party_id=party_id, action=action, initiator=0, round=round_number, **spoken)
 
 
 def test_the_presidents_bills_and_coalition_answers_are_apart_from_what_the_rules_do(tmp_path: Path) -> None:
@@ -114,8 +115,10 @@ def test_the_presidents_bills_and_coalition_answers_are_apart_from_what_the_rule
         _bill(8, 6), _voted(8, 6, 1), _event(8, "bill_reviewed", bill_id=6, veto=0), _event(8, "bill_enacted", bill_id=6),
         _bill(9, 7, by_agent=False, proposer=2), _voted(9, 7, 1), _event(9, "bill_enacted", bill_id=7),
         _bill(10, 8),  # a journal cut before the vote
-        _answered(11, 1, 1), _answered(11, 2, 2), _answered(11, 3, 2, llm_fallback=1),
-        _event(11, "coalition_formed", coalition=[0, 1]),
+        _answered(11, 1, 2), _answered(11, 2, 2), _answered(11, 3, 2, llm_fallback=1),
+        _answered(11, 1, 1, 2), _answered(11, 2, 2, 2),  # round 2: party 1 comes round, party 2 refuses again
+        _event(11, "coalition_decision", party_id=4, action=1, initiator=0, round=1),  # the crowd batch's, no leader
+        _event(11, "coalition_formed", coalition=[0, 1], rounds_used=2),
         _event(12, "coalition_failed", coalition=None),
         _event(13, "coalition_failed", coalition=None, aborted_at_round=1),
     ]
@@ -128,12 +131,14 @@ def test_the_presidents_bills_and_coalition_answers_are_apart_from_what_the_rule
     assert mine["bills_proposed"][0]["what"] == "bill 1 (president), taxation +0.10: passed"
     assert [r["what"] for r in rules["bills_drafted"]] == ["bill 7 (government, party 2), taxation +0.10: passed"]
     assert [r["outcome"] for r in mine["coalition_answers"]] == ["accepted", "refused"]
-    assert [r["what"] for r in rules["coalitions_formed"]] == ["parties 0, 1"]
-    assert [r["what"] for r in rules["coalitions_not_formed"]] == ["no majority", "talks cut short by a failed call"]
+    assert [r["what"] for r in rules["coalitions_formed"]] == ["parties 0, 1, after talks"]
+    assert [r["what"] for r in rules["coalitions_not_formed"]] == [
+        "no majority, by rule", "talks cut short by a failed call, after talks",
+    ]
     out = render(report)
     assert "bills proposed: 7 (2 passed, 2 rejected, 1 blocked, 1 suspended, 1 still open)" in out
     assert "coalition answers: 2 (1 accepted, 1 refused)" in out
-    assert "bills drafted: 1 (1 passed)" in out and "coalitions formed: 1" in out
+    assert "bills drafted: 1 (1 passed)" in out and "coalitions formed: 1 (1 after talks)" in out
 
 
 def test_a_rule_run_says_none_was_possible_rather_than_zero(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -165,3 +170,8 @@ def test_a_folder_with_several_runs_is_refused(tmp_path: Path) -> None:
         _run(tmp_path / name, FREE, [])
     with pytest.raises(ValueError, match="2 events.jsonl"):
         read_initiatives(tmp_path)
+
+
+def test_talks_without_leader_agents_are_none_possible(tmp_path: Path) -> None:
+    config = {**FREE, "agents": {**FREE["agents"], "coalition": False}}
+    assert read_initiatives(_run(tmp_path, config, []))["impossible"]["coalition_answers"] == "no party leader is an agent"
