@@ -16,6 +16,7 @@ import sys
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -35,20 +36,8 @@ def with_settings(config: PolityConfig, settings: Sequence[str]) -> PolityConfig
     return config
 
 
-def read_run(settings: Sequence[str], seed: int) -> tuple[collections.Counter[str], float, list[str], float]:
-    """One 30-year run: its counts, the change in legislative turnout, the band checks it fails, and the mean
-    presidential turnout the band's turnout check reads."""
-    with tempfile.TemporaryDirectory() as out:
-        config = flagship_config(
-            engine="deterministic", years=30, population=100, seats=14, seed=seed, output_dir=Path(out),
-            max_batch_replays=0, provider=None, workers=1, profile="scenario",
-        )
-        config = with_settings(config, settings)
-        validate_config(config)
-        journal = run_simulation(config, run_id="realism")
-        events = [json.loads(line) for line in journal.read_text().splitlines()]
-        trajectory = build_digest(journal, config, run_id="realism", outcome="completed", resume=False)["trajectory"]
-
+def count_events(events: Sequence[dict[str, Any]]) -> tuple[collections.Counter[str], list[float]]:
+    """A journal's bills and re-elections, and the turnout of each legislative election."""
     count: collections.Counter[str] = collections.Counter()
     bills: dict[int, bool] = {}
     holder: int | None = None
@@ -59,7 +48,7 @@ def read_run(settings: Sequence[str], seed: int) -> tuple[collections.Counter[st
         kind, payload = event["event_type"], event["payload"]
         if kind == "bill_proposed":
             bills[payload["bill_id"]] = False
-        elif kind == "bill_enacted":
+        elif kind == "bill_enacted" and payload["bill_id"] in bills:  # a slice of a journal may lack its proposal
             bills[payload["bill_id"]] = True
         elif kind == "candidacy_declared":
             declared.add(event["citizen_id"])
@@ -79,6 +68,24 @@ def read_run(settings: Sequence[str], seed: int) -> tuple[collections.Counter[st
             turnout.append(cast / (cast + payload.get("abstained", 0)))  # omitted when everyone votes
     count["bills"] = len(bills)
     count["enacted"] = sum(bills.values())
+    return count, turnout
+
+
+def read_run(settings: Sequence[str], seed: int) -> tuple[collections.Counter[str], float, list[str], float]:
+    """One 30-year run: its counts, the change in legislative turnout, the band checks it fails, and the mean
+    presidential turnout the band's turnout check reads."""
+    with tempfile.TemporaryDirectory() as out:
+        config = flagship_config(
+            engine="deterministic", years=30, population=100, seats=14, seed=seed, output_dir=Path(out),
+            max_batch_replays=0, provider=None, workers=1, profile="scenario",
+        )
+        config = with_settings(config, settings)
+        validate_config(config)
+        journal = run_simulation(config, run_id="realism")
+        events = [json.loads(line) for line in journal.read_text().splitlines()]
+        trajectory = build_digest(journal, config, run_id="realism", outcome="completed", resume=False)["trajectory"]
+
+    count, turnout = count_events(events)
 
     change = statistics.mean(turnout[-2:]) - statistics.mean(turnout[:2])
     presidential = statistics.mean(row["turnout"] for row in trajectory["elections"])
