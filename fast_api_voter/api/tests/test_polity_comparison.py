@@ -113,7 +113,8 @@ def _answer(node: dict[str, Any], defs: dict[str, Any]) -> Any:
 
 
 class _SilentModel:
-    """Every agent answers with nothing to do, but a nominee campaigns; the journalist takes the first story offered."""
+    """Every agent answers with nothing to do, but a nominee campaigns and the president proposes a bill; the journalist
+    takes the first story offered."""
 
     def __init__(self) -> None:
         self.prompts: list[str] = []
@@ -127,6 +128,8 @@ class _SilentModel:
         answer = _answer(schema, schema.get("$defs", {}))
         if "campaign" in answer:
             answer["campaign"] = {"issue": 0, "audience": "base"}
+        if "bill" in answer:
+            answer["bill"] = [{"dimension": 0, "target": 1}]
         if "story_id" in answer:
             answer["story_id"] = int(re.findall(r"^(\d+)", prompt, re.MULTILINE)[0])
         return json.dumps(answer)
@@ -149,3 +152,4 @@ def test_the_model_side_runs_and_its_agents_read_the_blank_return(tmp_path: Path
     report = read_initiatives(journal.parent)
     assert (report["side"], report["comparison_setup"], report["failed_turns"]) == ("model", True, 0)
     assert report["initiatives"]["campaigns"] and report["impossible"] == {}
+    assert report["initiatives"]["bills_proposed"] and report["initiatives"]["coalition_answers"]
