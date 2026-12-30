@@ -324,7 +324,7 @@ def compare_all_methods(
     for name, rule in RANKED_RULES.items():
         # The request's seed reaches a ranked rule's tie lot too, and the strategic probe reruns
         # the same rule with the same seed.
-        ranked = partial(rule, seed=seed)
+        ranked = partial(rule, blank_candidate_name=blank_candidate_name, seed=seed)
         winner = _counted(name, partial(ranked, rankings))
         entry = _build_metrics_ranked(ranked, winner)
         if name == "kemeny_young":

@@ -56,10 +56,10 @@ also add `--set citizens.orient_issues=false` ([ADR-055](../../adr/ADR-055-orien
 | of party votes ("outside") | 5.0% | 4.8% | 0.5% | 0.7% |
 | per election: lowest to highest | 0 to 9.0% | 2.4 to 7.4% | 0 to 5.5% | 0 to 6.9% |
 | per seed: lowest to highest | 0 to 9.0% | 2.4 to 7.4% | 0.2 to 1.8% | 0.2 to 2.4% |
-| **Runoff, as counted today** (of voters) | 8.3% | 0% | 0% | 0% |
+| **Runoff, as counted then** (of voters) | 8.3% | 0% | 0% | 0% |
 | **Runoff: neither finalist acceptable** (of voters) | 26.0% | 21.2% | 7.0% | 7.0% |
 
-The last line is what a runoff blank would be **if the ballot allowed one**. It does since 2026-12-30: the runoff counts those ballots as blank, and `polity_blank_count.py` now prints one runoff line. The runoff figures in this note were measured before.
+The last line is what a runoff blank would be **if the ballot allowed one**. It does since 2026-12-30: the runoff counts those ballots as blank, and `polity_blank_count.py` now prints one runoff line. **Every figure in this note from a run with a runoff was measured before:** a runoff that now elects someone else changes the rest of its run, so first rounds, turnout and recalls can move too.
 
 ### How often each threshold is reached
 
