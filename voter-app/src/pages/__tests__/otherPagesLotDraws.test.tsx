@@ -88,6 +88,14 @@ describe('À vous de jouer', () => {
     expect(draws()).toEqual([]);
   });
 
+  it('says nothing of an abstention that tied nothing', () => {
+    page();
+    fireEvent.click(screen.getByTestId('play-vote-open'));
+    fireEvent.click(screen.getByTestId('play-posture-abstain'));
+    cast();
+    expect(draws()).toEqual([]);
+  });
+
   it('tells the draw at the headline, the method chips and the leading camp', () => {
     page();
     fireEvent.click(screen.getByTestId('play-vote-open'));
@@ -147,6 +155,13 @@ describe('the Laboratoire: the duel', () => {
     lab(CLEAR);
     show();
     expect(winnerSideDraws()).toEqual([]);
+  });
+
+  it('says nothing before there is anyone to count', () => {
+    lab([]);
+    render(<MethodDuel />);
+    expect(screen.queryByTestId('duel-winner-a')).not.toBeInTheDocument();
+    expect(draws()).toEqual([]);
   });
 });
 

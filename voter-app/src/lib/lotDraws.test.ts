@@ -5,7 +5,7 @@ import { drawName, withDraws } from './tieLot';
 import { buildTraceFromBallots } from './voteTrace';
 import { explainWinner } from './explainWinner';
 import { LEADER_RULES, winnersByRule } from './scorecard';
-import { strategicVote } from './playgroundSincerity';
+import { sincerityProbe, strategicVote } from './playgroundSincerity';
 
 const WHO = ['Ann', 'Ben', 'Cal', 'Dee'];
 /** `[ranking, how many]` → one ballot per voter. */
@@ -243,5 +243,32 @@ describe('drawsByRule', () => {
     const draw: LotDraw = { tied: ['Ann', 'Ben'], picked: 'Ann', place: 'winner' };
     const out = drawsByRule(['borda', 'score'], { borda: [draw, draw], score: [draw] });
     expect(out.map((o) => o.rules)).toEqual([['borda', 'score']]);
+  });
+});
+
+describe('sincerityProbe — a lie that wins by lot', () => {
+  it('tells the draw behind the winner a burying lie reaches', () => {
+    const at = (x: number, y: number) => ({ x, y });
+    const cands: NamedPt[] = [
+      { name: 'Ann', ...at(-0.5, 0.25) },
+      { name: 'Ben', ...at(-1, 0.75) },
+      { name: 'Cal', ...at(-0.25, -0.5) },
+      { name: 'Dee', ...at(-0.25, -0.25) },
+    ];
+    const others = [
+      at(-0.5, 0.25),
+      at(-0.5, 0.5),
+      at(0.25, -0.25),
+      at(0.5, 0.25),
+      at(-0.25, -0.5),
+      at(-0.5, -0.5),
+      at(-0.5, 0.5),
+    ];
+    const { verdicts } = sincerityProbe(at(0.5, -1), 0.3, others, cands);
+    const approval = verdicts.find((v) => v.rule === 'approval')!;
+    expect(approval.temptation).toEqual({ type: 'burying', voteFor: 'Cal', newWinner: 'Dee' });
+    expect(approval.draws).toEqual([
+      { tied: ['Ann', 'Cal', 'Dee'], picked: 'Dee', place: 'winner' },
+    ]);
   });
 });

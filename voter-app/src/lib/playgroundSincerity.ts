@@ -44,7 +44,7 @@ export interface SincerityVerdict {
     newWinner: string;
   } | null;
   /** The draws by lot behind the winners named here; usually none. */
-  draws: LotDraw[];
+  draws?: LotDraw[];
 }
 
 export interface SincerityReport {
@@ -122,14 +122,7 @@ export function sincerityProbe(
   for (const rule of LEADER_RULES) {
     const { winner: w0, draws } = countWithLot(baseRanks, m, rule, baseScores, names);
     if (w0 < 0) {
-      verdicts.push({
-        rule,
-        sincereWinner: '—',
-        sincereIsBest: true,
-        gain: 0,
-        temptation: null,
-        draws,
-      });
+      verdicts.push({ rule, sincereWinner: '—', sincereIsBest: true, gain: 0, temptation: null });
       continue;
     }
     // Random ballot is strategyproof (Gibbard, 1977): misrepresenting your top
