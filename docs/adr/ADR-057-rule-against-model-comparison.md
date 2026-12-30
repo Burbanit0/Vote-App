@@ -1,7 +1,7 @@
 # ADR-057: a separate setup to compare a rule run with a model run
 
-**Status**: Accepted (the separate setup and the model's freedom, the owner's; the values below are working choices he
-has not confirmed; no comparison has been run)
+**Status**: Accepted. The separate setup, the model's freedom, its journalist and the forum on are the owner's choices;
+the voting values and the two coalition rules off are working choices he has not confirmed. No comparison has been run
 **Date**: 2026-12-30
 **Context**: the scenario profile builds a different society on each engine: 27 settings differ at version 20
 ([DATA-8's page](../plan/polity/rule-ai-settings.md) counted 26 at version 19; ADR-056 added `campaign.outsiders`).
@@ -14,6 +14,14 @@ could then come from either.
 The owner's, 2026-12-30, on "Rule vs AI": "Yes, separate setup (Recommended)", and: "I like the ai to be free that is
 also part of the observations / What are the initiative it will take".
 
+Then, the same day, on two questions:
+
+- "When we compare rule runs with AI runs, who picks the news stories on the AI side?": "AI journalist (Recommended)",
+  described to him as: "The AI side keeps its journalist, in line with your wish to leave the AI free. Press reach and
+  effects are the same on both sides, but part of any gap may come from the choice of stories."
+- "In comparison runs, should the AI side have the forum?": "With the forum", described as: it shows every kind of
+  initiative, party moves included, at about double the GPU time (about 4 hours for 30 years instead of 2).
+
 `run_polity_flagship.py --compare`, with `--profile scenario` only, is an overlay
 (`profiles.comparison_config`) applied after the profile and the other flags. It is off by default, and the profiles,
 their versions and their hashes do not move. Each run records it: `run.run_label` is `compare-<years>y-p<population>`
@@ -22,13 +30,14 @@ their versions and their hashes do not move. Each run records it: `run.run_label
 ```bash
 # rule side (CPU, seconds)
 python scripts/run_polity_flagship.py --profile scenario --compare --population 100 --seats 15 --seed 42 --run-id rule-42
-# model side: the same options, plus --engine llm and ADR-052's server options (the GPU: the owner's go)
+# model side: the same options, plus --engine llm and ADR-052's server options, and no --without forum
+# (the GPU: the owner's go)
 python scripts/run_polity_flagship.py --profile scenario --compare --population 100 --seats 15 --seed 42 --run-id ai-42 --engine llm ...
 # what the model took on itself, and from which tick the two sides no longer share the rules
 python scripts/polity_initiatives.py <output dir>/ai-42
 ```
 
-### What is made equal (working choices, open to the owner)
+### What is made equal
 
 | Settings | Both sides | Why |
 |---|---|---|
@@ -37,14 +46,15 @@ python scripts/polity_initiatives.py <output dir>/ai-42
 | `vote.press_reach`, `press_judgement`, `press_scandal`, `press_opinion` | 0.5, 4.0, 0.05, 0.1 (the model side's) | ADR-046's sizes |
 | `vote.press_editor` | **differs**: the model journalist, and the `watchdog` script | the journalist is a model role. `watchdog` is the only script that runs scandals, so `press_scandal` acts, and it picks among the journalist's kinds of news. A rule president never leaves the pledge, so it never runs a pledge story |
 
-The press editor is the one setting of the three groups that still differs, and it is the owner's call: he asked for
-"the same values on both sides for ... the press". The other choice is `watchdog` on both sides, which the config accepts
-with a model too, and leaves the model journalist out of comparisons.
+The press editor is the one setting of the three groups that still differs, by the owner's choice above. The first two
+rows are working choices: he was told that the coalition rules are off and what it costs, and was not asked; he has not
+been told the voting values.
 
 Everything else stays as each side has it: the model side keeps its amendments, its refusal to leave, its parties and its
-campaigns (not `--freeze-amendments`). The forum stays the launcher's choice (`--without forum`): off, no one can join,
-leave or found a party. `--without forum` and `--stakeholders` go on the model side only: a rule run has no forum to turn
-off and no amendments for stakeholders, and refuses both.
+campaigns (not `--freeze-amendments`). A comparison run keeps the forum on (the owner's choice): without it no one can
+join, leave or found a party. It is on by default with `--profile scenario --engine llm`, so nothing has to be passed; a
+launcher script that adds `--without forum` of its own must drop it. `--without forum` and `--stakeholders` can only go
+on the model side: a rule run has no forum to turn off and no amendments for stakeholders, and refuses both.
 
 ## Expected effect
 

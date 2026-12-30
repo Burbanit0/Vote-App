@@ -21,7 +21,7 @@ from api.domain.polity.profiles import flagship_config  # noqa: E402
 from api.domain.polity.run_polity_simulation import run_simulation  # noqa: E402
 
 WANTED = {
-    "vote.press_editor": "a model picks the story on one side, the watchdog script on the other",
+    "vote.press_editor": "the owner's choice: the model side keeps its journalist, the rule side has the watchdog script",
     "llm.enabled": "the engine switch",
     "llm.max_batch_replays": "the engine switch: a rule run has no batch to replay",
     "agents.president": "the model plays the leaders",
@@ -33,7 +33,7 @@ WANTED = {
     "agents.party_moves": "the model side is free to change the parties",
     "parties.birth_enabled": "the model side is free to change the parties",
     "parties.death_enabled": "the model side is free to change the parties",
-    "agents.forum": "a model turn (the launcher's --without forum turns it off)",
+    "agents.forum": "a model turn, kept on in a comparison (the owner's choice)",
     "agents.stance_step": "goes with the forum",
     "campaign.salience_step": "only a model nominee campaigns",
     "campaign.max_reached": "only a model nominee campaigns",
