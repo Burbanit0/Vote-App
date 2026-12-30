@@ -49,12 +49,15 @@ MIN_SPREAD = 0.01
 """A first census narrower than this (positions run 0 to 1) is a population that has all but collapsed to one view: any
 movement would read as a huge fraction of nothing, so no shift is measured against it."""
 CHURN_VOLATILITY = 0.4
-ALTERNATION_COUNT = 2
+ALTERNATION_SHARE = 0.5
+"""ADR-050: a block alternates when the presidency changed camp at this share or more of its elections. A share, because
+blocks hold two or three elections and a fixed count is easier to meet in some than in others."""
 ARCHETYPE_BLOCK_YEARS = 8
-ARCHETYPE_VERSION = 3
+ARCHETYPE_VERSION = 4
 """1: the rules read the whole run. 2: they read it block by block (ADR-035). 3: a realignment is measured against the
-population's own spread, not a fixed distance (ADR-037). Written to every digest, so labels of
-different rules are not mixed in one ensemble unseen."""
+population's own spread, not a fixed distance (ADR-037). 4: alternation is a change of camp at the elections held in a
+block, the first one included (ADR-050). Written to every digest, so labels of different rules are not mixed in one
+ensemble unseen."""
 
 
 PLAUSIBILITY_BAND: Mapping[str, tuple[float, float]] = {
@@ -226,6 +229,44 @@ def office_summary(terms: Sequence[Term]) -> dict[str, Any]:
     }
 
 
+Camp = tuple[str, int, int]
+"""("party", id, times that id has been founded again) or ("citizen", id, 0): party ids are reused after a dissolution."""
+Winner = tuple[int, int, Camp]
+"""(tick, holder, camp) of a presidential election won."""
+
+
+def presidential_winners(events: Sequence[Mapping[str, Any]]) -> list[Winner]:
+    """Every presidential election won, in order. The camp is the party that nominated the winner, or the winner alone
+    when no party did (ADR-050)."""
+    founded: Counter[int] = Counter()
+    camps: dict[int, Camp] = {}
+    won: list[Winner] = []
+    for event in events:
+        kind, payload = event["event_type"], event["payload"]
+        if kind == "party_founded":
+            founded[int(payload["party_id"])] += 1
+        elif kind == "candidacy_declared":
+            who = int(event["citizen_id"])
+            party = int(payload["party_id"]) if payload.get("path") == "dominant" else None
+            camps[who] = ("citizen", who, 0) if party is None else ("party", party, founded[party])
+        elif kind == "elected" and payload.get("office") == "president":
+            who = int(event["citizen_id"])
+            won.append((int(event["tick"]), who, camps.get(who, ("citizen", who, 0))))
+    return won
+
+
+def camp_changes(winners: Sequence[Winner], low: int, high: int) -> dict[str, int]:
+    """Of the presidential elections held at ticks [low, high), how many had a predecessor (`contests`) and how many of
+    those changed camp. The predecessor may be from before `low`; the run's first election has none. A president who
+    stays is no change, under whatever banner."""
+    held = [(before, after) for before, after in zip(winners, winners[1:]) if low <= after[0] < high]
+    return {"contests": len(held), "camp_changes": sum(a[1] != b[1] and a[2] != b[2] for a, b in held)}
+
+
+def alternated(contests: int, changes: int) -> bool:
+    return contests > 0 and changes >= ALTERNATION_SHARE * contests
+
+
 def _reelected(before: Term, after: Term) -> bool:
     return before.holder_id == after.holder_id and before.ended_by == "election"
 
@@ -285,7 +326,7 @@ def _is_churn(summary: Summary) -> bool:
 
 
 def _is_alternation(summary: Summary) -> bool:
-    return bool(summary["office"]["alternations"] >= ALTERNATION_COUNT)
+    return alternated(summary["office"]["contests"], summary["office"]["camp_changes"])
 
 
 ARCHETYPE_RULES: tuple[tuple[str, str, Callable[[Summary], bool]], ...] = (
@@ -296,7 +337,7 @@ ARCHETYPE_RULES: tuple[tuple[str, str, Callable[[Summary], bool]], ...] = (
     ("dominant_party", "one party held a majority of the seats at every legislative election (at least two)", _is_dominant_party),
     ("realignment", f"the population's mean moved {REALIGNMENT_SPREADS} or more of its own spread from the first census", _is_realignment),
     ("churn", f"a legislative volatility of {CHURN_VOLATILITY} or more (parties come and go; opinion need not move)", _is_churn),
-    ("alternation", f"{ALTERNATION_COUNT} or more alternations in office", _is_alternation),
+    ("alternation", f"the presidency changed camp at {ALTERNATION_SHARE:.0%} or more of the elections", _is_alternation),
     ("stasis", "none of the above", lambda summary: True),
 )
 """Label, the rule in words, and the predicate that applies it; first match wins."""
@@ -406,18 +447,18 @@ def _census_series(rows: Sequence[Mapping[str, Any]], key: str, years: int) -> l
 
 def _block_summary(
     summary: Mapping[str, Any], refusals: Sequence[int], snapshots: Sequence[Mapping[str, Any]], terms: Sequence[Term],
-    years: tuple[int, int], ticks_per_year: int,
+    years: tuple[int, int], ticks_per_year: int, winners: Sequence[Winner],
 ) -> dict[str, Any]:
     """The part of the run's summary the archetype rules read, restricted to census years [first, end): its
-    terms (those that began in it: a streak or an alternation across the boundary is not seen, and a block of
-    eight years holds two presidential terms), legislative elections, polarization (shifted from the block's own
+    terms (those that began in it: a streak across the boundary is not seen), the camp changes at its presidential
+    elections (the first one included), legislative elections, polarization (shifted from the block's own
     first census) and the ticks of successful refusals to leave. The occupancy is the run's: a collapse is
     judged on the whole."""
     first, end = years
     low, high = first * ticks_per_year, end * ticks_per_year
     return {
         "office_occupancy": summary["office_occupancy"],
-        "office": office_summary([t for t in terms if low <= t.start_tick < high]),
+        "office": {**office_summary([t for t in terms if low <= t.start_tick < high]), **camp_changes(winners, low, high)},
         "legislative": [row for row in summary["legislative"] if low <= row["tick"] < high],
         "polarization": polarization_by_year([r for r in snapshots if first <= int(r["year"]) < end]),
         "refused_to_leave": any(low <= tick < high for tick in refusals),
@@ -432,7 +473,7 @@ def trajectory_summary(
     plausibility checks it fails and its yearly series: the digest's `trajectory` entry."""
     summary: dict[str, Any] = {
         "office_occupancy": office_occupancy,
-        "office": office_summary(terms),
+        "office": {**office_summary(terms), **camp_changes(winners := presidential_winners(events), 0, last_tick + 1)},
         "elections": election_points(events, population, last_tick),
         "legislative": legislative_points(events),
         "margins": presidential_margins(events),
@@ -445,7 +486,7 @@ def trajectory_summary(
     summary["refused_to_leave"] = bool(refusals)
     edges = block_edges(last_tick // ticks_per_year)
     edges[-1] += 1  # the last block takes the final census year too
-    labels = [archetype(_block_summary(summary, refusals, snapshots, terms, (a, b), ticks_per_year)) for a, b in zip(edges, edges[1:])]
+    labels = [archetype(_block_summary(summary, refusals, snapshots, terms, (a, b), ticks_per_year, winners)) for a, b in zip(edges, edges[1:])]
     summary["archetype"] = run_archetype(summary, labels)
     summary["archetype_blocks"] = labels
     summary["archetype_version"] = ARCHETYPE_VERSION

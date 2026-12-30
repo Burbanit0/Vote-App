@@ -156,7 +156,9 @@ WHAT = {
     "_phase_sortition_chamber": "Rotation of the randomly drawn chamber, then its deliberation",
     "_phase_leaders": "The president agent's turn: agenda, amendment proposal, refusal to leave (ADR-014)",
     "_phase_forum": "Chamber members and recent petitioners post; a post can move its speaker or their party (ADR-016/017/018)",
+    "_phase_stakeholders": "Off by default: ordinary citizens with a goal, drawn at the first tick, each take a turn in the forum's place (ADR-047)",
     "_phase_legislation": "One bill reading: assembly vote, cohabitation block, chamber's suspensive veto (ADR-009)",
+    "_phase_press": "Off by default: a scripted editor runs the tick's story and its readers react to it (ADR-046)",
     "_phase_emotions": "Anger, anxiety, enthusiasm; engagement (active, disengaged, exited) (ADR-012/021)",
     "_phase_accountability": "Legitimacy L(t), awakening gate, pressure actions, petitions, recall (ADR-025)",
     "_phase_snap_election": "Schedules an election when the presidency is vacant (after a recall)",
@@ -175,7 +177,7 @@ cog.outl("|---|---|---|")
 for i, f in enumerate(TICK_PHASES, 1):
     cog.outl(f"| {i} | `{f.__name__}` | {WHAT[f.__name__]} |")
 ]]] -->
-The 15 phases of one tick, in order -- generated from `TICK_PHASES` in
+The 17 phases of one tick, in order -- generated from `TICK_PHASES` in
 `api/domain/polity/run_polity_simulation.py`, checked by `scripts/check_generated_docs.sh`;
 a phase added without a line here fails the check. After the last phase, the tick is
 checkpointed and `progress.json` is updated.
@@ -191,12 +193,14 @@ checkpointed and `progress.json` is updated.
 | 7 | `_phase_sortition_chamber` | Rotation of the randomly drawn chamber, then its deliberation |
 | 8 | `_phase_leaders` | The president agent's turn: agenda, amendment proposal, refusal to leave (ADR-014) |
 | 9 | `_phase_forum` | Chamber members and recent petitioners post; a post can move its speaker or their party (ADR-016/017/018) |
-| 10 | `_phase_legislation` | One bill reading: assembly vote, cohabitation block, chamber's suspensive veto (ADR-009) |
-| 11 | `_phase_emotions` | Anger, anxiety, enthusiasm; engagement (active, disengaged, exited) (ADR-012/021) |
-| 12 | `_phase_accountability` | Legitimacy L(t), awakening gate, pressure actions, petitions, recall (ADR-025) |
-| 13 | `_phase_snap_election` | Schedules an election when the presidency is vacant (after a recall) |
-| 14 | `_phase_opinion_dynamics` | Friedkin-Johnsen opinion update, so the next tick reads moved views (ADR-012) |
-| 15 | `_phase_party_positions` | Last: at the end of each year, every party's leader moves its platform by the run's rule from the year's views; off for stickers (ADR-040) |
+| 10 | `_phase_stakeholders` | Off by default: ordinary citizens with a goal, drawn at the first tick, each take a turn in the forum's place (ADR-047) |
+| 11 | `_phase_legislation` | One bill reading: assembly vote, cohabitation block, chamber's suspensive veto (ADR-009) |
+| 12 | `_phase_press` | Off by default: a scripted editor runs the tick's story and its readers react to it (ADR-046) |
+| 13 | `_phase_emotions` | Anger, anxiety, enthusiasm; engagement (active, disengaged, exited) (ADR-012/021) |
+| 14 | `_phase_accountability` | Legitimacy L(t), awakening gate, pressure actions, petitions, recall (ADR-025) |
+| 15 | `_phase_snap_election` | Schedules an election when the presidency is vacant (after a recall) |
+| 16 | `_phase_opinion_dynamics` | Friedkin-Johnsen opinion update, so the next tick reads moved views (ADR-012) |
+| 17 | `_phase_party_positions` | Last: at the end of each year, every party's leader moves its platform by the run's rule from the year's views; off for stickers (ADR-040) |
 <!-- [[[end]]] -->
 
 Ordering is load-bearing (the `TICK_PHASES` docstring says why): exogenous events before
@@ -418,8 +422,10 @@ path) → campaign positioning → every citizen ranks candidates (the kernel's 
 tolerance → `two_round` runoff.
 
 **Blank is a real competitor.** It is an ordinary option in the field, so it can win the runoff, in
-which case there is simply no president (`election_no_winner`). Optionally (`blank_vote_competitive`,
-off by default) a blank share above 50% invalidates the election and forces a rerun.
+which case no president is elected (`election_no_winner`); with `snap_election_on_recall` (on in the three
+run profiles) the election is held again on the next tick, nobody barred. Optionally (`blank_vote_competitive`,
+off in `polity_config.yaml`, on in the flagship, exploration and scenario profiles) a blank share of first
+choices above 50% invalidates the election and forces a rerun.
 
 **Legislative.** Party-list: each citizen picks the nearest platform within tolerance, else blank.
 D'Hondt over parties clearing 5%. Then coalition formation — deterministic (greedy by proximity
@@ -572,6 +578,24 @@ choices follow from it.
 | `replays.log` | Every rejected batch, with the reason. Appended across resumed attempts |
 | `TIMELINE.md` | The human-readable story, written from the digest by the `run-narrator` agent |
 
+**Parquet export** (E4). `python scripts/export_polity_parquet.py <run_dir> <out_dir>`, from
+`fast_api_voter/`, copies a finished run's `llm_calls.jsonl` and `llm_prompts.jsonl` to Parquet and
+writes `manifest.json` (commit, profile, model, server image and command, prompt-source hash,
+codebook versions, row counts, checksums). Use it to query many runs' calls at once, or to keep a
+run's calls with what they ran under in about a tenth of the space. It never writes into the run.
+The rows are verbatim, prompts and reasoning included, and replay still reads the JSONL.
+
+```sql
+-- calls across every export (filename tells the runs apart)
+SELECT filename, decision_type, count(*), sum(completion_tokens)
+FROM read_parquet('<exports>/*/llm_calls.parquet', filename = true, hive_partitioning = false) GROUP BY ALL;
+-- the prompt behind each call of one export
+WITH p AS (FROM '<export>/llm_prompts.parquet'),
+     blobs AS (SELECT DISTINCT blob, text FROM p WHERE blob IS NOT NULL)
+SELECT DISTINCT c.call_id, s.text AS system, u.text AS "user"
+FROM p AS c JOIN blobs AS s ON s.blob = c.system JOIN blobs AS u ON u.blob = c."user";
+```
+
 <!-- [[[cog
 import cog
 from api.domain.polity.events import EVENT_TYPES
@@ -584,12 +608,12 @@ cog.outl("")
 for label, names in (("institutional", institutional), ("LLM decisions", decisions), ("other", other)):
     cog.outl(f"- {label} ({len(names)}): " + ", ".join(f"`{n}`" for n in names))
 ]]] -->
-**56 event types** can be journaled -- generated from the registry in
+**64 event types** can be journaled -- generated from the registry in
 `api/domain/polity/events.py` (S3.3), checked by `scripts/check_generated_docs.sh`:
 
 - institutional (26): `amendment_proposed`, `amendment_resolved`, `bill_blocked`, `bill_enacted`, `bill_proposed`, `campaign_run`, `coalition_failed`, `coalition_formed`, `coalition_ruptured`, `confidence_vote_result`, `confidence_vote_triggered`, `constitution_amended`, `economic_shock_tick`, `elected`, `election_invalidated`, `election_no_winner`, `extra_legal_act`, `legislative_result`, `party_dissolved`, `party_founded`, `petition_expired`, `petition_launched`, `recalled`, `referendum_held`, `scandal_occurred`, `snap_election_triggered`
-- LLM decisions (12): `agent_turn`, `amendment_vote`, `campaign_positioning`, `candidacy_considered`, `chamber_deliberation`, `coalition_decision`, `forum_post`, `party_nomination_choice`, `pressure_action`, `reaction_to_event`, `representative_response`, `vote_cast`
-- other (18): `bill_reviewed`, `bill_voted`, `candidacy_declared`, `citizen_replaced`, `clamped_at_bound`, `emotions_updated`, `engagement_updated`, `legitimacy_updated`, `mandate_deviation_recorded`, `mandate_pledge_declared`, `nomination_lost`, `opinion_dynamics_step`, `party_repositioned`, `petition_signed`, `policy_status`, `sortition_rotation`, `ties_rewired`, `vote_intention_poll`
+- LLM decisions (15): `agent_turn`, `amendment_vote`, `campaign_positioning`, `candidacy_considered`, `chamber_deliberation`, `coalition_decision`, `forum_post`, `party_nomination_choice`, `press_chosen`, `press_news`, `pressure_action`, `reaction_to_event`, `representative_response`, `stakeholder_turn`, `vote_cast`
+- other (23): `bill_reviewed`, `bill_voted`, `budget_status`, `candidacy_declared`, `citizen_replaced`, `clamped_at_bound`, `emotions_updated`, `engagement_updated`, `legitimacy_updated`, `mandate_deviation_recorded`, `mandate_pledge_declared`, `nomination_lost`, `opinion_dynamics_step`, `party_repositioned`, `petition_signed`, `policy_status`, `president_repositioned`, `press_story`, `private_message`, `sortition_rotation`, `stakeholders_drawn`, `ties_rewired`, `vote_intention_poll`
 <!-- [[[end]]] -->
 
 The digest reports a count for every one of them, per year, including zeros — so "this did not

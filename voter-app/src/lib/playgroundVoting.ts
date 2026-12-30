@@ -6,7 +6,7 @@
 // Voter utility for a candidate is -distance (closer = better). Everything derives
 // from that: rankings for ordinal rules, per-voter min-max scores for cardinal ones.
 
-import { bestIndex, drawIndex, edgeKey } from './tieLot';
+import { bestIndex, drawIndex, edgeKey, isTied, voterLotOrder } from './tieLot';
 
 // Points carry an optional 3rd axis. 1-D uses x (y=z=0); 2-D uses x,y (z=0);
 // 3-D uses all three. z is optional so every existing 2-D caller is unchanged.
@@ -109,13 +109,22 @@ export const dist = (a: Pt, b: Pt): number =>
 
 // Voter utility for a candidate: closer is better, lifted by the candidate's
 // valence. Higher utility = preferred. Valence defaults to 0 (positional model).
-const utility = (v: Pt, c: Pt): number => -dist(v, c) + (c.valence ?? 0);
+export const utility = (v: Pt, c: Pt): number => -dist(v, c) + (c.valence ?? 0);
 
 /** Per-voter candidate-index ranking, best→worst (highest utility first). */
-export function computeRanks(voters: Pt[], cands: Pt[]): number[][] {
-  return voters.map((v) => {
-    const idx = cands.map((_, i) => i);
-    idx.sort((a, b) => utility(v, cands[b]) - utility(v, cands[a]));
+export function computeRanks(voters: Pt[], cands: (Pt & { name?: string })[]): number[][] {
+  // Unnamed candidates are drawn over their indices, which follows the listing.
+  const names = cands.map((c, i) => c.name ?? String(i));
+  return voters.map((v, voter) => {
+    const u = cands.map((c) => utility(v, c));
+    const idx = cands.map((_, i) => i).sort((a, b) => u[b] - u[a]);
+    // A tie of the voter's own is ordered by their lot, never by the listing: the twin of the
+    // backend's `tie_lot.ranking`, seeded like it with the voter's index in `voters`: a thinned
+    // or filtered electorate renumbers, so an exactly tied voter can fall otherwise there.
+    for (let i = 0, j = 1; i < idx.length; i = j++) {
+      while (j < idx.length && isTied(u[idx[j]], u[idx[i]])) j++;
+      if (j - i > 1) idx.splice(i, j - i, ...voterLotOrder(idx.slice(i, j), names, voter));
+    }
     return idx;
   });
 }
@@ -246,18 +255,20 @@ function winApproval(scores: number[][], m: number, names: readonly string[]): n
   return bestIndex(counts, names);
 }
 
-/** Pairwise tally: beats[i][j] = number of voters ranking i above j. */
+/** Pairwise tally: beats[i][j] = number of voters ranking i above j. A candidate a ballot
+ *  leaves out is below every one it ranks, and a ballot that ranks neither i nor j has no
+ *  say between them (the backend's `_pairwise_wins`, docs/spec/truncated-ballots.md). */
 export function pairwise(ranks: number[][], m: number): number[][] {
   const beats = Array.from({ length: m }, () => new Array(m).fill(0));
   for (const r of ranks) {
-    const pos = new Array(m).fill(0);
+    const pos = new Array(m).fill(m);
     r.forEach((cand, rank) => {
       pos[cand] = rank;
     });
     for (let i = 0; i < m; i++) {
       for (let j = i + 1; j < m; j++) {
         if (pos[i] < pos[j]) beats[i][j] += 1;
-        else beats[j][i] += 1;
+        else if (pos[j] < pos[i]) beats[j][i] += 1;
       }
     }
   }
@@ -353,22 +364,53 @@ function winBucklin(ranks: number[][], m: number, names: readonly string[]): num
   return bestIndex(tally, names);
 }
 
+/** Each ballot as its last place is read (the backend's `_read_from_the_bottom`): the candidates
+ *  it leaves out follow the ones it ranks, in the voter's own lot order, so the last place of a
+ *  short ballot goes to one of the unranked (D4). A voter is their place in `ranks`. A ballot
+ *  that ranks nobody stays empty: it vetoes no one. */
+export function readFromTheBottom(
+  ranks: number[][],
+  m: number,
+  names: readonly string[]
+): number[][] {
+  return ranks.map((r, voter) => {
+    if (r.length === 0 || r.length >= m) return r;
+    const unranked = Array.from({ length: m }, (_, i) => i).filter((i) => !r.includes(i));
+    return [...r, ...voterLotOrder(unranked, names, voter)];
+  });
+}
+
+/** How many ballots, read from the bottom, put each candidate still standing last. */
+function countLast(ballots: number[][], alive: readonly boolean[], m: number): number[] {
+  const last: number[] = new Array(m).fill(0);
+  for (const r of ballots) {
+    for (let k = r.length - 1; k >= 0; k--)
+      if (alive[r[k]]) {
+        last[r[k]] += 1;
+        break;
+      }
+  }
+  return last;
+}
+
+/** Last places among the candidates still standing: what anti-plurality and Coombs count. */
+export function lastPlaces(
+  ranks: number[][],
+  alive: readonly boolean[],
+  m: number,
+  names: readonly string[]
+): number[] {
+  return countLast(readFromTheBottom(ranks, m, names), alive, m);
+}
+
 /** Coombs: IRV but eliminate the candidate with the most LAST-place votes. */
 function winCoombs(ranks: number[][], m: number, names: readonly string[]): number {
   const alive: boolean[] = new Array(m).fill(true);
   let remaining = m;
+  const readUp = readFromTheBottom(ranks, m, names);
   while (remaining > 1) {
-    const first: number[] = new Array(m).fill(0);
-    const last: number[] = new Array(m).fill(0);
-    for (const r of ranks) {
-      const top = r.find((i) => alive[i]);
-      if (top !== undefined) first[top] += 1;
-      for (let k = r.length - 1; k >= 0; k--)
-        if (alive[r[k]]) {
-          last[r[k]] += 1;
-          break;
-        }
-    }
+    const first = pluralityCounts(ranks, alive, m);
+    const last = countLast(readUp, alive, m);
     const total = first.reduce((s, x) => s + x, 0);
     const leader = argmax(first);
     if (first[leader] > total / 2) return leader;
@@ -571,8 +613,7 @@ function winScore(scores: number[][], m: number, names: readonly string[]): numb
 
 /** Anti-plurality (veto): elect whoever is ranked LAST the fewest times. */
 function winAntiPlurality(ranks: number[][], m: number, names: readonly string[]): number {
-  const last = new Array(m).fill(0);
-  for (const r of ranks) last[r[r.length - 1]] += 1;
+  const last = lastPlaces(ranks, new Array(m).fill(true), m, names);
   return bestIndex(
     last.map((v) => -v),
     names
@@ -1165,18 +1206,9 @@ export function randomBallotShares(voters: Pt[], cands: NamedPt[]): number[] {
   const m = cands.length;
   const counts: number[] = new Array(m).fill(0);
   if (m === 0) return counts;
-  for (const v of voters) {
-    let best = -1;
-    let bd = Infinity;
-    for (let i = 0; i < m; i++) {
-      const d = dist(v, cands[i]);
-      if (d < bd) {
-        bd = d;
-        best = i;
-      }
-    }
-    if (best >= 0) counts[best] += 1;
-  }
+  // Distance alone (no valence); an equidistant voter's choice is their lot's.
+  const places = cands.map((c) => ({ ...c, valence: 0 }));
+  for (const r of computeRanks(voters, places)) counts[r[0]] += 1;
   const denom = voters.length || 1;
   return counts.map((c) => c / denom);
 }

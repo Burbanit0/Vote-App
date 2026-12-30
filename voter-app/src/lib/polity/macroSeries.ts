@@ -23,6 +23,8 @@ export interface ElectionInput {
   turnout?: number | null;
   blank_share?: number | null;
   blank_source?: 'invalidation_check' | 'ballots' | 'audit_sample' | null;
+  /** Why people stayed home, as shares of the population, by cause. */
+  abstained_by?: Readonly<Record<string, number>> | null;
 }
 
 /** Pressure acts journaled in a tick, by act (PressureAct 0–4). */

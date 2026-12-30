@@ -375,7 +375,8 @@ on the e2e phone profile): no long task during a drag, so no blocking work. One 
     4. Polity's run explorer: a static export, or left out of the static build. Decided
        2026-10-12: exported. The three full 30y/p500 runs (seeds 1, 2, 42) are committed in
        `voter-app/polity-export/` (`fast_api_voter/scripts/export_polity_runs.py`, about
-       0.7 MB per run, gzipped).
+       0.7 MB per run, gzipped). Replaced on 2026-12-23 by the three reference runs
+       (scenario profile 10, rule engine; `docs/runs/README.md`).
     5. Hosting: a static host with SPA routing, and its deploy workflow. Decided
        2026-10-12: GitHub Pages, deployed with each release. The repo's one Pages site
        already carried the CI dashboard, so it is shared: the app at

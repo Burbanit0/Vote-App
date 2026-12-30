@@ -302,3 +302,10 @@ def test_an_endpoint_draws_a_score_tie_with_its_request_seed(client, path, metho
         assert response.status_code == 200, response.text
         methods = methods_of(response.json())
         assert {n: methods[n]["winner"] for n in SCORE_RULES} == dict.fromkeys(SCORE_RULES, draw(["Ann", "Ben"], s))
+
+
+@pytest.mark.parametrize("voter, order", [(0, "ACBD"), (1, "BADC"), (2, "BDCA"), (3, "CADB")])
+def test_a_voters_lot_order_pins_the_values_the_client_pins(voter, order):
+    """Where no name is preferred, `ranking` seeded with the voter is the voter's own lot order: the
+    order a short ballot's unranked candidates take (the client's `voterLotOrder`)."""
+    assert "".join(ranking("ABCD", lambda _: 0.0, voter)) == order

@@ -57,7 +57,8 @@ describe('condorcetFromRanks / compressRanks', () => {
         [2, 1, 0],
         [0, 2, 1],
       ],
-      3
+      3,
+      ['A', 'B', 'C']
     );
     for (const r of ranks) {
       expect([0, 2]).toContain(r[0]);

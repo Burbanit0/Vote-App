@@ -62,7 +62,7 @@ def _divergence_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.3},
-    ])[:6]
+    ])[:8]
 
     blank_cfg      = data.get("blank_vote") or {}
     blank_rule_str = str(blank_cfg.get("rule", "symbolic"))
@@ -156,7 +156,7 @@ def _campaign_sensitivity_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], 
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.3},
-    ])[:6]
+    ])[:8]
 
     campaign_cfg   = data.get("campaign", {}) or {}
     num_days       = max(7,  min(60, int(campaign_cfg.get("num_days",        30))))
@@ -288,7 +288,7 @@ def _combined_effects_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.3},
-    ])[:6]
+    ])[:8]
 
     blank_cfg       = data.get("blank_vote", {}) or {}
     blank_rule_str  = str(blank_cfg.get("rule", "symbolic"))
@@ -734,7 +734,7 @@ def _simulate_pipeline_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.3},
-    ])[:6]
+    ])[:8]
 
     (
         blank_enabled, _, contagion_cfg, contagion_on,
@@ -991,7 +991,7 @@ def _coalition_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.3},
-    ])[:6]
+    ])[:8]
     total_seats          = max(10, min(1000, int(data.get("total_seats",          100))))
     government_threshold = max(0.0, min(1.0, float(data.get("government_threshold", 0.5))))
 
@@ -1150,7 +1150,7 @@ def _districts_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.3},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400

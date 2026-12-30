@@ -154,10 +154,11 @@ def _captured_bodies(client_factory: Any) -> list[dict[str, Any]]:
     return bodies
 
 
-def test_the_qwen_request_body_is_pinned_byte_for_byte() -> None:
+def test_the_qwen_request_body_is_pinned_byte_for_byte(monkeypatch: pytest.MonkeyPatch) -> None:
     # S2.3's acceptance: Qwen requests unchanged by model profiles. Checked when the change
     # was made against payloads captured from the previous client; pinned here so a later
     # change to the thinking switch cannot drift silently.
+    monkeypatch.delenv("POLITY_LLM_STRUCTURED_OUTPUT", raising=False)  # the default route, whatever the shell or an earlier test set
     payloads: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:

@@ -30,6 +30,14 @@ updates:
     # Grouping collapses a week's patch+minor bumps into one PR; majors stay
     # separate since they can need real review.
     groups:
+      # The OpenTelemetry packages pin each other exactly, and the contrib ones
+      # are 0.x betas (0.67b1 -> 0.67b2) that no `update-types` covers, so each
+      # came as its own PR that could not resolve (#1163-#1165, #1266, #1267,
+      # #1269). No `update-types` here, so betas are in; a major lands here too,
+      # since the set only moves together. Must stay above patch-and-minor:
+      # Dependabot takes the first group that matches.
+      opentelemetry:
+        patterns: ["opentelemetry-*"]
       patch-and-minor:
         update-types:
           - "minor"
@@ -100,7 +108,6 @@ updates:
       size-limit:
         patterns: ["size-limit", "@size-limit/*"]
         update-types: ["major"]
-      # Inert while the vitest >=5 ignores below stand; lift both together.
       vitest:
         patterns: ["vitest", "@vitest/*"]
         update-types: ["major"]
@@ -112,26 +119,6 @@ updates:
           - "minor"
           - "patch"
     ignore:
-      # 2026-09-11, updated 2026-09-14: vitest@5.0.0 and jsdom@30.0.1 both
-      # declare `engines.node: >=22.x`, which every CI workflow's Node 20
-      # pin used to violate (jsdom 30 crashed every jsdom-pool test under
-      # Node 20 with "TypeError: webidl.util.markAsUncloneable is not a
-      # function", PR #324's real CI failure). That part is resolved: CI
-      # bumped to Node 24 on 2026-09-14 (Node 20 hit its official
-      # end-of-life 2026-04-30) -- jsdom's ignore entry is lifted below.
-      #
-      # vitest / @vitest/coverage-v8 5.x stay ignored for a DIFFERENT,
-      # still-live reason, unrelated to Node: they break `tsc --noEmit`
-      # because @testing-library/jest-dom@7.0.1 (still its latest release
-      # as of 2026-09-14 -- checked `npm view @testing-library/jest-dom
-      # versions`, nothing newer) hasn't updated its matcher typings for
-      # vitest 5's new `Assertion` generic shape (PR #370). Re-open once
-      # jest-dom ships a vitest-5-compatible release; the Node bump alone
-      # doesn't fix this one.
-      - dependency-name: "vitest"
-        versions: [">=5.0.0"]
-      - dependency-name: "@vitest/coverage-v8"
-        versions: [">=5.0.0"]
       # eslint@10.x: eslint-plugin-jsx-a11y's latest release (6.10.2, no
       # newer one on npm as of 2026-09-11) still declares
       # `peer eslint@"^3 || ... || ^9"` -- npm ci hard-fails with ERESOLVE
@@ -224,6 +211,27 @@ updates:
     labels:
       - "security"
       - "dependencies"
+    cooldown:
+      default-days: 7
+    groups:
+      patch-and-minor:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # The CI tools' hash-locked installs (issue #692): each `<name>.in` compiles to
+  # `<name>.txt`, which the workflows install with --require-hashes.
+  - package-ecosystem: "pip"
+    directory: "/.github/requirements"
+    target-branch: "polity"
+    commit-message:
+      prefix: "ci"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "security"
+      - "dependencies"
+      - "ci"
     cooldown:
       default-days: 7
     groups:

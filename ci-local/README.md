@@ -78,8 +78,9 @@ The `FROM` and `COPY --from=` lines carry an image digest, and the gitleaks and 
 SHA-256 (`audit.Dockerfile`), so a re-pushed tag or release cannot change what the mirror runs.
 Dependabot's docker ecosystem only reads files named `Dockerfile`, so **these pins are bumped by
 hand**: resolve the new digest with `docker buildx imagetools inspect <image>:<tag>`, and a tarball's
-hash from the release's `checksums.txt`. Python installs use `--require-hashes` against the
-backend lockfiles.
+hash from the release's `checksums.txt`. Node comes from the `node:<.nvmrc>-bookworm-slim` image,
+so a change to `.nvmrc` is a change to these `COPY` lines too. Python installs use
+`--require-hashes` against the backend lockfiles and, for the CI tools, `.github/requirements/`.
 
 ## Performance
 

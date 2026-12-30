@@ -12,7 +12,8 @@
 //   twophase  — score everyone, then a final runoff (STAR / majority judgment)
 //   lottery   — draw a single ballot (random ballot)
 
-import { bestIndex } from './tieLot';
+import { bestIndex, bestOther } from './tieLot';
+import { countWithLot, type LotDraw } from './lotDraws';
 import {
   argmax,
   bordaAlive,
@@ -29,6 +30,8 @@ import {
   type Rule,
   type Pt,
   type NamedPt,
+  lastPlaces,
+  readFromTheBottom,
 } from './playgroundVoting';
 
 export type TraceFamily = 'count' | 'elim' | 'pairwise' | 'twophase' | 'lottery';
@@ -47,6 +50,8 @@ export interface TraceFrame {
   eliminated?: boolean[];
   /** Candidate indices to emphasise this beat (the duel pair, finalists, winner). */
   highlight?: number[];
+  /** Draws by lot to tell at this beat (see lotDraws). */
+  lot?: LotDraw[];
 }
 
 export interface VoteTrace {
@@ -55,6 +60,8 @@ export interface VoteTrace {
   frames: TraceFrame[];
   /** Authoritative winner index (from the engine). */
   winner: number;
+  /** The draws by lot that decided the winner or a runoff place; usually none. */
+  draws: LotDraw[];
   /** i18n key for the bar unit label (votes / points / duels / grade). */
   unitKey: string;
   sampleSize: number;
@@ -136,18 +143,6 @@ export function sampleVoters(voters: Pt[], n: number, seed: number): Pt[] {
   return idx.slice(0, n).map((i) => voters[i]);
 }
 
-function lastPrefs(ranks: number[][], alive: boolean[], m: number): number[] {
-  const last = new Array(m).fill(0);
-  for (const r of ranks) {
-    for (let k = r.length - 1; k >= 0; k--)
-      if (alive[r[k]]) {
-        last[r[k]] += 1;
-        break;
-      }
-  }
-  return last;
-}
-
 /** Winner index among alive if it holds a strict majority of first prefs, else -1. */
 function fpMajority(bars: number[], alive: boolean[]): number {
   const total = bars.reduce((s, c) => s + c, 0);
@@ -170,6 +165,11 @@ function traceCount(
   // Nash shows the running geometric mean of ratings (product in log-space).
   const nashAcc = new Array(m).fill(0);
   const frames: TraceFrame[] = [{ caption: { key: 'replay.count.start' }, bars: bars.slice() }];
+  const readUp = readFromTheBottom(
+    ranks,
+    m,
+    cands.map((c) => c.name)
+  );
   ranks.forEach((r, vi) => {
     const params: Record<string, string | number> = { n: vi + 1 };
     let key = 'replay.count.plurality';
@@ -190,10 +190,10 @@ function traceCount(
       key = 'replay.count.approval';
       params.cand = approved.join(', ') || '—';
     } else if (rule === 'anti_plurality') {
-      const lastIdx = r[m - 1];
+      const lastIdx = readUp[vi].at(-1);
       for (let i = 0; i < m; i++) if (i !== lastIdx) bars[i] += 1;
       key = 'replay.count.antiPlurality';
-      params.cand = cands[lastIdx].name;
+      params.cand = lastIdx === undefined ? '—' : cands[lastIdx].name;
     } else if (rule === 'dowdall') {
       r.forEach((c, rank) => (bars[c] += 1 / (rank + 1)));
       key = 'replay.count.dowdall';
@@ -235,7 +235,13 @@ function traceCount(
 // ── elim ────────────────────────────────────────────────────────────────────
 interface ElimSpec {
   bars: (ranks: number[][], alive: boolean[], m: number) => number[];
-  doomed: (ranks: number[][], alive: boolean[], m: number, bars: number[]) => number[];
+  doomed: (
+    ranks: number[][],
+    alive: boolean[],
+    m: number,
+    bars: number[],
+    names: readonly string[]
+  ) => number[];
   majority: boolean; // short-circuit when a first-pref majority appears
   roundKey: string;
 }
@@ -257,8 +263,8 @@ const ELIM_SPECS: Partial<Record<Rule, ElimSpec>> = {
     bars: pluralityCounts,
     majority: true,
     roundKey: 'replay.elim.coombsRound',
-    doomed: (ranks, alive, m) => {
-      const last = lastPrefs(ranks, alive, m);
+    doomed: (ranks, alive, m, _bars, names) => {
+      const last = lastPlaces(ranks, alive, m, names);
       let max = -1;
       for (let i = 0; i < m; i++) if (alive[i] && last[i] > max) max = last[i];
       const d: number[] = [];
@@ -318,7 +324,13 @@ function traceElimGeneric(
         return frames;
       }
     }
-    const doomed = spec.doomed(ranks, alive, m, bars);
+    const doomed = spec.doomed(
+      ranks,
+      alive,
+      m,
+      bars,
+      cands.map((c) => c.name)
+    );
     frames.push({
       caption: {
         key: spec.roundKey,
@@ -359,8 +371,10 @@ function traceTwoRound(cands: NamedPt[], ranks: number[][], m: number): TraceFra
     });
     return frames;
   }
-  const order = counts.map((_, i) => i).sort((a, b) => counts[b] - counts[a]);
-  const [a, b] = [order[0], order[1]];
+  // The finalists as the engine takes them (winTwoRound).
+  const names = cands.map((c) => c.name);
+  const a = bestIndex(counts, names);
+  const b = bestOther(counts, names, [a]);
   const alive: boolean[] = new Array(m).fill(false);
   alive[a] = true;
   alive[b] = true;
@@ -591,14 +605,11 @@ function traceRaynaud(cands: NamedPt[], ranks: number[][], m: number): TraceFram
 function tracePairwise(cands: NamedPt[], ranks: number[][], m: number, rule: Rule): TraceFrame[] {
   const wins = new Array(m).fill(0);
   const frames: TraceFrame[] = [{ caption: { key: 'replay.pairwise.start' }, bars: wins.slice() }];
+  const beats = pairwise(ranks, m); // the engine's own duel count
   for (let i = 0; i < m; i++)
     for (let j = i + 1; j < m; j++) {
-      let av = 0;
-      let bv = 0;
-      for (const r of ranks) {
-        if (r.indexOf(i) < r.indexOf(j)) av++;
-        else bv++;
-      }
+      const av = beats[i][j];
+      const bv = beats[j][i];
       // A tied duel is a win for neither: the bars count duels won outright, which is
       // what explainWinner reads to say whether the winner beat everyone.
       let w = -1;
@@ -716,7 +727,11 @@ function traceMJ(cands: NamedPt[], ranks: number[][], scores: number[][], m: num
 // ── lottery ─────────────────────────────────────────────────────────────────
 function traceLottery(cands: NamedPt[], ranks: number[][], m: number): TraceFrame[] {
   const counts = pluralityCounts(ranks, new Array(m).fill(true), m);
-  const w = argmax(counts);
+  // The engine's stand-in for the draw is plurality's winner: the caption names the same.
+  const w = bestIndex(
+    counts,
+    cands.map((c) => c.name)
+  );
   return [
     { caption: { key: 'replay.lottery.shares' }, bars: counts.slice() },
     {
@@ -765,7 +780,7 @@ export function buildTraceFromBallots(
 ): VoteTrace {
   const m = cands.length;
   const family = FAMILY_OF[rule];
-  const winner = ruleWinnerFromRanks(
+  const { winner, draws } = countWithLot(
     ranks,
     m,
     rule,
@@ -787,5 +802,10 @@ export function buildTraceFromBallots(
   else frames = traceElimGeneric(cands, ranks, m, ELIM_SPECS[rule]!);
 
   frames[frames.length - 1] = engineVerdict(frames[frames.length - 1], winner, cands, family);
-  return { family, rule, frames, winner, unitKey: UNIT_OF[rule], sampleSize };
+  // A runoff place is told where the finalists are named (the beat before last) and again,
+  // with any draw for the win, at the end.
+  const places = draws.filter((d) => d.place === 'runoff');
+  if (places.length) frames[frames.length - 2] = { ...frames[frames.length - 2], lot: places };
+  if (draws.length) frames[frames.length - 1] = { ...frames[frames.length - 1], lot: draws };
+  return { family, rule, frames, winner, draws, unitKey: UNIT_OF[rule], sampleSize };
 }

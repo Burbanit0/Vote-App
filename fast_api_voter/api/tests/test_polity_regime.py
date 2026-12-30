@@ -77,8 +77,8 @@ def test_the_president_is_offered_only_term_limits_the_regime_act_can_live_with(
     without = dataclasses.replace(config, regime=dataclasses.replace(config.regime, enabled=False))
     assert "(null: no limit); it may be: 1, 2, 3, null" in articles_text(without)
     change = Proposal(article="institutions.president_term_limit", value=3, proposer=30, tick=4, threshold=0.5, reason="")
-    assert "null" not in ballot_user_prompt(change, tick=5, old=2, members=30, memory="")  # nor is the voter told of it
-    assert "(null: no limit) -- from null to 3" in ballot_user_prompt(change, tick=5, old=None, members=30, memory="")
+    assert "null" not in ballot_user_prompt(change, tick=5, old=2, members=30, memory="", config=config)  # nor is the voter told of it
+    assert "(null: no limit) -- from null to 3" in ballot_user_prompt(change, tick=5, old=None, members=30, memory="", config=config)
 
 
 def test_every_agent_prompt_shows_the_fields_its_call_is_held_to() -> None:

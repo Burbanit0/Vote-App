@@ -31,6 +31,11 @@ const base: PolityCtx = {
   setLens: vi.fn(),
   citizen: null,
   setCitizen: vi.fn(),
+  view: 'replay',
+  setView: vi.fn(),
+  entry: null,
+  openEntry: vi.fn(),
+  showCitizen: vi.fn(),
   frame: undefined,
   frameLoading: false,
 };

@@ -23,16 +23,19 @@ import {
   ballotFrom,
   ballotSpace,
   electorateBallots,
+  orderOf,
+  PAPER_NAMES,
   type Ballot,
   type BallotLanguage,
   type BallotOptions,
 } from './ballotLanguages';
+import { bestIndex } from './tieLot';
 
 export const CANDIDATES: NamedPt[] = [
-  { name: 'Alice', x: -0.6, y: 0.0 },
-  { name: 'Bruno', x: 0.6, y: 0.1 },
-  { name: 'Carla', x: 0.0, y: 0.05 },
-  { name: 'Diane', x: -0.15, y: 0.5 },
+  { name: PAPER_NAMES[0], x: -0.6, y: 0.0 },
+  { name: PAPER_NAMES[1], x: 0.6, y: 0.1 },
+  { name: PAPER_NAMES[2], x: 0.0, y: 0.05 },
+  { name: PAPER_NAMES[3], x: -0.15, y: 0.5 },
 ];
 
 export const VOTER_COUNT = 41;
@@ -53,13 +56,12 @@ export const ELECTORATE: number[][] = computeScores(
  */
 export const ELECTORATE_FIRST_CHOICE: number[] = (() => {
   const counts = CANDIDATES.map(() => 0);
-  for (const a of ELECTORATE) {
-    let top = 0;
-    for (let i = 1; i < a.length; i++) if (a[i] > a[top]) top = i;
-    counts[top] += 1;
-  }
+  for (const a of ELECTORATE) counts[orderOf(a)[0]] += 1;
   return counts;
 })();
+
+/** The candidate whose camp leads: the one plurality elects from these first choices. */
+export const campLeader = (camps: readonly number[]): number => bestIndex(camps, PAPER_NAMES);
 
 /**
  * Your starting opinion: a centre-left voter who finds Carla best and Bruno
@@ -212,6 +214,5 @@ export function pivot(
 /** Your rank of a candidate: 1 = your favourite. 0 when the index is unknown. */
 export function yourRankOf(you: number[], candidate: number): number {
   if (candidate < 0) return 0;
-  const order = you.map((_, i) => i).sort((a, b) => you[b] - you[a] || a - b);
-  return order.indexOf(candidate) + 1;
+  return orderOf(you).indexOf(candidate) + 1;
 }

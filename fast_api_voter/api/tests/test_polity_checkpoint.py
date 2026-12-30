@@ -319,7 +319,7 @@ def test_every_tick_state_field_has_a_checkpoint_key(tmp_path):
     # dynamics_rng_state (S4.3), legislature (S4.2) and constitution (ADR-015) are written only
     # for runs that use them (last_ballots, ADR-020; the regime stream and a standing refusal, ADR-022).
     only_when_used = {
-        "dynamics_rng_state", "legislature", "constitution", "last_ballots", "regime_rng_state", "refusal_declared",
+        "dynamics_rng_state", "legislature", "constitution", "last_ballots", "last_candidates", "regime_rng_state", "refusal_declared",
         "campaign_rng_state", "demography_rng_state",  # ADR-035: written only when citizens are replaced
         "rewiring_rng_state", "graph_edges",  # ADR-036: written only when the ties rewire
         "leaders_rng_state",  # ADR-040: written only when the leaders move

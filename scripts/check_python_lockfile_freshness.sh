@@ -76,6 +76,14 @@ CHECKS = [
     ('requirements-dev.txt', 'requirements-dev.lock.txt'),
 ]
 
+# The CI tools' own locks, `<name>.in` -> `<name>.txt`. Absent in the ci-local
+# backend container, which copies no .github directory.
+TOOLS = '../.github/requirements'
+TOOL_LOCKS = []
+if os.path.isdir(TOOLS):
+    TOOL_LOCKS = [f'{TOOLS}/{f[:-3]}.txt' for f in sorted(os.listdir(TOOLS)) if f.endswith('.in')]
+    CHECKS += [(lock[:-4] + '.in', lock) for lock in TOOL_LOCKS]
+
 problems = []
 for src, lock in CHECKS:
     src_pins = parse_pins(src)
@@ -104,11 +112,11 @@ def unhashed(path):
     return bad
 
 
-for lock in ('requirements.lock.txt', 'requirements-dev.lock.txt'):
+for lock in ['requirements.lock.txt', 'requirements-dev.lock.txt', *TOOL_LOCKS]:
     for name in unhashed(lock):
         problems.append(f"{name}: {lock} has no --hash for it (compile with --generate-hashes)")
 
-INSTALL_RE = re.compile(r'install\b.*-r\s+\S*requirements(-dev)?\.lock\.txt')
+INSTALL_RE = re.compile(r'install\b.*-r\s+(\S*requirements(-dev)?\.lock\.txt|\.github/requirements/|/tmp/semgrep\.txt)')
 
 
 def scan_targets():
@@ -144,6 +152,7 @@ if problems:
     print("Regenerate with (from fast_api_voter/):", file=sys.stderr)
     print("  uv pip compile --python-platform linux --python-version 3.14 requirements.txt --generate-hashes -o requirements.lock.txt", file=sys.stderr)
     print("  uv pip compile --python-platform linux --python-version 3.14 requirements.txt requirements-dev.txt -c requirements.lock.txt --generate-hashes -o requirements-dev.lock.txt", file=sys.stderr)
+    print("A CI tool's lock, from .github/requirements/: its own header carries the command.", file=sys.stderr)
     sys.exit(1)
 
 print("Python lockfiles match the direct pins in requirements.txt/requirements-dev.txt.")

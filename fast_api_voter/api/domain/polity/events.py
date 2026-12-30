@@ -159,6 +159,9 @@ class ElectionInvalidated(Event):
     candidate_ids: list[int]
     barred_candidate_ids: list[int]
     next_attempt_tick: int
+    # No `abstained` count here: a new whole number on a public event reaches the agents' prompts.
+    abstained_by: dict[str, int] = OMIT
+    returned_blank: int = OMIT  # ADR-051, as on Elected
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -170,6 +173,8 @@ class Elected(Event):
     attempt: int = OMIT  # present when blank_vote_competitive
     forced: int = OMIT
     abstained: int = OMIT  # S4.1: voters who stayed home, present once any did
+    abstained_by: dict[str, int] = OMIT  # why, present with `abstained`; see _abstention_causes
+    returned_blank: int = OMIT  # ADR-051: those who gave up or left and came back to vote blank, present once any did
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -182,6 +187,8 @@ class ElectionNoWinner(Event):
     forced: int = OMIT
     reason: str = OMIT  # "no_candidates" when the field was empty
     abstained: int = OMIT
+    abstained_by: dict[str, int] = OMIT
+    returned_blank: int = OMIT  # ADR-051, as on Elected
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -212,6 +219,7 @@ class LegislativeResult(Event):
     votes: dict[int, float]
     blank_count: int
     abstained: int = OMIT  # ADR-021: disengaged and exited citizens, present once any stayed home
+    abstained_by: dict[str, int] = OMIT  # why, present with `abstained`
     deserted: int = OMIT  # ADR-024: voters who left a party below the threshold, present while strategic voting is on
     sincere_votes: dict[int, float] = OMIT  # ADR-024: the vote before desertion (the poll), present with `deserted`
 
@@ -316,6 +324,53 @@ class MandateDeviationRecorded(Event):
     office: str  # Office value, e.g. "president"
     deviation: float | None
     unified_deviation: float | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class PressStory(Event):
+    """ADR-046: the tick's own story, one per seated president while `vote.press_reach` is above 0: the distance between the
+    president's pledge and where they now stand, and how many citizens read the press. Its readers are told this gap, unless
+    a `press_chosen` follows: then they are told that one's."""
+
+    EVENT_TYPE = "press_story"
+    office: str  # Office value, e.g. "president"
+    gap: float  # unified_mandate_deviation, 0.0 for a holder with no pledge or no position yet
+    readers: int  # citizens who read the press (reach x population, fixed per citizen for the run)
+
+
+@dataclass(frozen=True, kw_only=True)
+class PressNews(Event):
+    """ADR-046 (press-news-attention.md): the story the editor ran this tick (`vote.press_editor`), the one its readers
+    keep in mind until the next. The last three fields are the model journalist's (news_journalist.py), the provenance only when it was asked."""
+
+    EVENT_TYPE = "press_news"
+    LLM_DECISION = True
+    kind: str  # press_story.BILL, PLEDGE or SCANDAL, or newsroom.PETITION, RUPTURE or CONFIDENCE
+    issues: list[int]
+    story_tick: int  # when what it tells happened
+    bill_id: int = OMIT
+    moved: int = OMIT  # readers whose views moved toward the bill, present the first time a bill runs under press_opinion
+    offered: list[str] = OMIT  # the kinds it could run, in the order listed
+    headline: str = OMIT  # "" when there was one story to run, or on a fallback
+    provenance: LlmProvenance = OMIT
+
+
+@dataclass(frozen=True, kw_only=True)
+class PressChosen(Event):
+    """ADR-046 step 5c: the story the model journalist ran this tick, picked from the term's `press_story` events
+    (`vote.press_journalist`). `story_event_id` is the cited `press_story`; `figure` is its gap, the one the
+    ballot, the approval and the briefings read until the next story. When the call failed, `provenance.llm_fallback` is 1 and
+    the story is this tick's own (the rule-only press)."""
+
+    EVENT_TYPE = "press_chosen"
+    LLM_DECISION = True
+    office: str  # Office value, e.g. "president"
+    story_event_id: int
+    story_tick: int
+    figure: float
+    framing: str  # one of llm_schemas.FRAMINGS, "" on a fallback
+    headline: str  # "" on a fallback
+    provenance: LlmProvenance
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -480,6 +535,7 @@ class BillEnacted(Event):
     old_values: list[float]
     new_values: list[float]
     enacted: int  # bills enacted so far in the run, this one included
+    overridden: int = OMIT  # ADR-048: 1 when the president would have blocked it and the assembly carried it past them
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -490,6 +546,18 @@ class PolicyStatus(Event):
     policy: list[float]
     median_distance: float
     mean_citizen_distance: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class BudgetStatus(Event):
+    """Yearly, with budget.enabled: the books of the year just ended (budget.py, ADR-053; at tick 0, the balanced
+    opening), in years of the run's starting budget. The year's deficit is spending - revenue + interest."""
+
+    EVENT_TYPE = "budget_status"
+    spending: float
+    revenue: float
+    interest: float  # on the debt owed when the year opened
+    debt: float  # owed after this year's deficit; below 0, savings
 
 
 # ── dynamic citizens (S4.3) ───────────────────────────────────────────────
@@ -631,6 +699,7 @@ class AmendmentProposed(Event):
     old: Any
     reason: str
     threshold: float  # the share of the chamber the yes votes must beat (constitution.threshold_for)
+    by: str = OMIT  # ADR-047: "citizen" for a citizen initiative; absent for the president's proposals
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -701,6 +770,15 @@ class PartyRepositioned(Event):
 
 
 @dataclass(frozen=True, kw_only=True)
+class PresidentRepositioned(Event):
+    """ADR-049: the sitting president moved `shift` far toward the citizens' mean position, to `platform`."""
+
+    EVENT_TYPE = "president_repositioned"
+    shift: float
+    platform: list[float]
+
+
+@dataclass(frozen=True, kw_only=True)
 class AmendmentResolved(Event):
     """The chamber's tally of the pending amendment: ratified, or not."""
 
@@ -729,6 +807,45 @@ class ReferendumHeld(Event):
     passed: int
 
 
+@dataclass(frozen=True, kw_only=True)
+class StakeholdersDrawn(Event):
+    """ADR-047: who the citizens with a stake are, and their goals. `order` ranks every citizen: the stakeholders are
+    the first `count` in it who have not left for good, so one who exits is followed by the next."""
+
+    EVENT_TYPE = "stakeholders_drawn"
+    count: int
+    order: list[int]
+    goals: list[str]  # aligned with `order`
+
+
+@dataclass(frozen=True, kw_only=True)
+class StakeholderTurnTaken(Event):
+    """ADR-047: one stakeholder's turn: their goal and whether it is met as they choose, each lever they pulled and
+    what the kernel made of it, in their own words."""
+
+    EVENT_TYPE = "stakeholder_turn"
+    LLM_DECISION = True
+    goal: str
+    goal_met: int
+    pressure: str  # the act chosen: none, launch, sign, mobilize (the pressure_action the accountability phase applies)
+    party_move: str  # the move the kernel applied ("join 2", "leave", "found 5"), "" for none or refused
+    stand: str  # "declared", "refused: <why>", or "" when they did not ask
+    initiative: str  # "proposed", "closed: <why>", or "" when they proposed none
+    message_to: int  # the recipient of their private message, -1 for none
+    rationale: str
+    note_to_self: str
+    provenance: LlmProvenance
+
+
+@dataclass(frozen=True, kw_only=True)
+class PrivateMessageSent(Event):
+    """ADR-047: a stakeholder's private message; only its recipient reads it, at their next turn (agents.AgentMemory)."""
+
+    EVENT_TYPE = "private_message"
+    to: int
+    text: str
+
+
 # ── registry ──────────────────────────────────────────────────────────────
 
 EVENT_CLASSES: tuple[type[Event], ...] = (
@@ -738,9 +855,12 @@ EVENT_CLASSES: tuple[type[Event], ...] = (
     ScandalOccurred, EconomicShockTick, ReactionToEvent, RepresentativeResponse, MandateDeviationRecorded,
     PressureAction, PetitionLaunched, PetitionSigned, LegitimacyUpdated, ConfidenceVoteTriggered,
     ConfidenceVoteResult, PetitionExpired, Recalled, SortitionRotation, ChamberDeliberation,
-    OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus,
+    OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus, BudgetStatus,
     AgentTurn, VoteIntentionPoll, ConstitutionAmended, AmendmentProposed, AmendmentVote, AmendmentResolved, ForumPost,
     ReferendumHeld, EngagementUpdated, ExtraLegalAct, CampaignRun, PartyFounded, PartyDissolved, PartyRepositioned,
+    PresidentRepositioned,
+    StakeholdersDrawn, StakeholderTurnTaken, PrivateMessageSent,
+    PressStory, PressChosen, PressNews,
 )
 
 EVENT_TYPES: dict[str, type[Event]] = {cls.EVENT_TYPE: cls for cls in EVENT_CLASSES}

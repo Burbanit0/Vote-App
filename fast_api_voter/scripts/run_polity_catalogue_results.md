@@ -82,7 +82,10 @@ box. A cut that leaves a side open is written as `>=` or `<=`.
 ## What this does not show
 
 - One run per point: the seed is a nuisance variable that PRIM is not told about, so a box mixes a setting's effect with
-  seed noise. Ten seeds per point would cost ten times as much (about 80 minutes).
+  seed noise. Measured since with ten seeds per point ([EXP-033](../../docs/exploration/EXP-033-institutional-catalogue-ten-seeds.md),
+  2026-12-18, profile version 7): three of the boxes' institutional cuts were tested; plurality and two-round favouring
+  realignment holds, the method and seat-rule cut for alternation and largest remainder for stasis do not. The boxes' other cuts
+  were not tested, and the profile has changed since this sweep, so the comparison does not say whether these boxes were seed noise.
 - 15 years is one block of the block-wise label (blocks of 8 to 16 years), so a run is read as one story whatever its
   length; the 30-year runs of ADR-035 read as three blocks.
 - "Electorate polarization" has no knob (nothing sets the initial spread of views): the dimension is the pressure that

@@ -16,6 +16,7 @@ from enum import Enum
 import numpy as np
 
 from api.domain.polity.config import CitizensConfig
+from api.domain.polity.press_story import NewsStory
 
 
 ACTIVE, DISENGAGED, EXITED = "active", "disengaged", "exited"
@@ -69,6 +70,9 @@ class Citizen:
     # rule for a successor). mandates_served itself stays every presidency won, which is what "a former
     # officeholder" reads (declare_candidacy's keep_record).
     short_terms: int = 0
+    # ADR-049: whether their last presidential win came from outside a party nomination; cleared when a recall
+    # calls a snap election.
+    won_as_outsider: bool = False
     pledged_platform: tuple[float, ...] | None = None
     revealed_position: tuple[float, ...] | None = None
     # v4 Lot 2: same "add now to avoid a schema migration later" precedent as the
@@ -103,6 +107,18 @@ class Citizen:
     petition_open_since_tick: int | None = None
     petition_signers: frozenset[int] = frozenset()
     petition_cooldown_until_tick: int | None = None
+    press_ledger: tuple[tuple[int, int, float], ...] | None = None
+    """ADR-046 step 5c: officeholder-scoped, like the petition state: the president's `press_story` figures this holding,
+    one (tick, event_id, gap) per tick, oldest first. None unless `vote.press_journalist` is on, and cleared at seating."""
+    press_figure: float | None = None
+    """ADR-046 step 5c: the gap of the story the journalist last ran about this president, which stands until the next one:
+    the ballot, the approval and the briefings read it. None unless `vote.press_journalist` is on, and cleared at seating."""
+    press_news: NewsStory | None = None
+    """The story the scripted editor last ran while this president sat (`vote.press_editor`), which stands until the next one:
+    the winner of an election takes it over."""
+    own_priorities: tuple[float, ...] | None = None
+    """A press reader's own issue weights while a story has them weigh its issues more (`vote.press_attention`); None when
+    `issue_priorities` are their own."""
     # v5 Lot 3 (§8): citizen-level, NOT officeholder-scoped -- unlike
     # street_pressure/legitimacy_capital/petition state, a citizen's own
     # residual awareness of a scandal or economic shock has no natural

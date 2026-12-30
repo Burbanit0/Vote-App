@@ -324,3 +324,24 @@ def test_a_snap_election_records_the_recalled_president_as_the_one_it_judges(tmp
     rerun = load_checkpoint(tmp_path / "snap" / "checkpoint.json").state.pending_rerun
     recalled = next(e for e in _events(tmp_path / "snap" / "events.jsonl") if e["event_type"] == "recalled")
     assert rerun is not None and rerun.incumbent_id == recalled["citizen_id"]
+
+
+@pytest.mark.parametrize("blank_enabled", [True, False])
+def test_the_election_tally_names_every_candidate_on_offer(tmp_path: Path, monkeypatch, blank_enabled: bool) -> None:
+    # D4: a short LLM ballot needs the field named, or a candidate nobody ranks drops out of a points count.
+    offered: list[list[str]] = []
+    monkeypatch.setattr(engine, "get_presidential_winner", lambda ballots, method, *, candidates: offered.append(candidates))
+    config = load_config()
+    config = dataclasses.replace(
+        config, institutions=dataclasses.replace(config.institutions, blank_vote_enabled=blank_enabled),
+    )
+    candidates = [_citizen(cid, (0.5,), (1.0,), party=cid - 1) for cid in (1, 2)]
+    for candidate in candidates:
+        candidate.ambition_score = 1.0
+    electors = [_citizen(cid, (0.5,), (1.0,), threshold=0.9) for cid in range(3, 12)]
+    with Journal(tmp_path / "run.jsonl", run_id="r") as journal:
+        engine._hold_presidential_election(
+            [*candidates, *electors], [Party(party_id=0, platform=(0.5,)), Party(party_id=1, platform=(0.5,))],
+            config, journal, tick=0, llm_client=None,
+        )
+    assert offered == [[candidate_label(c) for c in candidates] + ([BLANK_LABEL] if blank_enabled else [])]

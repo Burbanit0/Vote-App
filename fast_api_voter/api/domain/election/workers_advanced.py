@@ -12,7 +12,6 @@ import itertools
 import math
 import random as _random
 from collections import Counter
-from operator import itemgetter
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as _np
@@ -279,7 +278,7 @@ def _demographic_turnout_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
     seed           = int(data.get("seed", 42))
     primary_method = str(data.get("method", "plurality"))
     correct_flag   = bool(data.get("correct_for_turnout", True))
-    cand_specs     = data.get("candidates", _DT_DEFAULT_CANDIDATES)[:6]
+    cand_specs     = data.get("candidates", _DT_DEFAULT_CANDIDATES)[:8]
     if err := reject_unknown_methods([primary_method], DT_METHODS):
         return err
 
@@ -377,7 +376,7 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -430,7 +429,7 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
                 comp_vote[vid] = _NULL
                 null_count += 1
             elif r < rel_null + rel_rnd:
-                comp_vote[vid] = noise_rng.choice(cand_names)
+                comp_vote[vid] = noise_rng.choice(sorted(cand_names))
                 rnd_count += 1
             else:
                 comp_vote[vid] = sincere_vote[vid]
@@ -544,7 +543,7 @@ def _sortition_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     # Pydantic may pass null for the whole stratification object — guard.
     strat_cfg   = data.get("stratification") or {}
@@ -1078,7 +1077,7 @@ def _deliberation_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -1370,7 +1369,14 @@ def _pi_banzhaf(
         name: round(critical_counts[name] / total_critical, 6) if total_critical else 0.0
         for name in names
     }
-    return banzhaf, critical_counts, viable
+    return banzhaf, critical_counts, _pi_smallest_first(viable)
+
+
+def _pi_smallest_first(viable: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Smallest coalitions first, equal sizes by lot: the reply's first 50 follow no listing."""
+    lot = tie_lot.ranking({tuple(c["parties"]) for c in viable}, lambda k: -len(k))
+    place = {k: i for i, k in enumerate(lot)}
+    return sorted(viable, key=lambda c: place[tuple(c["parties"])])
 
 
 def _pi_party_results(
@@ -1430,7 +1436,9 @@ def _pi_note(party_results: List[Dict[str, Any]]) -> str:
     if not party_results:
         return "Aucun parti fourni."
 
-    top = max(party_results, key=itemgetter("shapley_index"))
+    by_name = {p["name"]: p for p in party_results}
+    # Equal power is common (three parties, any two a majority): the lot, not the first listed.
+    top = by_name[tie_lot.best(by_name, lambda n: by_name[n]["shapley_index"])]
     note = (
         f"Shapley-Shubik 1954 : le parti '{top['name']}' détient "
         f"{round(top['shapley_index']*100, 1)}% du pouvoir de coalition "

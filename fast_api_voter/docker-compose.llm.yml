@@ -69,18 +69,18 @@ name: polity-vllm   # explicit, distinct from docker-compose.yml / .ollama.yml
 
 services:
   vllm:
-    # v0.35.0 (pushed 2026-12-08, amd64), the latest stable tag when it was pinned, measured against
-    # 0.31.0 with these flags in scripts/check_vllm_035_bump_results.md. Was v0.31.0 until then
-    # (scripts/check_vllm_031_bump_results.md). It passes the two-minute probe (48/50) only because the
-    # client sends each schema as its grammar (ADR-041): v0.32.0 to v0.34.0 failed it, since with
-    # `disable_any_whitespace` (below) they emit fully compact JSON (EXP-025, EXP-026), and v0.35.0
-    # still does for a schema. Things moved against 0.31.0 that are not resolved, see the
-    # results doc: a 256-token thinking budget no longer leaves room for the answer (2048 is fine), and
-    # the chamber answers move under the production cap. Rollback: v0.31.0.
+    # v0.36.0 (published 2026-12-25, amd64), the latest stable tag when it was pinned, measured against
+    # 0.35.0 with these flags in scripts/check_vllm_036_bump_results.md. Was v0.35.0 until then
+    # (scripts/check_vllm_035_bump_results.md). It passes the two-minute probe (48/50) only because the
+    # client sends each schema as its grammar (ADR-041): since v0.32.0, `disable_any_whitespace` (below)
+    # makes a schema's answer fully compact JSON (EXP-025, EXP-026), and v0.36.0 still does. The
+    # 256-token thinking-budget check is not stable on either version (see the results doc; 2048, the
+    # production budget, is fine). Still open from the 0.35.0 bump: the chamber answers move under the
+    # production cap against 0.31.0 (check_vllm_035_bump_results.md). Rollback: v0.35.0.
     # It still warns that `--model` will be removed in a future version: move to the positional form
     # when a release does.
     # Run the two-minute probe before any bump.
-    image: vllm/vllm-openai:v0.35.0
+    image: vllm/vllm-openai:v0.36.0
     container_name: vllm-polity
     command:
       - "--model"

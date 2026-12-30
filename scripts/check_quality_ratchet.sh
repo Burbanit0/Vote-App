@@ -1,33 +1,37 @@
 #!/usr/bin/env bash
 # scripts/check_quality_ratchet.sh — the code-quality debt may shrink, never grow.
 #
-# audit.yml's `code-quality` job runs vulture, radon, knip and jscpd, all with
-# `continue-on-error: true`. That was the right call when they were added (the
-# repo had never done a cleanup pass), but a signal that can never fail is a
-# signal nobody reads — it decays into decoration, which is how the e2e suite
-# rotted for two months.
+# vulture, radon, knip, jscpd and the others never fail on their own findings.
+# That was the right call when they were added (the repo had never done a cleanup
+# pass), but a signal that can never fail is a signal nobody reads — it decays
+# into decoration, which is how the e2e suite rotted for two months.
 #
 # The middle ground is a ratchet: record today's counts, then fail only when a
-# count INCREASES. Existing debt is grandfathered, new debt is not. No tool is
-# re-run here — this reads the .txt files the job already `tee`s, so the ratchet
-# costs zero extra CI seconds.
+# count INCREASES. Existing debt is grandfathered, new debt is not. The tools are
+# run from here (--measure), so CI and a local run measure the same way.
 #
 # It also fails when a count DROPS, on purpose: a baseline that only a human
 # remembers to lower never gets lowered, and the ratchet loosens by one finding
-# every time someone cleans up. `--update` rewrites the file for you, so the fix
-# is one command, not a hand-edited JSON.
+# every time someone cleans up. `--lower` measures and rewrites the file for you,
+# so the fix is one command, not a hand-edited JSON.
 #
 # Usage:
-#   ./scripts/check_quality_ratchet.sh            # check (CI)
-#   ./scripts/check_quality_ratchet.sh --update   # accept current counts as the new baseline
+#   ./scripts/check_quality_ratchet.sh --measure  # run the tools, then check (CI)
+#   ./scripts/check_quality_ratchet.sh --lower    # run the tools, then lower the baseline;
+#                                                 # writes nothing if any count rose
+#   ./scripts/check_quality_ratchet.sh            # check the reports already there
+#   ./scripts/check_quality_ratchet.sh --update   # accept the reports' counts, higher ones included
+#
+# Measuring needs Python 3.14 with requirements-dev.lock.txt installed (PYTHON=<path> to
+# point at it) and voter-app's node_modules (`npm ci`).
 #
 # MEASURE THE BASELINE ON AN UP-TO-DATE BRANCH. CI runs these tools on the
 # PR's merge result, so a branch cut before someone else's merge produces
 # counts CI will not reproduce. The first version of this file was measured on a
 # branch one merge behind and disagreed with CI by exactly one finding — the new
-# file the missing merge had added. Rebase on develop before --update.
+# file the missing merge had added. Merge polity before --lower.
 #
-# Expects, relative to the repo root (produced by the code-quality job):
+# Reads, relative to the repo root (written by --measure):
 #   fast_api_voter/vulture.txt  fast_api_voter/radon.txt  fast_api_voter/deptry.txt
 #   voter-app/knip.txt          jscpd.txt          voter-app/sonarjs.txt
 #   fast_api_voter/mypy-scripts.txt (strict mypy over fast_api_voter/scripts/*.py, top level only)
@@ -44,12 +48,83 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 
 BASELINE=".github/quality-baseline.json"
-UPDATE=0
-[[ "${1:-}" == "--update" ]] && UPDATE=1
+PYTHON=${PYTHON:-python}
+MEASURE=0 LOWER=0 UPDATE=0
+case "${1:-}" in
+  "") ;;
+  --measure) MEASURE=1 ;;
+  # Never from reports left by an earlier run: lowering measures first.
+  --lower) MEASURE=1 LOWER=1 ;;
+  --update) UPDATE=1 ;;
+  *) echo "usage: $0 [--measure|--lower|--update]" >&2; exit 2 ;;
+esac
+
+# run <report> <dir> <exit codes meaning "it ran"> <command...>
+# A tool that did not run leaves an empty report, which counts as 0: a fall in debt that
+# --lower would write down. So stop on any other exit code, and on a non-zero one with
+# nothing on stdout (Node's uncaught errors exit 1, like findings do).
+run() {
+  local report="$REPO_ROOT/$1" dir="$2" ok="$3" rc=0
+  shift 3
+  echo "── $(basename "$report")"
+  (cd "$dir" && "$@") | tee "$report" || rc=${PIPESTATUS[0]}
+  [[ " $ok " == *" $rc "* && ($rc -eq 0 || -s $report) ]] || {
+    echo "🔴 '$*' exited $rc: it did not measure anything. Nothing was compared or written." >&2
+    exit 1
+  }
+}
+
+measure() {
+  # run() changes directory: a relative PYTHON would stop resolving.
+  PYTHON=$("$PYTHON" -c 'import sys; print(sys.executable)')
+  # Another Python or another tool version gives other counts than CI's.
+  "$PYTHON" - <<'PY'
+import importlib.metadata as md, json, re, sys
+
+lock = open("fast_api_voter/requirements-dev.lock.txt", encoding="utf-8").read()
+wrong = [] if sys.version_info[:2] == (3, 14) else [f"Python {sys.version.split()[0]} (CI: 3.14)"]
+for name in ("vulture", "radon", "deptry", "mypy"):
+    want = re.search(rf"^{name}==([^\s;\\]+)", lock, re.M).group(1)
+    try:
+        have = md.version(name)
+    except md.PackageNotFoundError:
+        have = "not installed"
+    if have != want:
+        wrong.append(f"{name} {have} (lock: {want})")
+npm = json.load(open("voter-app/package-lock.json", encoding="utf-8"))["packages"]
+for name in ("knip", "eslint", "eslint-plugin-sonarjs"):
+    want = npm[f"node_modules/{name}"]["version"]
+    try:
+        with open(f"voter-app/node_modules/{name}/package.json", encoding="utf-8") as f:
+            have = json.load(f)["version"]
+    except FileNotFoundError:
+        have = "not installed"
+    if have != want:
+        wrong.append(f"{name} {have} (lock: {want})")
+if wrong:
+    sys.exit("🔴 Not CI's tools: " + ", ".join(wrong) + ".\n   Install fast_api_voter/requirements-dev.lock.txt "
+             "in a Python 3.14 environment, pass PYTHON=<its python>, and run `npm ci` in voter-app/.")
+PY
+  run fast_api_voter/vulture.txt fast_api_voter "0 3" "$PYTHON" -m vulture api/ .vulture_whitelist.py --config pyproject.toml
+  run fast_api_voter/radon.txt fast_api_voter "0" "$PYTHON" -m radon cc api/ -e "api/tests/*" -n C -s
+  # deptry reports on stderr.
+  run fast_api_voter/deptry.txt fast_api_voter "0 1" bash -c '"$0" -m deptry . 2>&1' "$PYTHON"
+  # fast_api_voter/scripts, outside the mypy gate on api/, under the same strict mypy.ini.
+  # --explicit-package-bases: two scripts import `scripts.run_polity_flagship`, which mypy
+  # otherwise sees twice and stops at.
+  run fast_api_voter/mypy-scripts.txt fast_api_voter "0 1" bash -c '"$0" -m mypy scripts/*.py --config-file mypy.ini --follow-imports=silent --explicit-package-bases' "$PYTHON"
+  run voter-app/knip.txt voter-app "0 1" ./node_modules/.bin/knip --no-progress
+  # eslint-plugin-sonarjs's full ruleset, which the blocking eslint.config.js does not run.
+  run voter-app/sonarjs.txt voter-app "0 1" ./node_modules/.bin/eslint -c eslint.sonarjs.config.js . --ext .js,.jsx,.ts,.tsx
+  run jscpd.txt . "0" npx --yes jscpd@5.4.0 --config .jscpd.json fast_api_voter/api voter-app/src
+}
+
+[[ $MEASURE -eq 1 ]] && measure
 
 # jscpd and knip colourise their output even when piped; the counts live inside
 # the escape sequences, so strip them before matching.
-strip_ansi() { sed -r 's/\x1B\[[0-9;]*[mGKHF]//g'; }
+# $'…' hands sed a literal escape character: not every sed reads \x1B.
+strip_ansi() { sed -E $'s/\x1B\\[[0-9;]*[mGKHF]//g'; }
 
 # A missing file means the tool's step never ran (a broken install, a renamed
 # path). Counting that as "0 findings" would let the ratchet pass green while
@@ -81,17 +156,25 @@ radon=$(strip_ansi < fast_api_voter/radon.txt | grep -cE '^[[:space:]]+[CMF] [0-
 # closing "Found N dependency issues." summary line has none, so it's never
 # double-counted).
 deptry=$(strip_ansi < fast_api_voter/deptry.txt | grep -cE 'DEP[0-9]{3}' || true)
+# A crash exits 1 like a finding does, and an empty report would read as 0.
+grep -qE 'No dependency issues found|Found [0-9]+ dependency issue' fast_api_voter/deptry.txt || {
+  echo "🔴 fast_api_voter/deptry.txt has no deptry summary line — nothing was checked." >&2
+  exit 1
+}
 
 # knip: sum its own section counts ("Unused exports (47)") rather than counting
 # entry lines — the entry format changes between knip versions, the headers don't.
 knip=$(strip_ansi < voter-app/knip.txt \
-  | grep -oE '^[A-Za-z].*\(([0-9]+)\)$' \
+  | { grep -oE '^[A-Za-z].*\(([0-9]+)\)$' || true; } \
   | sed -E 's/.*\(([0-9]+)\)$/\1/' \
   | awk '{s+=$1} END {print s+0}')
 
 # jscpd: its own summary line, "Found 49 clones."
 jscpd=$(strip_ansi < jscpd.txt | sed -nE 's/^Found ([0-9]+) clones\..*/\1/p' | tail -1)
-jscpd=${jscpd:-0}
+[[ -n "$jscpd" ]] || {
+  echo "🔴 jscpd.txt has no \"Found N clones\" line — nothing was checked." >&2
+  exit 1
+}
 
 # eslint-plugin-sonarjs (informational overlay, `npx eslint -c
 # eslint.sonarjs.config.js` — none of its rules run in the blocking
@@ -122,7 +205,7 @@ else
 fi
 
 if [[ $UPDATE -eq 1 ]]; then
-  python -c "
+  "$PYTHON" -c "
 import json, sys
 json.dump({'vulture': $vulture, 'radon_c_plus': $radon, 'deptry': $deptry, 'knip': $knip, 'jscpd_clones': $jscpd, 'sonarjs': $sonarjs, 'mypy_scripts': $mypy_scripts},
           open('$BASELINE', 'w'), indent=2)
@@ -139,10 +222,10 @@ fi
 
 # One python call does the compare + the report: the exit code and the table have
 # to agree, and splitting them across bash and python is how they drift apart.
-python - "$BASELINE" "$vulture" "$radon" "$deptry" "$knip" "$jscpd" "$sonarjs" "$mypy_scripts" <<'PY'
+"$PYTHON" - "$BASELINE" "$LOWER" "$vulture" "$radon" "$deptry" "$knip" "$jscpd" "$sonarjs" "$mypy_scripts" <<'PY'
 import json, sys
 
-baseline_path, *counts = sys.argv[1:]
+baseline_path, lower, *counts = sys.argv[1:]
 vulture, radon, deptry, knip, jscpd, sonarjs, mypy_scripts = (int(c) for c in counts)
 
 with open(baseline_path) as f:
@@ -188,12 +271,19 @@ if grown:
     print("   --explicit-package-bases lists every error).", file=sys.stderr)
     sys.exit(1)
 
+if shrunk and lower == "1":
+    base.update({key: now for _, key, now in rows})
+    with open(baseline_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(base, indent=2) + "\n")
+    print(f"✅ Lowered {baseline_path}. Commit it with this change.")
+    sys.exit(0)
+
 if shrunk:
     print("🟢 Debt went down — lock it in so the ratchet cannot loosen again:", file=sys.stderr)
     for label, was, now in shrunk:
         print(f"   {label}: {was} → {now}", file=sys.stderr)
     print("", file=sys.stderr)
-    print("   Run ./scripts/check_quality_ratchet.sh --update and commit", file=sys.stderr)
+    print("   Run ./scripts/check_quality_ratchet.sh --lower and commit", file=sys.stderr)
     print(f"   {baseline_path} with this change.", file=sys.stderr)
     sys.exit(1)
 

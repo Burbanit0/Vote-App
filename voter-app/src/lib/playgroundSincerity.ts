@@ -23,6 +23,7 @@ import {
   type Pt,
   type Rule,
 } from './playgroundVoting';
+import { countWithLot, type LotDraw } from './lotDraws';
 import { LEADER_RULES } from './scorecard';
 
 export interface SincerityVerdict {
@@ -72,21 +73,25 @@ export function sincerityProbe(
   const m = cands.length;
   const names = cands.map((c) => c.name);
   const util = cands.map((c) => utilityOf(youPos, c)); // higher = better for you
-  const ranking = cands.map((_, i) => i).sort((a, b) => util[b] - util[a]);
+  const ranking = computeRanks([youPos], cands)[0];
   const rankingNames = ranking.map((i) => cands[i].name);
 
   const blocSize = Math.max(1, Math.round(Math.max(0, Math.min(1, blocShare)) * others.length));
   // Your bloc = identical copies of you, appended after the sincere electorate.
   const electorate: Pt[] = others.concat(Array.from({ length: blocSize }, () => youPos));
   const blocStart = others.length;
+  // Every copy of you casts your one ballot: ranked as rows of their own, a tie of yours
+  // would fall by each row's lot and split the bloc.
+  const electorateRanks = computeRanks(others, cands).concat(
+    Array.from({ length: blocSize }, () => ranking)
+  );
 
   const verdicts: SincerityVerdict[] = [];
   if (m < 3) {
     // No strategic dilemma exists with fewer than three candidates.
     for (const rule of LEADER_RULES) {
-      const ranks = computeRanks(electorate, cands);
       const scores = computeScores(electorate, cands);
-      const w = ruleWinnerFromRanks(ranks, m, rule, scores, names);
+      const w = ruleWinnerFromRanks(electorateRanks, m, rule, scores, names);
       verdicts.push({
         rule,
         sincereWinner: w >= 0 ? cands[w].name : '—',
@@ -98,7 +103,7 @@ export function sincerityProbe(
     return { ranking: rankingNames, blocSize, verdicts };
   }
 
-  const baseRanks = computeRanks(electorate, cands);
+  const baseRanks = electorateRanks;
   const baseScores = computeScores(electorate, cands);
   const sincereRow = ranking; // the bloc's sincere ranking (indices best→worst)
 
@@ -235,6 +240,7 @@ interface VoterProbe {
 // (which reads .kind) and strategicVote (which also casts .rank/.score).
 function probeVoter(
   you: Pt,
+  ranking: number[], // your row in the electorate, ties already drawn
   cands: NamedPt[],
   rule: Rule,
   m: number,
@@ -246,7 +252,6 @@ function probeVoter(
   const names = cands.map((c) => c.name);
   const cardinal = baseScores !== undefined;
   const util = cands.map((c) => utilityOf(you, c));
-  const ranking = cands.map((_, i) => i).sort((a, b) => util[b] - util[a]);
   const youScore = cardinal ? computeScores([you], cands)[0] : null;
 
   const sincereRanks = baseRanks.concat(Array.from({ length: blocSize }, () => ranking));
@@ -315,7 +320,8 @@ export function manipulationField(
   const baseScores = cardinal ? computeScores(voters, cands) : undefined;
   const blocSize = Math.max(1, Math.round(Math.max(0, Math.min(1, blocShare)) * voters.length));
   return voters.map(
-    (you) => probeVoter(you, cands, rule, m, baseRanks, baseScores, blocSize, tactic).kind
+    (you, v) =>
+      probeVoter(you, baseRanks[v], cands, rule, m, baseRanks, baseScores, blocSize, tactic).kind
   );
 }
 
@@ -331,6 +337,8 @@ export interface StrategicOutcome {
   sincereWinner: number;
   /** Winner index once tempted voters cast their strategic ballot. */
   strategicWinner: number;
+  /** The draws by lot behind `strategicWinner`; usually none. */
+  draws: LotDraw[];
   /** Per sampled voter: did they actually defect from sincere voting? */
   defectors: boolean[];
   /** Share of the sample that defected, [0,1]. */
@@ -372,8 +380,17 @@ export function strategicVote(
 
   const defectors = new Array<boolean>(n).fill(false);
   // No dilemma when sincere, strategyproof, decisive winner missing, or < 3 cands.
-  if (behavior === 'sincere' || m < 3 || rule === 'random_ballot' || sincereWinner < 0)
-    return { sincereWinner, strategicWinner: sincereWinner, defectors, defectRate: 0, sampled: n };
+  if (behavior === 'sincere' || m < 3 || rule === 'random_ballot' || sincereWinner < 0) {
+    const { draws } = countWithLot(baseRanks, m, rule, baseScores, names);
+    return {
+      sincereWinner,
+      strategicWinner: sincereWinner,
+      draws,
+      defectors,
+      defectRate: 0,
+      sampled: n,
+    };
+  }
 
   const blocSize = Math.max(1, Math.round(Math.max(0.01, Math.min(1, blocShare)) * n));
   const stratRanks = baseRanks.map((r) => r.slice());
@@ -381,7 +398,17 @@ export function strategicVote(
 
   let tempted = 0;
   for (let v = 0; v < n; v++) {
-    const probe = probeVoter(sample[v], cands, rule, m, baseRanks, baseScores, blocSize, tactic);
+    const probe = probeVoter(
+      sample[v],
+      baseRanks[v],
+      cands,
+      rule,
+      m,
+      baseRanks,
+      baseScores,
+      blocSize,
+      tactic
+    );
     if (probe.kind === null) continue;
     const order = tempted++;
     if (behavior === 'mixed' && order % 2 === 1) continue; // only half act
@@ -389,7 +416,7 @@ export function strategicVote(
     stratRanks[v] = probe.rank;
     if (stratScores && probe.score) stratScores[v] = probe.score;
   }
-  const strategicWinner = ruleWinnerFromRanks(stratRanks, m, rule, stratScores, names);
+  const { winner: strategicWinner, draws } = countWithLot(stratRanks, m, rule, stratScores, names);
   const acted = defectors.reduce((s, d) => s + (d ? 1 : 0), 0);
-  return { sincereWinner, strategicWinner, defectors, defectRate: acted / n, sampled: n };
+  return { sincereWinner, strategicWinner, draws, defectors, defectRate: acted / n, sampled: n };
 }

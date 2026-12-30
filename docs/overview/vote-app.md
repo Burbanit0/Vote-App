@@ -19,7 +19,8 @@ the e2e suite imports the same list, so a surface without a test fails CI.
 | `/a-vous-de-jouer` | `pages/AVousDeJouerPage.tsx` | "Your turn": hands-on challenges |
 | `/playground` | `pages/PlaygroundPage.tsx` | The instrument: build an electorate, pick methods, watch winners ([§3](#3-the-playground)) |
 | `/laboratoire` | `pages/LaboratoirePage.tsx` | 63 fiches (deep dives), in 6 families ([§4](#4-the-laboratoire)) |
-| `/polity` | `pages/PolityPage.tsx` | Explorer for Polity simulation runs (see [`polity.md`](polity.md#7-the-polity-explorer)) |
+| `/polity` | `pages/PolityLivePage.tsx` | One simulated society, told a presidency at a time (`components/polity/live/`) |
+| `/polity/explorer` | `pages/PolityPage.tsx` | Explorer for Polity simulation runs (see [`polity.md`](polity.md#7-the-polity-explorer)) |
 
 Retired pages redirect (`LEGACY_REDIRECTS`): what they did was folded into the playground (doing)
 or the laboratoire (going deeper), and the account pages went with authentication

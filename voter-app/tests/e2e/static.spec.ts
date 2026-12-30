@@ -119,13 +119,20 @@ test('the playground, the fiches and Polity work with no server', async ({ page 
   await expect(page.getByTestId('mc-results')).toBeVisible({ timeout: 120_000 });
   await expect(page.locator('#streaming-toggle')).toHaveCount(0);
 
-  // Polity's explorer, from its export (src/api/staticPolity.ts): the three full runs.
+  // Polity's explorer, from its export (src/api/staticPolity.ts): the three reference runs.
+  // An explorer link from before the public page took its address: it still opens.
   await page.goto('polity?citizen=3');
+  await expect(page).toHaveURL(new RegExp(`${STATIC_BASE}polity/explorer\\?citizen=3$`));
   await expect(page.getByTestId('polity-run-picker').locator('option')).toHaveCount(3);
   await expect(page.getByTestId('polity-fact-population')).toContainText('500');
   await expect(page.getByTestId('polity-map-canvas')).toBeVisible();
   await expect(page.getByTestId('polity-biography')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('polity-biography-error')).toHaveCount(0);
+
+  // The public page tells the one of them it was made for: eight presidencies.
+  await page.goto('polity');
+  await expect(page.getByTestId('live-term')).toHaveCount(8);
+  await expect(page.getByTestId('live-map').locator('circle')).toHaveCount(500);
 
   expect(escaped).toEqual([]);
   expect(errors).toEqual([]);

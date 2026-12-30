@@ -107,7 +107,7 @@ def _polis_with_candidates_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any],
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
     stmts_raw          = (data.get("statements") or _POLIS_DEFAULT_STATEMENTS)[:15]
     num_participants   = max(20,  min(500, int(data.get("num_participants",    100))))
     ideology           = str(data.get("ideology",              "random"))

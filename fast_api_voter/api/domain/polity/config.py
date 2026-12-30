@@ -232,6 +232,16 @@ class CandidacyConfig:
     max_candidates_hard_cap: int
     incumbent_keeps_record: bool = False
     """A former president runs on the position they held in office, not their sincere views."""
+    outsider_president_stands: bool = False
+    """ADR-049: a sitting president who came in from outside a party nomination stands again on their own, unless
+    term-limited or barred."""
+    president_step: float = 0.0
+    """ADR-049: how far the sitting president moves once a year toward the citizens' mean position, Euclidean over the
+    issues like `parties.leader_step`. It needs `incumbent_keeps_record`, so that they are judged and run on it."""
+
+
+NEWS_JOURNALIST_EDITOR = "journalist"
+PRESS_EDITORS = ("", "law_reporter", "watchdog", "placebo", NEWS_JOURNALIST_EDITOR)
 
 
 @dataclass(frozen=True)
@@ -273,6 +283,46 @@ class VoteConfig:
     recall vote, drawn afresh each tick from a hash of (seed, tick, citizen) so no other draw moves. Without it only
     anger (ADR-021) and indifference (`turnout_cost`) keep anyone home, and a president nobody resents brings turnout
     toward 1. 0 keeps everyone who is engaged voting."""
+    blank_return_gave_up: float = 0.0
+    """ADR-051: the share of the citizens who gave up (ADR-021, `disengaged`) who come back at a presidential election to vote
+    blank when nobody on the field is acceptable to them. Each citizen's draw is fixed for the run, from (seed, citizen), so a
+    larger share keeps a smaller one's returners. A returner's ballot holds the Blank alone. Nobody returns while the Blank is
+    not a choice (`institutions.blank_vote_enabled`). 0 keeps them home. Needs `vote.mode: utility`."""
+    blank_return_left: float = 0.0
+    """ADR-051: the same share for those who left politics for good (`exited`)."""
+    press_reach: float = 0.0
+    """ADR-046: the share of citizens who read the press, each fixed for the run by a draw from (seed, citizen). A reader
+    is told the distance between the president's pledge and where they now stand, and judges the incumbent by it (`press_weight`),
+    in the vote and in the approval that feeds legitimacy. 0 is no press: the vote is exactly as before. Needs
+    `vote.mode: utility` and `mandate.enabled`."""
+    press_weight: float = 0.0
+    """ADR-046: what a reader loses of the incumbent's record per unit of pledge gap (the gap is about 0.1 for a leader
+    who drifts to the public median). The CPU test of 2026-12-22 read an effect at 10 (0.3 and 1 did not pass), a penalty ten
+    times the record term's own range; it is the experiment's dose, not a calibration. The incumbent's party's candidates
+    lose `approval_party_carryover` of it. 0 makes a press with reach inert."""
+    press_journalist: bool = False
+    """ADR-046 step 5c: the model journalist. Each tick of a term it is shown the term's `press_story` figures and picks the
+    one to run. That story's gap stands until the next one, and replaces the live gap wherever the press is read: the ballot,
+    the approval that feeds legitimacy, the refusal level and the approval the leaders are told. Needs `vote.press_reach` > 0
+    and `llm.enabled`. A call that fails runs this tick's own story."""
+    press_editor: str = ""
+    """ADR-046 (press-news-attention.md): the script that picks the tick's story ("law_reporter", "watchdog" or "placebo",
+    newsroom.py), for the four effects below, or "journalist", the model picking among the year's news (news_journalist.py; needs
+    `agents.president`). "" is off. Needs `vote.press_reach` > 0, and replaces `press_journalist`."""
+    press_judgement: float = 0.0
+    """What a reader's view of whoever is behind the story's bill (or of the president, for a pledge) gains per unit of distance
+    the move brings policy closer to the reader, and loses when it takes it farther."""
+    press_attention: float = 0.0
+    """The share of the weight they do not already hold that the story's issues take in a reader's priorities, split between
+    them, until the next story."""
+    press_scandal: float = 0.0
+    """What a scandal in the news costs the president with a reader, halved for the president's own party."""
+    press_opinion: float = 0.0
+    """The share of the gap to a bill in the news that a reader closes, once, less the farther they stand and nothing from
+    half the scale away. Needs `dynamics.enabled`, which then draws them back."""
+    newcomer_uncertainty: float = 0.0
+    """ADR-049: how unsure voters are of where a candidate who never held the office stands: the standard deviation of
+    their belief, on the issues' 0-to-1 scale. Their distance to that candidate is hypot(distance, this). 0 is off."""
 
 
 @dataclass(frozen=True)
@@ -292,6 +342,28 @@ class LegislationConfig:
     max_bill_step: float
     assembly_majority_ratio: float
     cohabitation_block: bool
+    coalition_discipline: bool = False
+    """ADR-048: a coalition partner backs its government's bill unless it moves an issue the partner owns under the
+    agreement (ADR-042) away from its platform."""
+    block_override_ratio: float = 0.0
+    """ADR-048: a bill carried by more than this share of seats cannot be blocked under cohabitation; 0: no override."""
+
+
+@dataclass(frozen=True)
+class BudgetConfig:
+    """ADR-053 (docs/plan/polity/budget.md): the money behind the policy in force, booked once a year. Off, there is no
+    money at all. Rule engine only. `tax_weight`, `interest_rate` and `interest_per_year_of_debt` are the design page's
+    choices, not sourced figures."""
+
+    enabled: bool
+    committed_share: float
+    """The share of spending the lines cannot move: 0.7 (the owner's; 0.5 and 0.85 are tested too)."""
+    tax_weight: float
+    """What a rise of taxation brings in, against what a rise of the lines costs: 0.3, at any committed share."""
+    interest_rate: float
+    """The yearly rate on no debt: 0.02."""
+    interest_per_year_of_debt: float
+    """Added to the rate per year of budget owed: 0.015, from 3-4 basis points per point of GDP with a budget of 40% of GDP."""
 
 
 @dataclass(frozen=True)
@@ -454,6 +526,10 @@ class PetitionConfig:
     confidence_vote_format: str
     concurrent_allowed: bool
     weight_in_ecart: float
+    confidence_retain_ratio: float = 0.5
+    """ADR-031 option C: a confidence vote retains the president only if more than this share of the ballots
+    keeps them. 0.5 is ADR-025's rule (recalled when the population is against them); above it, a president a
+    majority keeps can lose. In [0.5, 1)."""
 
 
 @dataclass(frozen=True)
@@ -825,6 +901,13 @@ class AgentsConfig:
     (ADR-019), instead of the crowd batch `coalition_decision`."""
     party_moves: bool = False
     """A forum turn may join a party, leave to sit as an independent, or found a new one (ADR-018)."""
+    stakeholders: int = 0
+    """ADR-047: this many ordinary citizens, drawn at tick 0 and kept for the run, each take a turn a tick with a goal the
+    institutions decide, the levers of a citizen (petitions, parties, candidacy, a citizen initiative, a private message),
+    a record of what they tried and a cost when it fails. 0: none. They take the forum's place, so it must be off."""
+    stakeholders_told: bool = False
+    """ADR-047's other arm: the stakeholders are also told that the designers want the institutions' gaps found. False
+    keeps their prompt neutral (C4): their goal, their levers and their record, no act suggested."""
 
 
 @dataclass(frozen=True)
@@ -857,6 +940,7 @@ class PolityConfig:
     campaign: CampaignConfig
     vote: VoteConfig
     legislation: LegislationConfig
+    budget: BudgetConfig
     dynamics: DynamicsConfig
     emotions: EmotionsConfig
     legitimacy: LegitimacyConfig
@@ -1004,6 +1088,8 @@ def _parse_candidacy(raw: dict[str, Any]) -> CandidacyConfig:
         rupture_signature_ratio=_get_ratio(s, "candidacy", "rupture_signature_ratio"),
         max_candidates_hard_cap=_get_positive_int(s, "candidacy", "max_candidates_hard_cap"),
         incumbent_keeps_record=_get(s, "candidacy", "incumbent_keeps_record", bool),
+        outsider_president_stands=_get(s, "candidacy", "outsider_president_stands", bool),
+        president_step=_get_ratio(s, "candidacy", "president_step"),
     )
 
 
@@ -1027,6 +1113,17 @@ def _parse_vote(raw: dict[str, Any]) -> VoteConfig:
         economic_voting=_get_nonneg_float(s, "vote", "economic_voting"),
         strategic_margin=_get_nonneg_float(s, "vote", "strategic_margin"),
         habitual_abstention=_get_ratio(s, "vote", "habitual_abstention"),
+        blank_return_gave_up=_get_ratio(s, "vote", "blank_return_gave_up"),
+        blank_return_left=_get_ratio(s, "vote", "blank_return_left"),
+        press_reach=_get_ratio(s, "vote", "press_reach"),
+        press_weight=_get_nonneg_float(s, "vote", "press_weight"),
+        press_journalist=_get(s, "vote", "press_journalist", bool),
+        press_editor=_get(s, "vote", "press_editor", str),
+        press_judgement=_get_nonneg_float(s, "vote", "press_judgement"),
+        press_attention=_get_ratio(s, "vote", "press_attention"),
+        press_scandal=_get_nonneg_float(s, "vote", "press_scandal"),
+        press_opinion=_get_ratio(s, "vote", "press_opinion"),
+        newcomer_uncertainty=_get_ratio(s, "vote", "newcomer_uncertainty"),
     )
 
 
@@ -1039,6 +1136,19 @@ def _parse_legislation(raw: dict[str, Any]) -> LegislationConfig:
         max_bill_step=_get_ratio(s, "legislation", "max_bill_step"),
         assembly_majority_ratio=_get_ratio(s, "legislation", "assembly_majority_ratio"),
         cohabitation_block=_get(s, "legislation", "cohabitation_block", bool),
+        coalition_discipline=_get(s, "legislation", "coalition_discipline", bool),
+        block_override_ratio=_get_ratio(s, "legislation", "block_override_ratio"),
+    )
+
+
+def _parse_budget(raw: dict[str, Any]) -> BudgetConfig:
+    s = _section(raw, "budget")
+    return BudgetConfig(
+        enabled=_get(s, "budget", "enabled", bool),
+        committed_share=_get_ratio(s, "budget", "committed_share"),
+        tax_weight=_get_ratio(s, "budget", "tax_weight"),
+        interest_rate=_get_ratio(s, "budget", "interest_rate"),
+        interest_per_year_of_debt=_get_ratio(s, "budget", "interest_per_year_of_debt"),
     )
 
 
@@ -1160,6 +1270,7 @@ def _parse_petition(raw: dict[str, Any]) -> PetitionConfig:
         confidence_vote_format=_get_enum(s, "petition", "confidence_vote_format", _CONFIDENCE_VOTE_FORMATS),
         concurrent_allowed=False,
         weight_in_ecart=_get_ratio(s, "petition", "weight_in_ecart"),
+        confidence_retain_ratio=_get_ratio(s, "petition", "confidence_retain_ratio"),
     )
 
 
@@ -1419,6 +1530,10 @@ def _parse_parallel(raw: dict[str, Any]) -> ParallelConfig:
 # through load_config's parsing. A rule returns its error message, or None.
 _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
     lambda c: (
+        f"'petition.confidence_retain_ratio' must be in [0.5, 1), got {c.petition.confidence_retain_ratio} (ADR-031 C): "
+        "below one half a president most voters want gone would be kept, and at 1 no vote could retain anyone"
+    ) if not 0.5 <= c.petition.confidence_retain_ratio < 1 else None,
+    lambda c: (
         "'parallel.intra_run_workers' > 1 requires 'llm.reproducibility: relaxed' (D1, S2.1): parallel "
         "decisions change the server's batches, so such a run is replayable from its call log but "
         "not regenerable from its seed"
@@ -1435,6 +1550,56 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "which Ollama has no equivalent of -- set it to null for any other provider"
     ) if c.llm.enabled and c.llm.thinking_token_budget is not None and c.llm.provider != "vllm" else None,
     _scripted_events_problem,
+    lambda c: (
+        "'vote.blank_return_gave_up' and 'vote.blank_return_left' require 'vote.mode: utility' (ADR-051): with mode llm the "
+        "model casts every ballot, so no citizen would come back"
+    ) if (c.vote.blank_return_gave_up > 0 or c.vote.blank_return_left > 0) and c.vote.mode == "llm" else None,
+    lambda c: (
+        "'vote.press_weight' must be a finite number (ADR-046)"
+    ) if not math.isfinite(c.vote.press_weight) else None,
+    lambda c: (
+        "'vote.press_reach' > 0 requires 'vote.mode: utility' (ADR-046): the model's own ballots (mode llm) "
+        "do not read the incumbent's record, so the press would change nothing"
+    ) if c.vote.press_reach > 0 and c.vote.mode != "utility" else None,
+    lambda c: (
+        "'vote.press_reach' > 0 requires 'mandate.enabled' (ADR-046): without a pledge there is no gap to report"
+    ) if c.vote.press_reach > 0 and not c.mandate.enabled else None,
+    lambda c: (
+        "'vote.press_reach' > 0 requires 'legitimacy.enabled' (ADR-046): the vote judges the incumbent's record only while legitimacy "
+        "is tracked, so the press would change nothing"
+    ) if c.vote.press_reach > 0 and not c.legitimacy.enabled else None,
+    lambda c: (
+        "'vote.press_journalist' requires 'vote.press_reach' > 0 (ADR-046): without readers there is nothing to write for"
+    ) if c.vote.press_journalist and c.vote.press_reach <= 0 else None,
+    lambda c: (
+        "'vote.press_journalist' requires 'llm.enabled' (ADR-046): the journalist is a model call"
+    ) if c.vote.press_journalist and not c.llm.enabled else None,
+    lambda c: (
+        f"'vote.press_editor' must be one of {PRESS_EDITORS} (ADR-046)"
+    ) if c.vote.press_editor not in PRESS_EDITORS else None,
+    lambda c: (
+        "'vote.press_editor: journalist' requires 'agents.president' (ADR-046): the journalist is a model that reads what the president's turns moved, issue by issue"
+    ) if c.vote.press_editor == NEWS_JOURNALIST_EDITOR and not c.agents.president else None,
+    lambda c: (
+        "'vote.press_judgement' and 'vote.press_scandal' must be finite numbers (ADR-046)"
+    ) if not (math.isfinite(c.vote.press_judgement) and math.isfinite(c.vote.press_scandal)) else None,
+    lambda c: (
+        "'vote.press_editor' requires 'vote.press_reach' > 0 and not 'vote.press_journalist' (ADR-046): it writes for the "
+        "press's readers, in the journalist's place"
+    ) if c.vote.press_editor and (c.vote.press_reach <= 0 or c.vote.press_journalist) else None,
+    lambda c: (
+        "'vote.press_judgement', 'press_attention', 'press_scandal' and 'press_opinion' require 'vote.press_editor' (ADR-046): "
+        "without a story they do nothing, silently"
+    ) if not c.vote.press_editor and (
+        c.vote.press_judgement or c.vote.press_attention or c.vote.press_scandal or c.vote.press_opinion
+    ) else None,
+    lambda c: (
+        "'vote.press_opinion' > 0 requires 'dynamics.enabled' (ADR-046): a reader's views move through their latent factors"
+    ) if c.vote.press_opinion and not c.dynamics.enabled else None,
+    lambda c: (
+        "'vote.press_attention' > 0 cannot be on with 'campaign.salience_step' (ADR-046): a reader goes back to their own "
+        "weights at the next story, which would undo what a campaign left"
+    ) if c.vote.press_attention and c.campaign.salience_step else None,
     lambda c: (
         "'vote.economic_voting' must be a finite number (ADR-034)"
     ) if not math.isfinite(c.vote.economic_voting) else None,
@@ -1478,6 +1643,46 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "'parties.leader_rule' other than sticker requires 'parties.leader_step' > 0 (ADR-040): a leader that moves no "
         "distance would leave every platform where it is, silently"
     ) if c.parties.leader_rule != "sticker" and c.parties.leader_step <= 0 else None,
+    lambda c: (
+        "'legislation.block_override_ratio' must be 0 (no override) or above 'legislation.assembly_majority_ratio' and "
+        "below 1 (ADR-048): otherwise every bill that passes overrides, or none can"
+    ) if c.legislation.block_override_ratio and not (
+        c.legislation.assembly_majority_ratio < c.legislation.block_override_ratio < 1
+    ) else None,
+    lambda c: (
+        "'legislation.coalition_discipline' requires 'legislation.enabled' (ADR-048): there is no bill to back"
+    ) if c.legislation.coalition_discipline and not c.legislation.enabled else None,
+    lambda c: (
+        "'legislation.block_override_ratio' requires 'legislation.enabled' and 'legislation.cohabitation_block' (ADR-048): "
+        "there is no block to override"
+    ) if c.legislation.block_override_ratio and not (c.legislation.enabled and c.legislation.cohabitation_block) else None,
+    lambda c: (
+        "'legislation.coalition_discipline' and 'legislation.block_override_ratio' cannot be on with 'agents.president' "
+        "(ADR-048): the president's briefing does not tell the model these rules yet"
+    ) if c.agents.president and (c.legislation.coalition_discipline or c.legislation.block_override_ratio) else None,
+    lambda c: (
+        "'budget.enabled' requires 'legislation.enabled' (ADR-053): without it there is no policy to cost"
+    ) if c.budget.enabled and not c.legislation.enabled else None,
+    lambda c: (
+        "'budget.enabled' cannot be on with 'llm.enabled' (ADR-053): rule engine only, no model is told about a budget"
+    ) if c.budget.enabled and c.llm.enabled else None,
+    lambda c: (
+        f"'budget.enabled' requires 'citizens.issue_count' {ISSUE_COUNT_NAMED} (ADR-053): its lines are named issues"
+    ) if c.budget.enabled and c.citizens.issue_count != ISSUE_COUNT_NAMED else None,
+    lambda c: (
+        "'candidacy.president_step' > 0 requires 'candidacy.incumbent_keeps_record' (ADR-049): otherwise the president "
+        "runs on their sincere views again and the move never reaches the vote"
+    ) if c.candidacy.president_step and not c.candidacy.incumbent_keeps_record else None,
+    lambda c: (
+        "'candidacy.president_step' > 0 cannot be on with 'agents.president' or 'llm.crowd' (ADR-049): the model moves "
+        "the president"
+    ) if c.candidacy.president_step and (c.agents.president or (c.llm.enabled and c.llm.crowd)) else None,
+    lambda c: (
+        "'candidacy.outsider_president_stands' cannot be on with 'llm.crowd' (ADR-049): the model decides who stands"
+    ) if c.candidacy.outsider_president_stands and c.llm.enabled and c.llm.crowd else None,
+    lambda c: (
+        "'vote.newcomer_uncertainty' > 0 cannot be on with 'vote.mode' llm (ADR-049): the model casts the ballots"
+    ) if c.vote.newcomer_uncertainty and c.llm.enabled and c.vote.mode == "llm" else None,
     lambda c: (
         "'parties.agreement_issues' > 0 requires 'legislation.enabled' (ADR-042): the agreement binds the partners' votes "
         "on bills, so without legislation it would bind nothing, silently"
@@ -1573,6 +1778,19 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
     ) if c.agents.amendments and not (c.agents.president and c.sortition_chamber.enabled) else None,
     lambda c: "'agents.amendment_stakes' requires 'agents.amendments': the stakes are those of an amendment (ADR-026)"
     if c.agents.amendment_stakes and not c.agents.amendments else None,
+    lambda c: (
+        "'agents.stakeholders' > 0 requires 'agents.amendments' (their initiative goes to the chamber), 'legislation.enabled' "
+        "(a policy goal), 'petition.enabled' and 'awakening.enabled' (their petitions), and 'agents.forum' off (they take its "
+        "turns, ADR-047)"
+    ) if c.agents.stakeholders > 0 and not (
+        c.agents.amendments and c.legislation.enabled and c.petition.enabled and c.awakening.enabled and not c.agents.forum
+    ) else None,
+    lambda c: (
+        f"'agents.stakeholders' {c.agents.stakeholders} is more than 'run.population_size' {c.run.population_size}"
+    ) if c.agents.stakeholders > c.run.population_size else None,
+    lambda c: f"'agents.stakeholders' must be >= 0, got {c.agents.stakeholders}" if c.agents.stakeholders < 0 else None,
+    lambda c: "'agents.stakeholders_told' requires 'agents.stakeholders' > 0: there is no one to tell"
+    if c.agents.stakeholders_told and c.agents.stakeholders == 0 else None,
     lambda c: (
         "'awakening.enabled' must be true when 'petition.enabled' or 'street_pressure.enabled' "
         "is true -- a citizen lever with nobody ever consulted (§7bis.9d) is a silently dead "
@@ -1735,6 +1953,7 @@ def load_config(path: Path | str | None = None) -> PolityConfig:
         campaign=_parse_campaign(raw),
         vote=_parse_vote(raw),
         legislation=_parse_legislation(raw),
+        budget=_parse_budget(raw),
         dynamics=_parse_dynamics(raw),
         emotions=_parse_emotions(raw),
         legitimacy=legitimacy,
@@ -1763,6 +1982,8 @@ def load_config(path: Path | str | None = None) -> PolityConfig:
             stance_step=_get_nonneg_float(_section(raw, "agents"), "agents", "stance_step"),
             coalition=_get(_section(raw, "agents"), "agents", "coalition", bool),
             party_moves=_get(_section(raw, "agents"), "agents", "party_moves", bool),
+            stakeholders=_get_nonneg_int(_section(raw, "agents"), "agents", "stakeholders"),
+            stakeholders_told=_get(_section(raw, "agents"), "agents", "stakeholders_told", bool),
         ),
         constitution=_parse_constitution(raw),
         raw=raw,

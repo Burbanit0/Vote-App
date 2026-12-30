@@ -100,6 +100,10 @@ still running: events up to tick 16, call log as of 2026-09-13 17:35.
 | [OBS-068](#obs-068) | The forum's posts reach only other forum speakers, and its two levers on the world do not move: the forum is most of the model's output and changes almost nothing | 2026-12-15 | cause found |
 | [OBS-069](#obs-069) | Presidents almost never give ground to the public before an election they stand in: one of five did and lost, as did two who did not; most work the rules that keep them in office, which the plan's reading of conviction does not count | 2026-12-15 | open |
 | [OBS-070](#obs-070) | With PR #1190's prompts and the forum off, conviction still wins 84% of conflicts, no president who could run again refuses to leave, and nominees give ground to the public median far less often | 2026-12-15 | open |
+| [OBS-071](#obs-071) | Guard A (conflicts won by conviction) read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the median moves come from two or three presidents whose behaviour swings between blocks, and repeats diverge from tick 0 despite a fixed request seed | 2026-12-18 | explained |
+| [OBS-072](#obs-072) | 15% of bills become law: coalition partners vote their own platform against their government's bill, the president blocks bills under cohabitation, and a defeated bill is tabled again unchanged | 2026-12-24 | cause found |
+| [OBS-073](#obs-073) | A sitting president who runs again wins 42% of the time: in the vote they are one more candidate, their record barely counts, and a president who came in as an outsider cannot run again | 2026-12-24 | cause found |
+| [OBS-074](#obs-074) | A run whose presidents are often re-elected is labelled stasis, whatever parties succeed one another: the label counts changes of person within ten years | 2026-12-24 | fixed |
 
 ---
 
@@ -3622,3 +3626,172 @@ run, first block in brackets): legitimacy 0.700 (0.690), turnout 0.834 (0.832), 
 *What would settle it.* The same four seeds with the forum on, for the share of the median shift that is the forum's.
 
 *Status: open.*
+
+### OBS-071
+
+**Guard A read 84%, 84%, 92% and 91% on four blocks of the same four 27B seeds; the median moves come from two or three presidents whose behaviour swings between blocks, and repeats diverge from tick 0 despite a fixed request seed.**
+
+*Seen.* The four blocks of seeds 42, 1, 2, 3 (8 years, `--profile scenario`, local 27B at `medium`): `polity-runs/bench/tenseeds` (forum on),
+`bench/fixed4` (a358c297, forum off and #1190's prompt fixes, [OBS-070](#obs-070)), and the two arms of `bench/agree27b` (forum off; `off` = d0f9ab59,
+`on` = a8fced1a, which adds [ADR-042](../../adr/ADR-042-coalition-agreement-proposed.md)'s agreement and its lines in the president's prompts). A is the share of a
+president's position moves, among those that go toward their conviction or toward the public median but not both, that go toward the conviction
+(`bench/conviction/report.py:score`); ADR-042's registered guard is 50-90%.
+
+| block | A | median moves | the presidents who made them | positions restated per turn (mean of 4 seeds) |
+|---|---:|---:|---|---:|
+| tenseeds | 84% (152/180) | 28 | seed 2 citizen 99: 15, seed 1 13: 6, seed 3 87: 4 | 2.11 |
+| fixed4 | 84% (118/141) | 23 | 99: 12, 87: 8, 13: 2 | 1.70 |
+| agree27b `off` | 92% (169/184) | 15 | 99: 9, seed 3 57 (elected where 87 had been): 4, 13: 2 | 2.33 |
+| agree27b `on` | 91% (103/113) | 10 | seed 2 78: 9, 99: 1 | 1.59 |
+
+- Citizen 99, president of seed 2 at ticks 0-15 in every block, made 15, 12, 9 and 1 median moves.
+- Seed 1's president 13 holds all 32 turns in every block and restates 1.94, 1.00, 1.97 and 1.00 positions a turn. The five presidents who served a full term
+  in both fixed4 and `off` (21, 13, 99, 78, 84) all restated more in `off`.
+- **fixed4 against `off`**, the one pair without a prompt change: `git diff a358c297 d0f9ab59 -- fast_api_voter/api/domain/polity/agents.py` touches only how a
+  party leader is picked (#1196), and the run configs differ by `vote.habitual_abstention` 0.05 ([ADR-045](../../adr/ADR-045-habitual-abstention.md)),
+  `dynamics.persuasion_step` 0 and the profile version. ADR-045 reaches the president's user prompt from the first election: in seed 1 it keeps 4 citizens
+  home at tick 0, and the tick-0 election shows 13 abstentions against 11, with approval and legitimacy 0.75 and 0.79 against 0.77 and 0.80. Seed 1's tick-0
+  president system prompt is byte-identical in both. The other two pairs change the president's prompt: #1190 between tenseeds and fixed4, the agreement
+  between `off` and `on`.
+- **Repeats diverge before any commit difference can act.** At tick 0 of seed 1, the four nominee calls have identical prompts in fixed4 and `off` and
+  carry the same request seed (900000901), yet three of the four campaigned on other issues (citizen 13: issue 7 against 16; 27: 11 against 2; 15: 10
+  against 16), and the calls reached the server in another order. The president's notes to self then differ, and later prompts carry them.
+- In `off` the share of issues on which conviction and median lie on opposite sides of the stated position was lower than in fixed4 (38% against 45%).
+
+To see it: `tenseeds/read_run.py <run dir>` (by-president counts) and the scripts of `bench/agree27b/a-rise/` (`situ.py`: moves and opposed issues;
+`situ2.py`: terms and positions per turn by president; `rate.py`: positions per turn by run; `tick0.py 1 0`: the tick-0 president prompts side by side),
+with `PYTHONPATH` set to a `fast_api_voter` tree; `A-RISE.md` there has the reading. The nominee calls: the `nominee_turn` rows of `llm_calls.jsonl` at tick 0.
+
+*Suspected cause.* Run-to-run variation: the llama server's answers are not reproducible under concurrent slots even with a fixed request seed, the runs
+part ways from tick 0, and with four seeds A rests on two or three presidents' median moves and on a restating habit that varies between runs. Between
+fixed4 and `off`, ADR-045 also changes what the president sees from tick 0, so its share of the rise is not ruled out.
+
+*What would settle it.* Seed 2 (which holds most median moves) twice on one commit, and once on fixed4's commit: the spread between the two repeats against
+the difference between the commits.
+
+*Measured (2026-12-18, `polity-runs/bench/variance`, preregistered before any call).* Seed 2 three times on d0f9ab59 (`off`) and twice on
+a358c297 (fixed4), same settings, 0 fallbacks and 0 invalid answers in every run:
+
+| commit | A, run by run | positions per turn | president 99's median moves |
+|---|---|---|---|
+| d0f9ab59 | 87%, 63%, 93% | 2.64, 2.18, 1.85 | 9, 20, 4 |
+| a358c297 | 75%, 90% | 1.85, 2.18 | 12, 5 |
+
+- **Same commit, 30 points apart.** The registered rule's "run variation" holds on both of its conditions: the d0f9ab59 runs span 30 points
+  (at least the 12-point gap between the blocks was needed), and an a358c297 run (90%) is above a d0f9ab59 run (63%).
+- The rise from 84% to 92% is within what rerunning one seed on one commit gives. ADR-045's share in it is not separated, and does not need to be.
+- **Outcomes on one seed:** alternations 2 and re-elections 0 in all five runs. On one commit, legitimacy spans 0.024 and 0.014, turnout 0.023 and 0.008.
+- **For gate G2:** a 27B rerun lands as far from the first run as the conviction script does (trajectory distance, mean 1.16 against 1.25 on
+  d0f9ab59, 1.38 against 1.39 on a358c297). The registered reading is formally undecided (ratios 0.93 and 0.99 where 1 was needed). The owner
+  decided G2 on these numbers ([`polity-state-2026-11.md`](polity-state-2026-11.md), Stage 2).
+- **Consequence for every 27B bench:** a difference between blocks of four seeds has to be read against this spread, not against zero.
+
+To see it: `bench/variance/read.py` and `v4.py` (`PYTHONPATH` = a `fast_api_voter` tree); `RESULT.txt` has the reading.
+
+*Status: explained.* The rise is run-to-run variation, shown by the reruns. Why the server's answers vary between runs (the batching order
+across slots, or the sampler) is still the suspicion above: not isolated.
+
+### OBS-072
+
+**15% of bills become law: every coalition holds a majority, yet its own partners vote its bills down, the president blocks under cohabitation, and the same defeated bill comes back two ticks later.**
+
+*Seen.* The rule-only scenario profile (v12), seeds 1-30, 30 years, 100 citizens, 14 seats, `polity` at 3fa5ab3b. 236 of 1600
+bills enacted (reading R1 of [`realism-targets.md`](realism-targets.md)). Every `assembly_vote` was recorded by wrapping
+`_read_bill` in a scratch script.
+
+| agenda setter | bills | enacted | lost the assembly vote | passed, not enacted |
+|---|---:|---:|---:|---:|
+| president (their party in the coalition) | 1021 | 17% | 841 | 6 |
+| government (cohabitation) | 579 | 11% | 82 | 435 |
+
+*Cause.*
+
+1. **No coalition discipline.** A party votes yes only when the bill brings the 20-issue policy strictly closer to its platform
+   (`legislation.assembly_vote`). The coalition held a seat majority on all 1600 bills, and every one of the 923 lost votes had a partner
+   voting no. ADR-042's agreement concedes only on issues another partner owns.
+2. **The president's block is absolute.** Under cohabitation a government bill that moves policy away from the president is dropped
+   (`legislation.cohabitation_block`, ADR-009), with no override and no return.
+3. **Nothing learns from a defeat.** The status quo and the drafter's aim do not change, so the next draft is the same bill: 1164 of
+   1600 (73%) repeat an earlier one exactly. Among the other 436, 47% are enacted.
+
+*Sizing.* Counterfactuals on the same seeds, not proposals: partners forced to vote for their government's bills gives 63%; no
+cohabitation block gives 32%; both give 99%. The forced vote also removes the ruptures a no vote would have caused (ADR-042 D),
+which was not measured; neither were R2, R3 or the plausibility band.
+
+*Status: cause found.* What to change is the owner's call.
+
+---
+
+### OBS-073
+
+**A sitting president who runs again wins 42% of the time: in the vote they are one more candidate, their record barely counts, and a president who came in as an outsider cannot run again.**
+
+*Seen.* The rule-only scenario profile (v13, both ADR-048 settings off), seeds 1-30, 30 years, 100 citizens, 14 seats, `polity`
+at 5b90b513. Of 150 eligible presidents, 100 ran and 42 won (reading R2 of [`realism-targets.md`](realism-targets.md), target
+60% to 80%). A scratch script wrapped `_presidential_ballots` and recounted each election with one thing changed.
+
+*Cause.*
+
+1. **The office gives nothing in the vote.** Winners and losers who ran differ little in what the record adds to a voter's
+   utility: approval +0.013 against -0.011, economy +0.030 against -0.035, policy about 0 for both, while the typical weighted
+   distance to the president is 0.23. Removing every record term gives 44 wins instead of 42; approval at five times its
+   weight gives 45, the economy at 1.0 gives 44.
+2. **So the vote is decided by distance.** A president who is the closest candidate to the voters wins 29 of 48; one who is
+   not wins 13 of 52. Losers take 13% of first-round votes in fields of 6.7 candidates on average, winners 45%.
+3. **Outsiders cannot stand again.** 35 of the 50 eligible presidents who do not run came in by the outsider (rupture) path
+   and are below the ambition threshold the party path asks for. The other 15 lose their party's nomination to a more
+   ambitious member.
+
+*Recounts, one election at a time* (same voters, same field; a full run would diverge after the first change):
+
+| the president stands, before the vote, | runners who win | the 38 outsiders, if they stood |
+|---|---:|---:|
+| where they are | 42 of 100 | 15 |
+| a quarter of the way to the mean voter | 50 of 100 | 20 |
+| halfway to the mean voter | 55 of 100 | 24 |
+
+A flat bonus to the incumbent gives 53, 70 and 91 wins of 100 at 0.02, 0.05 and 0.1. The targets page rules it out as a way to
+reach R2.
+
+*Not checked.* Seeds 31-60 (held out). Full runs with any of these changes. The model engine. The press (ADR-046), which only
+takes from the president.
+
+*Since.* Full runs of three mechanisms, built and left off: [ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md).
+
+---
+
+### OBS-074
+
+**A run whose presidents are often re-elected is labelled stasis, whatever parties succeed one another: the label counts changes of person within ten years.**
+
+*Seen.* Measuring [ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md)'s three settings: the entropy of the
+30 archetype labels fell from 0.72 to 0.21 bits, 29 runs out of 30 labelled stasis.
+
+*Cause.* A 30-year run is labelled in three ten-year blocks, and `alternation` asks for two changes of president within a
+block (`ALTERNATION_COUNT`), which with four-year terms means a new president at almost every election. Two two-term
+presidents from opposing parties read as stasis. Re-election lowers the count, so blocks fall under the line: 29 of 90
+were labelled alternation with the settings off, 8 with all three on.
+
+*A second cause, older than these settings.* A block counts changes only among the terms that **start** in it, so the
+change at its first election is not seen. A block holding two presidential elections can then show one change at most and
+can never read `alternation`. In a 30-year run that is the middle block: 0 runs of 30 with the settings off, the one
+exception across four arms being a run with a snap election. In a 32-year run it is three blocks of four (2, 0, 0 and 22
+runs of 30, settings off). Readings of this label on runs of 16 years or more (ADR-035, ADR-048, the divergence test)
+lean toward stasis by that much.
+
+*Fixed.* [ADR-050](../../adr/ADR-050-alternation-is-a-change-of-camp.md): every election of a block counts, and a change is one of
+camp, at half or more of them.
+
+*The variety itself* (seeds 1-30, a scratch script, one standardisation for all arms):
+
+| | off | all three | ADR-048 | both |
+|---|---:|---:|---:|---:|
+| mean distance between runs, the divergence test's yearly series | 3.17 | 3.11 | 3.29 | 3.27 |
+| changes of president per run, mean (sd across runs) | 5.67 (0.98) | 4.03 (1.05) | 5.37 (1.08) | 3.90 (0.87) |
+| changes of the president's party, mean (sd) | 4.73 (1.26) | 3.13 (1.45) | 4.37 (1.49) | 2.80 (1.35) |
+| parties that held the presidency, mean (sd) | 2.97 (0.80) | 2.43 (0.76) | 2.97 (0.84) | 2.37 (0.80) |
+
+An outsider president counts as no party. The yearly series hold nothing about who governs, hence the rows under them.
+
+*Not checked.* Seeds 31-60. The model engine. Whether another rule for the label would be a better reading: changing it
+after seeing this result would need its own reason.

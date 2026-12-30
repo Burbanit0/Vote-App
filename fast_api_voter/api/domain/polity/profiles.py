@@ -49,6 +49,8 @@ def flagship_config(
     threshold: float | None = None,
     freeze_amendments: bool = False,
     without: Sequence[str] = (),
+    stakeholders: int = 0,
+    told: bool = False,
 ) -> PolityConfig:
     config = load_config()
     config = dataclasses.replace(
@@ -164,7 +166,9 @@ def flagship_config(
         # contradiction (the scenario profile and --vote-mode llm) reaches validate_config and is refused
         # there instead of being silently rewritten.
         config = dataclasses.replace(config, vote=dataclasses.replace(config.vote, mode=vote_mode))
-    return experiment_overrides(config, threshold=threshold, freeze_amendments=freeze_amendments, without=without)
+    return experiment_overrides(
+        config, threshold=threshold, freeze_amendments=freeze_amendments, without=without, stakeholders=stakeholders, told=told,
+    )
 
 
 WITHOUT = {"forward-stakes": "forward_stakes", "ambition-goal": "ambition_goal", "forum": "forum"}
@@ -174,6 +178,7 @@ its posts reach only other forum speakers; off, it takes its stance shifts and p
 
 def experiment_overrides(
     config: PolityConfig, *, threshold: float | None, freeze_amendments: bool, without: Sequence[str] = (),
+    stakeholders: int = 0, told: bool = False,
 ) -> PolityConfig:
     """PLAN_BEYOND_CI W2.1's two knobs, applied after the profile, which sets amendments and
     regime from llm.enabled and would otherwise overwrite them. `threshold` is the seat bar
@@ -214,7 +219,28 @@ def experiment_overrides(
             if config.dynamics.persuasion_step == 0:
                 config = dataclasses.replace(config, dynamics=dataclasses.replace(config.dynamics, anchor_follow=0.0))
         config = dataclasses.replace(config, agents=dataclasses.replace(config.agents, **off))
-    return config
+    return _with_stakeholders(config, stakeholders, told)
+
+
+def _with_stakeholders(config: PolityConfig, stakeholders: int, told: bool) -> PolityConfig:
+    """ADR-047's arms. The stakeholders take the forum's turns, so it goes, with what it carries (as `--without forum`)."""
+    if told and not stakeholders:
+        raise ValueError("--told needs --stakeholders: it is what the stakeholders are told (ADR-047)")
+    if not stakeholders:
+        return config
+    if not config.agents.amendments:
+        raise ValueError("--stakeholders needs the exploration or scenario profile, unfrozen: their initiative goes to the chamber")
+    if config.agents.forum:
+        config = experiment_overrides(config, threshold=None, freeze_amendments=False, without=["forum"])
+    return dataclasses.replace(
+        config, agents=dataclasses.replace(config.agents, stakeholders=stakeholders, stakeholders_told=told),
+    )
+
+
+PRESS: dict[str, Any] = {
+    "press_reach": 0.5, "press_editor": "journalist", "press_judgement": 4.0, "press_scandal": 0.05, "press_opinion": 0.1,
+}
+"""The journalist and its readers, at the sizes of its 8-year run (press-news-attention.md). No `press_attention`: campaigning rules it out."""
 
 
 def scenario_config(config: PolityConfig) -> PolityConfig:
@@ -238,8 +264,17 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     a year are replaced by newcomers drawn around their circle, spread 0.35: over thirty years the spread of
     positions grows by 83% instead of 133%, and the ten-seed labels go from 0.47 to 1.36 bits, measured with economic voting
     at 1.0 and the version-2 labels; see the ADR), and ADR-042's binding coalition agreement, 2 issues a partner, with
-    rupture (option D: the owner's call for realism, 2026-12-17; on the CPU test it adds laws, not variety). On the deterministic engine it is
-    the exploration profile plus those."""
+    rupture (option D: the owner's call for realism, 2026-12-17; on the CPU test it adds laws, not variety), and ADR-031 option C at 0.55: a
+    confidence vote retains the president only above 55% keeping them (the owner's call, 2026-12-22, after EXP-034: retain ratios up to
+    about 0.567 keep the recalls of presidents above 0.6 approval under ADR-031's 25% gate; above it they do not), and, on the model
+    engine, ADR-046's press: a model journalist picks each tick's story and half the citizens react to it (PRESS; the owner's call,
+    2026-12-25, although it still runs a pledge story 73% of the time, to be improved later), and, on the deterministic engine,
+    ADR-048's coalition discipline and an override at 2/3 (the owner's call, 2026-12-27, after coalition-rules-tests.md:
+    62% of executive bills enacted on fresh seeds instead of 15% before it; the config refuses both with a model president, who is not
+    told them), and, on the deterministic engine,
+    ADR-051's blank return: 0.25 of those who gave up and of those who left come back to vote blank for president (the
+    owner's call, 2026-12-27 and 28; confirmed on seeds 1001-1030, never run with a model). On the deterministic engine it
+    is the exploration profile plus those."""
     explored = exploration_config(config)
     return dataclasses.replace(
         explored,
@@ -250,10 +285,18 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
             turnout_cost=explored.vote.turnout_cost if explored.llm.enabled else 0.02,
             # ADR-045: calibrated on the model engine only; the twin keeps ADR-039's calibration
             habitual_abstention=0.05 if explored.llm.enabled else 0.0,
+            # ADR-046's press on the model engine; ADR-051's blank return on the twin, untested with a model
+            **(PRESS if explored.llm.enabled else {"blank_return_gave_up": 0.25, "blank_return_left": 0.25}),
         ),
         agents=dataclasses.replace(explored.agents, forum_size=10),
+        # ADR-048: the rule engine only, a model president's briefing does not tell these rules
+        legislation=explored.legislation if explored.llm.enabled else dataclasses.replace(
+            explored.legislation, coalition_discipline=True, block_override_ratio=2 / 3
+        ),
         # ADR-042 option D: on both engines, the owner's call for realism (no variety gain on the CPU test)
         parties=dataclasses.replace(explored.parties, agreement_issues=2),
+        # ADR-031 option C (EXP-034): the owner's call, inside the range that passes the registered gate
+        petition=dataclasses.replace(explored.petition, confidence_retain_ratio=0.55),
         dynamics=dataclasses.replace(explored.dynamics, drift_std=0.18, radical_step=0.5, anger_narrows_bound=0.3),
         citizens=dataclasses.replace(
             explored.citizens, static_population=False, replacement_per_year=0.03, newcomer_spread=0.35
@@ -318,7 +361,7 @@ PROFILES: dict[str, Callable[[PolityConfig], PolityConfig]] = {
 }
 """--profile: what each profile does to the flagship config. run_polity_seed_sweep.py reads the keys."""
 
-PROFILE_VERSIONS: dict[str, int] = {"flagship": 4, "exploration": 4, "scenario": 7}
+PROFILE_VERSIONS: dict[str, int] = {"flagship": 12, "exploration": 12, "scenario": 19}
 """Bump a profile's number whenever its resolved config changes, the flagship base in `flagship_config` included
 (the flagship profile IS that base). A profile changed after it shipped (the scenario profile took ADR-038's
 economic-voting weight and ADR-039's turnout cost days after its first sweep), and the earlier sweeps can be

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Bug,
   FlaskConical,
+  Landmark,
   Moon,
   Settings,
   SlidersHorizontal,
@@ -22,10 +23,10 @@ import i18n, { switchLanguage } from '../i18n';
 import { NEW_ISSUE_URL } from '../lib/repo';
 
 // ── Navigation ────────────────────────────────────────────────────────────────
-// Three destinations: Playground (the instrument, hero) → Laboratoire (go deeper)
+// Four destinations: Playground (the instrument, hero) → Laboratoire (go deeper)
 // → À vous de jouer (cast one ballot yourself). Everything theory/mechanism/system
-// lives inside the Laboratoire's fiches. Polity (a research run explorer, not part
-// of the teaching path) is linked from the home page footer; its route is unchanged.
+// lives inside the Laboratoire's fiches. Polity (a simulated society,
+// not part of the teaching path) comes last; its explorer is one level under it.
 
 // Line icons, one size and one stroke for the whole bar (they replaced emojis).
 const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;
@@ -34,6 +35,7 @@ const LINKS = [
   { path: '/playground', testid: 'nav-playground', key: 'nav.playground', Icon: SlidersHorizontal },
   { path: '/laboratoire', testid: 'nav-laboratoire', key: 'nav.laboratoire', Icon: FlaskConical },
   { path: '/a-vous-de-jouer', testid: 'nav-a-vous-de-jouer', key: 'nav.play', Icon: Vote },
+  { path: '/polity', testid: 'nav-polity', key: 'nav.polity', Icon: Landmark },
 ] as const;
 
 /**
@@ -116,10 +118,10 @@ const Navbar: React.FC = () => {
         />
 
         <BootstrapNavbar.Collapse id="votelab-nav">
-          {/* ── Main nav — Playground → Laboratoire → À vous de jouer ── */}
+          {/* ── Main nav — Playground → Laboratoire → À vous de jouer → Polity ── */}
           <Nav className="mr-auto gap-1 lg:items-center">
             {LINKS.map(({ path, testid, key, Icon }) => {
-              const on = currentPath === path;
+              const on = currentPath === path || currentPath.startsWith(`${path}/`);
               return (
                 <Nav.Link
                   key={path}

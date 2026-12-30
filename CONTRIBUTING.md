@@ -270,7 +270,7 @@ cog.outl(f"{n} fichiers dans `.github/workflows/`, une ligne chacun dans la tabl
 cog.outl("généré ; `scripts/check_generated_docs.sh` échoue si un workflow n'a pas sa ligne, ou si")
 cog.outl("une ligne nomme un workflow qui n'existe plus).")
 ]]] -->
-23 fichiers dans `.github/workflows/`, une ligne chacun dans la table ci-dessous (nombre
+25 fichiers dans `.github/workflows/`, une ligne chacun dans la table ci-dessous (nombre
 généré ; `scripts/check_generated_docs.sh` échoue si un workflow n'a pas sa ligne, ou si
 une ligne nomme un workflow qui n'existe plus).
 <!-- [[[end]]] -->
@@ -295,8 +295,10 @@ ou un gate, mettez cette table à jour dans la même PR. Sauf mention contraire,
 | `scorecard.yml` (OpenSSF Scorecard) | push `develop` + cron mardi 07:30 UTC + changement de règle de protection + `workflow_dispatch` | Non — score publié dans l'onglet Security, jamais bloquant | Non | ~1-2 min |
 | `workflow-lint.yml` (Workflow Lint) | push/PR sur `polity`/`develop`, toujours (schéma `changes`) | Oui : actionlint (+ shellcheck), zizmor `--offline` (medium et plus ; une trouvaille acceptée porte un commentaire `# zizmor: ignore[règle]` avec sa raison, en fin de la ligne signalée elle-même) et les tests des hooks `.claude/hooks/tests`. Job `skipped` si aucun workflow/hook ne change ; lancé quand même si la détection échoue | Oui (`Workflow lint`, pas sur `main`) | ~1 min |
 | `zizmor-online.yml` (zizmor online) | cron mardi 05:37 UTC (copie de `develop`, audite `polity`) + push `develop`/`polity` touchant `.github/workflows/` + `workflow_dispatch` | Non — audits zizmor en ligne (SHA imposteur, ref ambiguë, action vulnérable connue) ; une issue `zizmor-online` reste ouverte tant qu'il y a des trouvailles ; un run en échec est signalé par `polity red alert` | Non | ~1 min |
+| `playwright-image-watch.yml` (Playwright Image Watch) | cron quotidien 06:53 UTC (copie de `develop`, lit l'épinglage de `polity`) + push `develop`/`polity` touchant l'épinglage ou le script + `workflow_dispatch` | Non — jamais sur PR : le run échoue quand le registre sert un autre digest que celui d'`e2e.yml`, et l'alerte `polity-red` le signale | Non | ~15 s |
 | `human-review.yml` (Human review attestation) | `pull_request_target` (PR vers `polity`/`develop`) + `issue_comment` | Oui : pose le statut `High-risk review gate`, rouge sur une PR à chemin à risque ou qui affaiblit les tests jusqu'au `/reviewed <sha>` du propriétaire | Oui (pas sur `main` ni `polity-ui`) | quelques secondes |
 | `ci-health.yml` (CI Health Watchdog) | PR (`main`/`develop`/`polity`) + push `develop` + cron quotidien 08:07 UTC + `workflow_dispatch` | Job `CI health check` : oui (vérifie l'instantané `.github/ci-health.json`) · job `audit` : ouvre/rafraîchit la PR `chore/ci-health-snapshot` | Oui (aussi sur `main`) | <1 min |
+| `citation-check.yml` (Citation Check) | PR (`polity`/`develop`) et push `polity`, seulement quand `THEORY.md`, `docs/research/**`, `docs/preprint/**` ou le script changent | Non requis (il ne rapporterait pas sur les autres PR) : les clés `\cite` du preprint existent dans `references.bib`, chaque référence de `THEORY.md` §11 a une entrée dans `bibliography.bib`, aucune clé en double ; le rapport lit aussi, sans jamais échouer, les mentions en prose absentes du §11 | Non | ~10 s |
 | `red-on-base.yml` (Red on base) | PR vers `polity`/`develop` | Non — consultatif (voir le tableau des checks plus haut) | Non | ~2-5 min |
 | `mutation-diff.yml` (Diff Mutation) | PR vers `polity` | Non — consultatif ; jeton en lecture seule, le résumé part en artefact | Non | quelques minutes, selon les lignes modifiées |
 | `mutation-diff-comment.yml` (Diff Mutation comment) | `workflow_run` de Diff Mutation (copie de `develop`) | Non — poste le résumé de chaque outil en commentaire unique, sans exécuter le code de la PR | Non | quelques secondes |
@@ -373,7 +375,7 @@ Types valides : `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `ci`, `secur
 | Couches `routes → domain → engine` | bloquant, 0 import remontant | `fast_api_voter/pyproject.toml` (`[tool.importlinter]`) |
 | `src/lib` pur (pas de dépendance vers `components`/`pages`) | bloquant, 0 violation | `voter-app/.dependency-cruiser.json` |
 | Tests e2e instables | 0 — un test qui ne passe qu'au *retry* fait échouer la PR | `voter-app/scripts/check-flaky.mjs` |
-| Dette qualité (vulture/radon/deptry/knip/jscpd/sonarjs, et `mypy_scripts` : erreurs mypy strict sur `fast_api_voter/scripts/*.py`, sans ses sous-dossiers) | ne doit jamais augmenter (ni baisser sans `--update`) | `.github/quality-baseline.json` via `scripts/check_quality_ratchet.sh` |
+| Dette qualité (vulture/radon/deptry/knip/jscpd/sonarjs, et `mypy_scripts` : erreurs mypy strict sur `fast_api_voter/scripts/*.py`, sans ses sous-dossiers) | ne doit jamais augmenter (ni baisser sans `--lower`) | `.github/quality-baseline.json` via `scripts/check_quality_ratchet.sh` |
 | Complexité moyenne (radon) | rang A, bloquant | `xenon -a A` dans `audit.yml` |
 | Couverture des lignes et branches modifiées | 100 %, bloquant (backend et frontend) : une ligne modifiée qui est une branche (`if`/`else`, ternaire, `&&`/`||`, `??`) doit avoir été prise dans tous les sens ; une branche inatteignable par construction prend `# pragma: no branch` ou `/* v8 ignore else */`, avec sa raison | `diff-cover --branch-coverage` dans les workflows Backend/Frontend CI |
 | Score de mutation backend | ne baisse pas au-delà du bruit (hors PR) | `.github/mutation-baseline.json` via `scripts/check_mutation_score.sh` |
@@ -489,8 +491,15 @@ baseline que seul un humain pense à resserrer ne se resserre jamais :
 
 ```bash
 git merge origin/polity                       # ← indispensable, voir ci-dessous
-./scripts/check_quality_ratchet.sh --update   # puis committez .github/quality-baseline.json
+./scripts/check_quality_ratchet.sh --lower    # puis committez .github/quality-baseline.json
 ```
+
+`--lower` lance les outils puis réécrit la baseline ; si un seul compte a
+augmenté, il n'écrit rien. `--measure` fait la même mesure sans rien écrire
+(c'est ce que fait la CI). Il faut Python 3.14 avec
+`fast_api_voter/requirements-dev.lock.txt` installé (`PYTHON=<son python>`) et
+`npm ci` dans `voter-app/` ; le script s'arrête si la version de Python ou d'un
+outil diffère, ou si un outil n'a pas tourné.
 
 **Mesurez toujours sur une branche à jour.** La CI lance ces outils sur le
 résultat de merge de la PR : une branche coupée avant le merge de quelqu'un

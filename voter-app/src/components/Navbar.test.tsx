@@ -46,19 +46,18 @@ describe('Navbar', () => {
     expect(screen.getByText('Vote Lab')).toBeInTheDocument();
   });
 
-  it('renders the three destinations: Playground → Laboratoire → À vous de jouer, and not Polity', () => {
+  it('renders the four destinations: Playground → Laboratoire → À vous de jouer → Polity', () => {
     const { container } = renderNavbar();
     const hrefs = Array.from(container.querySelectorAll('nav a[href^="/"]')).map((a) =>
       a.getAttribute('href')
     );
     expect(hrefs).toEqual(
-      expect.arrayContaining(['/playground', '/laboratoire', '/a-vous-de-jouer'])
+      expect.arrayContaining(['/playground', '/laboratoire', '/a-vous-de-jouer', '/polity'])
     );
     expect(hrefs.indexOf('/playground')).toBeLessThan(hrefs.indexOf('/laboratoire'));
     expect(hrefs.indexOf('/laboratoire')).toBeLessThan(hrefs.indexOf('/a-vous-de-jouer'));
-    // Polity is a research run explorer, not the teaching path: linked from the home footer.
-    expect(hrefs).not.toContain('/polity');
-    expect(screen.queryByTestId('nav-polity')).toBeNull();
+    // Polity is not part of the teaching path: it comes last.
+    expect(hrefs.indexOf('/a-vous-de-jouer')).toBeLessThan(hrefs.indexOf('/polity'));
   });
 
   it('tells assistive tech which destination is the current page', () => {
@@ -94,6 +93,21 @@ describe('Navbar', () => {
     link.addEventListener('click', (e) => e.preventDefault());
     fireEvent.click(link);
     expect(screen.getByTestId('navbar-toggle')).toHaveAttribute('aria-expanded', 'false');
+    Object.defineProperty(window, 'location', {
+      value: { ...window.location, pathname: original },
+      writable: true,
+    });
+  });
+
+  it('keeps Polity marked as current in its explorer', () => {
+    const original = window.location.pathname;
+    Object.defineProperty(window, 'location', {
+      value: { ...window.location, pathname: '/polity/explorer' },
+      writable: true,
+    });
+    renderNavbar();
+    expect(screen.getByTestId('nav-polity')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('nav-playground')).not.toHaveAttribute('aria-current');
     Object.defineProperty(window, 'location', {
       value: { ...window.location, pathname: original },
       writable: true,

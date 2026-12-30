@@ -1,0 +1,67 @@
+name: Citation Check
+
+# PLAN_AI_TOOLING_2026-12, F1. Every key the preprint cites resolves in
+# docs/preprint/references.bib, and every reference listed in THEORY.md section 11
+# has an entry in docs/research/bibliography.bib. Offline and stdlib only: it reads
+# the files and edits none (a .bib file is the owner's). The report is in the job
+# summary; the advisory part (prose mentions not in section 11) is for the owner
+# to read and never fails the job. Not a required check: it runs only on the files
+# it reads, so a required status here would never report on other PRs.
+
+on:
+  pull_request:
+    branches: [polity, develop]
+    paths:
+      - 'THEORY.md'
+      - 'docs/research/**'
+      - 'docs/preprint/**'
+      - 'scripts/check_citations.py'
+      - 'scripts/tests/test_check_citations.py'
+      - '.github/workflows/citation-check.yml'
+  push:
+    branches: [polity]
+    paths:
+      - 'THEORY.md'
+      - 'docs/research/**'
+      - 'docs/preprint/**'
+      - 'scripts/check_citations.py'
+      - 'scripts/tests/test_check_citations.py'
+      - '.github/workflows/citation-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: citation-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  citations:
+    name: Cited sources resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Check citations
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/check_citations.py > "$RUNNER_TEMP/citations.txt"
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/citations.txt"
+          {
+            echo '### Citation check'
+            echo '```'
+            cat "$RUNNER_TEMP/citations.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Checker's own tests
+        if: ${{ !cancelled() }}  # after the report, so a failing test never hides it
+        run: python3 -m unittest discover -s scripts/tests -p 'test_check_citations.py' -v

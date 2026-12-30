@@ -5,7 +5,11 @@ before -- CODE_AUDIT.md §7 item 6 flagged `simulation_ranked_utils.py`'s
 that file; Borda was only ever exercised as a supporting comparison inside
 test_black.py/test_dowdall.py or via the axiom matrix, never in isolation."""
 
-from api.engine.utils.simulation_ranked_utils import get_borda_winner, get_plurality_winner
+from api.engine.utils.simulation_ranked_utils import (
+    _borda_points,
+    get_borda_winner,
+    get_plurality_winner,
+)
 
 
 def test_borda_rewards_broad_second_choice_support_over_a_narrow_plurality_lead():
@@ -45,16 +49,14 @@ def test_borda_ballots_with_no_ranked_candidates():
     assert get_borda_winner([[], []]) is None
 
 
-def test_borda_truncated_ballot_scores_by_its_own_length():
-    """A truncated ballot scores its ranked candidates n-1-k with n the BALLOT's
-    length, so its last-ranked candidate gets 0, the same as an unranked one.
-    On complete ballots, any offset added to every score (n+1-k, n-2-k) never
-    changes the winner; truncated ballots are the case where it does, so this
-    pins the exact weights.
+def test_borda_truncated_ballot_scores_by_the_field():
+    """A ranked candidate scores n-1-k with n the number of candidates on offer,
+    however few the ballot ranks (D4); an unranked one scores nothing. On complete
+    ballots any offset added to every score never changes the winner, so this
+    truncated profile pins the exact weights.
 
-    Scores: ["A"] -> A 0; ["A", "C"] -> A 1, C 0; ["C", "B", "A"] -> C 2, B 1, A 0.
-    Totals A 1, B 1, C 2 -> C. With n+1-k, A wins (7 vs C 6); with n-2-k, B
-    (tied with C at 0, ahead alphabetically; A -2).
+    Scores: ["A"] -> A 2; ["A", "C"] -> A 2, C 1; ["C", "B", "A"] -> C 2, B 1, A 0.
     """
     ballots = [["A"], ["A", "C"], ["C", "B", "A"]]
-    assert get_borda_winner(ballots) == "C"
+    assert _borda_points(ballots, ["A", "B", "C"]) == {"A": 4, "B": 1, "C": 3}
+    assert get_borda_winner(ballots) == "A"

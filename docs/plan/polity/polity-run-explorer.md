@@ -1,8 +1,8 @@
 # The run explorer (the Vote App's Polity page)
 
-> **status:** reference — feature documentation for /polity. (Set 2026-10-08; `docs/README.md` lists every plan.)
+> **status:** reference — feature documentation for /polity/explorer. (Set 2026-10-08; `docs/README.md` lists every plan.)
 
-`/polity` replays a finished polity simulation run tick by tick. It shows:
+`/polity/explorer` replays a finished polity simulation run tick by tick. It shows:
 
 - **Who governs, who runs, who votes and who protests**, on a map of the population.
 - **The institutional timeline:** terms and events.
@@ -10,6 +10,12 @@
 - **One citizen's story.**
 
 It reads a run's files and never writes to them. Nothing in it calls a model.
+
+`/polity` itself is the public page (`voter-app/src/components/polity/live/`, `lib/polity/live.ts`).
+It tells one run, a presidency at a time, from the same API: seed 2's reference run when the server
+lists it, else the first run listed. The first names it gives presidents and the colours it names
+parties by are invented there; the data holds numbers only. Its "public pressure" is the standing's
+`ecart`. An explorer link from before the move (`/polity?run=…`) redirects to `/polity/explorer`.
 
 ## Opening a run
 
@@ -20,7 +26,7 @@ Unset, the API serves only the committed fixture run
 cd fast_api_voter
 POLITY_RUN_ROOTS=p500=/path/to/Vote-App-p500/fast_api_voter/scripts/seed_sweep_runs \
   uvicorn api.main:app --port 4434
-cd ../voter-app && npm start        # then open http://localhost:3000/polity
+cd ../voter-app && npm start        # then open http://localhost:3000/polity/explorer
 ```
 
 - **Roots:** `POLITY_RUN_ROOTS` takes `label=path` pairs, separated by commas.
@@ -43,7 +49,7 @@ A frame is the state after its tick, plus what happened in it. The API serves fr
 - **Ballot:** blank, for the winner, for another candidate, or none journaled.
 - **Candidacy:** the furthest stage reached in the tick.
 
-**The president:** position, pledge position, legitimacy, écart, mandate strength and lame duck.
+**The president:** position, pledge position, legitimacy, écart, mandate strength and lame duck. The écart is the weight of petitions and the street against them, plus the gap from the pledge when the run weighs it (`passive_erosion_weight`, 0 by default): the page calls it "public pressure".
 
 **Replay.** `api/domain/polity/run_frames.py` replays the journal between the yearly censuses. Each event is applied the way `run_polity_simulation` applied the decision it records, and each year restarts from its census.
 
@@ -65,6 +71,7 @@ A frame is the state after its tick, plus what happened in it. The API serves fr
   - *None:* the deterministic engine journals no ballot.
 
   The page says which case applies, and so does every election's blank share, which names its source.
+- **Why people stayed home:** journaled since 2026-12-26 (#1301), shown beside each election's turnout as shares of the population. A run from before it says "unavailable".
 
 ## The map
 
@@ -77,6 +84,31 @@ A frame is the state after its tick, plus what happened in it. The API serves fr
 **Other populations** fall back to the census's first two principal components, as does a population whose redrawn structure doesn't reproduce the census.
 
 **Drawing (ADR-013):** citizens are drawn on a canvas. Parties, the president, the selection and the axes are SVG over it. The tests check the scene and a recording context, not pixels.
+
+## The record: what was said and done
+
+`?view=record` replaces the player with a reading of the run (`&entry=` names the entry open). `api/domain/polity/run_record.py`
+builds it from the journal and `GET /runs/{run_key}/record` serves it whole.
+
+- **An entry gathers its events.** A bill's proposal, readings, chamber review and fate are one entry; an amendment's proposal,
+  every member's ballot and its result are another. The others are elections (with the
+  poll the nominees read), new assemblies, scandals, economic shocks, pledges, speeches, coalition talks, petitions, confidence
+  votes, recalls, forum posts, citizens' turns, private messages and newspaper stories.
+- **A link is something the journal records:** the same turn, an issue in the pledge, the last law on the same issue, the
+  coalition in force, the petition a vote answers, the bill a story is about. It never says that one entry caused the other, and the page says so.
+- **Texts exist only where a model spoke.** A rule run shows its decisions and says that nobody speaks. A law has no written
+  text in any run, only the issues it moves.
+- **Issues have names only where an agent plays:** its prompts name them (`agents.ISSUES`). Elsewhere they are numbers
+  (`issues_named`).
+- **A petition lapses** when the president it targets is recalled or a new mandate begins, since the kernel drops it then.
+- **The pledge-gap lane** (the press's) appears only when the run journals `press_story`, which holds a gap and a readership, no headline.
+- **The newspaper lane** appears only when the run journals a story: `press_news` (an editor, `vote.press_editor`) or
+  `press_chosen` (`vote.press_journalist`). An entry shows the headline a model wrote, the story's topic, issues and date,
+  who reads the paper, and the readers it moved toward its bill. That last number is the only reaction the journal holds,
+  and only the first time a bill runs: what readers then think of the president is applied but not journaled per story.
+- **Exported runs:** `scripts/export_polity_runs.py` writes the record in files of 500 entries (`record-<n>.json.gz`) and their count
+  in `run.json.gz` (`record_files`).
+  A copy exported before that answers 404 and the page asks for a new export.
 
 ## Measured on real runs
 
@@ -118,5 +150,4 @@ The plan's budgets are 1.5 s cold, 50 ms cached and 400 KB of frames.
 ## Not in v1
 
 - **Live runs:** following a run while it is still running.
-- **Legislation:** bill-by-bill legislative detail beyond the timeline's glyphs.
 - **Comparison:** comparing several runs side by side.

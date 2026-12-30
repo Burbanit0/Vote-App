@@ -58,3 +58,16 @@ export function usePolityCitizen(runKey: string, citizen: number) {
     IMMUTABLE
   );
 }
+
+export type PolityRecord = components['schemas']['PolityRunRecord'];
+export type PolityRecordEntry = components['schemas']['PolityRecordEntry'];
+
+/** What was said and done in the shown run. */
+export function usePolityRecord(runKey: string) {
+  return $api.useQuery(
+    'get',
+    '/api/v2/polity/runs/{run_key}/record',
+    { params: { path: { run_key: runKey } } },
+    IMMUTABLE
+  );
+}

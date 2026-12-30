@@ -169,7 +169,7 @@ jobs:
           git push origin "refs/tags/${VERSION}"
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ needs.version.outputs.version }}
           name: "🗳️ Vote Lab ${{ needs.version.outputs.version }}"
@@ -209,6 +209,7 @@ jobs:
           python-version: '3.14'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version-file: .github/requirements/uv.txt
           enable-cache: false
       - name: Install the backend's runtime packages
         run: uv pip install --system --require-hashes -r fast_api_voter/requirements.lock.txt

@@ -14,6 +14,7 @@ import {
   type TurnoutModel,
 } from './playgroundVoting';
 import { composeElectorate, type Community } from './playgroundElectorate';
+import { bestIndex } from './tieLot';
 
 /** Coordinate-wise median of a point cloud (the median voter), all 3 axes. */
 export function medianPoint(voters: Pt[]): Pt {
@@ -102,10 +103,13 @@ export function shakeWinRates(
     if (w >= 0) wins[candidates[w].name] += 1;
   }
   const rates: Record<string, number> = {};
-  let top: string | null = null;
-  for (const name of Object.keys(wins)) {
-    rates[name] = wins[name] / n;
-    if (top === null || rates[name] > rates[top]) top = name;
-  }
+  for (const name of Object.keys(wins)) rates[name] = wins[name] / n;
+  const names = candidates.map((c) => c.name);
+  // Two candidates winning equally often: the lot, never the first listed.
+  const best = bestIndex(
+    names.map((name) => rates[name]),
+    names
+  );
+  const top = names[best] ?? null; // no candidate, no name
   return { rates, top, replications: n };
 }

@@ -131,6 +131,14 @@ def test_confidence_vote_removes_on_a_minority_keep():
     assert resolve_confidence_vote([True, False, False]) is False
 
 
+def test_a_retain_ratio_above_one_half_removes_a_president_a_majority_keeps():
+    # ADR-031 option C: retained iff the keep ratio is strictly above the bar
+    assert resolve_confidence_vote([True] * 4 + [False] * 3, "binary", 0.6) is False  # 4/7 keep: a majority, under 0.6
+    assert resolve_confidence_vote([True] * 3 + [False] * 2, "binary", 0.6) is False  # exactly 0.6: the tie rule holds at the bar
+    assert resolve_confidence_vote([True] * 2 + [False], "binary", 0.6) is True  # 2/3
+    assert resolve_confidence_vote([True] * 4 + [False] * 3) is True  # the default stays ADR-025's majority
+
+
 def test_unanimous_confidence_ballots_resolve_both_ways():
     assert resolve_confidence_vote([True, True, True]) is True
     assert resolve_confidence_vote([False, False, False]) is False
@@ -167,3 +175,18 @@ def test_a_seat_tie_is_drawn_by_lot_whatever_the_party_order(method, votes, seat
 def test_without_a_lot_a_seat_tie_goes_to_the_first_listed_party():
     assert allocate_seats({"1": 100.0, "2": 50.0}, 2, "dhondt", 0.0) == {"1": 2, "2": 0}
     assert allocate_seats({"2": 50.0, "1": 100.0}, 2, "dhondt", 0.0) == {"2": 1, "1": 1}
+
+
+def test_points_are_counted_over_the_candidates_on_offer_not_only_those_ranked():
+    """D4. Nobody ranks F. Over the five ranked names Borda gives A 28 and B 27; with F on offer
+    every ranked place is worth one more point, and B, on nine ballots to A's seven, leads 36 to 35."""
+    ballots = [["A"]] * 7 + [["C", "B"]] * 3 + [["D", "B"]] * 3 + [["E", "B"]] * 3
+    assert get_presidential_winner(ballots, "borda", candidates=list("ABCDE")) == "A"
+    assert get_presidential_winner(ballots, "borda", candidates=list("ABCDEF")) == "B"
+
+
+def test_coombs_reads_its_last_places_over_the_candidates_on_offer():
+    """D4. Nobody ranks D: once on offer it takes short ballots' last places, and B wins where A did."""
+    ballots = [["C"], ["B"], ["B", "A"], ["A"]]
+    assert get_presidential_winner(ballots, "coombs", candidates=list("ABC")) == "A"
+    assert get_presidential_winner(ballots, "coombs", candidates=list("ABCD")) == "B"

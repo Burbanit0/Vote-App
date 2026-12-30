@@ -316,6 +316,8 @@ def run_flagship(
     threshold: float | None = None,
     freeze_amendments: bool = False,
     without: Sequence[str] = (),
+    stakeholders: int = 0,
+    told: bool = False,
 ) -> Path:
     config = flagship_config(
         engine=engine,
@@ -337,6 +339,8 @@ def run_flagship(
         threshold=threshold,
         freeze_amendments=freeze_amendments,
         without=without,
+        stakeholders=stakeholders,
+        told=told,
     )
     validate_config(config)
 
@@ -567,6 +571,15 @@ def main(argv: list[str] | None = None) -> int:
         "--without", action="append", choices=sorted(WITHOUT), default=[],
         help="turn one mechanism off, for an arm that isolates the other (OBS-048); repeatable",
     )
+    parser.add_argument(
+        "--stakeholders", type=int, default=0,
+        help="ADR-047: this many ordinary citizens with a goal, levers, a record and costs take the forum's turns "
+             "(exploration or scenario profile; the forum goes)",
+    )
+    parser.add_argument(
+        "--told", action="store_true",
+        help="ADR-047's other arm: the stakeholders are told the designers want the institutions' gaps found",
+    )
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--force", action="store_true", help="delete an existing run dir instead of refusing")
     parser.add_argument(
@@ -626,6 +639,8 @@ def main(argv: list[str] | None = None) -> int:
         threshold=args.threshold,
         freeze_amendments=args.freeze_amendments,
         without=args.without,
+        stakeholders=args.stakeholders,
+        told=args.told,
     )
     return 0
 

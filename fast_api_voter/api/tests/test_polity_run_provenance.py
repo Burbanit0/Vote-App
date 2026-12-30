@@ -111,6 +111,7 @@ def test_an_injected_client_is_named_and_no_server_is_probed(tmp_path: Path, mon
 
 
 def test_a_run_that_builds_its_own_vllm_client_records_the_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("POLITY_LLM_STRUCTURED_OUTPUT", raising=False)  # the default route, whatever the shell or an earlier test set
     config = load_config()
     config = dataclasses.replace(config, llm=dataclasses.replace(config.llm, enabled=True, provider="vllm"))
     probed: list[str] = []

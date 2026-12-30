@@ -76,8 +76,8 @@ def test_condorcet_winner_is_elected_by_schulze_copeland_and_minimax(votes): ...
   `METHODS`'s criterion sets as "not yet disproven at this search width", not
   as a permanent guarantee** — a 200-example pass at n=4 answers a true but
   narrower question than "for all profiles".
-- **What a shrunk failure looks like, verified on this repo's pinned
-  Hypothesis (6.167.1) by injecting a real one-token bug into
+- **What a shrunk failure looks like, verified on
+  Hypothesis 6.167.1 by injecting a real one-token bug into
   `get_plurality_winner` and reverting it afterward.** The failure ends with
   a `Failing test case: test_xxx(votes=,)` block — on this Hypothesis/pytest
   combination that value slot reliably renders **blank**, which is a real,
@@ -276,7 +276,7 @@ CLAUDE.md states the rule; this is what it looks like in a real spec.
   really did fail the gate looked, at first, like it hadn't — check `$?`
   immediately after the command you care about, with nothing piped after it.
 - **A Dockerized test runner without `--user` leaves root-owned files in the
-  working tree** (`docs/exploration/EXP-004`, pitfall 6): `scripts/test-visual-docker.sh`
+  working tree** (`docs/exploration/EXP-004`, pitfall 6): `voter-app/scripts/test-visual-docker.sh`
   ran `npm ci` as root inside the container, silently writing `node_modules/`,
   `build/`, and the Playwright report as root on the bind-mounted host
   directory — invisible until the *next* command run as a normal user failed

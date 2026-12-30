@@ -67,7 +67,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from api.domain.polity.config import ARTICLES  # noqa: E402
 from api.domain.polity.decision_audit import audit_run, render_audit  # noqa: E402
 from api.domain.polity.run_digest import read_journal_tolerant  # noqa: E402
-from api.domain.polity.trajectory import FEATURES, divergence_by_year, divergence_verdict, diversity, pairwise_distances  # noqa: E402
+from api.domain.polity.trajectory import ARCHETYPE_VERSION, FEATURES, divergence_by_year, divergence_verdict, diversity, pairwise_distances  # noqa: E402
 from api.domain.polity.sweep_statistics import (  # noqa: E402
     RedFlag,
     SweepRun,
@@ -105,6 +105,8 @@ def _run_flags(args: argparse.Namespace) -> list[str]:
         *(["--thinking-token-budget", str(args.thinking_token_budget)] if args.thinking_token_budget is not None else []),
         *(["--freeze-amendments"] if args.freeze_amendments else []),
         *(flag for w in sorted(set(args.without)) for flag in ("--without", w)),
+        *(["--stakeholders", str(args.stakeholders)] if getattr(args, "stakeholders", 0) else []),
+        *(["--told"] if getattr(args, "told", False) else []),
     ]
 
 
@@ -206,7 +208,8 @@ def _load_run(output_dir: Path, years: int, population: int, seed: int, repeat: 
     return SweepRun(
         seed=seed, repeat=repeat, run_id=run_id, outcome=str(digest.get("outcome")),
         office_occupancy=digest.get("office_occupancy"),
-        archetype=trajectory.get("archetype"),
+        # another version's label is another rule's: left out of the table, never counted beside these
+        archetype=trajectory.get("archetype") if trajectory.get("archetype_version") == ARCHETYPE_VERSION else None,
         plausibility_failed=None if "plausibility_failed" not in trajectory else tuple(trajectory["plausibility_failed"]),
         yearly=trajectory.get("yearly"),
         last_election=(digest.get("effective_parties") or [None])[-1],
@@ -358,7 +361,7 @@ def _diversity_section(firsts: list[SweepRun]) -> list[str]:
     left_out = [_label(r) for r in firsts if r not in runs]
     lines = ["## Diversity and the divergence test (plan-scenarios-v1; first completed run per seed)\n"]
     if left_out:
-        lines.append(f"- without a comparable trajectory (digest older than step 1, or another feature set): {', '.join(left_out)}")
+        lines.append(f"- without a comparable trajectory (digest older than step 1, another label version or feature set): {', '.join(left_out)}")
     if not runs:
         return [*lines, "- no completed run carries a trajectory yet", ""]
     series = {r.run_id: r.yearly or {} for r in runs}
@@ -465,6 +468,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--freeze-amendments", action="store_true", help="passed to run_polity_flagship.py")
     parser.add_argument("--without", action="append", choices=sorted(WITHOUT), default=[],
                         help="passed to run_polity_flagship.py (OBS-048's arms); repeatable")
+    parser.add_argument("--stakeholders", type=int, default=0, help="passed to run_polity_flagship.py (ADR-047)")
+    parser.add_argument("--told", action="store_true", help="passed to run_polity_flagship.py (ADR-047's told arm)")
     parser.add_argument("--output-dir", type=Path, default=Path("scripts/seed_sweep_runs"))
     parser.add_argument(
         "--resume-sweep", action="store_true",

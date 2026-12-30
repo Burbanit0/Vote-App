@@ -1,7 +1,8 @@
 // What the CLIENT does with a truncated ballot and with equal ranks, today, set beside the backend's.
 //
-// This pins a state of affairs; it is not a convention (docs/spec/truncated-ballots.md, work order
-// P3-5). The backend's answers are in __fixtures__/truncatedBallots.json, which
+// This pins the readings as they are (docs/spec/truncated-ballots.md): the duels, the Borda
+// points, the last place and a voter's own tie follow the convention decided for D4, the field does
+// not yet (work order P3-6). The backend's answers are in __fixtures__/truncatedBallots.json, which
 // fast_api_voter/scripts/gen_truncated_ballots.py generates from its own rules (and
 // api/tests/test_truncated_ballots_fixture.py keeps in step); the client's are computed here. The
 // page's tables are parsed at the bottom and checked cell by cell against both, so a number in them
@@ -51,21 +52,21 @@ const DISAGREEMENTS: Record<string, number> = {
   bucklin: 0,
   dowdall: 0,
   coombs: 0,
-  anti_plurality: 1,
-  borda: 24,
-  nanson: 32,
-  baldwin: 33,
-  condorcet: 43,
-  minimax: 45,
-  schulze: 40,
-  ranked_pairs: 40,
-  kemeny: 41,
-  black: 37,
-  raynaud: 38,
-  benham: 38,
-  river: 40,
-  smith_irv: 34,
-  split_cycle: 36,
+  anti_plurality: 0,
+  borda: 0,
+  nanson: 0,
+  baldwin: 0,
+  condorcet: 0,
+  minimax: 0,
+  schulze: 0,
+  ranked_pairs: 0,
+  kemeny: 0,
+  black: 0,
+  raynaud: 0,
+  benham: 0,
+  river: 0,
+  smith_irv: 0,
+  split_cycle: 0,
 };
 
 /** The rules that read one shared duel count (backend `_pairwise_wins`; client `pairwise()`). */
@@ -82,8 +83,6 @@ const PAIRWISE = [
   'smith_irv',
   'split_cycle',
 ];
-/** The one rule, off the shared-count and positional families, whose client winner is not A. */
-const CLIENT_DUEL_SINGLE: Record<string, string> = { anti_plurality: 'D' };
 const POSITIONAL = ['borda', 'nanson', 'baldwin'];
 
 /** The client's winner when ranks list only the named candidates, the field listed as `order`. */
@@ -132,6 +131,7 @@ const approvals = (grades: number[][]): number[][] =>
 function equalRankWinners(order: string[]): Record<string, string> {
   const voters = fixture.equalRanks.voters.map(([x, y]) => ({ x, y }));
   const cands = order.map((n) => ({
+    name: n,
     x: fixture.equalRanks.candidates[n][0],
     y: fixture.equalRanks.candidates[n][1],
   }));
@@ -168,67 +168,57 @@ describe('short ballots: the client, against the backend, rule by rule', () => {
   });
 });
 
-describe('the "duel" probe: no rule is decided by a lot on the backend', () => {
+describe('the "duel" probe: every rule elects A on both engines', () => {
   // Three bullet votes for A, two ballots B then C: [[A], [A], [A], [B, C], [B, C]].
   const { ballots, backend } = fixture.probes.duel;
 
-  it.each(ORDINAL)('%s: the winners over every listing of the field', (rule) => {
-    const expected = PAIRWISE.includes(rule) ? 'ABCD' : (CLIENT_DUEL_SINGLE[rule] ?? 'A');
-    expect(winnersOverListings(ballots, rule).join('')).toBe(expected);
+  it.each(ORDINAL)('%s: every listing of the field elects A, as the backend does', (rule) => {
+    expect(winnersOverListings(ballots, rule).join('')).toBe('A');
+    expect(backend[rule]).toBe('A');
   });
 
-  it('the pairwise rules: the backend elects A, the client counts a left-out candidate as top', () => {
-    // Position 0 for a candidate a ballot leaves out, and a tie in position goes to the later-listed:
-    // the count depends on the listing, so any of the four wins.
-    expect(pairwise([[0, 1], [2]], 3)).toEqual([
-      [0, 1, 0],
-      [1, 0, 0],
-      [2, 2, 0],
+  it('the pairwise rules: both engines elect A, a left-out candidate being below every ranked one', () => {
+    // [A, B] then [C]: nothing is said between two candidates a ballot leaves out.
+    expect(pairwise([[0, 1], [2]], 4)).toEqual([
+      [0, 1, 1, 1],
+      [0, 0, 1, 1],
+      [1, 1, 0, 1],
+      [0, 0, 0, 0],
     ]);
     for (const rule of PAIRWISE) expect(backend[rule], rule).toBe('A');
   });
 
   it('Borda, Nanson and Baldwin give a bullet vote the points of a first place on the whole field', () => {
     for (const rule of POSITIONAL) {
-      expect(backend[rule], rule).toBe('B');
+      expect(backend[rule], rule).toBe('A');
       expect(clientWinner(ballots, rule), rule).toBe('A');
     }
-  });
-
-  it('anti-plurality: the backend vetoes only candidates a ballot ranks, the client has a field of four', () => {
-    expect(backend.anti_plurality).toBe('B');
-    expect(clientWinner(ballots, 'anti_plurality')).toBe('D');
   });
 });
 
 describe('the "field" probe: a candidate no ballot ranks', () => {
   const { ballots, backend } = fixture.probes.field;
 
+  // The field is named to both engines, so A can be vetoed like any candidate a ballot leaves out.
   it.each(['anti_plurality', 'coombs'])(
-    '%s: the client elects the unranked A, the backend never',
+    "%s: the client's winner is one the backend draws, and not the unranked A",
     (rule) => {
       expect(ballots.flat()).not.toContain('A');
-      expect(clientWinner(ballots, rule)).toBe('A');
+      expect(backend[rule]).toContain(clientWinner(ballots, rule));
       expect(backend[rule]).not.toContain('A');
     }
   );
 });
 
-describe('equal ranks: the client follows the listing, the backend does not', () => {
+describe("equal ranks: neither engine follows the listing, and a voter's lot is the same", () => {
   const listed = equalRankWinners(fixture.equalRanks.listings.listed);
   const reversed = equalRankWinners(fixture.equalRanks.listings.reversed);
 
-  it.each(ORDINAL)("%s: reversing the candidates changes the client's winner", (rule) => {
-    expect(listed[rule]).not.toBe(reversed[rule]);
-  });
-
-  it.each(ORDINAL)("%s: the backend's does not change, and the engines differ", (rule) => {
-    const backend = fixture.equalRanks.backend;
-    expect(backend.listed[rule]).toBe(backend.reversed[rule]);
-    expect([listed[rule], reversed[rule]]).not.toEqual([
-      backend.listed[rule],
-      backend.reversed[rule],
-    ]);
+  it.each(ORDINAL)('%s', (rule) => {
+    const { backend } = fixture.equalRanks;
+    expect(listed[rule]).toBe(backend.listed[rule]);
+    expect(reversed[rule]).toBe(backend.reversed[rule]);
+    expect(listed[rule]).toBe(reversed[rule]);
   });
 });
 
@@ -321,11 +311,12 @@ describe('docs/spec/truncated-ballots.md says what ran', () => {
   );
 
   it.each(fieldTable)(
-    'field row %s: what the backend never elects and the client does',
-    (rule, backend, client, same) => {
-      expect(backend).toBe(list(fixture.probes.field.backend[rule] as string[]));
+    "field row %s: the client's winner is one the backend draws",
+    (rule, backend, client, among) => {
+      const drawn = fixture.probes.field.backend[rule] as string[];
+      expect(backend).toBe(list(drawn));
       expect(client).toBe(clientWinner(fixture.probes.field.ballots, rule));
-      expect(same).toBe('no');
+      expect(among).toBe(yes(drawn.includes(client)));
     }
   );
 

@@ -8,6 +8,7 @@ agent: the words that tell agents the articles, the checks a proposal must pass,
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 
 from api.domain.polity.ballot_and_aggregation import allocate_seats, get_presidential_winner, seat_lot
 from api.domain.polity.citizen import Citizen
@@ -24,9 +25,15 @@ def value_text(value: object) -> str:
     return json.dumps(value)
 
 
-def summary_text(article: Article, *, null_shown: bool) -> str:
-    """What the article rules, explaining null only to a reader who is shown one."""
-    return article.summary if null_shown else article.summary.replace(" (null: no limit)", "")
+FLOOR_VOTE_SUMMARY = "the legitimacy below which a confidence vote is put on the president"
+"""legitimacy.recall_floor's summary when the floor calls a vote and does not recall by itself (ADR-025)."""
+
+
+def summary_text(article: Article, *, null_shown: bool, config: PolityConfig) -> str:
+    """What the article rules under this config, explaining null only to a reader who is shown one."""
+    floor_vote = article.path == "legitimacy.recall_floor" and config.legitimacy.floor_calls_vote
+    summary = FLOOR_VOTE_SUMMARY if floor_vote else article.summary
+    return summary if null_shown else summary.replace(" (null: no limit)", "")
 
 
 def _allowed(article: Article, config: PolityConfig) -> str:
@@ -45,7 +52,7 @@ def articles_text(config: PolityConfig) -> str:
     rows = []
     for path, article in ARTICLES.items():
         allowed = _allowed(article, config)
-        rows.append(f"- {path} -- {summary_text(article, null_shown='null' in allowed)}; it may be: {allowed}")
+        rows.append(f"- {path} -- {summary_text(article, null_shown='null' in allowed, config=config)}; it may be: {allowed}")
     return "\n".join(rows)
 
 
@@ -110,16 +117,16 @@ _BARS = tuple(float(bar) for bar in (_THRESHOLD.low, 0.03, 0.05, 0.08, _THRESHOL
 
 def stakes_text(
     config: PolityConfig, president: Citizen, ballots: list[list[str]] | None, legislature: Legislature | None,
-    *, barred: bool = False, forward: bool = True,
+    *, barred: bool = False, forward: bool = True, candidates: Sequence[str] | None = None,
 ) -> str | None:
     """ADR-026: what the rules would give the president -- `ballots`, the citizens' ballots today over the last
     election's candidates (ADR-027: the next election, not the last), counted under each voting method; and the
     last legislative votes re-seated under each seat rule and threshold. Facts the kernel computes, so a
     self-interested proposal can be weighed (C3), with nothing said about which to propose (C4). None when there
     is nothing to count yet. `forward` False (OBS-048's arm): `ballots` are the last election's as cast, worded as
-    ADR-026 worded them."""
+    ADR-026 worded them, counted over the `candidates` on offer then."""
     method = (_method_stakes(president, ballots, config.institutions.presidential_method, barred) if forward
-              else _method_stakes_as_cast(president, ballots)) if ballots else None
+              else _method_stakes_as_cast(president, ballots, candidates)) if ballots else None
     lines = [method,
              _seat_stakes(config, president, legislature) if legislature is not None and legislature.votes else None]
     return "\n".join(line for line in lines if line) or None
@@ -139,11 +146,12 @@ def _method_stakes(president: Citizen, ballots: list[list[str]], in_force: str, 
             f"{limit}." + (f" They would elect {others}." if others else ""))
 
 
-def _method_stakes_as_cast(president: Citizen, ballots: list[list[str]]) -> str:
+def _method_stakes_as_cast(president: Citizen, ballots: list[list[str]], candidates: Sequence[str] | None) -> str:
     """ADR-026's method line, before ADR-027: the last election recounted."""
     elected: dict[str, list[str]] = {}
     for method in ARTICLES["institutions.presidential_method"].choices:
-        elected.setdefault(_elected(get_presidential_winner(ballots, str(method)), president), []).append(str(method))
+        winner = get_presidential_winner(ballots, str(method), candidates=candidates)
+        elected.setdefault(_elected(winner, president), []).append(str(method))
     return ("Counted under each voting method, the last presidential election's ballots elect: "
             + "; ".join(f"{who} under {', '.join(methods)}" for who, methods in elected.items()) + ".")
 

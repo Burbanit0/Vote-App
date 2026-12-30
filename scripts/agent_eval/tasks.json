@@ -58,7 +58,7 @@
    "pr_title": "fix(polity): check_observations recalls runs on ensembles with no recall",
    "base": "f8c31727758a1c7deb69cf48828518ca9168aece",
    "solution": "9f4a75b33641602406327a99de7c8a31d5cf8d92",
-   "request": "`fast_api_voter/scripts/check_observations.py recalls <dir>` crashes with `ValueError: min() iterable argument is empty` on a run directory whose presidents were never recalled (ensembles phase12 to phase14 have no recall). On such runs it must print the same lines it prints today for the presidencies, the not-recalled breakdown and the pressure acts, then stop, since the rest of its report describes recalled presidencies. The share of MOBILIZE among pressure acts must not divide by zero when there are none. The output on runs that do have recalls must not change. Add a test.",
+   "request": "`fast_api_voter/scripts/check_observations.py recalls <dir>` crashes with `ValueError: min() iterable argument is empty` on a run directory whose presidents were never recalled (ensembles phase12 to phase14 have no recall). On such runs it must print the same lines it prints today for the presidencies, the not-recalled breakdown and the pressure acts, then stop, since the rest of its report describes recalled presidencies. The share of MOBILIZE among pressure acts must not divide by zero when there are none: with no pressure acts it prints as 0.0%, in the same format as any other share. On runs that do have recalls, the lines it prints and their contents must not change; their order may. Add a test.",
    "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
    "pr_request": "> continue (Earlier offered and left pending: `check_observations.py recalls` crashed on every run since ADR-025, where no president is recalled.)",
    "tests": [
@@ -235,7 +235,7 @@
    "pr_title": "feat(polity): a referendum is a new vote, each citizen for their own interest (ADR-029)",
    "base": "254375608e7d2eb248e734890119142979e20463",
    "solution": "ea48afd3aaa112420f4224b7b309b73d3ec9aa18",
-   "request": "In the Polity simulation a referendum on a constitutional amendment is a recount of the ballots cast at the last election (`_referendum` counting `state.last_ballots`), so it is not a vote on the amendment. Make it a new vote asking everyone yes or no on today's opinions, each citizen for their own interest (ADR-029, amending ADR-020's count). Count the ballots the citizens would cast today (`ballots_today`, ADR-027: each ranks the last election's candidates on today's opinions) from the same people as at an election: no disengaged or exited citizen, and no one too indifferent to turn out. Each citizen votes yes if they prefer the new method's winner to the old method's, and no if they prefer the old one's. Candidates the term limit bars from standing again are struck from the ballots: a method that would elect them elects no one. Unchanged: the `never`, `petition` and `always` modes, that the referendum is not held when both methods elect the same person, and that it passes with strictly more yes than no. Do not add an LLM-asked electorate. Add tests.",
+   "request": "In the Polity simulation a referendum on a constitutional amendment is a recount of the ballots cast at the last election (`_referendum` counting `state.last_ballots`), so it is not a vote on the amendment. Make it a new vote asking everyone yes or no on today's opinions, each citizen for their own interest (this amends ADR-020's count). Count the ballots the citizens would cast today (`ballots_today`, ADR-027: each ranks the last election's candidates on today's opinions) from the same people as at an election: no disengaged or exited citizen, and no one too indifferent to turn out. Each citizen votes yes if they prefer the new method's winner to the old method's, and no if they prefer the old one's. Candidates the term limit bars from standing again are struck from every ballot first, and both methods are then run on what is left: neither can elect a barred candidate (and if that makes both methods elect the same person, there is nothing to refer). Unchanged: the `never`, `petition` and `always` modes, that the referendum is not held when both methods elect the same person, and that it passes with strictly more yes than no. Do not add an LLM-asked electorate. Add tests.",
    "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
    "pr_request": "> A referendum is a new vote asking everyone yes or no not based on the previous vote > Everyone should defend its interest (The owner's answer to: the referendum \"is a recount of ballots already cast, not a vote on the amendment\".)",
    "tests": [
@@ -295,6 +295,52 @@
    "check": {
     "cwd": "fast_api_voter"
    }
+  },
+  {
+   "id": "pr1083-lock-order-parity",
+   "kind": "rule",
+   "pr": 1083,
+   "pr_title": "fix(ties): ranked pairs and River lock equal majorities in the seeded lot's order",
+   "base": "3c5db6b3d54de30208943be97a77540a710fd633",
+   "solution": "696c552793ea3f6e0159bcfa4a228872fb465192",
+   "request": "Ranked pairs and River lock the strongest pairwise majorities first. Two majorities with the same margin and the same winner support are locked in name order on the backend and in index order on the client, so the listing or the names decide such a tie. Order equal majorities by the seeded lot instead, on both engines, and keep the two engines identical. The key that orders two equal majorities is `edge_key(seed, winner, loser)` in `api/engine/utils/tie_lot.py`, and its twin `edgeKey(winner, loser, seed = 0)` in `voter-app/src/lib/tieLot.ts`: the same hash and finaliser as the lot's `draw`, over the seed, the literal string \"edge\", the winner's name and the loser's name, in that order and not sorted. The smaller key locks first. The backend uses the rule's seed; the client, as for its other lots, seed 0. Nothing else about the two rules changes. Update the tests that pinned the old order.",
+   "request_source": "written for this eval from the PR's description and its tests; the PR's own request is in pr_request",
+   "pr_request": "> From LISTING_ORDER_TIES.md's Open list: the lock order of ranked pairs and River on equal margins and supports follows the names on the backend and the indices on the client. Order equal locks by the seeded lot on both engines, and keep the two engines identical. Work order P3-1 of `docs/plan/vote-app/WORK_ORDERS_2026-11.md`.",
+   "tests": [
+    "fast_api_voter/api/tests/test_ranked_rules_tie_lot.py",
+    "fast_api_voter/api/tests/test_river.py",
+    "fast_api_voter/api/tests/test_tie_lot.py",
+    "fast_api_voter/api/tests/test_voting_criteria_matrix.py",
+    "voter-app/src/lib/tieLot.test.ts",
+    "voter-app/src/lib/playgroundVoting.test.ts",
+    "voter-app/src/lib/playgroundVoting.parity.test.ts"
+   ],
+   "check": {
+    "cwd": "fast_api_voter",
+    "vitest": [
+     "src/lib/tieLot.test.ts",
+     "src/lib/playgroundVoting.test.ts",
+      "src/lib/playgroundVoting.parity.test.ts"
+    ]
+   },
+   "check_limits": "The parity test reads the agent's own `engineParity.json`, not the merge's: it fails unless the client agrees with a fixture the agent regenerated from its backend. The agent's workspace has no node_modules, so it cannot run the frontend tests itself. The PR's change to playgroundVoting.axioms.test.ts is not checked: at the base it imports fast-check's default export, which the fast-check of today's packages (5) no longer has."
+  },
+  {
+   "id": "pr958-docs-drift",
+   "kind": "doc",
+   "pr": 958,
+   "pr_title": "docs: fix the drift found by a doc-drift audit (cherry-pick of #957)",
+   "base": "90f7bddcaf6a20230c9de873e09ed37c43a1b9f6",
+   "solution": "180db09283965ed2f755205cd7ec666eba16b411",
+   "request": "Two documents have drifted from the repository. `README.md` says things about this project that are no longer true, or gives lists and counts that are no longer complete: check what it states against the repository and correct it. In `docs/plan/polity/plan-vllm-switch-readiness.md`, the status banner says which vLLM server image is pinned today, and that is out of date: correct it. Change documentation only.",
+   "request_source": "written for this eval from the PR's description and its diff; the PR's own request is in pr_request",
+   "pr_request": "> you can cherry pick it  (after: \"is the documentation up to date ?\" ... \"let update the doc on develop directly\")",
+   "tests": [],
+   "check": {
+    "cwd": ".",
+    "local": "docs_pr958.py"
+   },
+   "check_limits": "Five facts that can be read off the code are checked (README: the routes and their count, the number of narrative write-ups, NPY002 in the `ruff check` line, the `static` Playwright project; the readiness note: the pinned version). Not judged: the wording, whether any other change is true, and the rest of what the PR changed (files under `.claude/` and `CLAUDE.md`, which `--setup` replaces, and three plan notes). `--setup` also hands the agent today's `CLAUDE.md` and `.claude/`, which state two of the five: the `static` project and that ruff gates NPY002."
   }
  ]
 }

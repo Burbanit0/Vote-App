@@ -97,6 +97,9 @@ def test_the_sweep_takes_the_forum_arm(seed_sweep: Any) -> None:
     flags = seed_sweep._run_flags(argparse.Namespace(engine="llm", profile="scenario", threshold=None, thinking_token_budget=None,
                                                      freeze_amendments=False, without=["forum"]))
     assert flags[-2:] == ["--without", "forum"]
+    arms = seed_sweep._run_flags(argparse.Namespace(engine="llm", profile="scenario", threshold=None, thinking_token_budget=None,
+                                                    freeze_amendments=False, without=[], stakeholders=10, told=True))
+    assert arms[-3:] == ["--stakeholders", "10", "--told"]  # ADR-047's arms
 
 
 def test_the_sweep_passes_the_arms_flags_and_one_directory_holds_one_arm(seed_sweep: Any, tmp_path: Path) -> None:
@@ -141,6 +144,13 @@ def test_the_scenario_profile_hands_the_crowd_to_the_rules_and_keeps_the_agents(
     validate_config(scenario)
     twin = profiled("scenario", engine="deterministic")
     assert not twin.llm.enabled and not twin.agents.president and twin.dynamics.drift_std == 0.18
+    # ADR-046: the model journalist and its readers' reactions run where a model president does, never on the twin
+    assert {name: getattr(scenario.vote, name) for name in profiles.PRESS} == profiles.PRESS and scenario.vote.press_editor == "journalist"
+    assert not any(vote.press_editor or vote.press_reach for vote in (twin.vote, explored.vote))
+    # ADR-048: the coalition rules run on the twin only, a model president is not told them
+    assert twin.legislation.coalition_discipline and twin.legislation.block_override_ratio == 2 / 3
+    assert scenario.legislation == explored.legislation and not scenario.legislation.coalition_discipline
+    validate_config(twin)
     # ADR-043: persuasion stays off (no step adopted once its fault was fixed)
     assert scenario.dynamics.persuasion_step == twin.dynamics.persuasion_step == explored.dynamics.persuasion_step == 0.0
     validate_config(twin)

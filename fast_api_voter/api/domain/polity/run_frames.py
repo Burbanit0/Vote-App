@@ -196,6 +196,10 @@ def _representative_response(state: ReplayState, marks: TickMarks, event: Mappin
     citizen.revealed = _shifted(citizen.revealed, event["payload"]["shifts"])
 
 
+def _president_repositioned(state: ReplayState, marks: TickMarks, event: Mapping[str, Any], positions: np.ndarray) -> None:
+    state.citizens[event["citizen_id"]].revealed = tuple(float(v) for v in event["payload"]["platform"])
+
+
 def _agent_turn(state: ReplayState, marks: TickMarks, event: Mapping[str, Any], positions: np.ndarray) -> None:
     """A leader's turn (ADR-014): a president restates their stated position; a nominee moves
     their pledge with it."""
@@ -236,6 +240,7 @@ HANDLERS: Mapping[str, Handler] = {
     "election_invalidated": _no_winner,
     "mandate_pledge_declared": _mandate_pledge_declared,
     "representative_response": _representative_response,
+    "president_repositioned": _president_repositioned,
     "agent_turn": _agent_turn,
     "recalled": _recalled,
     "sortition_rotation": _sortition_rotation,
@@ -247,12 +252,12 @@ HANDLERS: Mapping[str, Handler] = {
 def _election_opening(events: Sequence[Mapping[str, Any]]) -> int | None:
     """Where this tick's presidential election starts, when it holds one: the outgoing
     president leaves office there, before any candidacy of the election is declared. A
-    rupture candidacy belongs to the earlier phase of the tick."""
+    rupture candidacy, and a stakeholder's independent one (ADR-047), belong to earlier phases of the tick."""
     if not any(e["event_type"] in PRESIDENT_ELECTION_OUTCOMES for e in events):
         return None
     return next(
         i for i, e in enumerate(events)
-        if e["event_type"] in _ELECTION_OPENERS and (e.get("payload") or {}).get("path") != "rupture"
+        if e["event_type"] in _ELECTION_OPENERS and (e.get("payload") or {}).get("path") not in ("rupture", "independent")
     )
 
 

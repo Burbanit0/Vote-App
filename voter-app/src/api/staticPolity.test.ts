@@ -73,6 +73,25 @@ describe('createStaticPolity', () => {
     expect(fetched).toEqual(['runs.json', `${RUN}/run.json.gz`]);
   });
 
+  it('answers a run’s record, and 404 without asking for a file an older export lacks', async () => {
+    expect((await ask(createStaticPolity(), `${BASE}/record`)).status).toBe(404);
+    expect(fetched).toEqual(['runs.json', `${RUN}/run.json.gz`]);
+    const older = EXPORT[`${RUN}/run.json.gz`];
+    EXPORT[`${RUN}/run.json.gz`] = gz({ overview: { key: RUN }, record_files: 2 });
+    EXPORT[`${RUN}/record-0.json.gz`] = gz({ key: RUN, entries: [{ id: 0 }], links: [] });
+    EXPORT[`${RUN}/record-1.json.gz`] = gz({ entries: [{ id: 1 }] });
+    try {
+      expect(await ask(createStaticPolity(), `${BASE}/record`)).toEqual({
+        status: 200,
+        body: { key: RUN, entries: [{ id: 0 }, { id: 1 }], links: [] },
+      });
+    } finally {
+      EXPORT[`${RUN}/run.json.gz`] = older;
+      delete EXPORT[`${RUN}/record-0.json.gz`];
+      delete EXPORT[`${RUN}/record-1.json.gz`];
+    }
+  });
+
   it('answers 404 for a citizen its file lacks, not an empty answer', async () => {
     EXPORT[`${RUN}/citizens-0.json.gz`] = gz({ 0: { citizen_id: 0 } });
     try {
