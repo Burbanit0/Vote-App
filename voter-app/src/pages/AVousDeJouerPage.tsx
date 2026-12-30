@@ -404,13 +404,8 @@ const AVousDeJouerPage: React.FC = () => {
     () =>
       Object.fromEntries(
         perRule.map((r) => {
-          const mine =
-            posture === 'abstain'
-              ? null
-              : posture === 'strategic'
-                ? r.strategicBallot
-                : r.sincereBallot;
-          return [r.rule, drawsWith(mine, lang, r.rule, bloc)];
+          const filled = posture === 'strategic' ? r.strategicBallot : r.sincereBallot;
+          return [r.rule, drawsWith(posture === 'abstain' ? null : filled, lang, r.rule, bloc)];
         })
       ),
     [perRule, posture, lang, bloc]
