@@ -6,7 +6,7 @@ generated OpenAPI spec carries real explanations into the frontend types.
 """
 from __future__ import annotations
 
-from typing import Annotated, Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
@@ -135,6 +135,16 @@ class InformationModelConfig(BaseModel):
 
 # ── Result-side primitives ──────────────────────────────────────────────────
 
+class LotDraw(BaseModel):
+    """One exact tie a count settled by the seeded lot (engine/utils/tie_lot.py)."""
+    model_config = ConfigDict(extra="forbid")
+
+    tied:   List[str]                    = Field(..., description="The names that tied.")
+    picked: str                          = Field(..., description="The name the lot drew.")
+    place:  Literal["winner", "runoff"]  = Field(..., description="What the draw gave: the election, "
+                                                                  "or a place in the runoff.")
+
+
 class MethodResult(BaseModel):
     """Result of a single voting method on one electorate."""
     model_config = ConfigDict(extra="allow")  # allow method-specific extras (mj_scores, ev_distribution, ...)
@@ -147,6 +157,8 @@ class MethodResult(BaseModel):
                                                   description="Winner after blank-vote rule (if enabled).")
     blank_triggered:      Optional[bool]  = Field(None,
                                                   description="Did the blank-vote rule fire?")
+    lot_draws:            Optional[List[LotDraw]] = Field(
+        None, description="The draws by lot this method's count made; null when it made none.")
 
 
 class CandidateSnapshot(BaseModel):

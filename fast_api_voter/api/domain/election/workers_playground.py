@@ -169,15 +169,17 @@ def _profile_simulate_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]
     result = compare_all_methods(
         voters, candidates, [], override_utilities=projected,
         compute_strategic=want_strategic,
+        report_draws=True,
         # No seed: the client's playground engine still draws a tie with 0, and this
         # endpoint feeds the same playground (LISTING_ORDER_TIES.md, "The lot's seed").
     )
     raw_methods = result.get("methods", {})
     methods_out: Dict[str, Any] = {
-        name: (
-            {"winner": md.get("winner"), "strategic_vulnerability": md.get("strategic_vulnerability")}
-            if want_strategic else {"winner": md.get("winner")}
-        )
+        name: {
+            "winner": md.get("winner"),
+            "lot_draws": md.get("lot_draws"),
+            **({"strategic_vulnerability": md.get("strategic_vulnerability")} if want_strategic else {}),
+        }
         for name, md in raw_methods.items()
         if name in compat
     }

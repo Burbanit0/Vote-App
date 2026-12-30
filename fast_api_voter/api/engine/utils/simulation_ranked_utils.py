@@ -8,7 +8,7 @@ from fractions import Fraction
 from itertools import combinations
 from typing import Any, Optional, Sequence
 
-from .tie_lot import best, draw, edge_key, ranking as lot_order
+from .tie_lot import best, draw, edge_key, finalists, ranking as lot_order
 
 
 def _is_dict_format(votes: list[Any]) -> bool:
@@ -120,17 +120,6 @@ def _first_choice_tally(votes: list[Any], is_dict: bool) -> "Counter[Any]":
     return tally
 
 
-def _runoff_finalists(first_choice_votes: "Counter[Any]", seed: object) -> list[Any]:
-    """First place, then second place, each by lot among those tied for it (neither the
-    ballot order nor the names decide). NOT most_common(2): Counter breaks count ties by
-    insertion order, so the ballot order decided who reached the runoff."""
-    first = best(first_choice_votes, first_choice_votes.__getitem__, seed)
-    others = [c for c in first_choice_votes if c != first]
-    if not others:
-        return [first]
-    return [first, best(others, first_choice_votes.__getitem__, seed)]
-
-
 def get_two_round_winner(
     votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0
 ) -> Optional[str]:
@@ -152,7 +141,9 @@ def get_two_round_winner(
 
     if not first_choice_votes:  # every ballot blank: nobody to put in a runoff
         return None
-    top_two_candidates = _runoff_finalists(first_choice_votes, seed)
+    # NOT most_common(2): Counter breaks count ties by insertion order, so the ballot order
+    # decided who reached the runoff.
+    top_two_candidates = finalists(first_choice_votes, first_choice_votes.__getitem__, seed)
 
     second_round_votes: "Counter[Any]" = Counter()
     for vote in votes:

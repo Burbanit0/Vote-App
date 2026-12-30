@@ -1,17 +1,24 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { describe, it, expect, afterEach } from 'vitest';
 import ResultsMethodTable from '../ResultsMethodTable';
 import { methodDisplayName } from '../../../../lib/methodInfo';
+import { listNames } from '../../../../lib/listNames';
 import { useUIStore } from '../../../../stores/useUIStore';
+import i18n from '../../../../i18n';
 import type { ElectionResult } from '../../../../services/electionApi';
 
 // The playground's full-results table lists the engine's methods by their backend ids. In
 // plain-language mode the ids that are engine rules take their plain name; any other id keeps its
 // own name (tests run in English).
 
-const row = { winner: 'Alice', bayesian_regret: 0.1, condorcet_consistent: true };
+const row = {
+  winner: 'Alice',
+  bayesian_regret: 0.1,
+  majority_satisfaction: 0.5,
+  condorcet_consistent: true,
+};
 const result = {
   config: { blank_vote: { enabled: false } },
   candidates: [{ name: 'Alice', x: 0, y: 0, party: 'Green' }],
@@ -50,5 +57,33 @@ describe('ResultsMethodTable — method names', () => {
     // An id that is not one of the engine's rules is not renamed.
     expect(star).toContain(methodDisplayName('star_voting', 'en'));
     expect(star).not.toContain('Rate, then duel');
+  });
+});
+
+describe('ResultsMethodTable — draws by lot', () => {
+  const draw = { tied: ['Alice', 'Bob'], picked: 'Alice', place: 'winner' as const };
+  const lines = () => screen.queryAllByTestId('lot-draw').map((p) => p.textContent);
+
+  it('says each draw once, with the methods it decided, in English and French', async () => {
+    const tied = { ...row, lot_draws: [draw] };
+    render(
+      <ResultsMethodTable
+        result={{ ...result, methods: { plurality: tied, borda: tied, star_voting: row } }}
+      />
+    );
+    const names = (lng: 'en' | 'fr') =>
+      listNames(['borda', 'plurality'].map((m) => methodDisplayName(m, lng)));
+    expect(lines()).toEqual([`Alice and Bob tied; Alice was drawn by lot. (${names('en')})`]);
+
+    await act(() => i18n.changeLanguage('fr'));
+    expect(lines()).toEqual([
+      `Alice et Bob à égalité ; le tirage au sort désigne Alice. (${names('fr')})`,
+    ]);
+    await act(() => i18n.changeLanguage('en'));
+  });
+
+  it('says nothing when no winner was drawn', () => {
+    render(<ResultsMethodTable result={result} />);
+    expect(lines()).toEqual([]);
   });
 });

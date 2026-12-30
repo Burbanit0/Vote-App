@@ -4814,6 +4814,28 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * LotDraw
+         * @description One exact tie a count settled by the seeded lot (engine/utils/tie_lot.py).
+         */
+        LotDraw: {
+            /**
+             * Picked
+             * @description The name the lot drew.
+             */
+            picked: string;
+            /**
+             * Place
+             * @description What the draw gave: the election, or a place in the runoff.
+             * @enum {string}
+             */
+            place: "winner" | "runoff";
+            /**
+             * Tied
+             * @description The names that tied.
+             */
+            tied: string[];
+        };
+        /**
          * MajorityTyrannyRequest
          * @description Tocqueville's tyranny of the majority across decision rules.
          */
@@ -5004,6 +5026,11 @@ export interface components {
              * @description Did the method elect the Condorcet winner?
              */
             condorcet_consistent?: boolean | null;
+            /**
+             * Lot Draws
+             * @description The draws by lot this method's count made; null when it made none.
+             */
+            lot_draws?: components["schemas"]["LotDraw"][] | null;
             /**
              * Majority Satisfaction
              * @description Share of voters satisfied (0..1).

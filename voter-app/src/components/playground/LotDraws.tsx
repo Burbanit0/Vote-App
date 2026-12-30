@@ -29,14 +29,21 @@ const LotDraws: React.FC<{ draws?: LotDraw[]; className?: string; suffix?: strin
   );
 };
 
-/** The draws behind other methods' winners, each followed by the methods it decided. */
-export const OtherLotDraws: React.FC<{
-  rules: readonly Rule[];
-  lots: Partial<Record<Rule, LotDraw[]>>;
+/** The draws behind other methods' winners, each followed by the methods it decided. `R` is a
+ * client rule, or an API response's method id. */
+export const OtherLotDraws = <R extends string = Rule>({
+  rules,
+  lots,
+  told,
+  labels,
+  className,
+}: {
+  rules: readonly R[];
+  lots: Partial<Record<R, LotDraw[] | null>>;
   told?: readonly LotDraw[];
-  labels: Record<Rule, string>;
+  labels: Record<R, string>;
   className: string;
-}> = ({ rules, lots, told, labels, className }) => (
+}): React.ReactElement => (
   <>
     {drawsByRule(rules, lots, told).map(({ key, draw, rules: decided }) => (
       <LotDraws
