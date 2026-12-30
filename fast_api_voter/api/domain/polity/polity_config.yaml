@@ -194,6 +194,9 @@ citizens:
                               #      scalaire par citoyen, pas encore un
                               #      persona (§9 différé, voir Lot 1 v4)
   static_population: true     # [v0] pas de mortalité/natalité (D1 de l'audit)
+  orient_issues: false        # [ADR-055] les pôles groupés par le propriétaire vont ensemble à chaque run (économie
+                              #   et société, citizen.ISSUE_DIRECTIONS) ; les forces tirées restent ; requiert
+                              #   position_dist: factor_structure et 20 enjeux
   replacement_per_year: 0.0   # [ADR-035] part des citoyens ordinaires remplacés chaque année, sur place
                               #   (même id, mêmes liens, même résidu d'enjeux ; le reste est neuf) ;
                               #   hors élus et chambre ; requiert static_population: false et dynamics

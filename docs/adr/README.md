@@ -63,6 +63,7 @@ Area: **app** (Vote Lab), **polity** (the simulator's model), **LLM** (serving a
 | [052](ADR-052-llama-server-for-the-27b-runs.md) | The 27B runs are served by llama-server (speculation, a shared cache, 8 slots), on a setup that passed four tests; a setup is a baseline; vLLM stays the default provider and the alternative | LLM | 2026-12-27 | Proposed |
 | [053](ADR-053-budget-money-and-journal.md) | The budget's money: spending, revenue, debt and interest computed from the policy in force, journaled yearly and voted; a debt above 200% of GDP ends the run; no citizen reads it | polity | 2026-12-28 | Accepted (built, off) |
 | [054](ADR-054-owner-only-local-admin-page.md) | An owner-only admin page, local only: added only with `POLITY_ADMIN=1`, locked to a loopback address, a local `Host` and no forwarding header, and the Vite proxy announces itself (completes ADR-007, no accounts) | app | 2026-12-29 | Accepted (step 1 built) |
+| [055](ADR-055-oriented-issues.md) | The ends of the issues the owner grouped (economy, society) go together in every run; the drawn strengths stay | polity | 2026-12-30 | Accepted (built, off) |
 
 Also in this folder, not ADRs:
 

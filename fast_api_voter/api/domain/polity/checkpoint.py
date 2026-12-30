@@ -78,6 +78,8 @@ def config_hash(config: PolityConfig) -> str:
     payload.pop("raw", None)
     if not payload["budget"]["enabled"]:
         del payload["budget"]  # ADR-053: off, its settings do nothing, so a run hashes (and resumes) as before them
+    if not payload["citizens"]["orient_issues"]:
+        del payload["citizens"]["orient_issues"]  # ADR-055: the same, so hashes and profile versions stand
     payload["journal"].pop("output_dir", None)
     if payload["run"]["profile"] == "custom" and payload["run"]["profile_version"] == 0:
         # A config built by hand names no profile, and hashes as it did before profiles were versioned: the hashes
