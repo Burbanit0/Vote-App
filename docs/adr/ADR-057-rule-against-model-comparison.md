@@ -34,8 +34,10 @@ python scripts/run_polity_flagship.py --profile scenario --compare --population 
 # model side: the same options, plus --engine llm and ADR-052's server options, and no --without forum
 # (the GPU: the owner's go)
 python scripts/run_polity_flagship.py --profile scenario --compare --population 100 --seats 15 --seed 42 --run-id ai-42 --engine llm ...
-# what the model took on itself, and from which tick the two sides no longer share the rules
+# what the model took on itself (amendments, its president's bills, coalition answers, ...), and from which tick the two
+# sides no longer share the rules; on either side, what was decided by rule (other bills, coalitions) is counted apart
 python scripts/polity_initiatives.py <output dir>/ai-42
+python scripts/polity_initiatives.py <output dir>/rule-42
 ```
 
 ### What is made equal
