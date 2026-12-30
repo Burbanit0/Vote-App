@@ -206,7 +206,7 @@ rows as the test's.
 |---|---:|---:|---:|---:|---|
 | turnout, presidential | 81.7% | 81.3% | -0.4 [-1.3, +0.5] | 2 | no visible change |
 | turnout, legislative | 78.7% | 78.3% | -0.4 [-1.2, +0.5] | 2 | no visible change |
-| effective parties by seats | 4.64 | 4.65 | +0.02 [-0.03, +0.07] | 0.25 | no visible change |
+| effective parties by seats | 4.63 | 4.65 | +0.02 [-0.03, +0.07] | 0.25 | no visible change |
 | distance between runs (on / off - 1) | 3.10 | 3.01 | -2.7% [-12.7%, +9.4%] | 10% | **cannot tell** |
 
 Turnout check: 25/30 off, 26/30 on: counts only.
@@ -228,7 +228,7 @@ No target's verdict changes. R2 does not read better, so the condition on the sh
 | turnout, presidential | 80.9% | 80.6% | -0.3 [-1.5, +1.2] | no visible change | yes |
 | turnout, legislative | 78.1% | 77.4% | -0.7 [-2.3, +0.8] | cannot tell | yes |
 | R1 bills enacted | 58.3% | 54.3% | -4.0 [-11.4, +3.5] | cannot tell | no |
-| effective parties by seats | 4.25 | 4.25 | 0.00 [-0.08, +0.08] | no visible change | no (both near 0) |
+| effective parties by seats | 4.25 | 4.25 | 0.00 [-0.08, +0.08] | no visible change | no (both near 0.00) |
 | runs inside the band | 33.3% | 40.0% | +6.7 [-10.0, +23.3] | cannot tell | no |
 | eligible presidents who run | 71.0% | 64.4% | -6.7 [-15.3, +2.4] | cannot tell | yes |
 | R2 re-elected when running | 48.5% | 46.8% | -1.7 [-15.9, +12.1] | cannot tell | no |
