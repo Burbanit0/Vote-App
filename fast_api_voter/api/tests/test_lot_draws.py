@@ -30,23 +30,20 @@ def test_a_draw_is_recorded_only_between_names_and_only_inside_the_block() -> No
     (_ballots((4, "A B C"), (3, "B A C"), (3, "C A B")), [("runoff", ["B", "C"])]),
     # A and B tie for first: both go through, so only the second round's tie is a draw.
     (_ballots((4, "A B C"), (4, "B A C"), (1, "C A B"), (1, "C B A")), [("winner", ["A", "B"])]),
-    # Three tied for first: a draw for each of the two places.
+    # Three tied for first: a draw for each of the two places (the second among the two the
+    # first draw left).
     (
         _ballots((3, "A B C"), (3, "B A C"), (3, "C A B")),
-        [("runoff", ["A", "B", "C"]), ("runoff", None)],
+        [("runoff", ["A", "B", "C"]), ("runoff", ["A", "B"])],
     ),
     (_ballots((5, "A B C"), (3, "B A C"), (1, "C A B")), []),
 ])
 def test_two_round_says_which_draws_were_for_a_runoff_place(
-    ballots: list[list[str]], places: list[tuple[str, list[str] | None]]
+    ballots: list[list[str]], places: list[tuple[str, list[str]]]
 ) -> None:
     with tie_lot.recording() as draws:
         get_two_round_winner(ballots)
-    assert [d["place"] for d in draws][:len(places)] == [p for p, _ in places]
-    for draw, (_, tied) in zip(draws, places):
-        assert tied is None or draw["tied"] == tied
-    if not places:
-        assert draws == []
+    assert [(d["place"], d["tied"]) for d in draws] == places
 
 
 def test_star_says_a_runoff_place_drawn_by_lot() -> None:

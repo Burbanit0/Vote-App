@@ -37,19 +37,25 @@ export const OtherLotDraws = <R extends string = Rule>({
   told,
   labels,
   className,
+  shown,
 }: {
   rules: readonly R[];
   lots: Partial<Record<R, LotDraw[] | null>>;
   told?: readonly LotDraw[];
   labels: Record<R, string>;
   className: string;
+  /** How many method names a sentence lists before "+N" (`listNames`' 3 by default). */
+  shown?: number;
 }): React.ReactElement => (
   <>
     {drawsByRule(rules, lots, told).map(({ key, draw, rules: decided }) => (
       <LotDraws
         key={key}
         draws={[draw]}
-        suffix={listNames(decided.map((r) => labels[r]))}
+        suffix={listNames(
+          decided.map((r) => labels[r]),
+          shown
+        )}
         className={className}
       />
     ))}

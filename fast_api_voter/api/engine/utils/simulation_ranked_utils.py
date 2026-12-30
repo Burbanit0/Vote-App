@@ -120,6 +120,13 @@ def _first_choice_tally(votes: list[Any], is_dict: bool) -> "Counter[Any]":
     return tally
 
 
+def _runoff_finalists(first_choice_votes: "Counter[Any]", seed: object) -> list[Any]:
+    """First place, then second place, each by lot among those tied for it (neither the
+    ballot order nor the names decide). NOT most_common(2): Counter breaks count ties by
+    insertion order, so the ballot order decided who reached the runoff."""
+    return finalists(first_choice_votes, first_choice_votes.__getitem__, seed)
+
+
 def get_two_round_winner(
     votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0
 ) -> Optional[str]:
@@ -141,9 +148,7 @@ def get_two_round_winner(
 
     if not first_choice_votes:  # every ballot blank: nobody to put in a runoff
         return None
-    # NOT most_common(2): Counter breaks count ties by insertion order, so the ballot order
-    # decided who reached the runoff.
-    top_two_candidates = finalists(first_choice_votes, first_choice_votes.__getitem__, seed)
+    top_two_candidates = _runoff_finalists(first_choice_votes, seed)
 
     second_round_votes: "Counter[Any]" = Counter()
     for vote in votes:

@@ -60,6 +60,8 @@ const ResultsMethodTable: React.FC<{ result: ElectionResult }> = ({ result }) =>
         lots={Object.fromEntries(rows.map(([method, md]) => [method, md.lot_draws]))}
         labels={Object.fromEntries(rows.map(([method]) => [method, nameOf(method)]))}
         className="mt-0 mb-2 text-xs"
+        // The rows carry no mark of their own, so every method the draw decided is named.
+        shown={rows.length}
       />
 
       <Table className="[&_th]:p-1 [&_td]:p-1 [&_th]:text-left [&_td]:border-t [&_th]:border-b [&_td]:border-border [&_th]:border-border [&_*]:align-middle [&_th]:border [&_td]:border">

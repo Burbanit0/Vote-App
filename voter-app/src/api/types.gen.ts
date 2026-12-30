@@ -5028,7 +5028,7 @@ export interface components {
             condorcet_consistent?: boolean | null;
             /**
              * Lot Draws
-             * @description The draws by lot this method's count made; null when it made none.
+             * @description The draws by lot this method's count made. Filled by /simulate and /profile-simulate only. Null when none is reported: no draw, or ranked pairs and River, whose lot orders equal duels rather than names.
              */
             lot_draws?: components["schemas"]["LotDraw"][] | null;
             /**

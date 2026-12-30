@@ -17,10 +17,10 @@ from .method_registry import RANKED_RULES, SCORE_RULES, rankings_from_utilities
 from .quadratic_voting import apply_quadratic_voting
 from .tie_lot import best, recording
 
-# Maximum number of voters sampled when computing strategic_vulnerability.
-# Kept low because each call reruns the full election for every permutation.
 _T = TypeVar("_T")
 
+# Maximum number of voters sampled when computing strategic_vulnerability.
+# Kept low because each call reruns the full election for every permutation.
 _STRATEGIC_SAMPLE = 15
 _MAX_STRATEGIC_PERMS = 100
 

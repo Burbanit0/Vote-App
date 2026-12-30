@@ -158,7 +158,10 @@ class MethodResult(BaseModel):
     blank_triggered:      Optional[bool]  = Field(None,
                                                   description="Did the blank-vote rule fire?")
     lot_draws:            Optional[List[LotDraw]] = Field(
-        None, description="The draws by lot this method's count made; null when it made none.")
+        None,
+        description="The draws by lot this method's count made. Filled by /simulate and "
+                    "/profile-simulate only. Null when none is reported: no draw, or ranked "
+                    "pairs and River, whose lot orders equal duels rather than names.")
 
 
 class CandidateSnapshot(BaseModel):

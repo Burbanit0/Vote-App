@@ -86,4 +86,16 @@ describe('ResultsMethodTable — draws by lot', () => {
     render(<ResultsMethodTable result={result} />);
     expect(lines()).toEqual([]);
   });
+
+  it('names every method a draw decided, past the three other places name', () => {
+    const tied = { ...row, lot_draws: [draw] };
+    const ids = ['borda', 'irv', 'plurality', 'star_voting'];
+    render(
+      <ResultsMethodTable
+        result={{ ...result, methods: Object.fromEntries(ids.map((m) => [m, tied])) }}
+      />
+    );
+    const names = ids.map((m) => methodDisplayName(m, 'en')).join(', ');
+    expect(lines()).toEqual([`Alice and Bob tied; Alice was drawn by lot. (${names})`]);
+  });
 });
