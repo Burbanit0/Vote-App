@@ -1,11 +1,12 @@
 # ADR-053: the budget's money and its journal
 
 **Status**: Accepted — built, off by default (`budget.enabled` false) in every profile. Rule engine only. The money, the
-yearly vote, the interest a budget must cover and the bankruptcy ending; no citizen reads any of it.
+yearly vote, the interest a budget must cover, the bankruptcy ending and who reacts to a cut (itself off by default,
+`budget.cut_reaction: none`). No citizen reads the money or the debt.
 **Date**: 2026-12-28
 **Context**: a law costs nothing: there are positions on taxes and spending, and no money behind them. The
 [page of studies](../plan/polity/budget.md) holds the counts, the studies, the designs and the expected effects (E1 to E9);
-the owner chose design B and answered its six questions the same day. This records the first two of its pull requests, and
+the owner chose design B and answered its six questions the same day. This records the first three of its pull requests, and
 the bankruptcy ending (the owner, 2026-12-28).
 
 ## Decision
@@ -93,6 +94,36 @@ replaces the earlier "debt has no fixed limit" (2026-12-25).
 - **The interest rate** already rose with the debt (the formula above). Nothing else moves it: "trust" here is the price of
   the debt, not the citizens' trust in anyone.
 
+## Who reacts to a cut (third pull request, 2026-12-30)
+
+The page's words: "A citizen with 0.10 or more on a line judges its cut; the others ignore it. Weak: as they judge any
+policy today. Strong: a cut counts three times. Raises are judged as today." `budget.cut_reaction` is `none` (the default:
+every citizen judges a cut as any other move), `weak` or `strong`. The 0.10 and the three times are constants
+(`simple_rules.CARES`, `budget.CUT_WEIGHTS`): the owner answered Q6 and the test's arms are weak and strong only.
+
+**What judging a policy is today.** `simple_rules.policy_gain`: how much closer the policy came to the citizen, over the
+sitting president's term or since the assembly was elected, on their priorities. The reaction changes that one function,
+for those two records, so it changes exactly what reads them:
+
+- the vote for a sitting president, and in part for their party's candidate (`vote.policy_retrospection`);
+- approval, hence legitimacy, hence a floor recall or a confidence vote;
+- the legislative vote for the governing parties, and so who deserts to another party (ADR-024).
+
+Not changed: how far a candidate's or a party's platform is from a citizen; anger, petitions, street pressure and the
+ballot of a confidence vote, which read the president's own positions and not the policy; press stories, which tell bills
+and pledges and never a budget; the sortition chamber, which reviews no budget. No new channel, no new journal field.
+
+**Working choices** (the page leaves them open; the reading closest to its words):
+
+- **A cut** is a spending line that stands lower than where the judged record begins: the net move over the term, not each
+  budget's. A line cut and then raised back is no cut.
+- **Lines** here are the five spending lines. A fall of taxation is not a cut: it is judged as today, as raises are.
+- **"Ignore it"**: that citizen sees the line where it stood.
+- **"Counts three times"**: what the cuts do to the citizen's judgement, the judgement with them less the judgement with
+  those lines left where they stood, is multiplied by three. It is three times for a citizen who wanted more, and also
+  three times the other way for one who wanted less.
+- **Who cares** is read on the priorities the judgement itself uses at that moment, the press's raised attention included.
+
 ## Alternatives set aside
 
 - **Ignoring the setting on a model run**: a run whose config says "budget" and has none.
@@ -107,6 +138,8 @@ replaces the earlier "debt has no fixed limit" (2026-12-25).
 - **Proposing nothing in a year that changes nothing**: the journal would not say whether the year had a budget.
 - **Reading the policy at the year's opening**: the last record would open a thirty-first year that is never run.
 - **Averaging the policy over the year**: more state to carry, and the budget vote sets a year's lines at its start.
+- **Three times only for those a cut harms**, **three times the depth of the cut** or **three times the line's weight**:
+  none is what "a cut counts three times" says.
 - **Playing the ending tick out**: a bankrupt state would still vote a budget and a law.
 
 ## Not settled
@@ -120,4 +153,5 @@ replaces the earlier "debt has no fixed limit" (2026-12-25).
   to 0 would spend less than the committed share. The counts see nothing near such cuts.
 - **No diversity measurement yet** (the page's E9), and nothing shows that the vote gives plausible results: that is the
   test's work, whose rules are still to be written.
-- Who reacts, the screen and the test's rules: the pull requests that follow.
+- The screen and the test's rules: the pull requests that follow.
+- **How much the reaction moves results** is not measured (the page's E6).
