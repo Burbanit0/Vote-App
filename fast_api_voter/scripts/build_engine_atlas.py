@@ -224,6 +224,9 @@ def summary(event: dict[str, Any]) -> str:
         "bill_voted": lambda: (
             f"bill {p.get('bill_id')} {'passes' if p.get('passed') else 'fails'}: {p.get('yes_seats')} yes / {p.get('no_seats')} no"
         ),
+        "society_ended": lambda: (
+            f"the society ends in year {p.get('year')} ({p.get('cause')}): debt {round(p.get('debt', 0), 2)} above {p.get('ceiling')}"
+        ),
         "budget_proposed": lambda: (
             f"budget {p.get('bill_id')} proposed by the {p.get('agenda_setter')} on lines {p.get('dimensions')}"
         ),

@@ -436,7 +436,10 @@ def _pressure_by_year(
         if e["event_type"] == "pressure_action" and int(e["payload"]["act"]) != 0
     )
     ticks_in = [min(ticks_per_year, last_tick + 1 - year * ticks_per_year) for year in range(years)]
-    return [acts[year] / (population * ticks_in[year]) for year in range(years)]
+    series: list[float | None] = [acts[year] / (population * ticks_in[year]) for year in range(years)]
+    if any(e["event_type"] == "society_ended" for e in events):
+        series[-1] = None  # ADR-053: the society ended before anyone could act in that year
+    return series
 
 
 def _census_series(rows: Sequence[Mapping[str, Any]], key: str, years: int) -> list[float | None]:

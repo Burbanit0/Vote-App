@@ -91,7 +91,7 @@ Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for 
 
 ### 5. Budget
 
-**Decided on 2026-12-25:** 70% of spending is already committed (50% and 85% are tested too). Debt has no fixed limit but costs more and more. Only citizens who care about an area react when it is cut, in a weak and a strong version. Drifts, such as gifts before an election, are watched and not programmed. The studies, the design chosen and the pull requests: [budget.md](budget.md); the first two, the money and its journal and then the yearly vote, are built and off ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)).
+**Decided on 2026-12-25:** 70% of spending is already committed (50% and 85% are tested too). Debt has no fixed limit but costs more and more (the limit was replaced on 2026-12-28: above 200% of GDP the state is bankrupt and the run ends, [ADR-053](../../adr/ADR-053-budget-money-and-journal.md)). Only citizens who care about an area react when it is cut, in a weak and a strong version. Drifts, such as gifts before an election, are watched and not programmed. The studies, the design chosen and the pull requests: [budget.md](budget.md); the first two, the money and its journal and then the yearly vote, are built and off ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)).
 
 **Already there:** the society has positions on taxes, public spending, welfare, healthcare, education, defence and more, and laws move them. No money is behind them: a law costs nothing.
 
