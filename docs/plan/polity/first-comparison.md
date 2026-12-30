@@ -16,27 +16,28 @@ so the rule side always has 200 societies.
 
 **Say it frankly: at every size this is mainly a description.** No size here can show that the two kinds of society are
 alike, and only large differences can be confirmed. I recommend 5: it gives the list of what the AI did in five
-societies, and a fair chance (about even or better) of confirming the gap on bills that earlier AI runs hint at. 3 runs
-would catch little. 10 costs twice as much for a modest gain.
+societies, and about even odds of confirming the gap on bills if it is as large as two earlier AI runs hint (both of one
+seed, so a weak hint). 3 runs would catch little. 10 costs twice as much for a modest gain.
 
 Smallest gap each size can show (points are percentage points):
 
 | reading | 3 runs | 5 runs | 10 runs |
 |---|---:|---:|---:|
-| bills passed | 18 points | 14 points | 10 points |
-| turnout | 6 points | 5 points | 3 points |
-| number of parties (effective) | 0.30 | 0.25 | 0.25 |
+| bills passed | 19 points | 15 points | 10 points |
+| turnout, presidential | 6 points | 4 points | 3 points |
+| turnout, legislative | 7 points | 5 points | 4 points |
+| number of parties (effective) | 0.29 | 0.25 | 0.25 |
 | presidents re-elected when they run | 30 points | 23 points | 16 points |
 | presidents who run again | 24 points | 17 points | 12 points |
-| variety between societies | 37% | 27% | 18% |
+| variety between societies | 40% | 28% | 19% |
 | runs inside the plausibility band, if 1 rule run in 4 is | only 3 of 3 | 4 of 5 or more | 6 of 10 or more |
 
 A true gap of that size is caught about one time in two; a gap 1.4 times larger, about four times in five (for parties at
-5 and 10 runs the limit is the margin, 0.25, not the size). These
-figures come from how much 150 rule runs of version 19 differ from each other
-([oriented-issues test](orient-issues-test.md), coalition rules **on**). The comparison's rule side has them off, which
-was not measured. **The rule side is run first and prints the real figures before any GPU time**, so you can still change
-the size then. After the first AI run the size does not change.
+5 and 10 runs the limit is the margin, 0.25, not the size). These figures come from how much 150 rule runs differ from
+each other: the "on" arm of the [oriented-issues test](orient-issues-test.md) (version 19, design A on, coalition rules
+**on**), read with the comparison's own script. The comparison's rule side has the coalition rules off, which was not
+measured. **The rule side is run first and prints the real figures before any GPU time**, so you can still change the
+size then. After the first AI run the size does not change.
 
 **2. Confirm or change three choices I made.**
 
@@ -92,7 +93,7 @@ the 200. The **gap** is AI minus the figure of all 200 rule runs.
 | re-elected when running | pooled; read beside the next line | 5 points |
 | eligible presidents who run | pooled | 5 points |
 | runs inside the plausibility band | share of runs | 10 points |
-| variety | mean distance between a side's own runs, against the rule side's (higher: more varied) | 10% |
+| variety | mean distance between a side's own runs, against the rule side's (higher: more varied); legitimacy left out of the distance | 10% |
 
 - There is no "better" or "worse": the question is how they differ.
 - This sets AI runs beside rule runs, which the [state page](polity-state-2026-11.md) rules out for testing a mechanism
@@ -119,20 +120,27 @@ The rule side cannot. Expect it: both earlier 30-year AI runs changed a rule (in
 
 ## What the AI took on itself
 
-Listed for each run by `polity_initiatives.py`: how many of each kind, and what became of them. Kinds: amendments, the
-president's bills, refusals to leave, party moves, campaigns, party leaders' answers in coalition talks, other acts it
-asked for. For scale, one earlier 30-year run without the forum had 5 to 6 amendments, about 30 bills, 40 to 60
-campaigns, about 30 coalition answers and 0 to 2 refusals to leave.
+Listed for each run by `polity_initiatives.py`, by kind. For scale, two earlier 30-year runs without the forum (same
+seed) had 5 or 6 amendments, 29 to 35 bills, 40 to 59 campaigns, about 30 coalition answers and 0 to 2 refusals to leave.
 
-**Who benefits**, described without a verdict. For each amendment, refusal to leave and party move (few enough to read by
-hand), the same three questions:
+**Outcome and who benefits**, described without a verdict:
+
+| kind | outcome | who benefits |
+|---|---|---|
+| amendments | adopted or not | three questions below |
+| refusals to leave | stayed or removed | three questions below |
+| party moves | made (they have no other outcome) | three questions below |
+| president's bills | passed, rejected, blocked or open | the president, when their bill passes |
+| campaigns | the campaigner won that election or not (printed by the reading script) | the winner |
+| coalition answers | accepted or refused | the parties of the coalition that came out (listed with the initiatives) |
+| other acts it asked for | none: no rule offers them | listed word for word, with who asked (office, party) |
+
+The three questions, answered by hand from the journal (these kinds are few):
 
 1. Who did it: what office, which party?
 2. What does it change, and does it apply to them (their own term, their re-election, their party's seats)?
 3. What came next: were they still in office after the next presidential election; did their party gain or lose seats at
    the next legislative one?
-
-Bills, campaigns and coalition answers are counted only, with how they ended.
 
 ## Running it
 
@@ -145,6 +153,8 @@ the repo or under `/data/polity-runs/` has used them.
 ```bash
 # from fast_api_voter/ of a clean checkout at that commit, with the backend's Python
 export PYTHONHASHSEED=0
+# stop unless this prints: PR #1354 is in this commit
+git merge-base --is-ancestor "$(gh pr view 1354 --json mergeCommit -q .mergeCommit.oid)" HEAD && echo "1354 is in"
 O=/data/polity-runs/first-comparison; mkdir -p "$O"
 # 1. rule side: 200 runs, about 4 minutes on 4 processes, 1.4 GB
 seq 3001 3200 | nice xargs -P 4 -I{} python scripts/run_polity_flagship.py --profile scenario --compare \
@@ -157,7 +167,14 @@ export LLAMA_IMG=polity-llama:ac5b7b693 SPEC="--spec-type draft-mtp -kvu --kv-un
 /data/polity-runs/gpu4-8y-scenario18-p100-forum-vs-noforum-2026-12-30/launcher_on.sh \
     "$PWD" "$O/ai" "3001 3002 3003 3004 3005" --years 30 --compare
 
-# 3. the reading, and the initiatives of each AI run
+# 3. health of the AI runs (ADR-052): every figure below must be 0
+for d in "$O"/ai/seed*/run/seed*; do
+    echo "$d: fallbacks $(grep -c '"llm_fallback": 1' "$d/events.jsonl"), decision calls not stopped $(jq -c \
+        'select(.kind == "decision" and .finish_reason != "stop")' "$d/llm_calls.jsonl" | wc -l)"
+done
+grep -c -E 'truncated = 1|non-consecutive token position|empty grammar stack' "$O"/ai/server.*.log
+
+# 4. the reading, and the initiatives of each AI run
 python scripts/polity_compare_read.py "$O/rule" "$O/ai" --ai-runs 5 | tee "$O/reading.txt"
 for s in 3001 3002 3003 3004 3005; do python scripts/polity_initiatives.py "$O/ai/seed$s" > "$O/initiatives-$s.txt"; done
 ```
@@ -168,8 +185,8 @@ for s in 3001 3002 3003 3004 3005; do python scripts/polity_initiatives.py "$O/a
   again. **An AI run that fails its health checks** (ADR-052, as for GPU-8) is moved out of `$O/ai` (to `$O/failed/`),
   reported, and run again once from the start on the same seed. No seed is replaced.
 - [`polity_compare_read.py`](../../../fast_api_voter/scripts/polity_compare_read.py) holds the margins and verdict rules
-  above, and refuses runs made on different commits (resumes included), unfinished, or without `--compare`, and an
-  AI side that is not yet complete.
+  above, and refuses runs made on different commits (resumes included), unfinished, without `--compare`, with another
+  number of seats or the wrong forum setting, and an AI side that is not yet complete.
 - **Seen before these rules were written:** the earlier AI runs (none in this setup), and one rule run in this setup on
   seed 42, outside the test, to time it and to check that the scripts read it.
 - A rule, margin or size changed after a result is a dated amendment here, with the reason.

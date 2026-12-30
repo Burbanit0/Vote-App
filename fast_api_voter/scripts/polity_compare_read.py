@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from polity_initiatives import read_initiatives  # noqa: E402
 from polity_realism import count_events  # noqa: E402
-from api.domain.polity.trajectory import diversity, pairwise_distances  # noqa: E402
+from api.domain.polity.trajectory import FEATURES, diversity, pairwise_distances  # noqa: E402
 
 FIRST_SEED, RULE_RUNS, LAST_TICK = 3001, 200, 120
 GROUPS, GROUP_SEED = 10_000, 20261230
@@ -41,6 +41,8 @@ READINGS = (
     ("runs inside the band", "inside", "one", 0.10, True),
 )
 VARIETY_MARGIN = 0.10
+# legitimacy is partly approval, which the two sides' journalists and presidents shape differently by construction
+VARIETY_FEATURES = tuple(f for f in FEATURES if f != "legitimacy")
 Run = dict[str, Any]
 Floats = npt.NDArray[np.float64]
 
@@ -69,6 +71,7 @@ def read_run(journal: Path) -> Run:
         "seed": config["run"]["seed"], "journal": journal, "events": events, "one": 1,
         "ai": config["llm"]["enabled"], "label": config["run"]["run_label"],
         "shas": {r["git_sha"] for r in records}, "clean": all(r["git_dirty"] is False for r in records), "done": digest["outcome"] == "completed" and events[-1]["tick"] == LAST_TICK,
+        "forum": config["agents"]["forum"], "seats": config["sortition_chamber"]["seats"],
         "fallbacks": digest["llm_fallbacks"], "enacted": count["enacted"], "bills": count["bills"],
         "won": count["won"], "ran": count["ran"], "eligible": count["eligible"],
         "presidential": [(e["tick"], e["turnout"]) for e in trajectory["elections"]],
@@ -81,9 +84,11 @@ def read_run(journal: Path) -> Run:
 
 
 def comparable(run: Run, *, ai: bool) -> bool:
-    """Finished, made from committed code, on the side's engine and with the comparison setup."""
+    """Finished, made from committed code, on the side's engine and with the comparison setup: 100 citizens, 15 seats,
+    the forum on the model side."""
     sound = run["done"] and run["clean"]
-    return bool(sound and run["ai"] == ai and run["label"].startswith("compare-30y-p100"))
+    setup = run["label"] == "compare-30y-p100" and run["seats"] == 15 and run["forum"] == ai
+    return bool(sound and run["ai"] == ai and setup)
 
 
 def load(folder: Path, *, ai: bool) -> list[Run]:
@@ -95,7 +100,7 @@ def load(folder: Path, *, ai: bool) -> list[Run]:
         raise SystemExit(f"{folder}: seeds {seeds}, expected {FIRST_SEED} upward, {len(expected)} runs")
     for run in runs:
         if not comparable(run, ai=ai):
-            raise SystemExit(f"{run['journal']}: unfinished, uncommitted code, wrong engine or not run with --compare")
+            raise SystemExit(f"{run['journal']}: unfinished, uncommitted code, or not this side of the comparison setup")
     return runs
 
 
@@ -114,7 +119,7 @@ def groups_of(size: int) -> npt.NDArray[np.intp]:
 def distances(rule: Sequence[Run], ai: Sequence[Run]) -> Floats:
     """The distance between every two runs of both sides, standardised together (rule runs first)."""
     series = {f"{i:04d}": r["yearly"] for i, r in enumerate((*rule, *ai))}
-    pairs = pairwise_distances(series)
+    pairs = pairwise_distances(series, VARIETY_FEATURES)
     matrix = np.zeros((len(series), len(series)))
     for (a, b), value in pairs.items():
         matrix[int(a), int(b)] = matrix[int(b), int(a)] = value
@@ -204,12 +209,23 @@ def window_line(label: str, run: Run, window: range) -> str:
             f"assembly {next(turnouts)}")
 
 
-def print_rule_changes(rule: list[Run], ai: list[Run]) -> None:
-    print("\nmodel runs one by one: fallbacks; the first change of the rules; before and from that tick")
+def campaigns_won(run: Run, campaigns: Sequence[Run]) -> int:
+    """How many campaigns were run by the winner of that election (the journal gives a campaign no outcome)."""
+    winners = {
+        (e["tick"], e["citizen_id"])
+        for e in run["events"] if e["event_type"] == "elected" and e["payload"].get("office") == "president"
+    }
+    return sum((row["tick"], row["citizen_id"]) in winners for row in campaigns)
+
+
+def print_each_run(rule: list[Run], ai: list[Run]) -> None:
+    print("\nmodel runs one by one: fallbacks; campaigns; the first change of the rules; before and from that tick")
     for run in ai:
-        changes = read_initiatives(run["journal"])["rule_changes"]
+        report = read_initiatives(run["journal"])
+        changes, campaigns = report["rule_changes"], report["initiatives"]["campaigns"]
         said = f"rules change at tick {changes[0]['tick']}: {changes[0]['what']}" if changes else "rules unchanged"
-        print(f"  seed {run['seed']}: {run['fallbacks']} fallbacks; {said}")
+        won = campaigns_won(run, campaigns)
+        print(f"  seed {run['seed']}: {run['fallbacks']} fallbacks; campaigns {len(campaigns)}, {won} by the winner; {said}")
         if not changes:
             continue
         tick, twin = changes[0]["tick"], rule[run["seed"] - FIRST_SEED]
@@ -224,7 +240,7 @@ def compare(rule: list[Run], ai: list[Run]) -> None:
     print_readings(rule, ai, same)
     print_variety(rule, ai, same)
     print_spread(rule, ai)
-    print_rule_changes(rule, ai)
+    print_each_run(rule, ai)
 
 
 def main() -> None:
