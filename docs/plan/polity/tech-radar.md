@@ -76,6 +76,10 @@ has already decided are worth revisiting later, plus a general-purpose slot for 
 | [TR-011](#tr-011) | 2026-12-17 | project | Forum posts mapped to engine-read features; no-interaction twin and interaction share S | worth a probe |
 | [TR-012](#tr-012) | 2026-12-17 | project | Quantisation ladder: 3.23-bit IQ3_S against Q4/Q5 on polity's own decisions | worth a probe |
 | [TR-013](#tr-013) | 2026-12-17 | project | Gemma 4 26B-A4B as a second model family for claim robustness | watch |
+| [TR-014](#tr-014) | 2026-12-29 | project | The watch items and TR-001 to TR-013, re-read against the llama-server setup and gate G2 | watch |
+| [TR-015](#tr-015) | 2026-12-29 | project | Speculation changes llama.cpp's answers: the upstream issue, and a fix not merged | watch |
+| [TR-016](#tr-016) | 2026-12-29 | project | llama.cpp since the pinned build: what a bump would bring, and what it would cost | watch |
+| [TR-017](#tr-017) | 2026-12-29 | project | vLLM 0.36.0 cheapens batch-invariant mode, but not for AWQ (the 8B) | watch |
 
 ## Log
 
@@ -295,3 +299,90 @@ Metrics: the share of nominee moves toward the public median and the distance of
 **How to test it.** After TR-005 (the same loading recipe), run the quiz and one short preregistered seed block on Gemma 4 26B-A4B, with `POLITY_LLM_STRUCTURED_OUTPUT=schema` and a model profile of its own: Gemma has no Qwen `enable_thinking` switch, so serving it under a Qwen alias (OBS-058) would apply the wrong thinking settings. Metrics: dispersion and saturation of leader positions (the audit 2607.23519 recommends), the conviction-wins share, and whether each headline claim of the current block keeps its sign.
 
 **Verdict:** `watch`. Sources: [DeepMind Gemma 4](https://deepmind.google/models/gemma/gemma-4/); [llamaperf RTX 5070 Ti](https://llamaperf.com/gpu/rtx-5070-ti); [arXiv 2607.23519](https://arxiv.org/abs/2607.23519) (abstract only); Research Radar Oct 3-10 (owner's Notion radar, private).
+
+### TR-014
+
+**What it is.** A status pass, not a new tool. Three things changed under the older entries. First, the 27B (the Qwen3.8-27B model) is now served by llama-server, llama.cpp's HTTP server, on the setup of [ADR-052](../../adr/ADR-052-llama-server-for-the-27b-runs.md): 8 request slots sharing one memory pool, "speculation" (the model's own MTP head guesses several tokens ahead and the model checks them at once, which is faster), 24 client workers, and `--reproducibility relaxed`: a seed is not expected to give the same text twice. Second, gate G2 failed on 2026-12-18 ([`polity-state-2026-11.md`](polity-state-2026-11.md)): the rule engine (no model) is the study instrument, and the model is an optional narrator. Third, the watch items and the header above still describe Qwen3-8B on vLLM. That server still exists and is still the default for the 8B; they are just not what the 27B runs on.
+
+**Why it matters here.** Without this pass, the index reads as six open probes, most of them for a role the model no longer has in any study.
+
+Watch items:
+
+| Item | Holds? | Now |
+|---|---|---|
+| 1. Cost of deterministic concurrent serving | Stale as written | The 4% and 11x figures are the 8B on vLLM. llama-server has no batch-invariant mode (TR-015) and ADR-052 accepts that runs do not repeat. The reference runs are on the rule engine (2026-12-23), and a recorded model run can be replayed from its call log. Reopens only for a study that needs a bit-identical model run; for the 8B see TR-017. |
+| 2. AWQ against bf16 | Stale for the 27B | The 27B is a GGUF `IQ3_S` file. The same question for that file is TR-012. Still open for the 8B's AWQ, on which no planned study depends. |
+| 3. NVFP4 and EAGLE-3 | Answered in part | EAGLE-3 was adopted for the 8B's vLLM server on 2026-09-26 (`docker-compose.llm.yml`). The 27B uses its MTP head (ADR-052). NVFP4 is still a probe, not adopted. |
+| 4. New Qwen releases | To rewrite | The model to beat is the 27B `IQ3_S` on llama.cpp. A candidate needs a GGUF llama.cpp serves, a model profile, the quiz (`polity_prompt_quiz.py`), then ADR-052's four tests; vLLM support is no longer the bar. The newest Qwen language model in Qwen's Hugging Face listing on 2026-12-29 is Qwen4-35B-A3B (TR-005). |
+| 5. Decisions that ignore their input | Open, but outside current studies | The scenario profile decides candidacy and the crowd's coalition and response answers by rule (`llm.crowd` off). OBS-007 stays open for 8B runs where the model plays the crowd. In the roles the model still has, the known case is the free journalist, which follows recency ([fourth replay](press-journalist-replay.md)). |
+| 6. General radar | Holds | |
+
+Earlier entries:
+
+| Entry | Holds? | Now |
+|---|---|---|
+| TR-001 baseline | Superseded | Its baseline is the table above. |
+| TR-002 Qwen4 preview | Answered | Qwen4-35B-A3B was released and tried (TR-005). No dense Qwen4 27B is in Qwen's listing. |
+| TR-003 Jev | Holds | A culture note. llama.cpp v1.2.0 (2026-12-16) lists new decision models. |
+| TR-004 batch invariance | To rewrite; do not run as written | It assumes 4 slots. Runs on ADR-052's setup differ anyway, so a difference would not show that #28111 caused it. Its harness, `check_intra_run_concurrency_determinism.py`, fixes `provider="vllm"`, takes no `--base-url` or `--model`, and today stops at its second arm: it does not set `llm.reproducibility: relaxed`, which `validate_config` requires above one worker (checked 2026-12-29 by validating the same config, no run). The exactness question moves to TR-015. |
+| TR-005 Qwen4-35B-A3B | Holds (`watch`) | A switch would also need ADR-052's four tests. One open llama.cpp report has it collapsing with `-np 4 -kvu` on one build ([#34920](https://github.com/ggml-org/llama.cpp/issues/34920), community report). |
+| TR-006 SGLang | Holds (`watch`) | Further off: the 27B runs on llama.cpp. |
+| TR-007 empty answer after thinking | Holds (`watch`) | Re-scanned, speculated runs included, below. |
+| TR-008 median anchoring | Not worth GPU now | It measures model leaders, which G2 took out of the studies. Still runnable. Reopen if a study uses model leaders. |
+| TR-009 Verbalized Sampling | Not worth GPU now | Same reason. Also, on llama-server the client sends a JSON schema, not a grammar: the arm would be a schema. |
+| TR-010 GEPA | Not worth GPU now | Same reason. The free journalist, a model role added since, has no right answer to optimise against. |
+| TR-011 forum flip rate | Not worth GPU now | Step 1 needs a 27B forum-on block, and the runs ADR-052 describes are `--without forum`. Reopen if a forum is to enter a study; then add a placebo arm that replays another seed's messages ([arXiv 2612.12613](https://arxiv.org/abs/2612.12613), 2026-12-08, preprint, 200 people: simulated discussion did no better than a replayed one, and both did worse than "nobody changes"). |
+| TR-012 quantisation ladder | Open, not urgent | Still a possible confound wherever the 27B's choices are read. Needs a rented card; `polity_prompt_quiz.py --base-url` still fits. |
+| TR-013 Gemma 4 | Holds (`watch`) | If a second model family is wanted, the owner's December tech radar (private) also points to Muse Glimmer 1.5, a dense 30B under Apache 2.0 ([card](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B), vendor). |
+
+So none of the six probes of 2026-12-17 (TR-004, 008 to 012) is worth a GPU run today. This is a reading of G2 and ADR-052, not a measurement, and it is the owner's to overrule.
+
+**Areas with nothing new worth an entry** (looked on 2026-12-29, by search, not exhaustively): open-weight models that fit 16 GB beyond those above; structured output (no llama.cpp change since the pinned build was found that alters JSON spacing, and no paper found on schemas changing decisions); LLM simulation of political systems, where the December preprints seen support G2 rather than reopen it (for example [arXiv 2612.12946](https://arxiv.org/abs/2612.12946): a logistic regression passes a known "silicon sample" test more closely than GPT-3).
+
+**How to test it.** Only TR-007 had something cheap to measure again (CPU). Same rule as 2026-12-17 (a `stop` with empty content, or content that is not JSON), on every `llm_calls.jsonl` under `polity-runs` changed since 2026-12-18 whose `run_metadata.json` names `qwen3.8:27b-iq3_s`, split by the weights file in the server command and by whether it has `--spec-type`. **Measured by us, 2026-12-29:**
+
+| Weights served | Logs | Calls, of which one-token size probes | Empty `stop` | Non-JSON `stop` |
+|---|---|---|---|---|
+| 27B, with speculation | 6 | 2,712 (1,350) | 0 | 0 |
+| 27B, without | 16 | 5,837 (2,902) | 0 | 0 |
+| Qwen4-35B-A3B under the 27B's name, without | 4 | 2,797 (1,393) | 1 | 0 |
+
+The one hit is the Qwen4 `low` run already reported in TR-005. No case for the 27B. Replay folders without a `run_metadata.json` are not covered.
+
+**Verdict:** `watch`. Nothing here is a change to make.
+
+### TR-015
+
+**What it is.** "Speculation" is meant to change speed only: the model checks the drafted tokens, so the text should equal what it would have written one token at a time. "Batch invariance" is the property that makes this true: a token computed alone or in a group gives bit-identical numbers. llama.cpp [#25618](https://github.com/ggml-org/llama.cpp/issues/25618) (opened 2026-07-13, still open) reports that on quantised models it does not hold: speculated greedy output differs from unspeculated. A llama.cpp member wrote on 2026-10-27 that the CUDA case looks to come from different kernels for one token and for a group. A user's patch (2026-11-03, community report, written with an AI assistant, not merged) made speculated answers match unspeculated on Qwen3.8-27B `UD-IQ3_S` with a `q4_0` cache on an RTX 5080 laptop, the same GPU generation as polity's 5070 Ti: 9 of 9, against 5 of 9 unpatched, about 12% slower at 67,000 tokens of context. A draft pull request for batch invariance, [#32081](https://github.com/ggml-org/llama.cpp/pull/32081), is open and touches the CUDA code. TR-004's [#28111](https://github.com/ggml-org/llama.cpp/issues/28111) is still open too.
+
+**Why it matters here.** Watch item 1. ADR-052 measured the same effect on polity's prompts: at temperature 0, one request at a time, 0 of 15 speculated replies equal the unspeculated ones, reasoning and answer together (the answer text alone matched on 2; measured by us). Its replay outputs (outside the repo, re-read on 2026-12-29) add this: no speculation run twice gave the same reasoning and answer on 15 of 15; at the same draft length, the full draft head and a copy trimmed to 32k words, which drafted the same tokens, also matched on 15 of 15, and copies trimmed to 16k and 8k on 13 of 15, while draft lengths 3 and 5 agreed on 1 of 15. So the text moves with speculating at all and with the draft length, and a little with the draft head. One speculated setting run twice was not tested. A merged fix would close that gap one request at a time. It would not by itself make 8 requests at once repeatable: the user's patch only treats groups of up to 4 tokens.
+
+**How to test it.** Only once a fix is merged, and at a study boundary. `polity-runs/bench/spec/go.sh image` (needs `LLAMA_IMG` and `OUT`) with `EXACT=1` and `ARMS="1-none|;2-mtp|--spec-type draft-mtp"`: it replays logged turns at temperature 0, one at a time. The script's own report is a speed table only, so compare `solo.rows[].reasoning` and `content`, matched by `id`, between the two arm files. Metric: turns with identical reasoning and answer, 0 of 15 today, 15 of 15 to pass. This mode says nothing about concurrent requests. GPU time: unknown (no pace for it in the repo); the image build is about 22 minutes (ADR-052).
+
+**Verdict:** `watch`.
+
+### TR-016
+
+**What it is.** ADR-052's image is llama.cpp b13186 plus four local patches. By b13810 (2026-12-29) upstream is 624 commits further. Those that touch this setup, all read from their pull requests:
+
+- [#32358](https://github.com/ggml-org/llama.cpp/pull/32358) (2026-12-17): with a shared memory pool, a slot reuses another slot's identical prompt start. Author's replay of another Qwen model on an RTX 5060 Ti, 8 slots, shared system prompt: 40.5 s to 24.7 s (author's figure). The author also notes that before it, freeing one slot's memory could change another slot's numbers, which is one more source of differences in the pinned build.
+- [#33562](https://github.com/ggml-org/llama.cpp/pull/33562) (2026-12-18): when the shared pool is full, a request is paused and recomputed instead of failing. It matters only for several seeds at once.
+- [#35898](https://github.com/ggml-org/llama.cpp/pull/35898) (2026-12-28): changes when a conversation is saved to the prompt cache. The cross-conversation leak [#27148](https://github.com/ggml-org/llama.cpp/issues/27148) that ADR-052's first test looks for is still open, so that test stays.
+
+A bump is a new baseline whatever these pull requests report: ADR-052 treats any new image as one.
+
+**Why it matters here.** Watch item 6. ADR-052 left a newer llama.cpp "for a study boundary". With the model an optional narrator, speed buys little, and seeds from two builds are not compared.
+
+**How to test it.** At the next study that uses the 27B, and only then: rebase the four patches, build (`bench/build_llama.sh`, about 22 minutes), then ADR-052's four tests in order: leak, speed, answers, one full seed. Take the commands from `polity-runs/bench/merge/REPORT.md` section 1b, with its `K` flags, `SLOTS=8 CTX=8192`, `WORKERS=8` and the new image in `LLAMA_IMG`; run without them, the same scripts test 4 slots and no speculation. A new image also needs the unit tests and a speed replay against the image it replaces. GPU time: at least about 1 h 20 (answer test two rounds of about 25 minutes, full seed about 32, from ADR-052); the leak and speed tests are not timed in the repo.
+
+**Verdict:** `watch`.
+
+### TR-017
+
+**What it is.** vLLM has a batch-invariant mode (`VLLM_BATCH_INVARIANT=1`); polity rejected it in September because it ran 11.3x slower. vLLM 0.36.0 (2026-12-25) includes [#69020](https://github.com/vllm-project/vllm/pull/69020): for "compressed-tensors W4A16" weights (a 4-bit format) the mode now computes on the packed weights instead of unpacking all of them on every pass. The author's figure, on an H100, one run each, Qwen3-8B: 1.1x to 3.4x faster than the same mode before. AWQ, the format of polity's 8B, still unpacks on every pass (read in `auto_awq.py` at v0.36.0), so the change does not reach it. The repo's record of the September run (`scripts/check_vllm_batch_invariant_results.md`) blames the 11.3x on another part of the mode, the switching off of split-KV flash decoding (`num_splits=1`), which #69020 does not address. A one-author preprint ([arXiv 2611.29663](https://arxiv.org/abs/2611.29663), v2 2026-11-25; RTX 5070 Ti, vLLM 0.33.0, an unquantised 4B) found the mode gave identical text across restarts, request orders and speculation, about 4% slower. Against that, [vLLM #58899](https://github.com/vllm-project/vllm/issues/58899) (open) reports restarts that still differ with the mode on.
+
+**Why it matters here.** Watch item 1, for the 8B only. No planned study runs the 8B in parallel, and G2 failed. The owner's December tech radar (private) proposes probing it; this entry reads that as not worth a GPU run until an 8B study is planned.
+
+**How to test it.** (1) Serve `RedHatAI/Qwen3-8B-quantized.w4a16` on 0.36.0 with the flag off and on, and compare single-request tokens per second; stop if the flag costs more than half. (2) Compare `events.jsonl` at 1 and 8 workers with `scripts/check_intra_run_concurrency_determinism.py --years 2 --population 100 --seats 30 --workers 8`, after fixing it: its 8-worker arm lacks `llm.reproducibility: relaxed` and would be refused after the whole first arm had run (see TR-014, TR-004 row). It also takes no `--model` and asks for `qwen3:8b`, so serve the new weights with `--served-model-name qwen3:8b`; the run is then logged under the AWQ model's profile, the trap of OBS-058. The new weights are another model file, so the case bank would be re-run before any use. GPU time: unknown; the September AWQ figure with the flag (16,801 s for one arm) does not carry over to these weights.
+
+**Verdict:** `watch`.
