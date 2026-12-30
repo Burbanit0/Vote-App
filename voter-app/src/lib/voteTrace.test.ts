@@ -213,3 +213,11 @@ describe('a replay of short ballots reads each last place as the engine does (D4
     expect(tr.frames[0].caption.params?.cand).toBe('B');
   });
 });
+
+it('the two-round replay shows the runoff the engine counts, Blank ballots out', () => {
+  const field: NamedPt[] = ['A', 'B', 'Blank', 'C'].map((name) => ({ name, x: 0, y: 0 }));
+  const times = (n: number, r: number[]) => Array.from({ length: n }, () => r);
+  const ranks = [...times(4, [0, 1, 2, 3]), ...times(3, [1, 0, 2, 3]), ...times(2, [3, 2, 1, 0])];
+  const trace = buildTraceFromBallots(field, ranks, [], 'two_round');
+  expect(trace.frames[trace.frames.length - 1].bars).toEqual([4, 3, 0, 0]);
+});

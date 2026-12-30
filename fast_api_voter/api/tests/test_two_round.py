@@ -52,3 +52,24 @@ def test_two_round_with_a_single_finalist_elects_it():
 
 def test_two_round_with_every_ballot_blank_has_no_winner():
     assert get_two_round_winner([[], []]) is None
+
+
+# A wins round one 4 to 3 to 2 (C): C's two voters rank the Blank above A and B, and prefer B to A.
+_BLANK_RUNOFF = [["A", "B", "Blank", "C"]] * 4 + [["B", "A", "Blank", "C"]] * 3 + [["C", "Blank", "B", "A"]] * 2
+
+
+def test_two_round_a_blank_above_both_finalists_counts_for_neither():
+    # Counted for the finalist placed higher, the two C ballots would give B the runoff, 5 to 4.
+    assert get_two_round_winner(_BLANK_RUNOFF, blank_candidate_name="none") == "B"
+    assert get_two_round_winner(_BLANK_RUNOFF) == "A"
+
+
+def test_two_round_more_blanks_than_the_leading_finalist_still_elects_them():
+    ballots = [["A", "Blank"]] * 3 + [["B", "Blank"]] * 2 + [["C", "Blank", "B", "A"]] * 2 + [["D", "Blank"]] * 2
+    ballots += [["E", "Blank"]] * 2  # six blanks in the runoff, three votes for A
+    assert get_two_round_winner(ballots) == "A"
+
+
+def test_two_round_a_blank_that_is_a_finalist_is_counted_like_one():
+    ballots = [["Blank", "A", "B"]] * 4 + [["A", "Blank", "B"]] * 3 + [["B", "Blank", "A"]] * 2
+    assert get_two_round_winner(ballots) == "Blank"  # 6 to 3: B's voters rank the Blank above A
