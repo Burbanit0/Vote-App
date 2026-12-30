@@ -1570,9 +1570,8 @@ def _book_year(context: TickContext, legislature: Legislature) -> None:
 
 
 def _bankrupt(legislature: Legislature | None, config: PolityConfig) -> bool:
-    """ADR-053: the debt is above the ceiling. It is checkpointed, so a resume reads the same answer; without a budget it
-    stays at 0 and never is."""
-    return legislature is not None and legislature.debt > config.budget.bankruptcy_debt
+    """ADR-053: with a budget, the debt is above the ceiling. Both are checkpointed, so a resume reads the same answer."""
+    return legislature is not None and legislature.budget_start is not None and legislature.debt > config.budget.bankruptcy_debt
 
 
 def _vote_budget_if_due(context: TickContext, state: TickState, legislature: Legislature, president: Citizen) -> None:

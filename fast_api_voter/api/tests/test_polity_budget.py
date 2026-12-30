@@ -14,13 +14,16 @@ from api.domain.polity.agents import ISSUES
 from api.domain.polity import run_polity_simulation as engine
 from api.domain.polity.budget import LINES, SPENDING_LINES, TAXATION, draft_budget, year_budget
 from api.domain.polity.checkpoint import config_hash, load_checkpoint
+from api.domain.polity.explorer_workers import (
+    ExplorerContext, list_polity_runs, polity_citizen, polity_run_frames, polity_run_overview, polity_run_record,
+)
 from api.domain.polity.config import BudgetConfig, PolityConfig, PolityConfigError, load_config, validate_config
 from api.domain.polity.indexer import index_events
 from api.domain.polity.journal_invariants import check_journal
 from api.domain.polity.legislation import Legislature
 from api.domain.polity.parties import Party
 from api.domain.polity.profiles import PROFILE_VERSIONS, flagship_config
-from api.domain.polity.run_catalog import load_run
+from api.domain.polity.run_catalog import RunCache, RunRoot, load_run
 from api.domain.polity.run_digest import build_digest
 from api.domain.polity.run_polity_simulation import run_simulation
 
@@ -398,6 +401,15 @@ def test_a_debt_above_the_ceiling_ends_the_society_and_a_debt_at_it_does_not(tmp
     loaded = load_run(journal.parent)
     assert loaded.view.last_tick == 16 and loaded.record()
 
+    explorer = ExplorerContext(roots=(RunRoot("t", tmp_path / "above"),), max_journal_bytes=64_000_000, cache=RunCache(1))
+    listed, status = list_polity_runs(explorer)
+    run = listed["runs"][0]
+    assert (status, run["ticks_reached"], run["ticks_planned"]) == (200, 16, 32)
+    assert polity_run_overview(explorer, run["key"])[1] == 200
+    assert polity_run_frames(explorer, run["key"], 0, None)[1] == 200
+    assert polity_run_record(explorer, run["key"])[1] == 200
+    assert polity_citizen(explorer, run["key"], 0)[1] == 200
+
 
 def test_a_crash_on_the_ending_tick_resumes_to_the_same_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     whole = _run(_config(tmp_path / "whole", budget=True, bankruptcy_debt=0.1))
@@ -420,7 +432,7 @@ def test_a_crash_on_the_ending_tick_resumes_to_the_same_end(tmp_path: Path, monk
 
 def test_without_a_budget_the_ceiling_ends_nothing(tmp_path: Path) -> None:
     assert _run(_config(tmp_path / "a", budget=False, years=2)) == _run(
-        _config(tmp_path / "b", budget=False, years=2, bankruptcy_debt=1e-9)
+        _config(tmp_path / "b", budget=False, years=2, bankruptcy_debt=-1.0)
     )
 
 

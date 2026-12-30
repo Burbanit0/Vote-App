@@ -88,6 +88,8 @@ replaces the earlier "debt has no fixed limit" (2026-12-25).
   checkpoint is written, and a resume runs no further tick, since the debt it holds is above the ceiling.
 - **Readers.** The digest says `ended`; terms, office occupancy and coalition lifespans stop at that tick; the journal
   invariants expect no election after it; the yearly pressure series has no reading for the year that never started.
+  The pages do not read the ending yet: the run list shows such a run as unfinished (ticks reached short of ticks
+  planned), and the timeline names the event `society_ended` as it is.
 - **The interest rate** already rose with the debt (the formula above). Nothing else moves it: "trust" here is the price of
   the debt, not the citizens' trust in anyone.
 
