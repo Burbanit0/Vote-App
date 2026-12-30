@@ -44,7 +44,7 @@ import math
 import subprocess
 import time
 from functools import partial
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -122,7 +122,7 @@ from api.domain.polity.ballot_and_aggregation import (
 )
 from api.domain.polity.checkpoint import config_hash, load_checkpoint, save_checkpoint
 from api.domain.polity.regime import refusal_succeeds
-from api.domain.polity.salience import raise_salience, reached, sample_heard
+from api.domain.polity.salience import BASE, raise_salience, reached, sample_heard
 from api.domain.polity.progress import HeartbeatClient, ProgressTracker
 from api.domain.polity.snapshots import expected_snapshot_rows, is_snapshot_tick, write_snapshot
 from api.domain.polity.citizen import DISENGAGED, EXITED, Citizen, LatentStructure, Office, Role, generate_population, latent_structure
@@ -2548,7 +2548,7 @@ def _declare_nominees(
             citizen_id=nominee.citizen_id,
         )
         nominees.append(nominee)
-    if config.agents.nominees and agent_client is not None:
+    if config.agents.nominees and not config.campaign.outsiders and agent_client is not None:
         _campaign_turns(nominees, citizens, config, journal, tick, agent_client, campaign_rng)
     return nominees
 
@@ -2752,7 +2752,8 @@ def _position_nominees_llm(
     """Campaign positioning for the nominees: each moves its pledged platform, and the
     move is journaled with any dimension that hit the [0, 1] bound."""
     if config.agents.nominees:
-        _campaign_turns(nominees, citizens, config, journal, tick, llm_client, campaign_rng)
+        if not config.campaign.outsiders:  # else the whole field campaigns, once it is closed (ADR-056)
+            _campaign_turns(nominees, citizens, config, journal, tick, llm_client, campaign_rng)
         return
     parties_by_id = {party.party_id: party for party in parties}
     positioning_outcome = decide_campaign_positioning(nominees, citizens, parties_by_id, config, llm_client)
@@ -2790,16 +2791,19 @@ def _position_nominees_llm(
 def _campaign_turns(
     nominees: list[Citizen], citizens: list[Citizen], config: PolityConfig, journal: Journal, tick: int,
     client: LlmClientProtocol, campaign_rng: np.random.Generator | None = None,
+    outsiders: Collection[int] = (),
 ) -> None:
     """ADR-014: every nominee campaigns in one turn, in parallel, on the same vote-intention
     poll (journaled first). The kernel steps each platform toward the positions the nominee
-    names; a turn whose every attempt failed leaves its platform where it was."""
+    names; a turn whose every attempt failed leaves its platform where it was. `outsiders`
+    (ADR-056): the candidates here without a party's nomination, who campaign with no party."""
     poll = first_choices(citizens, nominees, config.vote, blank_enabled=config.institutions.blank_vote_enabled)
     journal.write_event(tick=tick, citizen_id=None, event=VoteIntentionPoll(
         shares=[{"citizen_id": cid, "share": share} for cid, share in poll.shares.items()], blank=poll.blank, abstain=poll.abstain,
     ))
     briefing = NomineeBriefing(
-        tick=tick, field=tuple((n.citizen_id, n.party_affiliation) for n in nominees), poll=poll.shares,
+        tick=tick, poll=poll.shares,
+        field=tuple((n.citizen_id, None if n.citizen_id in outsiders else n.party_affiliation) for n in nominees),
         blank=poll.blank, abstain=poll.abstain, platform=(), public_median=population_median(citizens),
     )
 
@@ -2807,7 +2811,8 @@ def _campaign_turns(
         [nominee] = chunk
         assert nominee.pledged_platform is not None  # declared
         return decide_turn(
-            nominee, decision_type=NOMINEE_TURN, system_prompt=nominee_system_prompt(nominee, config),
+            nominee, decision_type=NOMINEE_TURN,
+            system_prompt=nominee_system_prompt(nominee, config, outsider=nominee.citizen_id in outsiders),
             user_prompt=nominee_user_prompt(nominee, dataclasses.replace(
                 briefing, platform=nominee.pledged_platform,
                 rivals=tuple((n.citizen_id, n.pledged_platform) for n in nominees if n is not nominee and n.pledged_platform is not None),
@@ -2820,7 +2825,10 @@ def _campaign_turns(
         assert base is not None
         shifts = steps_toward(outcome.turn.positions, base, config.campaign.max_positioning_delta) if outcome.turn else []
         nominee.pledged_platform = nominee.revealed_position = apply_shifts(base, shifts)
-        _run_campaign(citizens, nominee, nominees, config, journal, tick, outcome.turn, campaign_rng)
+        _run_campaign(
+            citizens, nominee, nominees, config, journal, tick, outcome.turn, campaign_rng,
+            outsider=nominee.citizen_id in outsiders,
+        )
         journal.write_event(
             tick=tick,
             event=AgentTurn(
@@ -2841,7 +2849,7 @@ def _campaign_turns(
 
 def _run_campaign(
     citizens: list[Citizen], nominee: Citizen, field: list[Citizen], config: PolityConfig,
-    journal: Journal, tick: int, turn: LeaderTurn | None, rng: np.random.Generator | None,
+    journal: Journal, tick: int, turn: LeaderTurn | None, rng: np.random.Generator | None, *, outsider: bool,
 ) -> None:
     """ADR-023: the nominee's campaign, applied by the kernel. The citizens it reaches come to
     weigh its issue more when they compare candidates; `raise_salience` keeps their priorities
@@ -2850,7 +2858,8 @@ def _run_campaign(
     plan = turn.campaign if isinstance(turn, CampaigningNomineeTurn) else None
     if plan is None:
         return
-    audience = reached(nominee, citizens, field, config.vote, plan.audience)
+    # ADR-056: a party member standing on their own has no party base either
+    audience = [] if outsider and plan.audience == BASE else reached(nominee, citizens, field, config.vote, plan.audience)
     heard = audience if rng is None else sample_heard(audience, config.campaign.max_reached, rng)
     for citizen in heard:
         citizen.issue_priorities = raise_salience(citizen.issue_priorities, plan.issue, config.campaign.salience_step)
@@ -3234,6 +3243,9 @@ def _hold_presidential_election(
         again = _sitting_outsider(citizens, nominees, incumbent_id, barred_ids, config, journal, tick)
         nominees = nominees + again
         outsider_ids |= {c.citizen_id for c in again}
+
+    if config.campaign.outsiders and agent_client is not None:  # ADR-056: the field is closed, all of it campaigns
+        _campaign_turns(nominees, citizens, config, journal, tick, agent_client, campaign_rng, outsiders=outsider_ids)
 
     winner: Citizen | None = None
     invalidated = False

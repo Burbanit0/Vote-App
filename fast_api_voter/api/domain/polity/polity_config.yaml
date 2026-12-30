@@ -289,6 +289,9 @@ campaign:
                                 #      décision — "delta borné", pas un vecteur
   max_reached: 0                # [ADR-023] combien de citoyens de l'audience entendent la campagne,
                                #   tires au sort (0 = tous -- OBS-036 : sature l'electorat)
+  outsiders: false             # [ADR-056] true = les candidats sans investiture d'un parti sont dans le
+                               #   sondage et jouent le meme tour de campagne que les investis ;
+                               #   requiert agents.nominees
                                 #      complet à issue_count dimensions
 
 # =============================================================================

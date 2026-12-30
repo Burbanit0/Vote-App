@@ -237,7 +237,8 @@ has, or deliberately lacks, a deterministic counterpart, and that choice is docu
   chamber's amendment votes. `agent_turn`, `forum_post` and `amendment_vote` are LLM decisions in the events
   registry, so the generated table in §8 lists twelve. The switches that turn a turn on (`president`, `nominees`, `amendments`,
   `amendment_stakes`, `forum`, `party_moves`, `coalition`) are off in the shipped config; `forward_stakes` and
-  `ambition_goal` (ADR-027, ADR-028) default to true.
+  `ambition_goal` (ADR-027, ADR-028) default to true. With `campaign.outsiders` (ADR-056, scenario profile) the
+  candidates without a party's nomination take the nominee's turn too.
 - **`llm.crowd`** (default true). False, as the `scenario` profile sets it, means the rules decide for the crowd and
   the nine batch decisions below do not run.
 - **The counted ballot is not `vote_cast`.** `vote.mode: utility` is the shipped default (ADR-011): the kernel's
