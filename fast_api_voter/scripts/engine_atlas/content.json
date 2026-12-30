@@ -193,7 +193,7 @@
      ],
      "ref": {
       "file": "config.py",
-      "line": 1550,
+      "line": 1554,
       "label": null,
       "expect": "# must hold for a config built in code with dataclasses.replace, which never passes"
      }
@@ -340,7 +340,7 @@
      ],
      "ref": {
       "file": "agents.py",
-      "line": 670,
+      "line": 677,
       "label": null,
       "expect": "def decide[T: BaseModel]("
      }
@@ -1229,8 +1229,8 @@
    "fam": "elec",
    "kind": "agent",
    "phase": 5,
-   "when": "At nomination, LLM engine only.",
-   "who": "Each party nominee.",
+   "when": "At nomination, LLM engine only; with <code>campaign.outsiders</code>, once the field is closed.",
+   "who": "Each party nominee; with <code>campaign.outsiders</code>, every candidate on the ballot.",
    "inputs": "A vote-intention poll (first choices, blank and abstain shares), the field, the nominee's platform against the public median.",
    "decision": "Without agents, <code>campaign_positioning</code> (one batch, thinking): up to 3 shifts of ≤ 0.3. With <code>agents.nominees</code>, a <code>nominee_turn</code> per nominee: position targets, plus a <b>campaign plan</b> (an issue and an audience: the party base, or the undecided). Reached citizens (capped at <code>max_reached</code>) get that issue's priority raised: <code>p += step·(1 − p)</code>, the others scaled down, so priorities still sum to 1.",
    "schema": "PositioningDecision: cid, shifts, motif · CampaigningNomineeTurn: rationale, positions, speech, campaign{issue, audience}",
@@ -1258,6 +1258,12 @@
      "false",
      "",
      "true (LLM)"
+    ],
+    [
+     "campaign.outsiders",
+     "false",
+     "",
+     "true (LLM)"
     ]
    ],
    "events": [
@@ -1282,7 +1288,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 2790,
+     "line": 2791,
      "label": "_campaign_turns",
      "expect": "def _campaign_turns("
     },
@@ -1296,7 +1302,7 @@
      "file": "agents.py",
      "line": 530,
      "label": "nominee prompt",
-     "expect": "def nominee_system_prompt(nominee: Citizen, config: PolityConfig) -> str:"
+     "expect": "def nominee_system_prompt(nominee: Citizen, config: PolityConfig, *, outsider: bool = False) -> str:"
     }
    ],
    "adr": [
@@ -1384,7 +1390,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3161,
+     "line": 3170,
      "label": "_hold_presidential_election",
      "expect": "def _hold_presidential_election("
     },
@@ -1396,7 +1402,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 3014,
+     "line": 3023,
      "label": "audit_sample",
      "expect": "def audit_sample(citizens: list[Citizen], config: PolityConfig, tick: int) -> list[Citizen"
     },
@@ -1463,7 +1469,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3422,
+     "line": 3436,
      "label": "_hold_legislative_election",
      "expect": "def _hold_legislative_election("
     },
@@ -1554,7 +1560,7 @@
     },
     {
      "file": "agents.py",
-     "line": 1114,
+     "line": 1121,
      "label": "negotiate_leaders",
      "expect": "def negotiate_leaders("
     }
@@ -1616,7 +1622,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3848,
+     "line": 3862,
      "label": "_run_sortition_rotation",
      "expect": "def _run_sortition_rotation("
     },
@@ -1704,7 +1710,7 @@
     },
     {
      "file": "agents.py",
-     "line": 622,
+     "line": 629,
      "label": "validate_turn",
      "expect": "def validate_turn(turn: LeaderTurn, config: PolityConfig, *, max_positions: int, agenda_op"
     }
@@ -1758,7 +1764,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3759,
+     "line": 3773,
      "label": "_run_representative_responses",
      "expect": "def _run_representative_responses("
     },
@@ -2178,7 +2184,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 3049,
+     "line": 3058,
      "label": "_confidence_vote",
      "expect": "def _confidence_vote("
     },
@@ -2354,7 +2360,7 @@
     },
     {
      "file": "agents.py",
-     "line": 941,
+     "line": 948,
      "label": "decide_forum",
      "expect": "def decide_forum("
     },
@@ -2664,7 +2670,7 @@
     },
     {
      "file": "agents.py",
-     "line": 781,
+     "line": 788,
      "label": "amendment_consequence",
      "expect": "def amendment_consequence(proposal: Proposal, president: Citizen, old: Any, config: PolityConfig) -> str:"
     }
@@ -2723,7 +2729,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 2976,
+     "line": 2985,
      "label": "ballots_today",
      "expect": "def ballots_today("
     }
@@ -3240,7 +3246,7 @@
   },
   "exploration": {
    "file": "api/domain/polity/profiles.py",
-   "line": 307,
+   "line": 310,
    "label": "exploration",
    "expect": "def exploration_config(config: PolityConfig) -> PolityConfig:"
   }

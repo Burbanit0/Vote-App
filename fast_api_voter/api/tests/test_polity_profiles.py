@@ -50,6 +50,7 @@ def test_a_hand_built_config_hashes_as_before_profiles_were_versioned() -> None:
     del legacy["run"]["profile"], legacy["run"]["profile_version"]
     del legacy["budget"]  # ADR-053: off, it is not hashed either
     del legacy["citizens"]["orient_issues"]  # ADR-055: the same
+    del legacy["campaign"]["outsiders"]  # ADR-056: the same
     import hashlib
     import json
 

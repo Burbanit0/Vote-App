@@ -47,6 +47,8 @@ Of the budget, the money, its journal, the yearly vote and the bankruptcy ending
 only; no citizen reads any of it yet, and who reacts comes next ([page](plan/polity/budget.md), [ADR-053](adr/ADR-053-budget-money-and-journal.md)).
 Setting which ends of the issues go together (economy, society; the owner's choice, not data) is built and off; a test on
 seeds comes before he decides to turn it on ([ADR-055](adr/ADR-055-oriented-issues.md)).
+Candidates without a party's nomination are now polled and campaign like the nominees, in the scenario profile's model
+runs (version 20); the rule engine has no campaign, and no model run has tried it ([ADR-056](adr/ADR-056-outsiders-campaign.md)).
 
 1. **Correctness** ([Phase 3](plan/vote-app/PLAN_GLOBAL_2026-11.md#phase-3-correctness)),
    what is left: one stated convention for truncated ballots per rule and one shared

@@ -76,7 +76,8 @@ for more, false in every profile; removing it moves nothing beyond the noise.
   median attention on a citizen's biggest issue against 0.17 with it off, and nominees converge on one
   issue. The owner validated that on 2026-10-03 as plausible behaviour rather than a defect. Decay stays
   unbuilt until a run shows concentration climbing with run length, which a 30-year run might.
-- **Only nominees campaign.** A sitting president cannot, though `other_initiative` from presidents
+- **Only candidates campaign**: the nominees, and since [ADR-056](ADR-056-outsiders-campaign.md) (where on) the other
+  candidates on the ballot. A sitting president who is not one cannot, though `other_initiative` from presidents
   did not ask for it.
 - **The word "campaign" was already taken.** `nominee_system_prompt` has always said "You may
   campaign on a platform" for what is only a platform move, which OBS-035 suspects of priming the
