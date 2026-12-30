@@ -64,6 +64,7 @@ Area: **app** (Vote Lab), **polity** (the simulator's model), **LLM** (serving a
 | [053](ADR-053-budget-money-and-journal.md) | The budget's money: spending, revenue, debt and interest computed from the policy in force, journaled yearly and voted; a debt above 200% of GDP ends the run; no citizen reads it | polity | 2026-12-28 | Accepted (built, off) |
 | [054](ADR-054-owner-only-local-admin-page.md) | An owner-only admin page, local only: added only with `POLITY_ADMIN=1`, locked to a loopback address, a local `Host` and no forwarding header, and the Vite proxy announces itself (completes ADR-007, no accounts) | app | 2026-12-29 | Accepted (step 1 built) |
 | [055](ADR-055-oriented-issues.md) | The ends of the issues the owner grouped (economy, society) go together in every run; the drawn strengths stay | polity | 2026-12-30 | Accepted (built, off) |
+| [056](ADR-056-outsiders-campaign.md) | Candidates without a party's nomination are in the vote-intention poll and take a campaign turn like a nominee, with no party | polity | 2026-12-30 | Accepted (on in the scenario profile's model runs, never run with a model) |
 
 Also in this folder, not ADRs:
 

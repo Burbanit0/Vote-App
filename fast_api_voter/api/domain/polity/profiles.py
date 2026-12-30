@@ -273,8 +273,10 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     62% of executive bills enacted on fresh seeds instead of 15% before it; the config refuses both with a model president, who is not
     told them), and, on the deterministic engine,
     ADR-051's blank return: 0.25 of those who gave up and of those who left come back to vote blank for president (the
-    owner's call, 2026-12-27 and 28; confirmed on seeds 1001-1030, never run with a model). On the deterministic engine it
-    is the exploration profile plus those."""
+    owner's call, 2026-12-27 and 28; confirmed on seeds 1001-1030, never run with a model), and, on the model engine,
+    ADR-056's outsiders in the campaign: a candidate without a party's nomination is polled and campaigns like a nominee
+    (the owner's call, 2026-12-30; the rule engine has no poll and no campaign). On the deterministic engine it is the
+    exploration profile plus those."""
     explored = exploration_config(config)
     return dataclasses.replace(
         explored,
@@ -289,6 +291,7 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
             **(PRESS if explored.llm.enabled else {"blank_return_gave_up": 0.25, "blank_return_left": 0.25}),
         ),
         agents=dataclasses.replace(explored.agents, forum_size=10),
+        campaign=dataclasses.replace(explored.campaign, outsiders=explored.agents.nominees),  # ADR-056
         # ADR-048: the rule engine only, a model president's briefing does not tell these rules
         legislation=explored.legislation if explored.llm.enabled else dataclasses.replace(
             explored.legislation, coalition_discipline=True, block_override_ratio=2 / 3
@@ -361,7 +364,7 @@ PROFILES: dict[str, Callable[[PolityConfig], PolityConfig]] = {
 }
 """--profile: what each profile does to the flagship config. run_polity_seed_sweep.py reads the keys."""
 
-PROFILE_VERSIONS: dict[str, int] = {"flagship": 12, "exploration": 12, "scenario": 19}
+PROFILE_VERSIONS: dict[str, int] = {"flagship": 12, "exploration": 12, "scenario": 20}
 """Bump a profile's number whenever its resolved config changes, the flagship base in `flagship_config` included
 (the flagship profile IS that base). A profile changed after it shipped (the scenario profile took ADR-038's
 economic-voting weight and ADR-039's turnout cost days after its first sweep), and the earlier sweeps can be
