@@ -61,9 +61,13 @@ if (typeof window !== 'undefined' && !window.IntersectionObserver) {
 // `en` is now code-split (lazy), so we await both bundles here before any test
 // runs (top-level await — supported by Vitest's ESM setup files). Otherwise
 // English-asserting tests would see the French fallback.
-import { i18nReady, loadLanguage } from './i18n';
-await i18nReady;
-await loadLanguage('en');
+// Skipped, like the stubs above, by a test that runs in the node environment
+// (viteConfig.test.ts): there is no document to set up.
+if (typeof window !== 'undefined') {
+  const { i18nReady, loadLanguage } = await import('./i18n');
+  await i18nReady;
+  await loadLanguage('en');
 
-// jsdom does not implement scrolling; App's ScrollToTop calls it on navigation.
-window.scrollTo = () => {};
+  // jsdom does not implement scrolling; App's ScrollToTop calls it on navigation.
+  window.scrollTo = () => {};
+}

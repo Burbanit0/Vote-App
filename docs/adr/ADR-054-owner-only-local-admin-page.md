@@ -1,6 +1,6 @@
 # ADR-054: an owner-only local admin page
 
-**Status**: Proposed. Nothing is built.
+**Status**: Accepted (the owner, 2026-12-29). Step 1 is built: the lock and an empty page.
 **Date**: 2026-12-29
 **Context**: the engine atlas (`scripts/build_engine_atlas.py`) answers "why did the engine do that?" from runs, prompts and
 model exchanges that sit on the owner's computer. The owner wants it as an admin page of the app.
