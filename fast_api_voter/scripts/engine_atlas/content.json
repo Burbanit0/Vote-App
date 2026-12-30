@@ -154,7 +154,7 @@
    "text": "Index the run into <code>metrics.json</code>",
    "ref": {
     "file": "scripts/run_polity_flagship.py",
-    "line": 451,
+    "line": 453,
     "label": null,
     "expect": "metrics = index_run(journal_path, config)"
    }
@@ -3240,13 +3240,13 @@
   },
   "flagship": {
    "file": "api/domain/polity/profiles.py",
-   "line": 31,
+   "line": 38,
    "label": "flagship",
    "expect": "def flagship_config("
   },
   "exploration": {
    "file": "api/domain/polity/profiles.py",
-   "line": 310,
+   "line": 345,
    "label": "exploration",
    "expect": "def exploration_config(config: PolityConfig) -> PolityConfig:"
   }

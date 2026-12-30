@@ -1,7 +1,8 @@
 # Issues oriented by hand: the test on seeds
 
 > **status:** live, written 2026-12-30 (ENG-3), **run the same day** ([Results](#results)). Nothing worse, better, higher
-> or lower on the deciding runs; four readings "cannot tell". The setting stays off: turning it on is the owner's decision.
+> or lower on the deciding runs; four readings "cannot tell". The owner turned it on the same day for the scenario profile's rule runs (version 21,
+> [ADR-055](../../adr/ADR-055-oriented-issues.md#turned-on-the-owners-2026-12-30)).
 > The rules above the results are as the owner approved them before the run.
 
 **Variant under test:** as built ([ADR-055](../../adr/ADR-055-oriented-issues.md): each grouped issue's larger loading
@@ -98,7 +99,9 @@ happens in model runs.
 The two existing measurement scripts are used unmodified. One small script, committed with this page, reads their rows:
 [`polity_orient_read.py`](../../../fast_api_voter/scripts/polity_orient_read.py). It holds the margins above.
 
-`run.sh`, run with `sh` from `fast_api_voter/`, with the backend's Python:
+`run.sh`, run with `sh` from `fast_api_voter/`, with the backend's Python. **From version 21 the profile has the setting
+on**, so at a later commit the "off" arm must say so (`SET="--set citizens.orient_issues=false"`), or run it at the commit
+under [Results](#results):
 
 ```bash
 set -eu

@@ -1,6 +1,10 @@
 # Settings that differ between a rule run and a model run
 
-**Status: reference, written 2026-12-29 for the owner to decide (todo DATA-8). No setting is changed, and no model was run.**
+**Status: reference, written 2026-12-29 for the owner to decide (todo DATA-8). No setting is changed, and no model was run.
+Since 2026-12-30 a comparison has its own setup, `--compare` ([ADR-057](../../adr/ADR-057-rule-against-model-comparison.md)):
+it makes groups 1 to 3 equal, except who edits the press. The owner chose that day that the model side keeps its
+journalist and that a comparison run keeps the forum on; the voting values and the two coalition rules off are working
+choices he has not confirmed.**
 
 **Compared:** the scenario profile (version 19) built by `flagship_config` with `engine="deterministic"` and with
 `engine="llm"`, every other argument at the launcher's default. In the model run the model plays the agents only

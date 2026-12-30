@@ -44,11 +44,19 @@ def test_the_table_is_the_owners_two_groups() -> None:
     assert sorted([*ISSUE_DIRECTIONS[0], *ISSUE_DIRECTIONS[1], *FREE]) == list(range(20))  # regions, direct democracy
 
 
-def test_the_setting_ships_off_in_every_profile_and_needs_the_named_latent_issues() -> None:
+@pytest.mark.parametrize(("profile", "llm", "expected"), [
+    ("scenario", False, True), ("scenario", True, False), ("flagship", False, False), ("flagship", True, False),
+    ("exploration", False, False), ("exploration", True, False),
+])
+def test_the_setting_is_on_in_the_scenario_profiles_rule_runs_only(profile: str, llm: bool, expected: bool) -> None:
+    config = load_config()
+    config = dataclasses.replace(config, llm=dataclasses.replace(config.llm, enabled=llm))
+    assert profiles.apply_profile(profile, config).citizens.orient_issues is expected
+
+
+def test_the_setting_ships_off_and_needs_the_named_latent_issues() -> None:
     config = load_config()
     assert not config.citizens.orient_issues
-    for name in profiles.PROFILES:
-        assert not profiles.apply_profile(name, config).citizens.orient_issues
     for wrong in ({"position_dist": "uniform"}, {"issue_count": 12}):
         with pytest.raises(PolityConfigError, match="orient_issues"):
             validate_config(dataclasses.replace(config, citizens=dataclasses.replace(ON, **wrong)))
