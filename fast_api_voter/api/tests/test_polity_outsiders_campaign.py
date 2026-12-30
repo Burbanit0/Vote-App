@@ -23,10 +23,11 @@ NO_BASE = 'No party stands behind you, so a campaign addressed to "base" reaches
 
 
 class _Client(_CampaigningClient):
-    """Every candidate names a position and campaigns among its own base; the system prompts are kept."""
+    """Every candidate names a position and campaigns, among its own base unless told; the system prompts are kept."""
 
-    def __init__(self) -> None:
+    def __init__(self, audience: str = "base") -> None:
         super().__init__()
+        self.audience = audience
         self.system_prompts: list[str] = []
 
     def complete_json(self, **kwargs: Any) -> str:
@@ -34,7 +35,7 @@ class _Client(_CampaigningClient):
             return str(super().complete_json(**kwargs))
         self.system_prompts.append(kwargs["system_prompt"])
         self.nominee_prompts.append(kwargs["user_prompt"])
-        return json.dumps(_turn(positions=[{"dimension": 9, "target": 1.0}], campaign={"issue": 0, "audience": "base"}))
+        return json.dumps(_turn(positions=[{"dimension": 9, "target": 1.0}], campaign={"issue": 0, "audience": self.audience}))
 
 
 def _config(output_dir: Path, *, outsiders: bool, rupture: float = 0.05) -> Any:
@@ -102,6 +103,21 @@ def test_an_outsider_is_polled_and_takes_a_campaign_turn_with_no_party(tmp_path:
     assert any("You are your party's nominee" in s for s in client.system_prompts)  # the nominees' prompt stands
 
 
+def test_every_outsider_s_turn_moves_its_platform_and_runs_its_campaign(tmp_path: Path) -> None:
+    events = _events(run_simulation(_config(tmp_path, outsiders=True), run_id="u", llm_client=_Client("undecided")))
+    theirs = {(tick, cid) for tick, cids in _outsiders_by_election(events).items() for cid in cids}
+    of = {
+        kind: [
+            e for e in events
+            if e["event_type"] == kind and (e["tick"], e["citizen_id"]) in theirs
+            and e["payload"].get("role") != "president"  # one who wins takes the president's turn the same tick
+        ]
+        for kind in ("agent_turn", "campaign_run")
+    }
+    assert theirs and len(of["agent_turn"]) == len(of["campaign_run"]) == len(theirs)
+    assert any(e["payload"]["shifts"] for e in of["agent_turn"])
+
+
 def test_off_an_outsider_is_in_no_poll(tmp_path: Path) -> None:
     events = _events(run_simulation(_config(tmp_path, outsiders=False), run_id="off", llm_client=_Client()))
     outsiders = _outsiders_by_election(events)
@@ -127,7 +143,9 @@ def test_a_sitting_outsider_standing_again_is_polled_and_campaigns(tmp_path: Pat
     holder = citizens[0]
     holder.role, holder.office, holder.won_as_outsider = engine.Role.ELECTED, engine.Office.PRESIDENT, True
     holder.ambition_score = 0.0  # no party would pick them
-    client = _Client()
+    for citizen in citizens[1:]:
+        citizen.blank_threshold = 0.0  # nobody is close enough: all undecided
+    client = _Client("undecided")
     path = tmp_path / "events.jsonl"
     with Journal(path, run_id="sitting") as journal:
         engine._hold_presidential_election(
@@ -138,6 +156,8 @@ def test_a_sitting_outsider_standing_again_is_polled_and_campaigns(tmp_path: Pat
     [poll] = [e for e in events if e["event_type"] == "vote_intention_poll"]
     assert holder.citizen_id in {s["citizen_id"] for s in poll["payload"]["shares"]}
     assert any(e["event_type"] == "agent_turn" and e["citizen_id"] == holder.citizen_id for e in events)
+    [run] = [e for e in events if e["event_type"] == "campaign_run" and e["citizen_id"] == holder.citizen_id]
+    assert run["payload"]["citizens"] == len(citizens) - 1  # no campaign_rng here, so no cap: all the undecided
 
 
 class _Crash(Exception):
