@@ -1,6 +1,9 @@
 # Realism targets for the simulated society
 
 > **status:** written 2026-12-24, before any change made to reach them. The owner accepted the ranges on 2026-12-24. Last read on 2026-12-28, at version 19 of the scenario profile ([results](#results-at-version-19)).
+> **The figures here describe an older version.** They hold for rule runs at versions 19 and 20. Since version 21
+> (2026-12-30) those runs set which ends of the issues go together ([ADR-055](../../adr/ADR-055-oriented-issues.md)), and
+> the targets have not been read again; the nearest reading is the "on" arm of [that setting's seeds test](orient-issues-test.md#results).
 
 **Why.** Before the next release the owner wants a more realistic society. The plausibility band
 (`trajectory.PLAUSIBILITY_BAND`) checks effective parties, turnout level, volatility and how stable views are. It says
@@ -80,6 +83,8 @@ read the turnout band on 1-30.
 - **Spread:** a run is the unit. Each figure gets a 95% interval from 10,000 resamples of its 30 runs, and each
   difference between the arms one from resampling seeds in pairs. A difference whose interval holds 0 is reported as
   not told apart from nothing on these runs.
+
+Run at version 19's commit; from version 21, add `--set citizens.orient_issues=false` to both lines to draw its societies.
 
 ```bash
 cd fast_api_voter && export PYTHONHASHSEED=0

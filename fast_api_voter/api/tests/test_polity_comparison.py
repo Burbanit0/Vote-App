@@ -74,6 +74,7 @@ def test_both_sides_take_the_same_voting_coalition_and_press_settings(engine: st
     assert (config.legislation.coalition_discipline, config.legislation.block_override_ratio) == (False, 0)
     assert (vote.press_reach, vote.press_judgement, vote.press_scandal, vote.press_opinion) == (0.5, 4.0, 0.05, 0.1)
     assert vote.press_editor == editor
+    assert config.citizens.orient_issues  # ADR-055: the same society is drawn on both sides
     assert config.run.run_label == "compare-30y-p100"
     assert (config.run.profile, config.run.profile_version) == ("scenario", _config(engine, compare=False).run.profile_version)
 

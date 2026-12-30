@@ -99,9 +99,16 @@ def test_a_setting_outside_its_range_is_refused_on_load(setting: str, tmp_path: 
             load_config(path)
 
 
-def _config(tmp_path: Path, *, budget: bool, engine: str = "deterministic", years: int = 8, **settings: Any) -> PolityConfig:
+_IN_DEBT = 5
+"""A seed whose 60-citizen society goes into debt, more at year 5 than at year 4, so the runs here exercise interest and
+the ending. Under version 21's drawn issues, seed 1 only ever runs a surplus."""
+
+
+def _config(
+    tmp_path: Path, *, budget: bool, engine: str = "deterministic", years: int = 8, seed: int = _IN_DEBT, **settings: Any,
+) -> PolityConfig:
     config = flagship_config(
-        engine=engine, years=years, population=60, seats=10, seed=1, output_dir=tmp_path, max_batch_replays=0,
+        engine=engine, years=years, population=60, seats=10, seed=seed, output_dir=tmp_path, max_batch_replays=0,
         provider=None, workers=1, profile="scenario",
     )
     return dataclasses.replace(config, budget=dataclasses.replace(config.budget, enabled=budget, **settings))
@@ -170,6 +177,7 @@ def test_on_one_budget_a_year_is_voted_the_lines_move_only_with_it_and_the_books
     assert ticks == sorted(set(ticks)) and set(ticks) <= set(range(0, 32, 4))  # never the closing tick's year
     assert len(ticks) >= 6 and any(e["payload"]["passed"] for e in voted)
     assert [e["tick"] for e in _of(events, "budget_status")] == list(range(0, 33, 4))  # booked every year, the last tick's too
+    assert max(e["payload"]["debt"] for e in _of(events, "budget_status")) > 0  # or there is no interest to check
 
     budgets = {e["payload"]["bill_id"] for e in proposed}
     bills = _of(events, "bill_proposed")
@@ -360,7 +368,7 @@ def test_a_resumed_run_keeps_its_books_and_its_budgets(crash_tick: int, tmp_path
         with pytest.raises(KeyboardInterrupt):
             run_simulation(config, run_id="r")
     held = load_checkpoint(tmp_path / "cut" / "r" / "checkpoint.json").state.legislature
-    assert held is not None and held.budget_start is not None and held.debt != 0.0
+    assert held is not None and held.budget_start is not None and held.debt > 0.0
 
     assert _run(config, resume=True) == whole
 

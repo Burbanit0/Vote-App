@@ -3,7 +3,8 @@
 **Status**: Accepted. The separate setup, the model's freedom, its journalist and the forum on are the owner's choices;
 the voting values and the two coalition rules off are working choices he has not confirmed. No comparison has been run
 **Date**: 2026-12-30
-**Context**: the scenario profile builds a different society on each engine: 27 settings differ at version 20
+**Context**: the scenario profile builds a different society on each engine: 27 settings differ at version 20 (28 at
+version 21, which turns ADR-055's oriented issues on for rule runs only)
 ([DATA-8's page](../plan/polity/rule-ai-settings.md) counted 26 at version 19; ADR-056 added `campaign.outsiders`).
 Some of those differences are the point (the model plays the leaders and may change the rules). Others are two
 calibrations or an untried side (turnout, the blank return, the coalition rules, the press), and a gap between two runs
@@ -45,11 +46,12 @@ python scripts/polity_initiatives.py <output dir>/rule-42
 |---|---|---|
 | `vote.turnout_cost`, `habitual_abstention`, `blank_return_gave_up`, `blank_return_left` | 0.02, 0, 0.25, 0.25 (the rule side's) | the rule engine is the reference and its realism was measured there |
 | `legislation.coalition_discipline`, `block_override_ratio` | off, 0 | the config refuses them with a model president, whose briefing does not tell these rules |
+| `citizens.orient_issues` (version 21) | on | both societies are drawn the same way; on is the rule side's, the config accepts it with a model and no prompt becomes false. A working choice |
 | `vote.press_reach`, `press_judgement`, `press_scandal`, `press_opinion` | 0.5, 4.0, 0.05, 0.1 (the model side's) | ADR-046's sizes |
 | `vote.press_editor` | **differs**: the model journalist, and the `watchdog` script | the journalist is a model role. `watchdog` is the only script that runs scandals, so `press_scandal` acts, and it picks among the journalist's kinds of news. A rule president never leaves the pledge, so it never runs a pledge story |
 
 The press editor is the one setting of the three groups that still differs, by the owner's choice above. The first two
-rows are working choices: he was told that the coalition rules are off and what it costs, and was not asked; he has not
+rows and the oriented issues are working choices: he was told that the coalition rules are off and what it costs, and was not asked; he has not
 been told the voting values.
 
 Everything else stays as each side has it: the model side keeps its amendments, its refusal to leave, its parties and its
