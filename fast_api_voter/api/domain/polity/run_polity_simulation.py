@@ -1524,15 +1524,9 @@ def _phase_legislation(context: TickContext, state: TickState) -> None:
     legislature, tick = state.legislature, context.tick
     if legislature is None:
         return
-    if is_snapshot_tick(tick, context.config.run.ticks_per_year):
-        fit = congruence(state.citizens, legislature.policy)
-        context.journal.write_event(
-            tick=tick, citizen_id=None,
-            event=PolicyStatus(policy=list(legislature.policy), median_distance=fit.median_distance, mean_citizen_distance=fit.mean_citizen_distance),
-        )
-        _book_year(context, legislature)
-        if _bankrupt(legislature, context.config):
-            return
+    _yearly_status(context, state, legislature)
+    if _bankrupt(legislature, context.config):
+        return
     president = next((h for h in current_office_holders(state.citizens, Office.PRESIDENT) if h.revealed_position is not None), None)
     if legislature.seats is None or president is None:
         return
@@ -1543,6 +1537,18 @@ def _phase_legislation(context: TickContext, state: TickState) -> None:
     elif suspended.returns_at_tick is not None and tick >= suspended.returns_at_tick:
         legislature.suspended = None
         _read_bill(context, state, legislature, president, suspended, reading=2)
+
+
+def _yearly_status(context: TickContext, state: TickState, legislature: Legislature) -> None:
+    """Once a year: how far the policy in force stands from the citizens, then the books (ADR-053)."""
+    if not is_snapshot_tick(context.tick, context.config.run.ticks_per_year):
+        return
+    fit = congruence(state.citizens, legislature.policy)
+    context.journal.write_event(
+        tick=context.tick, citizen_id=None,
+        event=PolicyStatus(policy=list(legislature.policy), median_distance=fit.median_distance, mean_citizen_distance=fit.mean_citizen_distance),
+    )
+    _book_year(context, legislature)
 
 
 def _book_year(context: TickContext, legislature: Legislature) -> None:

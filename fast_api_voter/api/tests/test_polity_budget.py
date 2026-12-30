@@ -362,6 +362,7 @@ def test_a_resumed_run_keeps_its_books_and_its_budgets(crash_tick: int, tmp_path
     assert _run(config, resume=True) == whole
 
 
+@pytest.mark.behavior("ELE-02")
 def test_a_debt_above_the_ceiling_ends_the_society_and_a_debt_at_it_does_not(tmp_path: Path) -> None:
     whole, _, _ = _run(_config(tmp_path / "whole", budget=True))
     debts = {e["tick"]: e["payload"]["debt"] for e in _of(whole, "budget_status")}
@@ -386,6 +387,8 @@ def test_a_debt_above_the_ceiling_ends_the_society_and_a_debt_at_it_does_not(tmp
     # what reads a run
     journal = tmp_path / "above" / "r" / "events.jsonl"
     assert check_journal(events, config) == []
+    later = {**next(e for e in whole if e["event_type"] == "elected" and e["tick"] > 16), "event_id": len(events)}
+    assert [v.behavior for v in check_journal([*events, later], config)] == ["ELE-02"]
     digest = build_digest(journal, config, run_id="r", outcome="completed", resume=False)
     assert digest["ended"] == {"tick": 16, **last["payload"]}
     assert digest["ticks"]["last_tick_journaled"] == 16 < digest["ticks"]["planned_total"]

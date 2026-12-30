@@ -132,9 +132,10 @@ def presidential_calendar(events: Sequence[Event], config: PolityConfig) -> Iter
         by_tick.setdefault(event["tick"], []).append(event)
     calendar = set(clock.presidential_election_ticks())
     pending: int | None = None
-    for tick in range(_last_tick(events, config) + 1):
+    last = _last_tick(events, config)
+    for tick in range(clock.total_ticks + 1):
         tick_events = by_tick.get(tick, [])
-        held = _election_held(tick, pending, calendar, tick_events)
+        held = tick <= last and _election_held(tick, pending, calendar, tick_events)  # none after the society ended
         outcomes = [event for event in tick_events if event["event_type"] in PRESIDENT_ELECTION_OUTCOMES]
         if len(outcomes) != int(held):
             yield Violation(
