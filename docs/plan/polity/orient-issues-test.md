@@ -176,7 +176,7 @@ turnout is 80.9%.
 
 **After the run**, #1348 ([ADR-056](../../adr/ADR-056-outsiders-campaign.md), profile version 20) was merged into
 `polity`. A check outside the test: `polity_realism.py` run again on `b687261a`, seeds 1-30, both arms, gives the same
-rows as the test's.
+rows as the test's (kept in `post-1348/` of the run folder).
 
 "on - off" is in points for percentages. The interval is 95%, from resampling the seeds in pairs.
 
@@ -250,9 +250,18 @@ the two columns of distances are not on one scale: the on / off reading above is
 
 **The label "churn" disappears with the setting on** in both blocks at 100: one run in each had it with the setting off.
 
-Spread between runs on 2001-2120, off and on (standard deviation): presidential turnout 0.054 and 0.049 (-8% [-18, +4]),
-effective parties 0.267 and 0.257 (-4% [-28, +24]), bills enacted per run 0.168 and 0.168 (0% [-14, +17]). At 500, parties
-0.140 and 0.106 (-24% [-43, +5]).
+Spread between runs (standard deviation), with the interval of the change:
+
+| block | figure | off | on | on / off - 1 [95%] |
+|---|---|---:|---:|---:|
+| 2001-2120, 100 | turnout, presidential | 0.053 | 0.049 | -8% [-18, +4] |
+| | effective parties | 0.267 | 0.256 | -4% [-28, +24] |
+| | bills enacted per run | 0.168 | 0.168 | 0% [-14, +17] |
+| 2001-2030, 500 | turnout, presidential | 0.036 | 0.037 | +2% [-18, +40] |
+| | effective parties | 0.139 | 0.106 | -24% [-43, +5] |
+| 1-30, 100 | turnout, presidential | 0.057 | 0.059 | +5% [-32, +40] |
+| | effective parties | 0.276 | 0.271 | -2% [-24, +32] |
+| | bills enacted per run | 0.157 | 0.163 | +3% [-28, +52] |
 
 ### The row of the decision table that applies
 
