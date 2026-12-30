@@ -38,8 +38,8 @@ Measured on seeds 1-30, 100 citizens each, with
   -0.96 to +0.94 for taxes and services. This follows from how they are drawn. Which pairs "usually go together" is my
   reading of the labels, not a measurement.
 - A citizen's most important issue weighs 0.17 of the total (median); equal weights would be 0.05.
-- Tolerance, ambition, wake-up threshold and opinions are unrelated (mean correlation 0.08, about what chance gives with
-  100 people).
+- Tolerance, ambition, wake-up threshold, a citizen's average opinion and their first issue's weight are unrelated (mean
+  correlation 0.08, about what chance gives with 100 people).
 
 ## 2. What the surveys offer
 
@@ -82,16 +82,19 @@ contents.
 | setting | what the rules do with it | survey material | fit |
 |---|---|---|---|
 | **Starting opinions** (20) | every vote, the founding parties, the gap with the president | ANES issue questions; possibly French wave 1 | partial. The ANES list I read covers about 9 of our 20 issues, and none of agriculture, technology or direct democracy |
-| **Priorities** (20 weights) | every vote, the chamber's votes on bills, the president's broken-pledge gap, what a model leader is told they care about | most important problem (ANES free text, French wave 1) | partial. Free text must be sorted into our 20 issues, and one "most important" answer is not 20 weights |
-| **Habit of voting** | there is none per citizen. One number for everyone: in the scenario profile, 5% are kept home at random at each vote with a model, none without | voted at this election and the previous one | good material, two observations per person. Needs a new per-citizen setting |
+| **Priorities** (20 weights) | every vote, the citizen chamber's votes on bills, the president's broken-pledge gap, what a model leader is told they care about | most important problem (ANES free text, French wave 1) | partial. Free text must be sorted into our 20 issues, and one "most important" answer is not 20 weights |
+| **Habit of voting** | no setting of a citizen's own. Citizens stay home for three reasons: anger (some give up until it falls, a few for good), indifference (nobody worth the trip), and, with a model only, 5% kept home at random at each vote (scenario profile) | voted at this election and the previous one | good material, two observations per person. Needs a new per-citizen setting, set so it does not count the other two reasons twice |
 | **Trust** | **nothing reads it** | several questions | none without a new rule |
 | Party closeness | a citizen's party is the nearest platform; in the current profiles, belonging adds nothing to a candidate's score | "do you feel close to a party" | not worth it alone |
-| Tolerance, ambition, wake-up threshold | the blank vote, candidacy, protest | no direct question seen | none |
+| Tolerance | the blank vote, staying home, approval of the president, anger | no direct question seen | none |
+| Ambition, wake-up threshold | candidacy, protest | no direct question seen | none |
 
 Two things any design has to handle:
 
 - **Newcomers.** The scenario profile replaces 3% of citizens a year, so after 30 years about 6 in 10 are no longer
-  founding citizens (my arithmetic). Newcomers must be drawn from the same source, or the survey fades out.
+  founding citizens (my arithmetic). A newcomer takes their opinions from the people around them, so survey opinions are
+  passed on, with drift. Their issue weights, tolerance, ambition and wake-up threshold are drawn fresh: weights (and a
+  voting habit, if added) must come from the same source, or the survey's share fades.
 - **Opinions move.** At each step, opinions are recomputed from the two hidden leanings. Survey opinions pasted in as
   they are would be overwritten: they have to be expressed as leanings plus a personal remainder.
 
@@ -104,7 +107,7 @@ citizens.
 | design | what it is | expected effect | cost and risk |
 |---|---|---|---|
 | **A. Orient by hand** | decide which end of each issue goes with which; keep the random strengths | related issues go together the same way in every run; parties easier to read as left or right. Effect on turnout or number of parties: unknown | small; no data, no terms. The directions are our opinion |
-| **B. Fitted numbers** | someone obtains a survey under its terms and runs a fitting script on their own computer; only summary numbers enter the repository | as A, with real directions and strengths; priorities closer to what people name; if a voting habit is added, the same people stay home election after election instead of a new random 5% | medium; needs terms that allow publishing the numbers |
+| **B. Fitted numbers** | someone obtains a survey under its terms and runs a fitting script on their own computer; only summary numbers enter the repository | as A, with real directions and strengths; priorities closer to what people name; if a voting habit is added, some people stay home election after election, on top of those who give up (in model runs it could replace the random 5%) | medium; needs terms that allow publishing the numbers |
 | **C. One citizen = one respondent** | each citizen copies a real person's answers, as some election studies with language models do ([example](https://arxiv.org/pdf/2410.20746)) | the most realistic mixtures of opinions, turnout and trust | respondents' answers would end up in run journals, and from there in the example run or the public site. **Not recommended** |
 
 **Which country, for B.** France is closer to our institutions (a two-round president), and its CSES file holds trust and

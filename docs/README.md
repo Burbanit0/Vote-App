@@ -74,6 +74,7 @@ Every plan's first lines say its status: **live** (being executed or maintained)
 | [`polity/features-0.4.0.md`](plan/polity/features-0.4.0.md), the Polity features for 0.4.0: five kept by the owner on 2026-12-27 | |
 | [`polity/blank-vote.md`](plan/polity/blank-vote.md), the blank vote with consequences: the count of blanks today, the studies and the expected effects, with the questions the owner must answer (written 2026-12-27; the first step is built, tested and on in the scenario profile's rule runs) | |
 | [`polity/budget.md`](plan/polity/budget.md), the budget: what exists, the studies, the designs and the questions the owner must answer (written 2026-12-28; nothing built) | |
+| [`polity/survey-citizens.md`](plan/polity/survey-citizens.md), citizens from survey data: what ANES and the French election studies offer, what their terms allow, which settings they could fill and three designs, with the decisions for the owner (written 2026-12-30; nothing built) | |
 | [`polity/rule-ai-settings.md`](plan/polity/rule-ai-settings.md), the settings that differ between a rule run and a model run in the scenario profile, for the owner to judge (written 2026-12-29; no setting changed) | |
 | [`polity/failure-signs.md`](plan/polity/failure-signs.md), the four failure signs: measures, sources and the pass test (run 2026-12-26: the three measurable signs fail; press freedom later) | |
 | [`polity/plan-test-readiness.md`](plan/polity/plan-test-readiness.md), what the architecture must settle before the experiments | |
