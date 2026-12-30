@@ -364,6 +364,8 @@ class BudgetConfig:
     """The yearly rate on no debt: 0.02."""
     interest_per_year_of_debt: float
     """Added to the rate per year of budget owed: 0.015, from 3-4 basis points per point of GDP with a budget of 40% of GDP."""
+    cohabitation_block: bool
+    """Under cohabitation the president may block the yearly budget, as a bill. Off; the second arm of the test."""
 
 
 @dataclass(frozen=True)
@@ -1149,6 +1151,7 @@ def _parse_budget(raw: dict[str, Any]) -> BudgetConfig:
         tax_weight=_get_ratio(s, "budget", "tax_weight"),
         interest_rate=_get_ratio(s, "budget", "interest_rate"),
         interest_per_year_of_debt=_get_ratio(s, "budget", "interest_per_year_of_debt"),
+        cohabitation_block=_get(s, "budget", "cohabitation_block", bool),
     )
 
 

@@ -364,7 +364,9 @@ legislation:
 # =============================================================================
 # BUDGET (ADR-053 — docs/plan/polity/budget.md) : l'argent derrière la politique
 #   en vigueur, compté en années du budget de départ, journalisé chaque année.
-#   Rien ne le lit. Moteur de règles seulement ; requiert legislation.enabled.
+#   Activé, l'assemblée vote chaque année les six lignes du budget (fiscalité, dépenses
+#   publiques, aides sociales, santé, éducation, défense), que les lois ordinaires ne
+#   touchent plus. Moteur de règles seulement ; requiert legislation.enabled.
 # =============================================================================
 budget:
   enabled: false                # false = aucun argent
@@ -375,6 +377,8 @@ budget:
   interest_rate: 0.02           # taux annuel sans dette. CHOIX DE LA PAGE, non sourcé
   interest_per_year_of_debt: 0.015  # ajouté au taux par année de budget due. CHOIX DE LA PAGE :
                                 #   3-4 points de base par point de PIB, budget à 40 % du PIB
+  cohabitation_block: false     # true = en cohabitation, le président peut bloquer le budget
+                                #   (second bras du test ; la chambre ne l'examine jamais)
 
 # =============================================================================
 # CITOYENS DYNAMIQUES (S4.3 — docs/adr/ADR-012-dynamic-citizens.md)

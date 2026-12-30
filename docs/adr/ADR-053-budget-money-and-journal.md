@@ -1,6 +1,7 @@
 # ADR-053: the budget's money and its journal
 
-**Status**: Accepted — built, off by default (`budget.enabled` false) in every profile. Rule engine only. Nothing reads the money.
+**Status**: Accepted — built, off by default (`budget.enabled` false) in every profile. Rule engine only. The money and
+the yearly vote; nothing reads the debt yet (the interest a budget must cover is open, below).
 **Date**: 2026-12-28
 **Context**: a law costs nothing: there are positions on taxes and spending, and no money behind them. The
 [page of studies](../plan/polity/budget.md) holds the counts, the studies, the designs and the expected effects (E1 to E9);
@@ -30,11 +31,42 @@ Once a year the run books what the policy in force costs and brings in, in years
   changes, an earlier checkpoint resumes, and the journal, checkpoint and snapshots are the same bytes (E1). A run's
   `config.json` lists the new section.
 
+## The yearly vote (second pull request, 2026-12-29)
+
+- **Who and when.** At each year's first tick, after the books are closed and before that tick's bill, whoever sets the
+  agenda drafts (the president; under cohabitation the government's initiating party, on its platform). Each of the six
+  lines off the drafter's aim moves toward it by at most `legislation.max_bill_step` (0.1).
+- **The vote.** One reading in the assembly, by the rules bills follow (majority, agreement, discipline). A partner is not
+  bound to a budget that moves a line it owns away from its platform; if the budget passes, it leaves (ADR-042). The chamber
+  never reviews a budget, so a suspended bill holds nothing up. The president blocks it only with
+  `budget.cohabitation_block` (false: the second arm of the page's test), under the same override as a bill.
+- **Only the budget moves the six lines.** Ordinary bills draft on the other 14 issues.
+- **No budget.** Not passed, or blocked, last year's lines carry on. No new election, nothing else.
+- **Every year has one.** A drafter whose aim the lines already stand at puts them unchanged to the vote. Partners bound by
+  discipline or the agreement back it; with neither, nobody is brought closer to their platform and it "fails", with the same
+  lines either way. A year that opens with no assembly or no president has none (the books are still journaled), and the
+  run's closing tick opens a year that is never run, so no budget is voted there.
+- **Journal.** `budget_proposed` and `budget_voted` (with `blocked` or `overridden`), apart from the bill events so budgets
+  are not counted among bills (R1). A budget takes its `bill_id` from the bills' counter, so a `coalition_ruptured` names
+  one thing. The record view and the pages do not read the two events yet.
+
+## Open: what "cover the interest" means
+
+The page gives "the share of the year's interest the budget must cover, by lowering a spending line or raising taxation,
+starting with the one its proposer weighs least". Not built, because two points are left open and both change results:
+
+- **Against what is it measured?** Against nothing (taxes minus spending must reach the share of the interest), against the
+  drafter's own draft (the share is found on top of it), or against last year's budget (found on top of that, so it adds up
+  year after year).
+- **Which line first when all weigh alike** (a government drafting under cohabitation weighs every issue 1)?
+
 ## Alternatives set aside
 
 - **Ignoring the setting on a model run**: a run whose config says "budget" and has none.
 - **Hashing the section always** (ADR-048 and ADR-051 moved the three profile versions for settings that were off): it would
   refuse earlier checkpoints for settings that do nothing.
+- **Journaling budgets as bills**: the pages would show them at once, and every count of bills would take them in.
+- **Proposing nothing in a year that changes nothing**: the journal would not say whether the year had a budget.
 - **Reading the policy at the year's opening**: the last record would open a thirty-first year that is never run.
 - **Averaging the policy over the year**: more state to carry, and the budget vote will set a year's lines at its start.
 
@@ -47,4 +79,4 @@ Once a year the run books what the policy in force costs and brings in, in years
   strict JSON reader rejects. No cap is set, since that would be a limit on the debt.
 - **The committed share sets a slope, not a floor.** A society whose five lines start above 0.5 on average and are all cut
   to 0 would spend less than the committed share. The counts see nothing near such cuts.
-- The vote, what happens without a budget, who reacts, the screen and the test's rules: the pull requests that follow.
+- Who reacts, the screen, the test's rules and the bankruptcy ending: the pull requests that follow.

@@ -171,7 +171,9 @@ from api.domain.polity.events import (
     BillEnacted,
     BillProposed,
     BillReviewed,
+    BudgetProposed,
     BudgetStatus,
+    BudgetVoted,
     BillVoted,
     ElectionNoWinner,
     EmotionsUpdated,
@@ -218,7 +220,7 @@ from api.domain.polity.news_journalist import Edition, run_news_journalist
 from api.domain.polity.newsroom import Newsroom
 from api.domain.polity.press_story import NewsStory
 from api.domain.polity.press_journalist import HEADLINE_LIMIT, run_journalist
-from api.domain.polity.budget import year_budget
+from api.domain.polity.budget import LINES, year_budget
 from api.domain.polity.legislation import (
     GOVERNMENT,
     PRESIDENT,
@@ -1523,6 +1525,8 @@ def _phase_legislation(context: TickContext, state: TickState) -> None:
     president = next((h for h in current_office_holders(state.citizens, Office.PRESIDENT) if h.revealed_position is not None), None)
     if legislature.seats is None or president is None:
         return
+    if _is_budget_tick(context, legislature):
+        _vote_budget(context, state, legislature, president)
     suspended = legislature.suspended
     if suspended is None:
         _propose_bill(context, state, legislature, president)
@@ -1539,6 +1543,45 @@ def _book_year(context: TickContext, legislature: Legislature) -> None:
     books = year_budget(legislature.policy, legislature.budget_start, legislature.debt, context.config.budget)
     legislature.debt = books.debt
     context.journal.write_event(tick=context.tick, citizen_id=None, event=BudgetStatus(**books._asdict()))
+
+
+def _is_budget_tick(context: TickContext, legislature: Legislature) -> bool:
+    """ADR-053: each year's first tick, on the books just closed. The run's last tick opens a year never run: no budget."""
+    return (
+        legislature.budget_start is not None and context.tick < context.clock.total_ticks
+        and is_snapshot_tick(context.tick, context.config.run.ticks_per_year)
+    )
+
+
+def _vote_budget(context: TickContext, state: TickState, legislature: Legislature, president: Citizen) -> None:
+    """ADR-053: the year's budget, drafted by whoever sets the agenda and read once by the assembly under the coalition
+    rules. The chamber does not review it, and the president blocks it only under budget.cohabitation_block. Not passed,
+    last year's lines carry on. A drafter whose aim the lines already stand at proposes them unchanged, which only the
+    coalition rules can carry."""
+    bill = _draft_bill(state.parties, legislature, president, context.config, budget=True)
+    assert bill is not None  # a budget is drafted even when it changes nothing
+    legislature.bills_drafted += 1
+    context.journal.write_event(
+        tick=context.tick, citizen_id=president.citizen_id if bill.agenda_setter == PRESIDENT else None,
+        event=BudgetProposed(
+            bill_id=bill.bill_id, agenda_setter=bill.agenda_setter, proposer=bill.proposer, dimensions=list(bill.dimensions),
+            status_quo=[legislature.policy[d] for d in bill.dimensions], proposal=list(bill.proposal),
+        ),
+    )
+    rules = dataclasses.replace(context.config.legislation, cohabitation_block=context.config.budget.cohabitation_block)
+    vote = _assembly_reading(state, legislature, president, bill, rules)
+    opposed = vote.passed and _opposes(president, legislature, bill, rules)
+    blocked = opposed and not _overrides(legislature, vote, rules)
+    context.journal.write_event(tick=context.tick, citizen_id=None, event=BudgetVoted(
+        bill_id=bill.bill_id, yes_seats=vote.yes_seats, no_seats=vote.no_seats, yes_parties=list(vote.yes_parties),
+        passed=int(vote.passed), conceded=list(vote.conceded) if legislature.agreement else OMIT,
+        blocked=1 if blocked else OMIT, overridden=1 if opposed and not blocked else OMIT,
+    ))
+    if not vote.passed or blocked:
+        return
+    before = legislature.policy
+    legislature.policy = bill.enacted(before)
+    _rupture(context, state, legislature, bill, before, vote.yes_parties)
 
 
 def _propose_bill(context: TickContext, state: TickState, legislature: Legislature, president: Citizen) -> None:
@@ -1585,18 +1628,46 @@ def _is_governments(bill: Bill, legislature: Legislature, president: Citizen) ->
     return bill.proposer in (legislature.coalition or ())[:1]
 
 
-def _draft_bill(parties: list[Party], legislature: Legislature, president: Citizen, config: PolityConfig) -> Bill | None:
+def _draft_bill(
+    parties: list[Party], legislature: Legislature, president: Citizen, config: PolityConfig, *, budget: bool = False,
+) -> Bill | None:
     """The president sets the agenda, or under cohabitation the government: its initiating
-    party, aiming at that party's platform with every issue weighted alike."""
-    bill_id = legislature.bills_drafted + 1
+    party, aiming at that party's platform with every issue weighted alike. ADR-053: with the budget on, an ordinary bill
+    leaves the budget's lines alone, and the `budget` draft moves every one of them that is off the drafter's aim (none
+    of them when all stand at it: the unchanged budget is still a budget, never None)."""
+    aim: Sequence[float]
+    weights: Sequence[float]
     if legislature.coalition and _in_cohabitation(legislature, president):
-        initiator = legislature.coalition[0]
-        platform = next(p.platform for p in parties if p.party_id == initiator)
-        return draft_bill(legislature.policy, platform, (1.0,) * len(platform), config.legislation,
-                          bill_id=bill_id, agenda_setter=GOVERNMENT, proposer=initiator)
-    assert president.revealed_position is not None
-    return draft_bill(legislature.policy, president.revealed_position, president.issue_priorities, config.legislation,
-                      bill_id=bill_id, agenda_setter=PRESIDENT, proposer=president.citizen_id)
+        setter, proposer = GOVERNMENT, legislature.coalition[0]
+        aim = next(p.platform for p in parties if p.party_id == proposer)
+        weights = (1.0,) * len(aim)
+    else:
+        assert president.revealed_position is not None
+        setter, proposer = PRESIDENT, president.citizen_id
+        aim, weights = president.revealed_position, president.issue_priorities
+    rules = config.legislation
+    if budget:
+        weights = tuple(float(d in LINES) for d in range(len(aim)))
+        rules = dataclasses.replace(rules, max_bill_dimensions=len(LINES))
+    elif legislature.budget_start is not None:
+        weights = tuple(0.0 if d in LINES else w for d, w in enumerate(weights))
+    bill_id = legislature.bills_drafted + 1
+    bill = draft_bill(legislature.policy, aim, weights, rules, bill_id=bill_id, agenda_setter=setter, proposer=proposer)
+    if bill is None and budget:
+        return Bill(bill_id=bill_id, agenda_setter=setter, proposer=proposer, dimensions=(), proposal=())
+    return bill
+
+
+def _assembly_reading(
+    state: TickState, legislature: Legislature, president: Citizen, bill: Bill, rules: LegislationConfig,
+) -> AssemblyVote:
+    """The assembly's vote on a bill or a budget, under the coalition's agreement and discipline."""
+    assert legislature.seats is not None
+    return assembly_vote(
+        state.parties, legislature.seats, legislature.policy, bill, rules.assembly_majority_ratio,
+        legislature.agreement, legislature.coalition or (),
+        discipline=rules.coalition_discipline and _is_governments(bill, legislature, president),
+    )
 
 
 def _read_bill(
@@ -1607,11 +1678,7 @@ def _read_bill(
     config, journal, tick = context.config, context.journal, context.tick
     assert legislature.seats is not None and president.revealed_position is not None
     rules = config.legislation
-    vote = assembly_vote(
-        state.parties, legislature.seats, legislature.policy, bill, rules.assembly_majority_ratio,
-        legislature.agreement, legislature.coalition or (),
-        discipline=rules.coalition_discipline and _is_governments(bill, legislature, president),
-    )
+    vote = _assembly_reading(state, legislature, president, bill, rules)
     journal.write_event(tick=tick, citizen_id=None, event=_bill_voted(bill, reading, vote, bound=bool(legislature.agreement)))
     if not vote.passed:
         return

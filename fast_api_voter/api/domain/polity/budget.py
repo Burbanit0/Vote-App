@@ -1,5 +1,6 @@
 """ADR-053, docs/plan/polity/budget.md: the money behind the policy in force, in years of the run's starting budget.
-Nothing in the society reads it. Pure; the legislation phase books it once a year and journals the result.
+The debt is read by nothing yet. Pure; the legislation phase books it once a year, journals the result and has the
+assembly vote the next year's lines.
 """
 from __future__ import annotations
 
@@ -13,6 +14,8 @@ _ISSUE = {issue.name: d for d, issue in enumerate(ISSUES)}
 TAXATION = _ISSUE["taxation"]
 """The one revenue line."""
 SPENDING_LINES = tuple(_ISSUE[name] for name in ("public spending", "welfare", "healthcare", "education", "defence"))
+LINES = (TAXATION, *SPENDING_LINES)
+"""The issues only the yearly budget vote moves, while the budget is on."""
 
 
 class Books(NamedTuple):

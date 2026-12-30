@@ -560,6 +560,36 @@ class BudgetStatus(Event):
     debt: float  # owed after this year's deficit; below 0, savings
 
 
+@dataclass(frozen=True, kw_only=True)
+class BudgetProposed(Event):
+    """Yearly, with budget.enabled: the budget its drafter puts to the assembly (ADR-053). Only the lines it moves are
+    listed; `bill_id` is numbered with the bills, so a rupture over it names one thing."""
+
+    EVENT_TYPE = "budget_proposed"
+    bill_id: int
+    agenda_setter: str  # "president" or "government"
+    proposer: int
+    dimensions: list[int]
+    status_quo: list[float]
+    proposal: list[float]
+
+
+@dataclass(frozen=True, kw_only=True)
+class BudgetVoted(Event):
+    """The assembly's one reading of a budget. It takes effect when it passed and was not blocked; otherwise last
+    year's lines carry on."""
+
+    EVENT_TYPE = "budget_voted"
+    bill_id: int
+    yes_seats: int
+    no_seats: int
+    yes_parties: list[int]
+    passed: int
+    conceded: list[int] = OMIT  # ADR-042: as on bill_voted
+    blocked: int = OMIT  # 1 when the president blocked it (budget.cohabitation_block)
+    overridden: int = OMIT  # ADR-048: 1 when the assembly carried it past the president's block
+
+
 # ── dynamic citizens (S4.3) ───────────────────────────────────────────────
 
 @dataclass(frozen=True, kw_only=True)
@@ -855,7 +885,7 @@ EVENT_CLASSES: tuple[type[Event], ...] = (
     ScandalOccurred, EconomicShockTick, ReactionToEvent, RepresentativeResponse, MandateDeviationRecorded,
     PressureAction, PetitionLaunched, PetitionSigned, LegitimacyUpdated, ConfidenceVoteTriggered,
     ConfidenceVoteResult, PetitionExpired, Recalled, SortitionRotation, ChamberDeliberation,
-    OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus, BudgetStatus,
+    OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus, BudgetStatus, BudgetProposed, BudgetVoted,
     AgentTurn, VoteIntentionPoll, ConstitutionAmended, AmendmentProposed, AmendmentVote, AmendmentResolved, ForumPost,
     ReferendumHeld, EngagementUpdated, ExtraLegalAct, CampaignRun, PartyFounded, PartyDissolved, PartyRepositioned,
     PresidentRepositioned,

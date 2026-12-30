@@ -60,6 +60,7 @@ class Legislature:
     """Policy when the sitting assembly was elected."""
     suspended: Bill | None = None
     bills_drafted: int = 0
+    """Numbers the bills and, with the budget on, the yearly budgets (ADR-053)."""
     bills_enacted: int = 0
     budget_start: tuple[float, ...] | None = None
     """ADR-053: the policy the run started on, which the budget counts rises from; None with the budget off."""
