@@ -160,8 +160,8 @@ class MethodResult(BaseModel):
     lot_draws:            Optional[List[LotDraw]] = Field(
         None,
         description="The draws by lot this method's count made. Filled by /simulate and "
-                    "/profile-simulate only. Null when none is reported: no draw, or ranked "
-                    "pairs and River, whose lot orders equal duels rather than names.")
+                    "/profile-simulate only. Null when there was no draw between names: ranked "
+                    "pairs and River report none where the lot only ordered equal duels.")
 
 
 class CandidateSnapshot(BaseModel):
