@@ -96,6 +96,23 @@ describe('À vous de jouer', () => {
     expect(draws()).toEqual([]);
   });
 
+  // Nine who put Diane first level her with Alice; their tactical ballot ends the tie.
+  it.each([
+    ['sincere', true],
+    ['strategic', false],
+  ])('the method chips follow the %s ballot’s draw', (posture, tied) => {
+    page();
+    fireEvent.click(screen.getByTestId('play-vote-open'));
+    [0, 30, 0, 60].forEach((value, i) =>
+      fireEvent.change(screen.getByTestId(`play-affinity-${i}`), { target: { value } })
+    );
+    fireEvent.click(screen.getByTestId(`play-posture-${posture}`));
+    cast();
+    fireEvent.change(screen.getByTestId('play-bloc'), { target: { value: '9' } });
+    const chips = `Alice and Diane tied; ${drawName(['Alice', 'Diane'])} was drawn by lot. (Plurality (1 round))`;
+    expect(draws().includes(chips)).toBe(tied);
+  });
+
   it('tells the draw at the leading camp, the chips and the why, not under the result', () => {
     page();
     fireEvent.click(screen.getByTestId('play-vote-open'));
