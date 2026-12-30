@@ -1419,7 +1419,7 @@
   "code": 155,
   "test-flaky": 45
  },
- "generated_at": "2026-12-30T06:17:48Z",
+ "generated_at": "2026-12-30T09:54:03Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1684,7 +1684,7 @@
     "success": 31
    },
    "2026-12-30": {
-    "success": 18
+    "success": 19
    }
   },
   "CI Health Watchdog": {
@@ -1913,7 +1913,7 @@
     "success": 8
    },
    "2026-12-30": {
-    "success": 2
+    "success": 3
    }
   },
   "Diff Mutation comment": {
@@ -2660,7 +2660,7 @@
    "2026-12-30": {
     "cancelled": 7,
     "skipped": 68,
-    "success": 37
+    "success": 38
    }
   },
   "zizmor online": {
@@ -2714,9 +2714,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-30T04:53:07Z",
-   "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/52682356937"
+   "created_at": "2026-12-30T06:17:34Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/52693422077"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2740,11 +2740,11 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/52300782623"
   },
   "DAST \u2014 ZAP Baseline": {
-   "branch": "polity",
+   "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-30T04:30:15Z",
-   "event": "push",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/52679395963"
+   "created_at": "2026-12-30T09:50:33Z",
+   "event": "schedule",
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/52724853038"
   },
   "Diff Mutation comment": {
    "branch": "develop",
@@ -2826,9 +2826,9 @@
   "polity red alert": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2026-12-30T04:53:07Z",
+   "created_at": "2026-12-30T09:53:52Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/52682356922"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/52725377440"
   },
   "zizmor online": {
    "branch": "develop",
@@ -2838,7 +2838,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/52535517326"
   }
  },
- "runs": 12473,
+ "runs": 12476,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -2978,12 +2978,12 @@
     "2026-12-27": 231.5,
     "2026-12-28": 265.5,
     "2026-12-29": 268,
-    "2026-12-30": 317.0
+    "2026-12-30": 309
    },
    "p50_s": 201,
    "p95_s": 351,
    "queue_p50_s": 0,
-   "runs": 843
+   "runs": 844
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -3081,12 +3081,12 @@
     "2026-12-27": 173,
     "2026-12-28": 179.0,
     "2026-12-29": 188.0,
-    "2026-12-30": 188.5
+    "2026-12-30": 192
    },
    "p50_s": 181,
    "p95_s": 202,
    "queue_p50_s": 0,
-   "runs": 136
+   "runs": 137
   },
   "Dependency Review": {
    "daily_p50_s": {
@@ -3508,12 +3508,12 @@
     "2026-12-27": 29.0,
     "2026-12-28": 30,
     "2026-12-29": 33,
-    "2026-12-30": 30
+    "2026-12-30": 30.0
    },
    "p50_s": 29,
    "p95_s": 59,
    "queue_p50_s": 0,
-   "runs": 1309
+   "runs": 1310
   },
   "zizmor online": {
    "daily_p50_s": {
