@@ -3183,7 +3183,8 @@ def _hold_presidential_election(
     agent_client: LlmClientProtocol | None = None,
     offered_out: list[str] | None = None,
 ) -> PendingRerun | None:
-    # `agent_client`: the nominees' campaign turns when the crowd's `llm_client` is off (llm.crowd).
+    # `agent_client`: the nominees' campaign turns when the crowd's `llm_client` is off (llm.crowd), and the whole
+    # field's with campaign.outsiders (ADR-056).
     # `ballots_out` (ADR-020): when given, receives the ballots this election cast (as cast: the Blank
     # still on them when `blank_vote_enabled` is false, which only the tally drops). `offered_out`: those on
     # offer, whom a short LLM ballot can leave out.
@@ -3244,8 +3245,9 @@ def _hold_presidential_election(
         nominees = nominees + again
         outsider_ids |= {c.citizen_id for c in again}
 
-    if config.campaign.outsiders and agent_client is not None:  # ADR-056: the field is closed, all of it campaigns
-        _campaign_turns(nominees, citizens, config, journal, tick, agent_client, campaign_rng, outsiders=outsider_ids)
+    client = agent_client or llm_client
+    if config.campaign.outsiders and client is not None:  # ADR-056: the field is closed, all of it campaigns
+        _campaign_turns(nominees, citizens, config, journal, tick, client, campaign_rng, outsiders=outsider_ids)
 
     winner: Citizen | None = None
     invalidated = False

@@ -37,11 +37,14 @@ no rule run changes and the realism readings stand.
 Outsiders can move their platform (up to 3 issues by 0.3) and raise an issue's weight among the undecided, like any
 nominee. The nominees see their shares of first choices and their platforms. One more model call per outsider per
 presidential election: in the GPU-7 run, about 18 on top of 40 over 8 elections. Whether outsiders win more or less
-often, and what a model does with their turns, is unverified.
+often, what a model does with their turns, and whether runs differ more or less from one another, is unverified.
 
-**The run that would check it**: the scenario profile at version 20 with a model, the same settings as GPU-7 (30 years,
-100 citizens, seed 42, forum off). Read: `agent_turn` rows of outsiders (moves, campaigns, failed turns), who they
-address, and the outsiders' wins against GPU-7's 2 of 8. One seed shows the behaviour, not a rate.
+**Diversity measurement: not run.** The mechanism exists only where a model plays the candidates, so the rule engine
+cannot measure it.
+
+**The run that would check it**: the scenario profile at version 20 with a model, 30 years, 100 citizens, forum off.
+Seed 42 (GPU-7's settings) shows the behaviour: the outsiders' `agent_turn` rows (moves, campaigns, failed turns), who
+they address, and the elections they win. The diversity needs several seeds, their runs compared with each other.
 
 ## Not settled
 
