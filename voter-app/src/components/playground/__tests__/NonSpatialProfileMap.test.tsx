@@ -1,6 +1,7 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import i18n from '../../../i18n';
 
 const setLeaderRule = vi.fn();
 let ctx: any;
@@ -80,6 +81,31 @@ describe('NonSpatialProfileMap', () => {
     render(<NonSpatialProfileMap />);
     // Candidate names still render even with no declared winner.
     expect(screen.getByText('Alice')).toBeInTheDocument();
+  });
+
+  it('says when the winner was drawn by lot, in English and French', async () => {
+    const lot_draws = [{ tied: ['Alice', 'Bob'], picked: 'Alice', place: 'winner' }];
+    ctx = {
+      result: baseResult({ methods: { plurality: { winner: 'Alice', lot_draws } } }),
+      loading: false,
+      leaderRule: 'plurality',
+      setLeaderRule,
+    };
+    render(<NonSpatialProfileMap />);
+    expect(screen.getByTestId('lot-draw')).toHaveTextContent(
+      'Alice and Bob tied; Alice was drawn by lot.'
+    );
+    await act(() => i18n.changeLanguage('fr'));
+    expect(screen.getByTestId('lot-draw')).toHaveTextContent(
+      'Alice et Bob à égalité ; le tirage au sort désigne Alice.'
+    );
+    await act(() => i18n.changeLanguage('en'));
+  });
+
+  it('says nothing when the winner was not drawn', () => {
+    ctx = { result: baseResult(), loading: false, leaderRule: 'plurality', setLeaderRule };
+    render(<NonSpatialProfileMap />);
+    expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
   });
 
   it('changing the rule select calls setLeaderRule', () => {

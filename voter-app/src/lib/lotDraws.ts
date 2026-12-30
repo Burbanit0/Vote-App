@@ -58,14 +58,14 @@ export function countWithLot(
 
 /** The draws behind several methods' winners, each once, with the methods it decided; those
  * already `told` are left out. */
-export function drawsByRule(
-  rules: readonly Rule[],
-  lots: Partial<Record<Rule, LotDraw[]>>,
+export function drawsByRule<R extends string>(
+  rules: readonly R[],
+  lots: Partial<Record<R, LotDraw[] | null>>,
   told: readonly LotDraw[] = []
-): { key: string; draw: LotDraw; rules: Rule[] }[] {
+): { key: string; draw: LotDraw; rules: R[] }[] {
   const keyOf = (d: LotDraw) => `${d.place} ${d.picked} ${d.tied.join()}`;
   const skip = new Set(told.map(keyOf));
-  const out = new Map<string, { key: string; draw: LotDraw; rules: Rule[] }>();
+  const out = new Map<string, { key: string; draw: LotDraw; rules: R[] }>();
   for (const rule of rules)
     for (const draw of lots[rule] ?? []) {
       const key = keyOf(draw);
