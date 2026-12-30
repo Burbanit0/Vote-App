@@ -318,6 +318,7 @@ def run_flagship(
     without: Sequence[str] = (),
     stakeholders: int = 0,
     told: bool = False,
+    compare: bool = False,
 ) -> Path:
     config = flagship_config(
         engine=engine,
@@ -341,6 +342,7 @@ def run_flagship(
         without=without,
         stakeholders=stakeholders,
         told=told,
+        compare=compare,
     )
     validate_config(config)
 
@@ -580,6 +582,11 @@ def main(argv: list[str] | None = None) -> int:
         "--told", action="store_true",
         help="ADR-047's other arm: the stakeholders are told the designers want the institutions' gaps found",
     )
+    parser.add_argument(
+        "--compare", action="store_true",
+        help="ADR-057, with --profile scenario: the same voting settings, coalition rules and press sizes on both engines, "
+             "to compare one --engine deterministic run with one --engine llm run; give both the same other options",
+    )
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--force", action="store_true", help="delete an existing run dir instead of refusing")
     parser.add_argument(
@@ -641,6 +648,7 @@ def main(argv: list[str] | None = None) -> int:
         without=args.without,
         stakeholders=args.stakeholders,
         told=args.told,
+        compare=args.compare,
     )
     return 0
 

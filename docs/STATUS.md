@@ -45,10 +45,14 @@ re-election settings (ADR-049). The blank vote's first step, some of those who s
 is on at 25% of both groups in the scenario profile's rule runs since 2026-12-28 (version 19; confirmed on seeds 1001-1030, though on 61-90 only [16 of 30 runs](plan/polity/realism-targets.md#results-at-version-19) keep turnout inside the band; off in runs with a model, untested there) ([ADR-051](adr/ADR-051-blank-return.md), [page](plan/polity/blank-vote.md)).
 Of the budget, the money, its journal, the yearly vote and the bankruptcy ending are built and off everywhere, rule engine
 only; no citizen reads any of it yet, and who reacts comes next ([page](plan/polity/budget.md), [ADR-053](adr/ADR-053-budget-money-and-journal.md)).
-Setting which ends of the issues go together (economy, society; the owner's choice, not data) is built and off; a test on
-seeds comes before he decides to turn it on ([ADR-055](adr/ADR-055-oriented-issues.md)).
+Setting which ends of the issues go together (economy, society; the owner's choice, not data) is built and off
+([ADR-055](adr/ADR-055-oriented-issues.md)). Its test on seeds ran on 2026-12-30: nothing worse, better, higher or lower,
+and four readings that cannot tell (results in draft PR #1350). Turning it on waits for the owner's decision.
 Candidates without a party's nomination are now polled and campaign like the nominees, in the scenario profile's model
 runs (version 20); the rule engine has no campaign, and no model run has tried it ([ADR-056](adr/ADR-056-outsiders-campaign.md)).
+To compare a rule run with a model run, `--compare` gives both the same voting settings, coalition rules (off) and press
+sizes, and `scripts/polity_initiatives.py` lists what the model took on itself; no comparison has been run yet
+([ADR-057](adr/ADR-057-rule-against-model-comparison.md)).
 
 1. **Correctness** ([Phase 3](plan/vote-app/PLAN_GLOBAL_2026-11.md#phase-3-correctness)),
    what is left: one stated convention for truncated ballots per rule and one shared

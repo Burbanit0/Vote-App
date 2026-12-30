@@ -1,0 +1,67 @@
+# ADR-057: a separate setup to compare a rule run with a model run
+
+**Status**: Accepted (the separate setup and the model's freedom, the owner's; the values below are working choices he
+has not confirmed; no comparison has been run)
+**Date**: 2026-12-30
+**Context**: the scenario profile builds a different society on each engine: 27 settings differ at version 20
+([DATA-8's page](../plan/polity/rule-ai-settings.md) counted 26 at version 19; ADR-056 added `campaign.outsiders`).
+Some of those differences are the point (the model plays the leaders and may change the rules). Others are two
+calibrations or an untried side (turnout, the blank return, the coalition rules, the press), and a gap between two runs
+could then come from either.
+
+## Decision
+
+The owner's, 2026-12-30, on "Rule vs AI": "Yes, separate setup (Recommended)", and: "I like the ai to be free that is
+also part of the observations / What are the initiative it will take".
+
+`run_polity_flagship.py --compare`, with `--profile scenario` only, is an overlay
+(`profiles.comparison_config`) applied after the profile and the other flags. It is off by default, and the profiles,
+their versions and their hashes do not move. Each run records it: `run.run_label` is `compare-<years>y-p<population>`
+(in `config.json` and `run_metadata.json`'s `config_overrides`).
+
+```bash
+# rule side (CPU, seconds)
+python scripts/run_polity_flagship.py --profile scenario --compare --population 100 --seats 15 --seed 42 --run-id rule-42
+# model side: the same options, plus --engine llm and ADR-052's server options (the GPU: the owner's go)
+python scripts/run_polity_flagship.py --profile scenario --compare --population 100 --seats 15 --seed 42 --run-id ai-42 --engine llm ...
+# what the model took on itself, and from which tick the two sides no longer share the rules
+python scripts/polity_initiatives.py <output dir>/ai-42
+```
+
+### What is made equal (working choices, open to the owner)
+
+| Settings | Both sides | Why |
+|---|---|---|
+| `vote.turnout_cost`, `habitual_abstention`, `blank_return_gave_up`, `blank_return_left` | 0.02, 0, 0.25, 0.25 (the rule side's) | the rule engine is the reference and its realism was measured there |
+| `legislation.coalition_discipline`, `block_override_ratio` | off, 0 | the config refuses them with a model president, whose briefing does not tell these rules |
+| `vote.press_reach`, `press_judgement`, `press_scandal`, `press_opinion` | 0.5, 4.0, 0.05, 0.1 (the model side's) | ADR-046's sizes |
+| `vote.press_editor` | **differs**: the model journalist, and the `watchdog` script | the journalist is a model role. `watchdog` is the only script that runs scandals, so `press_scandal` acts, and it picks among the journalist's kinds of news. A rule president never leaves the pledge, so it never runs a pledge story |
+
+Everything else stays as each side has it: the model side keeps its amendments, its refusal to leave, its parties and its
+campaigns (not `--freeze-amendments`). The forum stays the launcher's choice (`--without forum`): off, no one can join,
+leave or found a party.
+
+## Expected effect
+
+- **The rule side of a comparison is not the published rule run.** Without the two coalition rules it enacts about 15% of
+  bills instead of about 59% ([coalition-rules-tests.md](../plan/polity/coalition-rules-tests.md), seeds 1-30, an earlier
+  profile version). Its realism figures do not carry over.
+- **The model side is not the usual model run.** Its turnout settings move to the rule side's. ADR-045 set the habitual
+  abstention because turnout sat above the band's 0.85 on 19 of 30 seeds with a scripted president, so expect higher
+  turnout. The blank return has never been run with a model.
+- One seed a side is a story: the two runs part ways at the first model turn.
+
+## The blank return with agents
+
+Read in the code, not run with a model. The nominees' poll casts every citizen's ballot, whether or not they would stay
+home, so the returners change nothing in it, and no sentence of their prompt becomes false. The president, the chamber
+and the coalition leaders see each election in their record of public events, which now carries `"returned_blank": N`
+beside `"abstained"`: a true count under a name no prompt explains. The president's forecasts
+(voting methods) and the referendum count today's ballots without the returners, as ADR-051 already says.
+
+## Not done: telling the president the coalition rules
+
+The other way to make the two sides equal is to keep both rules on and tell the model: two rule lines in the president's
+and the coalition leaders' system prompts, the president's "It passes if parties ... find it brings policy closer to
+their platforms" rewritten for discipline, the config refusal removed, and tests (a few tens of lines). The cost is
+elsewhere: the prompts change, so it needs a test on the model before any run is trusted.

@@ -28,6 +28,13 @@ a quarter of citizens home. The deterministic twin, which shares polity_config.y
 in S4.1, so the file keeps 0."""
 
 
+TWIN_TURNOUT_COST = 0.02
+"""ADR-039: the scenario profile's turnout cost on the rule engine, where its realism was measured."""
+
+TWIN_BLANK_RETURN = 0.25
+"""ADR-051: the share of each group who come back to vote blank, in the scenario profile's rule runs."""
+
+
 def flagship_config(
     *,
     engine: str,
@@ -51,6 +58,7 @@ def flagship_config(
     without: Sequence[str] = (),
     stakeholders: int = 0,
     told: bool = False,
+    compare: bool = False,
 ) -> PolityConfig:
     config = load_config()
     config = dataclasses.replace(
@@ -166,8 +174,30 @@ def flagship_config(
         # contradiction (the scenario profile and --vote-mode llm) reaches validate_config and is refused
         # there instead of being silently rewritten.
         config = dataclasses.replace(config, vote=dataclasses.replace(config.vote, mode=vote_mode))
-    return experiment_overrides(
+    config = experiment_overrides(
         config, threshold=threshold, freeze_amendments=freeze_amendments, without=without, stakeholders=stakeholders, told=told,
+    )
+    return comparison_config(config) if compare else config
+
+
+def comparison_config(config: PolityConfig) -> PolityConfig:
+    """--compare (ADR-057): the scenario profile with the same voting settings, coalition rules and press sizes on the
+    rule engine and the model engine, for comparing one run of each. The voting settings are the rule side's, the two
+    coalition rules are off (a model president's briefing does not tell them), and the press has the same sizes on both
+    sides, with the model journalist on one and the watchdog script on the other (the only script that runs scandals, so
+    `press_scandal` acts). Everything else stays as each side has it. An overlay for comparisons only: the profile and
+    its version do not move, and the run records it as `run.run_label` "compare-..."."""
+    if config.run.profile != "scenario":
+        raise ValueError(f"--compare needs --profile scenario (ADR-057), not {config.run.profile!r}")
+    press = PRESS if config.llm.enabled else {**PRESS, "press_editor": "watchdog"}
+    return dataclasses.replace(
+        config,
+        run=dataclasses.replace(config.run, run_label=f"compare-{config.run.duration_years}y-p{config.run.population_size}"),
+        vote=dataclasses.replace(
+            config.vote, turnout_cost=TWIN_TURNOUT_COST, habitual_abstention=0.0,
+            blank_return_gave_up=TWIN_BLANK_RETURN, blank_return_left=TWIN_BLANK_RETURN, **press,
+        ),
+        legislation=dataclasses.replace(config.legislation, coalition_discipline=False, block_override_ratio=0.0),
     )
 
 
@@ -284,11 +314,11 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
         vote=dataclasses.replace(
             # ADR-039: the twin's cost; the model engine keeps its own (LLM_TURNOUT_COST, a decision of its own)
             explored.vote, mode="utility", economic_voting=0.3,
-            turnout_cost=explored.vote.turnout_cost if explored.llm.enabled else 0.02,
+            turnout_cost=explored.vote.turnout_cost if explored.llm.enabled else TWIN_TURNOUT_COST,
             # ADR-045: calibrated on the model engine only; the twin keeps ADR-039's calibration
             habitual_abstention=0.05 if explored.llm.enabled else 0.0,
             # ADR-046's press on the model engine; ADR-051's blank return on the twin, untested with a model
-            **(PRESS if explored.llm.enabled else {"blank_return_gave_up": 0.25, "blank_return_left": 0.25}),
+            **(PRESS if explored.llm.enabled else {"blank_return_gave_up": TWIN_BLANK_RETURN, "blank_return_left": TWIN_BLANK_RETURN}),
         ),
         agents=dataclasses.replace(explored.agents, forum_size=10),
         campaign=dataclasses.replace(explored.campaign, outsiders=explored.agents.nominees),  # ADR-056
