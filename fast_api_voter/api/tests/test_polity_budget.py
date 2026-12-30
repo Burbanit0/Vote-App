@@ -161,6 +161,7 @@ def test_on_one_budget_a_year_is_voted_the_lines_move_only_with_it_and_the_books
     ticks = [e["tick"] for e in proposed]
     assert ticks == sorted(set(ticks)) and set(ticks) <= set(range(0, 32, 4))  # never the closing tick's year
     assert len(ticks) >= 6 and any(e["payload"]["passed"] for e in voted)
+    assert [e["tick"] for e in _of(events, "budget_status")] == list(range(0, 33, 4))  # booked every year, the last tick's too
 
     budgets = {e["payload"]["bill_id"] for e in proposed}
     bills = _of(events, "bill_proposed")

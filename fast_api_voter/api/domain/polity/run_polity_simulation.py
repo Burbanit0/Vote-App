@@ -1525,8 +1525,7 @@ def _phase_legislation(context: TickContext, state: TickState) -> None:
     president = next((h for h in current_office_holders(state.citizens, Office.PRESIDENT) if h.revealed_position is not None), None)
     if legislature.seats is None or president is None:
         return
-    if _is_budget_tick(context, legislature):
-        _vote_budget(context, state, legislature, president)
+    _vote_budget_if_due(context, state, legislature, president)
     suspended = legislature.suspended
     if suspended is None:
         _propose_bill(context, state, legislature, president)
@@ -1545,12 +1544,14 @@ def _book_year(context: TickContext, legislature: Legislature) -> None:
     context.journal.write_event(tick=context.tick, citizen_id=None, event=BudgetStatus(**books._asdict()))
 
 
-def _is_budget_tick(context: TickContext, legislature: Legislature) -> bool:
-    """ADR-053: each year's first tick, on the books just closed. The run's last tick opens a year never run: no budget."""
-    return (
+def _vote_budget_if_due(context: TickContext, state: TickState, legislature: Legislature, president: Citizen) -> None:
+    """ADR-053: the budget is voted at each year's first tick, on the books just closed. The run's last tick opens a year
+    never run: no budget."""
+    if (
         legislature.budget_start is not None and context.tick < context.clock.total_ticks
         and is_snapshot_tick(context.tick, context.config.run.ticks_per_year)
-    )
+    ):
+        _vote_budget(context, state, legislature, president)
 
 
 def _vote_budget(context: TickContext, state: TickState, legislature: Legislature, president: Citizen) -> None:
@@ -1569,18 +1570,23 @@ def _vote_budget(context: TickContext, state: TickState, legislature: Legislatur
     )
     rules = dataclasses.replace(context.config.legislation, cohabitation_block=context.config.budget.cohabitation_block)
     vote = _assembly_reading(state, legislature, president, bill, rules)
-    opposed = vote.passed and _opposes(president, legislature, bill, rules)
-    blocked = opposed and not _overrides(legislature, vote, rules)
-    context.journal.write_event(tick=context.tick, citizen_id=None, event=BudgetVoted(
+    blocked, overridden = _block_outcome(president, legislature, bill, vote, rules) if vote.passed else (False, False)
+    context.journal.write_event(
+        tick=context.tick, citizen_id=None, event=_budget_voted(legislature, bill, vote, blocked=blocked, overridden=overridden),
+    )
+    if vote.passed and not blocked:
+        before = legislature.policy
+        legislature.policy = bill.enacted(before)
+        _rupture(context, state, legislature, bill, before, vote.yes_parties)
+
+
+def _budget_voted(legislature: Legislature, bill: Bill, vote: AssemblyVote, *, blocked: bool, overridden: bool) -> BudgetVoted:
+    """The budget's one reading as journaled; ADR-042: under an agreement, the partners that conceded."""
+    return BudgetVoted(
         bill_id=bill.bill_id, yes_seats=vote.yes_seats, no_seats=vote.no_seats, yes_parties=list(vote.yes_parties),
         passed=int(vote.passed), conceded=list(vote.conceded) if legislature.agreement else OMIT,
-        blocked=1 if blocked else OMIT, overridden=1 if opposed and not blocked else OMIT,
-    ))
-    if not vote.passed or blocked:
-        return
-    before = legislature.policy
-    legislature.policy = bill.enacted(before)
-    _rupture(context, state, legislature, bill, before, vote.yes_parties)
+        blocked=1 if blocked else OMIT, overridden=1 if overridden else OMIT,
+    )
 
 
 def _propose_bill(context: TickContext, state: TickState, legislature: Legislature, president: Citizen) -> None:
@@ -1682,14 +1688,14 @@ def _read_bill(
     journal.write_event(tick=tick, citizen_id=None, event=_bill_voted(bill, reading, vote, bound=bool(legislature.agreement)))
     if not vote.passed:
         return
-    opposed = _opposes(president, legislature, bill, rules)
-    if opposed and not _overrides(legislature, vote, rules):
+    blocked, overridden = _block_outcome(president, legislature, bill, vote, rules)
+    if blocked:
         journal.write_event(tick=tick, citizen_id=president.citizen_id, event=BillBlocked(bill_id=bill.bill_id))
         return
     if reading == 1 and _chamber_suspends(context, state, legislature, bill):
         return
     before = legislature.policy
-    _enact(context, legislature, bill, overridden=opposed)
+    _enact(context, legislature, bill, overridden=overridden)
     _rupture(context, state, legislature, bill, before, vote.yes_parties)
 
 
@@ -1716,6 +1722,15 @@ def _overrides(legislature: Legislature, vote: AssemblyVote, rules: LegislationC
     """ADR-048: whether the assembly carried the bill by more than the share that no block can stop."""
     assert legislature.seats is not None
     return rules.block_override_ratio > 0 and vote.yes_seats > rules.block_override_ratio * sum(legislature.seats.values())
+
+
+def _block_outcome(
+    president: Citizen, legislature: Legislature, bill: Bill, vote: AssemblyVote, rules: LegislationConfig,
+) -> tuple[bool, bool]:
+    """(blocked, carried over the block) for a bill or budget the assembly passed."""
+    opposed = _opposes(president, legislature, bill, rules)
+    blocked = opposed and not _overrides(legislature, vote, rules)
+    return blocked, opposed and not blocked
 
 
 def _bill_voted(bill: Bill, reading: int, vote: AssemblyVote, *, bound: bool) -> BillVoted:
