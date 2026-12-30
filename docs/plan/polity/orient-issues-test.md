@@ -64,6 +64,7 @@ Where R1, R2 or R3 changes with both arms inside its range, it reads higher or l
   rule), and **better** in the reverse case. Otherwise only the counts are reported.
 - **R2 better does not count if the share of eligible presidents who run reads lower** ([targets](realism-targets.md)).
 - **A target is read as met** in an arm only if in range on both blocks (1-30 and 2001-2120).
+- **Read by hand from the script's lines:** whether a target is met in both blocks, and whether a sign differs on 1-30.
 - **Reported, decide nothing:** the runs failing each band check, the block labels with their entropy and largest share,
   any label that disappears, and the spread between runs of turnout, parties and bills.
 
@@ -79,8 +80,12 @@ drawn strengths and the directions across the groups still differ.
 
 | result on the deciding runs (2001-2120 at 100, 2001-2030 at 500) | what it says |
 |---|---|
-| no reading is worse | the test gives no reason against turning it on. Every "cannot tell" is listed |
-| something is worse | keep it off, unless the gain is worth that cost. The gain (the same directions in every run) holds by construction and is not measured here |
+| something is worse | keep it off, unless the gain is worth that cost |
+| nothing is worse, but a reading is **higher or lower** (turnout, parties, share who run, or a target's reading inside its range) | the test does not say for or against. The change and its size are put to you to judge |
+| nothing is worse, higher or lower | the test gives no reason against turning it on |
+
+Every "cannot tell" is listed with the result. The gain (the same directions in every run) holds by construction and is
+not measured here.
 
 The test turns nothing on. Turning it on takes a new profile version.
 
@@ -148,7 +153,8 @@ were not changed. Seed 1 is in the block that decides nothing.
 1. **120 confirmation seeds** instead of 30.
 2. **The margins.** No published figure gives them. Only the 10% on variety is reused ([blank return](blank-vote.md)).
 3. **Number of parties** read as effective parties by seats.
-4. **Turnout and parties have no better direction** of their own: only the band and the turnout check judge them.
+4. **Turnout and parties have no better direction.** The band and the turnout check read presidential turnout only, so
+   nothing calls a lower **legislative** turnout worse: it is put to you. Say if it should count as worse.
 5. **500 citizens** reads turnout, parties and variety only, on 30 seeds. Adding bills there needs a size option in
    `polity_realism.py`.
 6. **Variety is judged on against off**, as the question asks. The period's rule compares runs with each other only:
