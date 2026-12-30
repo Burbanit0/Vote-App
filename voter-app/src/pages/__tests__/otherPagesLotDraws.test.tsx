@@ -96,7 +96,7 @@ describe('À vous de jouer', () => {
     expect(draws()).toEqual([]);
   });
 
-  it('tells the draw at the headline, the method chips and the leading camp', () => {
+  it('tells the draw at the leading camp, the chips and the why, not under the result', () => {
     page();
     fireEvent.click(screen.getByTestId('play-vote-open'));
     // Bruno first: his camp becomes 16, level with Alice's.
@@ -106,7 +106,13 @@ describe('À vous de jouer', () => {
     const tie = `Alice and Bruno tied; ${drawn} was drawn by lot.`;
     expect(screen.getByTestId('play-winner')).toHaveTextContent(drawn);
     const said = draws();
-    expect(said).toContain(tie); // headline, camp, replay
+    expect(said).toContain(tie); // camp, replay, why
+    expect(
+      within(screen.getByTestId('winner-explanation')).getByTestId('lot-draw')
+    ).toHaveTextContent(tie);
+    // The result sits just below "Why this winner?": the owner had its own line removed.
+    const result = screen.getByTestId('play-winner').closest('section')!;
+    expect(within(result).queryByTestId('lot-draw')).not.toBeInTheDocument();
     expect(said).toContain(`${tie} (Plurality (1 round))`); // the chips
     expect(within(screen.getByTestId('play-crowd')).getByTestId('lot-draw')).toHaveTextContent(tie);
   });

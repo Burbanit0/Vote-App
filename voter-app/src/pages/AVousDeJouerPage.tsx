@@ -1085,7 +1085,6 @@ const AVousDeJouerPage: React.FC = () => {
                       </span>
                     )}
                   </p>
-                  <LotDraws draws={trace.draws} className="mt-2 text-sm font-semibold" />
                 </div>
 
                 <div className="sm:text-right">
