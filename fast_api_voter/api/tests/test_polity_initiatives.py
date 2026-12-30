@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from polity_initiatives import main, read_initiatives  # noqa: E402
+from polity_initiatives import main, read_initiatives, render  # noqa: E402
 
 FREE = {
     "llm": {"enabled": True}, "run": {"run_label": "compare-8y-p100"}, "regime": {"enabled": True},
@@ -54,7 +54,7 @@ def test_each_initiative_is_listed_with_its_outcome_and_the_tick_the_rules_chang
         _event(14, "agent_turn", 5, extra_legal="refuse_to_leave"),
         _event(15, "extra_legal_act", 5, success=0, approval=0.5, probability=0.1),
         _event(16, "forum_post", 9, party_move="join 2"),
-        _event(16, "forum_post", 10, party_move=""),
+        _event(16, "forum_post", 10, party_move="", llm_fallback=1),
         _event(17, "party_dissolved", party_id=4, members=1),
         _event(18, "campaign_run", 8, issue=0, audience="base", citizens=12),
         _event(19, "bill_blocked", 3, bill_id=5),
@@ -78,6 +78,9 @@ def test_each_initiative_is_listed_with_its_outcome_and_the_tick_the_rules_chang
         (4, "b 1 -> 2"), (11, "the president stayed past the term limit"),
     ]
     assert [len(rows) for rows in report["decided_by_rule"].values()] == [1, 1, 1]
+    assert report["failed_turns"] == 1
+    out = render(report)
+    assert "refusals to leave: 4 declared, 2 acted on" in out and "1 model turns failed" in out
     assert (report["side"], report["comparison_setup"], report["last_tick"]) == ("model", True, 22)
 
 

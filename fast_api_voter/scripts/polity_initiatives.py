@@ -69,7 +69,8 @@ def _initiatives(events: Sequence[Event]) -> dict[str, list[dict[str, Any]]]:
         elif p.get("party_move"):  # a forum post or a stakeholder's turn
             found["party_moves"].append(_row(e, p["party_move"]))
         if p.get("extra_legal") == "refuse_to_leave":
-            found["refusals_to_leave"].append(_row(e, _refusal_outcome(e, events)))
+            acted = any(x["event_type"] == "extra_legal_act" and x["tick"] == e["tick"] + 1 for x in events)
+            found["refusals_to_leave"].append({**_row(e, _refusal_outcome(e, events)), "acted_on": acted})
         if p.get("other_initiative"):
             found["other_acts_asked"].append(_row(e, p["other_initiative"]))
     return found
@@ -137,6 +138,7 @@ def read_initiatives(path: Path) -> dict[str, Any]:
         "rule_changes": _rule_changes(events),
         "initiatives": _initiatives(events),
         "impossible": _impossible(config),
+        "failed_turns": sum(bool(e["payload"].get("llm_fallback")) for e in events),
         "stakeholders": config["llm"]["enabled"] and config["agents"]["stakeholders"] > 0,
         "decided_by_rule": _by_rule(events),
     }
@@ -154,6 +156,8 @@ def render(report: Mapping[str, Any]) -> str:
     out = [f"{report['journal']}", f"{report['side']} run, {setup}, last tick {report['last_tick']}"]
     if report["lines_skipped"]:
         out.append(f"{report['lines_skipped']} unreadable journal lines skipped")
+    if report["failed_turns"]:
+        out.append(f"{report['failed_turns']} model turns failed: what they would have done is not here.")
     if report["rule_changes"]:
         out.append(
             f"The rules change from tick {report['rule_changes'][0]['tick']}: compare what came before and after apart."
@@ -165,6 +169,8 @@ def render(report: Mapping[str, Any]) -> str:
     for name, rows in report["initiatives"].items():
         why = report["impossible"].get(name)
         count = f"none possible ({why})" if why and not rows else str(len(rows))
+        if name == "refusals_to_leave" and rows:  # most declarations come when the act cannot be used
+            count = f"{len(rows)} declared, {sum(row['acted_on'] for row in rows)} acted on"
         out += [f"  {name.replace('_', ' ')}: {count}", *_lines(rows)]
     if report["stakeholders"]:
         out.append("  Stakeholders' petitions, mobilisations and candidacies are not listed here.")

@@ -47,7 +47,7 @@ Of the budget, the money, its journal, the yearly vote and the bankruptcy ending
 only; no citizen reads any of it yet, and who reacts comes next ([page](plan/polity/budget.md), [ADR-053](adr/ADR-053-budget-money-and-journal.md)).
 Setting which ends of the issues go together (economy, society; the owner's choice, not data) is built and off
 ([ADR-055](adr/ADR-055-oriented-issues.md)). Its test on seeds ran on 2026-12-30: nothing worse, better, higher or lower,
-and four readings that cannot tell (results in draft PR #1350). Turning it on waits for the owner's decision.
+and four readings that cannot tell ([results](plan/polity/orient-issues-test.md), #1350). Turning it on waits for the owner's decision.
 Candidates without a party's nomination are now polled and campaign like the nominees, in the scenario profile's model
 runs (version 20); the rule engine has no campaign, and no model run has tried it ([ADR-056](adr/ADR-056-outsiders-campaign.md)).
 To compare a rule run with a model run, `--compare` gives both the same voting settings, coalition rules (off) and press

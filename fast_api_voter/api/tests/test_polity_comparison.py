@@ -15,6 +15,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 import run_polity_flagship  # noqa: E402
+from polity_initiatives import read_initiatives  # noqa: E402
 
 from api.domain.polity.config import PolityConfig, validate_config  # noqa: E402
 from api.domain.polity.profiles import flagship_config  # noqa: E402
@@ -112,7 +113,7 @@ def _answer(node: dict[str, Any], defs: dict[str, Any]) -> Any:
 
 
 class _SilentModel:
-    """Every agent answers with nothing to do; the journalist takes the first story offered."""
+    """Every agent answers with nothing to do, but a nominee campaigns; the journalist takes the first story offered."""
 
     def __init__(self) -> None:
         self.prompts: list[str] = []
@@ -124,6 +125,8 @@ class _SilentModel:
         schema, prompt = kwargs["json_schema"], kwargs["user_prompt"]
         self.prompts.append(prompt)
         answer = _answer(schema, schema.get("$defs", {}))
+        if "campaign" in answer:
+            answer["campaign"] = {"issue": 0, "audience": "base"}
         if "story_id" in answer:
             answer["story_id"] = int(re.findall(r"^(\d+)", prompt, re.MULTILINE)[0])
         return json.dumps(answer)
@@ -142,3 +145,7 @@ def test_the_model_side_runs_and_its_agents_read_the_blank_return(tmp_path: Path
     # ADR-057: the returners are counted, and the leaders' record of public events shows the count
     assert [e for e in events if e["event_type"] == "elected" and e["payload"].get("returned_blank")]
     assert [prompt for prompt in model.prompts if '"returned_blank"' in prompt]
+    # the reader on a journal the engine wrote, so a renamed event field fails here
+    report = read_initiatives(journal.parent)
+    assert (report["side"], report["comparison_setup"], report["failed_turns"]) == ("model", True, 0)
+    assert report["initiatives"]["campaigns"] and report["impossible"] == {}
