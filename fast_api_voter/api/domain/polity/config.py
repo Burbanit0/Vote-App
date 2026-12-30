@@ -220,6 +220,9 @@ class CitizensConfig:
     """ADR-035: the standard deviation, per latent factor, of how far a newcomer's views fall from the average of
     the circle they grew up in (their social ties). Too little and generations collapse toward consensus, too
     much and the population disperses."""
+    orient_issues: bool = False
+    """ADR-055: the ends the owner grouped (citizen.ISSUE_DIRECTIONS) go together in every run, on the economy and the
+    society latent factor. The drawn strengths stay. Needs `position_dist: factor_structure` and the named issues."""
 
 
 @dataclass(frozen=True)
@@ -1082,6 +1085,7 @@ def _parse_citizens(raw: dict[str, Any]) -> CitizensConfig:
         memory_window_terms=_get(s, "citizens", "memory_window_terms", int),
         replacement_per_year=_get_ratio(s, "citizens", "replacement_per_year"),
         newcomer_spread=_get_nonneg_float(s, "citizens", "newcomer_spread"),
+        orient_issues=_get(s, "citizens", "orient_issues", bool),
     )
 
 
@@ -1834,6 +1838,12 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         f"'legislation.max_bill_dimensions' ({c.legislation.max_bill_dimensions}) cannot exceed "
         f"'citizens.issue_count' ({c.citizens.issue_count}) -- a bill moves policy on real issues (S4.2)"
     ) if c.legislation.max_bill_dimensions > c.citizens.issue_count else None,
+    lambda c: (
+        "'citizens.orient_issues' requires 'citizens.position_dist: factor_structure' and 'citizens.issue_count' "
+        f"{ISSUE_COUNT_NAMED} (ADR-055): it orients the latent loadings of the named issues"
+    ) if c.citizens.orient_issues and (
+        c.citizens.position_dist != "factor_structure" or c.citizens.issue_count != ISSUE_COUNT_NAMED
+    ) else None,
     lambda c: (
         "'dynamics.enabled' requires 'citizens.position_dist: factor_structure' (S4.3): citizens move "
         "on the latent factors their positions are built from, and a uniform population has none"

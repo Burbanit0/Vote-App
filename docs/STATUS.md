@@ -45,6 +45,8 @@ re-election settings (ADR-049). The blank vote's first step, some of those who s
 is on at 25% of both groups in the scenario profile's rule runs since 2026-12-28 (version 19; confirmed on seeds 1001-1030, though on 61-90 only [16 of 30 runs](plan/polity/realism-targets.md#results-at-version-19) keep turnout inside the band; off in runs with a model, untested there) ([ADR-051](adr/ADR-051-blank-return.md), [page](plan/polity/blank-vote.md)).
 Of the budget, the money, its journal, the yearly vote and the bankruptcy ending are built and off everywhere, rule engine
 only; no citizen reads any of it yet, and who reacts comes next ([page](plan/polity/budget.md), [ADR-053](adr/ADR-053-budget-money-and-journal.md)).
+Setting which ends of the issues go together (economy, society; the owner's choice, not data) is built and off; a test on
+seeds comes before he decides to turn it on ([ADR-055](adr/ADR-055-oriented-issues.md)).
 
 1. **Correctness** ([Phase 3](plan/vote-app/PLAN_GLOBAL_2026-11.md#phase-3-correctness)),
    what is left: one stated convention for truncated ballots per rule and one shared
