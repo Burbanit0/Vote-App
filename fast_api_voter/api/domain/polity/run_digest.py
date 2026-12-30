@@ -399,9 +399,14 @@ def build_digest(
     terms = segment_terms(events, reached)
     occupancy = office_occupancy(sum(term.end_tick - term.start_tick for term in terms), reached)
 
+    ended = next((e for e in events if e["event_type"] == "society_ended"), None)
+
     return {
         "run_id": run_id,
         "outcome": outcome,
+        # ADR-053: present only when the society ended before the planned last tick was needed (bankruptcy), so a
+        # short run is not read as a truncated one.
+        **({} if ended is None else {"ended": {"tick": ended["tick"], **ended["payload"]}}),
         "error": None if error is None else {"type": type(error).__name__, "message": str(error)},
         "resumed_attempt": resume,
         "elapsed_seconds": None if elapsed_seconds is None else round(elapsed_seconds, 1),

@@ -7,7 +7,7 @@ the run. A Violation names the catalogue ID it breaks. Pure: it reads the parsed
 journal lines and the run's founding config, nothing else.
 
 The journal must be a finished run's, from its first line: the election calendar is
-replayed up to the config's last tick. A malformed line (a missing top-level field, or a
+replayed up to the config's last tick, or the tick of `society_ended` (ADR-053). A malformed line (a missing top-level field, or a
 payload off its type) is reported under JRN-02 and left out of the other checks, so one
 bad line never hides the rest of the report.
 
@@ -102,10 +102,16 @@ def _clock(config: PolityConfig) -> InstitutionalClock:
     return InstitutionalClock.from_config(config.institutions, config.run, config.sortition_chamber)
 
 
+def _last_tick(events: Sequence[Event], config: PolityConfig) -> int:
+    """The config's last tick, or the earlier one the society ended at (ADR-053)."""
+    return next((e["tick"] for e in events if e["event_type"] == "society_ended"), _clock(config).total_ticks)
+
+
 def legislative_calendar(events: Sequence[Event], config: PolityConfig) -> Iterator[Violation]:
     """ELE-02, legislative half: one legislative result on each calendar tick, none
     elsewhere."""
-    calendar = _clock(config).legislative_election_ticks()
+    last = _last_tick(events, config)
+    calendar = [tick for tick in _clock(config).legislative_election_ticks() if tick <= last]
     held = Counter(event["tick"] for event in events if event["event_type"] == "legislative_result")
     if held != Counter(calendar):
         yield Violation("ELE-02", None, f"legislative results on ticks {sorted(held.elements())}, calendar {calendar}")
@@ -126,7 +132,7 @@ def presidential_calendar(events: Sequence[Event], config: PolityConfig) -> Iter
         by_tick.setdefault(event["tick"], []).append(event)
     calendar = set(clock.presidential_election_ticks())
     pending: int | None = None
-    for tick in range(clock.total_ticks + 1):
+    for tick in range(_last_tick(events, config) + 1):
         tick_events = by_tick.get(tick, [])
         held = _election_held(tick, pending, calendar, tick_events)
         outcomes = [event for event in tick_events if event["event_type"] in PRESIDENT_ELECTION_OUTCOMES]

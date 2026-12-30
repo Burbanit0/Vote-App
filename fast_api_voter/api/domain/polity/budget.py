@@ -23,7 +23,7 @@ _NOTHING = 1e-12
 def interest_on(debt: float, config: BudgetConfig) -> float:
     """One year's interest on `debt`; savings (below 0) earn and cost nothing."""
     owed = max(debt, 0.0)
-    # ponytail: no ceiling on debt (the owner's choice); the rate is linear in it, so interest compounds quadratically
+    # the rate is linear in the debt, so interest compounds quadratically, up to budget.bankruptcy_debt, which ends the run
     return (config.interest_rate + config.interest_per_year_of_debt * owed) * owed
 
 

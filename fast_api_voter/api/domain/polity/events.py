@@ -561,6 +561,19 @@ class BudgetStatus(Event):
 
 
 @dataclass(frozen=True, kw_only=True)
+class SocietyEnded(Event):
+    """The run stops here, short of its last tick: nothing is journaled after it. Today one cause, "bankruptcy"
+    (ADR-053): the year's books left more debt than budget.bankruptcy_debt."""
+
+    EVENT_TYPE = "society_ended"
+    INSTITUTIONAL = True
+    year: int  # the simulated year whose books closed it, 1 for the first
+    cause: str
+    debt: float  # in years of the run's starting budget
+    ceiling: float  # budget.bankruptcy_debt
+
+
+@dataclass(frozen=True, kw_only=True)
 class BudgetProposed(Event):
     """Yearly, with budget.enabled: the budget its drafter puts to the assembly (ADR-053). Only the lines it moves are
     listed; `bill_id` is numbered with the bills, so a rupture over it names one thing."""
@@ -886,7 +899,7 @@ EVENT_CLASSES: tuple[type[Event], ...] = (
     ScandalOccurred, EconomicShockTick, ReactionToEvent, RepresentativeResponse, MandateDeviationRecorded,
     PressureAction, PetitionLaunched, PetitionSigned, LegitimacyUpdated, ConfidenceVoteTriggered,
     ConfidenceVoteResult, PetitionExpired, Recalled, SortitionRotation, ChamberDeliberation,
-    OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus, BudgetStatus, BudgetProposed, BudgetVoted,
+    OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus, BudgetStatus, SocietyEnded, BudgetProposed, BudgetVoted,
     AgentTurn, VoteIntentionPoll, ConstitutionAmended, AmendmentProposed, AmendmentVote, AmendmentResolved, ForumPost,
     ReferendumHeld, EngagementUpdated, ExtraLegalAct, CampaignRun, PartyFounded, PartyDissolved, PartyRepositioned,
     PresidentRepositioned,

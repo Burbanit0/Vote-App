@@ -1,11 +1,12 @@
 # ADR-053: the budget's money and its journal
 
 **Status**: Accepted — built, off by default (`budget.enabled` false) in every profile. Rule engine only. The money, the
-yearly vote and the interest a budget must cover; no citizen reads any of it.
+yearly vote, the interest a budget must cover and the bankruptcy ending; no citizen reads any of it.
 **Date**: 2026-12-28
 **Context**: a law costs nothing: there are positions on taxes and spending, and no money behind them. The
 [page of studies](../plan/polity/budget.md) holds the counts, the studies, the designs and the expected effects (E1 to E9);
-the owner chose design B and answered its six questions the same day. This records the first two of its pull requests.
+the owner chose design B and answered its six questions the same day. This records the first two of its pull requests, and
+the bankruptcy ending (the owner, 2026-12-28).
 
 ## Decision
 
@@ -72,6 +73,24 @@ As built, `interest_covered` is 0 (none, the default), 0.5 or 1, and any share b
   `budget_proposed` says how much is `unmet`. Nothing is carried to the next year except through the debt.
 - **Debt at 0 or below** (savings) has no interest: nothing is found, and the three settings give the same budget.
 
+## The bankruptcy ending (the owner, 2026-12-28; built 2026-12-30)
+
+The owner's rule: debt works as in real life, the interest rate is the rate of trust and rises with the debt, and above
+200% of GDP the state is bankrupt; a state that has lost its autonomy is the end of the society, and of the run. It
+replaces the earlier "debt has no fixed limit" (2026-12-25).
+
+- **The ceiling.** `budget.bankruptcy_debt`, **5** years of the starting budget: 200% of GDP with a budget of 40% of GDP, the
+  page's assumption. The model has no growth, so GDP stays what it was when the run began. A debt **above** the ceiling
+  bankrupts; a debt at it does not.
+- **When.** At the books, the only moment the debt moves: the first tick of the next year. No year is cut in the middle.
+- **What the end means.** `society_ended` (`year`, `cause` "bankruptcy", `debt`, `ceiling`) is the journal's last line. What
+  came before it in that tick has happened, an election included; no budget or bill is voted and no later phase runs. The
+  checkpoint is written, and a resume runs no further tick, since the debt it holds is above the ceiling.
+- **Readers.** The digest says `ended`; terms, office occupancy and coalition lifespans stop at that tick; the journal
+  invariants expect no election after it; the yearly pressure series has no reading for the year that never started.
+- **The interest rate** already rose with the debt (the formula above). Nothing else moves it: "trust" here is the price of
+  the debt, not the citizens' trust in anyone.
+
 ## Alternatives set aside
 
 - **Ignoring the setting on a model run**: a run whose config says "budget" and has none.
@@ -86,16 +105,17 @@ As built, `interest_covered` is 0 (none, the default), 0.5 or 1, and any share b
 - **Proposing nothing in a year that changes nothing**: the journal would not say whether the year had a budget.
 - **Reading the policy at the year's opening**: the last record would open a thirty-first year that is never run.
 - **Averaging the policy over the year**: more state to carry, and the budget vote sets a year's lines at its start.
+- **Playing the ending tick out**: a bankrupt state would still vote a budget and a law.
 
 ## Not settled
 
-- **Debt has no ceiling** (the owner's choice), and the rate is linear in it, so interest compounds quadratically: a
-  deficit before interest held at 0.1 of the starting budget gives about 10 years of budget of debt after 30 years, at 0.2
-  about 1,200. The page already says a run with very high debt is outside what the model can say; nothing stops one. On a
-  longer run it overflows: at 0.2 held, the debt is infinite by year 38, and the journal then holds `Infinity`, which a
-  strict JSON reader rejects. No cap is set, since that would be a limit on the debt.
+- **How often the ending is reached** is not measured. The rate is linear in the debt, so interest compounds quadratically:
+  a deficit before interest held at 0.1 of the starting budget passes 5 years of budget before year 30. The ceiling also
+  keeps the debt finite, unless it is set very high.
+- **Ensembles.** The readings that compare runs year by year cut to the shortest one (`trajectory.py`), so one early
+  bankruptcy shortens the comparison of all. The test's rules must say how a run that ended counts.
 - **The committed share sets a slope, not a floor.** A society whose five lines start above 0.5 on average and are all cut
   to 0 would spend less than the committed share. The counts see nothing near such cuts.
 - **No diversity measurement yet** (the page's E9), and nothing shows that the vote gives plausible results: that is the
   test's work, whose rules are still to be written.
-- Who reacts, the screen, the test's rules and the bankruptcy ending: the pull requests that follow.
+- Who reacts, the screen and the test's rules: the pull requests that follow.
