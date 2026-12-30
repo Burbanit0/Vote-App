@@ -112,6 +112,7 @@ def _redrawn_structure(config: Mapping[str, Any], year_zero: np.ndarray) -> Late
     run = config["run"]
     citizens_config = dataclasses.replace(
         _shipped_citizens(), position_dist="factor_structure", issue_count=int(citizens["issue_count"]),
+        orient_issues=bool(citizens.get("orient_issues", False)),
     )
     structure = latent_structure(citizens_config, int(run["population_size"]), int(run["seed"]))
     redrawn = structure.positions(structure.anchors)
