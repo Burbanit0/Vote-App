@@ -1,6 +1,7 @@
 # ADR-055: the ends the owner grouped go together in every run
 
-**Status**: Accepted (built, off in every profile)
+**Status**: Accepted (on in the scenario profile's rule runs since 2026-12-30, version 21; off in its model runs and in the
+other profiles)
 **Date**: 2026-12-30
 **Context**: each citizen's 20 opinions come from two hidden leanings and a loading per issue, both drawn. Related issues
 are therefore strongly tied, but which way is drawn too: high taxes go with large public services in one run and against
@@ -53,8 +54,8 @@ across). A description of the draw, not a run.
   loading is kept, so in one run two issues of different groups can still be strongly tied, either way. As whole groups
   they are loosely tied: in the median run half the citizens lean to opposite sides, and in none fewer than 26%.
 
-**Expected effect** (not measured): related issues go together the same way in every run, and parties are easier to read
-as left or right. The effect on turnout, bills passed and the number of parties is unknown: the seeds test comes next.
+**Expected effect**: related issues go together the same way in every run, and parties are easier to read as left or
+right (not measured). What it does to turnout, bills passed and the number of parties was read by the seeds test below.
 
 ## Alternatives set aside
 
@@ -65,10 +66,23 @@ as left or right. The effect on turnout, bills passed and the number of parties 
 
 ## Diversity measurement
 
-**Not run.** The setting removes one difference between runs by design: which ends of a group go together. How strongly,
-and the directions across groups, still differ. How alike the runs' parties, bills and turnout become is for the seeds
-test, comparing runs with each other, before any decision to turn it on.
+The setting removes one difference between runs by design: which ends of a group go together. How strongly, and the
+directions across groups, still differ. The seeds test compared each arm's runs with each other
+([results](../plan/polity/orient-issues-test.md#results), 2026-12-30, #1350): on 120 runs of 100 citizens no visible change
+in how alike they are; on 30 runs of 500, "cannot tell" (-2.7%, 95% interval -12.7% to +9.4%, margin 10%). The run label
+"churn", one run in each block at 100 with the setting off, does not appear with it on.
 
-## Not settled
+## Turned on (the owner's, 2026-12-30)
 
-- **Turning it on.** It would take a new profile version and a new reading of the realism targets.
+Asked "Should related opinions point the same way in every society (design A) in the scenario profile's rule runs? The
+test on 120 new seeds found nothing better or worse; bills passed, re-election and presidents who run again could not be
+settled.", the owner answered "Turn it on (Recommended)", described to him as: "Rule runs of the scenario profile use your
+approved directions, as profile version 21. AI runs don't change."
+
+- **Rule runs of the scenario profile only.** Model runs keep the drawn directions: their settings do not move. The
+  profile has one version number, so a model run now says 21 too, and one begun at version 20 no longer resumes.
+- **`--compare` (ADR-057) turns it on for both sides**, a working choice the owner was not asked: the two societies must
+  be drawn the same way. The config accepts it with a model, and no prompt says anything about how issues go together:
+  an agent is told its own positions and each issue's two ends, which the setting does not change.
+- **The published realism figures** ([realism-targets.md](../plan/polity/realism-targets.md)) are for versions 19 and 20,
+  whose rule runs drew the directions.

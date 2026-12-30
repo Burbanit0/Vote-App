@@ -163,7 +163,7 @@ def _run(tmp_path: Path, seed: int) -> list[dict[str, Any]]:
 
 
 def test_a_scenario_run_draws_agreements_binds_votes_and_forms_again_after_a_rupture(tmp_path: Path) -> None:
-    events = _run(tmp_path, 1)
+    events = _run(tmp_path, 5)  # a society whose coalition breaks over a law within the 8 years
     formed = [e for e in events if e["event_type"] == "coalition_formed"]
     assert formed and all(len(e["payload"]["agreement"]) == 2 * len(e["payload"]["coalition"]) for e in formed if len(e["payload"]["coalition"]) > 1)
     assert any("conceded" in e["payload"] for e in events if e["event_type"] == "bill_voted")

@@ -1,7 +1,8 @@
 # Issues oriented by hand: the test on seeds
 
 > **status:** live, written 2026-12-30 (ENG-3), **run the same day** ([Results](#results)). Nothing worse, better, higher
-> or lower on the deciding runs; four readings "cannot tell". The setting stays off: turning it on is the owner's decision.
+> or lower on the deciding runs; four readings "cannot tell". The owner turned it on the same day for the scenario profile's rule runs (version 21,
+> [ADR-055](../../adr/ADR-055-oriented-issues.md#turned-on-the-owners-2026-12-30)).
 > The rules above the results are as the owner approved them before the run.
 
 **Variant under test:** as built ([ADR-055](../../adr/ADR-055-oriented-issues.md): each grouped issue's larger loading
