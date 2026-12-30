@@ -145,6 +145,15 @@ def test_off_its_settings_leave_the_config_hash_alone(tmp_path: Path) -> None:
     assert config_hash(_config(tmp_path, budget=True)) != config_hash(_config(tmp_path, budget=True, committed_share=0.5))
 
 
+def test_with_the_budget_on_no_reaction_is_left_out_of_the_hash(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """So a budget run begun before the setting still resumes."""
+    real, hashed = json.dumps, []
+    monkeypatch.setattr(json, "dumps", lambda payload, **kwargs: hashed.append(payload) or real(payload, **kwargs))
+    for reaction in ("none", "weak"):
+        config_hash(_config(tmp_path, budget=True, cut_reaction=reaction))
+    assert [payload["budget"].get("cut_reaction") for payload in hashed] == [None, "weak"]
+
+
 def _run(config: PolityConfig, run_id: str = "r", **kwargs: Any) -> tuple[list[dict[str, Any]], dict[str, Any], str]:
     """(journal, checkpoint, snapshots) of one run."""
     directory = run_simulation(config, run_id=run_id, **kwargs).parent
@@ -157,6 +166,16 @@ def _run(config: PolityConfig, run_id: str = "r", **kwargs: Any) -> tuple[list[d
 
 def _of(events: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
     return [e for e in events if e["event_type"] == kind]
+
+
+def _passed_cuts(events: list[dict[str, Any]]) -> list[int]:
+    """The ticks of the budgets that passed and lowered a spending line."""
+    passed = {e["payload"]["bill_id"] for e in _of(events, "budget_voted") if e["payload"]["passed"]}
+    return [
+        e["tick"] for e in _of(events, "budget_proposed") if e["payload"]["bill_id"] in passed and any(
+            new < old for d, old, new in zip(e["payload"]["dimensions"], e["payload"]["status_quo"], e["payload"]["proposal"])
+            if d in SPENDING_LINES)
+    ]
 
 
 def test_off_no_budget_is_voted_and_ordinary_bills_move_the_lines(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -180,8 +199,7 @@ def test_on_one_budget_a_year_is_voted_the_lines_move_only_with_it_and_the_books
     assert len(ticks) >= 6 and any(e["payload"]["passed"] for e in voted)
     assert [e["tick"] for e in _of(events, "budget_status")] == list(range(0, 33, 4))  # booked every year, the last tick's too
     assert max(e["payload"]["debt"] for e in _of(events, "budget_status")) > 0  # or there is no interest to check
-    assert any(new < old for e in proposed for d, old, new in zip(
-        e["payload"]["dimensions"], e["payload"]["status_quo"], e["payload"]["proposal"]) if d in SPENDING_LINES)  # and cuts
+    assert _passed_cuts(events)  # and a budget that lowers a spending line passes
 
     budgets = {e["payload"]["bill_id"] for e in proposed}
     bills = _of(events, "bill_proposed")

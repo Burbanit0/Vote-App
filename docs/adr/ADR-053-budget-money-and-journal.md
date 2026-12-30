@@ -112,6 +112,7 @@ for those two records, so it changes exactly what reads them:
 Not changed: how far a candidate's or a party's platform is from a citizen; anger, petitions, street pressure and the
 ballot of a confidence vote, which read the president's own positions and not the policy; press stories, which tell bills
 and pledges and never a budget; the sortition chamber, which reviews no budget. No new channel, no new journal field.
+At `none` a run is byte for byte as before the setting, and a budget run's config hash is the same too.
 
 **Working choices** (the page leaves them open; the reading closest to its words):
 
