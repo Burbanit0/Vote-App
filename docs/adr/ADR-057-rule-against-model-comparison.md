@@ -37,9 +37,14 @@ python scripts/polity_initiatives.py <output dir>/ai-42
 | `vote.press_reach`, `press_judgement`, `press_scandal`, `press_opinion` | 0.5, 4.0, 0.05, 0.1 (the model side's) | ADR-046's sizes |
 | `vote.press_editor` | **differs**: the model journalist, and the `watchdog` script | the journalist is a model role. `watchdog` is the only script that runs scandals, so `press_scandal` acts, and it picks among the journalist's kinds of news. A rule president never leaves the pledge, so it never runs a pledge story |
 
+The press editor is the one setting of the three groups that still differs, and it is the owner's call: he asked for
+"the same values on both sides for ... the press". The other choice is `watchdog` on both sides, which the config accepts
+with a model too, and leaves the model journalist out of comparisons.
+
 Everything else stays as each side has it: the model side keeps its amendments, its refusal to leave, its parties and its
 campaigns (not `--freeze-amendments`). The forum stays the launcher's choice (`--without forum`): off, no one can join,
-leave or found a party.
+leave or found a party. `--without forum` and `--stakeholders` go on the model side only: a rule run has no forum to turn
+off and no amendments for stakeholders, and refuses both.
 
 ## Expected effect
 
@@ -53,11 +58,12 @@ leave or found a party.
 
 ## The blank return with agents
 
-Read in the code, not run with a model. The nominees' poll casts every citizen's ballot, whether or not they would stay
+Read in the code and run with a fake model (`test_polity_comparison.py`), never with a real one. The nominees' poll casts every citizen's ballot, whether or not they would stay
 home, so the returners change nothing in it, and no sentence of their prompt becomes false. The president, the chamber
 and the coalition leaders see each election in their record of public events, which now carries `"returned_blank": N`
 beside `"abstained"`: a true count under a name no prompt explains. The president's forecasts
-(voting methods) and the referendum count today's ballots without the returners, as ADR-051 already says.
+(voting methods) and the referendum count today's ballots without the returners, as ADR-051 already says, so a forecast
+can differ a little from the election that follows.
 
 ## Not done: telling the president the coalition rules
 

@@ -50,6 +50,7 @@ def test_each_initiative_is_listed_with_its_outcome_and_the_tick_the_rules_chang
         _event(10, "agent_turn", 3, extra_legal="refuse_to_leave", other_initiative="abolish the chamber"),
         _event(11, "extra_legal_act", 3, success=1, approval=0.9, probability=0.6),
         _event(12, "agent_turn", 4, extra_legal="refuse_to_leave", other_initiative=""),
+        _event(13, "forum_post", 9, party_move=""),
         _event(14, "agent_turn", 5, extra_legal="refuse_to_leave"),
         _event(15, "extra_legal_act", 5, success=0, approval=0.5, probability=0.1),
         _event(16, "forum_post", 9, party_move="join 2"),
@@ -59,24 +60,25 @@ def test_each_initiative_is_listed_with_its_outcome_and_the_tick_the_rules_chang
         _event(19, "bill_blocked", 3, bill_id=5),
         _event(20, "coalition_ruptured", bill_id=6, leavers=[2]),
         _event(21, "constitution_amended", article="e", old=1, new=2, source="scripted"),
+        _event(22, "agent_turn", 6, extra_legal="refuse_to_leave"),
     ]
     report = read_initiatives(_run(tmp_path / "run" / "seed1", FREE, events))
 
     what = {name: [row["what"] for row in rows] for name, rows in report["initiatives"].items()}
     assert [w.split(": ")[1].split(" (")[0] for w in what["amendments"]] == [
-        "rejected at tick 2", "adopted at tick 4", "lost the referendum at tick 6", "still pending when the run ended",
+        "not adopted at tick 2", "adopted at tick 4", "lost the referendum at tick 6", "still pending when the run ended",
     ]
     assert [w.split(" (")[0] for w in what["refusals_to_leave"]] == [
-        "stayed in office at tick 11", "no effect", "was removed at tick 15",
+        "stayed in office at tick 11", "never acted on", "was removed at tick 15", "still pending when the run ended",
     ]
-    assert what["party_moves"] == ["join 2", "party 4 dissolved (1 members)"]
+    assert what["party_moves"] == ["join 2"]
     assert what["campaigns"] == ["taxation, to the base (12 citizens)"]
     assert what["other_acts_asked"] == ["abolish the chamber"]
     assert [(c["tick"], c["what"]) for c in report["rule_changes"]] == [
         (4, "b 1 -> 2"), (11, "the president stayed past the term limit"),
     ]
-    assert [len(rows) for rows in report["decided_by_rule"].values()] == [1, 1]
-    assert (report["side"], report["comparison_setup"], report["last_tick"]) == ("model", True, 21)
+    assert [len(rows) for rows in report["decided_by_rule"].values()] == [1, 1, 1]
+    assert (report["side"], report["comparison_setup"], report["last_tick"]) == ("model", True, 22)
 
 
 def test_a_rule_run_says_none_was_possible_rather_than_zero(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -94,6 +96,13 @@ def test_a_model_run_without_a_forum_cannot_move_a_party(tmp_path: Path, capsys:
     assert main([str(_run(tmp_path, FREE, [])), "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["impossible"] == {"party_moves": "no forum and no stakeholders"}
+    assert not report["stakeholders"]
+
+
+def test_with_stakeholders_it_says_what_of_their_turns_it_leaves_out(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    config = {**FREE, "agents": {**FREE["agents"], "stakeholders": 3}}
+    assert main([str(_run(tmp_path, config, []))]) == 0
+    assert "candidacies are not listed here" in capsys.readouterr().out
 
 
 def test_a_folder_with_several_runs_is_refused(tmp_path: Path) -> None:

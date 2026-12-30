@@ -585,7 +585,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--compare", action="store_true",
         help="ADR-057, with --profile scenario: the same voting settings, coalition rules and press sizes on both engines, "
-             "to compare one --engine deterministic run with one --engine llm run; give both the same other options",
+             "to compare one --engine deterministic run with one --engine llm run; give both the same other options, "
+             "except --without forum and --stakeholders, which only the model side has something to turn off or on",
     )
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--force", action="store_true", help="delete an existing run dir instead of refusing")

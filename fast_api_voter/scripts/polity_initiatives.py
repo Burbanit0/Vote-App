@@ -5,8 +5,9 @@ comparison with a rule run keeps what came before and after apart.
 
 Usage (from fast_api_voter/):  python scripts/polity_initiatives.py <run dir or events.jsonl> [--json]
 
-A rule run has no agent, so its initiatives are "none possible", not zero. Blocked bills and partners leaving a
-coalition are listed apart: the engine decides them by rule on both sides.
+A rule run has no agent, so its initiatives are "none possible", not zero. What the engine decides by rule is listed
+apart: blocked bills and partners leaving a coalition (both sides), and a party dissolved after a member left it. Of a
+stakeholder's turn (ADR-047) only the party move and the amendment are listed, not their petitions or candidacies.
 """
 from __future__ import annotations
 
@@ -41,13 +42,15 @@ def _amendment_outcome(proposal: Event, events: Sequence[Event]) -> str:
     if p["ratified"]:
         return f"adopted at tick {tick} ({votes})"
     refused = any(e["event_type"] == "referendum_held" and e["tick"] == tick and not e["payload"]["passed"] for e in events)
-    return f"lost the referendum at tick {tick} ({votes})" if refused else f"rejected at tick {tick} ({votes})"
+    return f"lost the referendum at tick {tick} ({votes})" if refused else f"not adopted at tick {tick} ({votes})"
 
 
 def _refusal_outcome(turn: Event, events: Sequence[Event]) -> str:
+    """A declared refusal is acted on the next tick, and only from the last tick of the last term (ADR-022)."""
     act = next((e for e in events if e["event_type"] == "extra_legal_act" and e["tick"] == turn["tick"] + 1), None)
     if act is None:
-        return "no effect (only the last tick of the last term counts)"
+        ended = turn["tick"] == max(e["tick"] for e in events)
+        return "still pending when the run ended" if ended else "never acted on"
     p = act["payload"]
     fate = "stayed in office" if p["success"] else "was removed"
     return f"{fate} at tick {act['tick']} (approval {p['approval']:.2f}, probability {p['probability']:.2f})"
@@ -63,8 +66,6 @@ def _initiatives(events: Sequence[Event]) -> dict[str, list[dict[str, Any]]]:
             found["amendments"].append(_row(e, f"{p['article']} {p['old']} -> {p['value']}: {_amendment_outcome(e, events)}"))
         elif kind == "campaign_run":
             found["campaigns"].append(_row(e, f"{ISSUES[p['issue']].name}, to the {p['audience']} ({p['citizens']} citizens)"))
-        elif kind == "party_dissolved":
-            found["party_moves"].append(_row(e, f"party {p['party_id']} dissolved ({p['members']} members)"))
         elif p.get("party_move"):  # a forum post or a stakeholder's turn
             found["party_moves"].append(_row(e, p["party_move"]))
         if p.get("extra_legal") == "refuse_to_leave":
@@ -82,6 +83,10 @@ def _by_rule(events: Sequence[Event]) -> dict[str, list[dict[str, Any]]]:
         "coalition_partners_leaving": [
             _row(e, f"party {', '.join(map(str, e['payload']['leavers']))} over bill {e['payload']['bill_id']}")
             for e in events if e["event_type"] == "coalition_ruptured"
+        ],
+        "parties_dissolved": [
+            _row(e, f"party {e['payload']['party_id']} ({e['payload']['members']} members)")
+            for e in events if e["event_type"] == "party_dissolved"
         ],
     }
 
@@ -132,6 +137,7 @@ def read_initiatives(path: Path) -> dict[str, Any]:
         "rule_changes": _rule_changes(events),
         "initiatives": _initiatives(events),
         "impossible": _impossible(config),
+        "stakeholders": config["llm"]["enabled"] and config["agents"]["stakeholders"] > 0,
         "decided_by_rule": _by_rule(events),
     }
 
@@ -144,7 +150,7 @@ def _lines(rows: Sequence[Mapping[str, Any]]) -> list[str]:
 
 
 def render(report: Mapping[str, Any]) -> str:
-    setup = "comparison setup" if report["comparison_setup"] else "NOT run with --compare: do not set it beside a rule run"
+    setup = "comparison setup" if report["comparison_setup"] else "NOT run with --compare: do not use it in a comparison"
     out = [f"{report['journal']}", f"{report['side']} run, {setup}, last tick {report['last_tick']}"]
     if report["lines_skipped"]:
         out.append(f"{report['lines_skipped']} unreadable journal lines skipped")
@@ -160,7 +166,9 @@ def render(report: Mapping[str, Any]) -> str:
         why = report["impossible"].get(name)
         count = f"none possible ({why})" if why and not rows else str(len(rows))
         out += [f"  {name.replace('_', ' ')}: {count}", *_lines(rows)]
-    out.append("\nDecided by rule on both sides, not initiatives")
+    if report["stakeholders"]:
+        out.append("  Stakeholders' petitions, mobilisations and candidacies are not listed here.")
+    out.append("\nDecided by rule, not initiatives")
     for name, rows in report["decided_by_rule"].items():
         out += [f"  {name.replace('_', ' ')}: {len(rows)}", *_lines(rows)]
     return "\n".join(out)

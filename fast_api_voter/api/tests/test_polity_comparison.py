@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import re
 import sys
 from collections import Counter
 from collections.abc import Iterator
@@ -17,6 +18,7 @@ import run_polity_flagship  # noqa: E402
 
 from api.domain.polity.config import PolityConfig, validate_config  # noqa: E402
 from api.domain.polity.profiles import flagship_config  # noqa: E402
+from api.domain.polity.run_polity_simulation import run_simulation  # noqa: E402
 
 WANTED = {
     "vote.press_editor": "a model picks the story on one side, the watchdog script on the other",
@@ -93,3 +95,50 @@ def test_the_launcher_runs_the_rule_side_and_records_that_it_did(tmp_path: Path)
     stories = Counter(e["payload"]["kind"] for e in events if e["event_type"] == "press_news")
     # the script does in a rule run what it is here for: it runs bills and other news, a president who never drifts aside
     assert stories["bill"] and set(stories) - {"bill"}
+
+
+def _answer(node: dict[str, Any], defs: dict[str, Any]) -> Any:
+    """The emptiest answer a schema accepts: null where it may, the first choice, an empty list, "-"."""
+    if "$ref" in node:
+        return _answer(defs[node["$ref"].split("/")[-1]], defs)
+    if "enum" in node or "const" in node:
+        return node["enum"][0] if "enum" in node else node["const"]
+    if "anyOf" in node:
+        options = [o for o in node["anyOf"] if o.get("type") != "null"]
+        return None if len(options) < len(node["anyOf"]) else _answer(options[0], defs)
+    if node["type"] == "object":
+        return {name: _answer(field, defs) for name, field in node["properties"].items()}
+    return {"array": [], "string": "-", "integer": node.get("minimum", 0), "number": node.get("minimum", 0)}[node["type"]]
+
+
+class _SilentModel:
+    """Every agent answers with nothing to do; the journalist takes the first story offered."""
+
+    def __init__(self) -> None:
+        self.prompts: list[str] = []
+
+    def count_prompt_tokens(self, **kwargs: Any) -> int:
+        return 100
+
+    def complete_json(self, **kwargs: Any) -> str:
+        schema, prompt = kwargs["json_schema"], kwargs["user_prompt"]
+        self.prompts.append(prompt)
+        answer = _answer(schema, schema.get("$defs", {}))
+        if "story_id" in answer:
+            answer["story_id"] = int(re.findall(r"^(\d+)", prompt, re.MULTILINE)[0])
+        return json.dumps(answer)
+
+
+def test_the_model_side_runs_and_its_agents_read_the_blank_return(tmp_path: Path) -> None:
+    config = flagship_config(
+        engine="llm", years=8, population=100, seats=15, seed=1, output_dir=tmp_path, max_batch_replays=2,
+        provider=None, workers=1, profile="scenario", compare=True,
+    )
+    model = _SilentModel()
+    journal = run_simulation(config, run_id="ai", llm_client=model)
+    events = [json.loads(line) for line in journal.read_text(encoding="utf-8").splitlines()]
+    assert not [e for e in events if e["payload"].get("llm_fallback")]
+    assert [e for e in events if e["event_type"] == "press_news"]
+    # ADR-057: the returners are counted, and the leaders' record of public events shows the count
+    assert [e for e in events if e["event_type"] == "elected" and e["payload"].get("returned_blank")]
+    assert [prompt for prompt in model.prompts if '"returned_blank"' in prompt]
