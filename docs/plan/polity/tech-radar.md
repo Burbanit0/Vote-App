@@ -390,7 +390,7 @@ A bump is a new baseline whatever these pull requests report: ADR-052 treats any
 
 ### TR-018
 
-**What it is.** A correction to a reading, not a new tool. Gate G2 made the rule engine the study instrument on 2026-12-18 ([`polity-state-2026-11.md`](polity-state-2026-11.md)), and that result stands. On 2026-12-28 the owner decided that release 0.4.0 includes large runs with a strong model, so that studies can start; the local setup on his computer is to be stabilised first, with no rented GPU for now. Which model and which study are not decided. TR-014 to TR-017, written the next day, did not take this into account.
+**What it is.** A correction to a reading, not a new tool. Gate G2 made the rule engine the study instrument on 2026-12-18 ([`polity-state-2026-11.md`](polity-state-2026-11.md)), and that result stands. On 2026-12-28 the owner decided that release 0.4.0 includes large runs with a strong model, so that studies can start; the local setup on his computer is to be stabilised first, with no rented GPU for now (his private todo list). Which model and which study are not decided. TR-014 to TR-017, written the next day, did not take this into account.
 
 **Why it matters here.** Watch items 5 and 6. These statements are stale:
 
@@ -400,16 +400,16 @@ A bump is a new baseline whatever these pull requests report: ADR-052 treats any
 
 TR-015 is unaffected. TR-017's reading stands for its own reason: it concerns the 8B only, and no 8B study is planned.
 
-**How to test it.** The six probes again. None runs as written on [ADR-052](../../adr/ADR-052-llama-server-for-the-27b-runs.md)'s setup. These are readings, not measurements, and the owner's to overrule. No GPU time is known for any of them.
+**How to test it.** The six probes again. None runs as written on [ADR-052](../../adr/ADR-052-llama-server-for-the-27b-runs.md)'s setup. These are readings, not measurements, and the owner's to overrule. For an 8-year forum-off seed on that setup the repo's figure is about 32 minutes ([ADR-052](../../adr/ADR-052-llama-server-for-the-27b-runs.md), 1,910 s for one seed on an older commit), which covers TR-008's arm (a) and TR-011's forum-off block; the rest is unknown.
 
 | Probe | Reading now | What the test plan needs |
 |---|---|---|
 | TR-004 batch invariance | Not worth a GPU run. The reason was never G2: ADR-052 accepts that model runs do not repeat, and a difference between two of them could not be pinned on #28111. A study that needs a bit-identical model run has TR-015 to settle first. | Its harness stops at the second arm (TR-014). |
-| TR-008 median anchoring | **Worth doing before those runs:** it tests whether a model leader responds to what it is given, and to which part of it. | Arm (a) runs through `polity-runs/bench/parallel.sh`, whose run options are the OBS-070 configuration (set the server variables of `bench/merge/REPORT.md` section 1, or it runs 4 slots), and the quiz runs from the same commit. Arms (b) and (c) need engine code: no option hides or moves the median. All arms are fresh runs on one setup. |
+| TR-008 median anchoring | **Worth doing before those runs:** it tests whether a model leader responds to what it is given, and to which part of it. | Arm (a) runs through `polity-runs/bench/parallel.sh`, whose run flags are those of OBS-070 (set the server variables and `JOBS=1` of `bench/merge/REPORT.md` section 1, or it runs 4 slots and several seeds at once). The scenario profile has changed since, so arm (a) is a new baseline and OBS-070's figures are not its reference. The quiz runs from the same commit. Arms (b) and (c) need engine code: no option hides or moves the median. All arms are fresh runs on one setup. |
 | TR-009 Verbalized Sampling | Waits for the model. Whether seeds look alike is a property of the model, so measure that on the chosen one first. | Engine code (a schema with a probability per option, and sampling), a mechanism change for the owner. |
 | TR-010 GEPA | Waits for the model. A prompt optimised for one model is likely to be lost when the model changes. | A driver script, and a reflection model, which may cost money. |
 | TR-011 forum flip rate | **Worth doing before those runs:** it tests whether the forum responds to what it is given, and whether it changes any outcome. Step 2 remains a mechanism decision. | A forum-on block: `parallel.sh` hard-codes `--without forum`, so the script is edited. A fresh forum-off block on the same commit and setup. ADR-052's tests ran with the forum off, so check for cut requests and fallbacks. A script for the flip rate. The placebo arm needs engine code (the `placebo` editor in the code is for the press). The 7 h figure does not carry over. |
-| TR-012 quantisation ladder | Worth doing once the model is chosen, if it runs as a quantised file: a quantisation effect would be in every one of those runs. Waits, because the reference files need a rented card. | `polity_prompt_quiz.py --base-url` fits. For the replay, `polity-runs/bench/spec/run.py` with `DIST`, one output folder per model file. |
+| TR-012 quantisation ladder | Worth doing once the model is chosen, if it runs as a quantised file: a quantisation effect would be in every one of those runs. Waits, because the reference files need a rented card. | `polity_prompt_quiz.py --base-url` fits. For the replay, `polity-runs/bench/spec/go.sh image` with `DIST`, `GGUF` (the model file), its own `OUT` and ADR-052's server variables. Without renting, smaller files (Q3, IQ4_XS) can be compared with the current one if they fit, with no larger reference. |
 
 TR-008 and TR-011 say how one model behaves: run them on the model chosen for those runs. A result from another model shows that the method works, not how that model behaves.
 
