@@ -220,7 +220,7 @@ from api.domain.polity.news_journalist import Edition, run_news_journalist
 from api.domain.polity.newsroom import Newsroom
 from api.domain.polity.press_story import NewsStory
 from api.domain.polity.press_journalist import HEADLINE_LIMIT, run_journalist
-from api.domain.polity.budget import LINES, year_budget
+from api.domain.polity.budget import LINES, draft_budget, interest_on, year_budget
 from api.domain.polity.legislation import (
     GOVERNMENT,
     PRESIDENT,
@@ -1556,16 +1556,15 @@ def _is_budget_tick(context: TickContext, legislature: Legislature) -> bool:
 def _vote_budget(context: TickContext, state: TickState, legislature: Legislature, president: Citizen) -> None:
     """ADR-053: the year's budget, drafted by whoever sets the agenda and read once by the assembly under the coalition
     rules. The chamber does not review it, and the president blocks it only under budget.cohabitation_block. Not passed,
-    last year's lines carry on. A drafter whose aim the lines already stand at proposes them unchanged, which only the
-    coalition rules can carry."""
-    bill = _draft_bill(state.parties, legislature, president, context.config, budget=True)
-    assert bill is not None  # a budget is drafted even when it changes nothing
+    last year's lines carry on. A budget that changes nothing is still put to the vote, where only the coalition rules
+    can carry it."""
+    bill, unmet = _draft_budget(state.parties, legislature, president, context.config)
     legislature.bills_drafted += 1
     context.journal.write_event(
         tick=context.tick, citizen_id=president.citizen_id if bill.agenda_setter == PRESIDENT else None,
         event=BudgetProposed(
             bill_id=bill.bill_id, agenda_setter=bill.agenda_setter, proposer=bill.proposer, dimensions=list(bill.dimensions),
-            status_quo=[legislature.policy[d] for d in bill.dimensions], proposal=list(bill.proposal),
+            status_quo=[legislature.policy[d] for d in bill.dimensions], proposal=list(bill.proposal), unmet=unmet or OMIT,
         ),
     )
     rules = dataclasses.replace(context.config.legislation, cohabitation_block=context.config.budget.cohabitation_block)
@@ -1628,34 +1627,35 @@ def _is_governments(bill: Bill, legislature: Legislature, president: Citizen) ->
     return bill.proposer in (legislature.coalition or ())[:1]
 
 
-def _draft_bill(
-    parties: list[Party], legislature: Legislature, president: Citizen, config: PolityConfig, *, budget: bool = False,
-) -> Bill | None:
-    """The president sets the agenda, or under cohabitation the government: its initiating
-    party, aiming at that party's platform with every issue weighted alike. ADR-053: with the budget on, an ordinary bill
-    leaves the budget's lines alone, and the `budget` draft moves every one of them that is off the drafter's aim (none
-    of them when all stand at it: the unchanged budget is still a budget, never None)."""
-    aim: Sequence[float]
-    weights: Sequence[float]
+def _drafter(parties: list[Party], legislature: Legislature, president: Citizen) -> tuple[str, int, Sequence[float], Sequence[float]]:
+    """(agenda setter, proposer, the policy it aims at, what it weighs each issue): the president, or under cohabitation
+    the government's initiating party, aiming at that party's platform with every issue weighted alike."""
     if legislature.coalition and _in_cohabitation(legislature, president):
-        setter, proposer = GOVERNMENT, legislature.coalition[0]
-        aim = next(p.platform for p in parties if p.party_id == proposer)
-        weights = (1.0,) * len(aim)
-    else:
-        assert president.revealed_position is not None
-        setter, proposer = PRESIDENT, president.citizen_id
-        aim, weights = president.revealed_position, president.issue_priorities
-    rules = config.legislation
-    if budget:
-        weights = tuple(float(d in LINES) for d in range(len(aim)))
-        rules = dataclasses.replace(rules, max_bill_dimensions=len(LINES))
-    elif legislature.budget_start is not None:
+        initiator = legislature.coalition[0]
+        platform = next(p.platform for p in parties if p.party_id == initiator)
+        return GOVERNMENT, initiator, platform, (1.0,) * len(platform)
+    assert president.revealed_position is not None
+    return PRESIDENT, president.citizen_id, president.revealed_position, president.issue_priorities
+
+
+def _draft_bill(parties: list[Party], legislature: Legislature, president: Citizen, config: PolityConfig) -> Bill | None:
+    """The agenda setter's bill. ADR-053: with the budget on, it leaves the budget's lines alone."""
+    setter, proposer, aim, weights = _drafter(parties, legislature, president)
+    if legislature.budget_start is not None:
         weights = tuple(0.0 if d in LINES else w for d, w in enumerate(weights))
-    bill_id = legislature.bills_drafted + 1
-    bill = draft_bill(legislature.policy, aim, weights, rules, bill_id=bill_id, agenda_setter=setter, proposer=proposer)
-    if bill is None and budget:
-        return Bill(bill_id=bill_id, agenda_setter=setter, proposer=proposer, dimensions=(), proposal=())
-    return bill
+    return draft_bill(legislature.policy, aim, weights, config.legislation,
+                      bill_id=legislature.bills_drafted + 1, agenda_setter=setter, proposer=proposer)
+
+
+def _draft_budget(parties: list[Party], legislature: Legislature, president: Citizen, config: PolityConfig) -> tuple[Bill, float]:
+    """ADR-053: the agenda setter's budget, listing the lines it moves (none is possible), and the money of the interest to
+    cover that it could not find."""
+    setter, proposer, aim, weights = _drafter(parties, legislature, president)
+    need = config.budget.interest_covered * interest_on(legislature.debt, config.budget)
+    lines, unmet = draft_budget(legislature.policy, aim, weights, need, config.legislation.max_bill_step, config.budget)
+    moved = tuple(d for d in LINES if lines[d] != legislature.policy[d])
+    return Bill(bill_id=legislature.bills_drafted + 1, agenda_setter=setter, proposer=proposer, dimensions=moved,
+                proposal=tuple(lines[d] for d in moved)), unmet
 
 
 def _assembly_reading(

@@ -35,3 +35,8 @@ def test_the_golden_scenario_exercises_every_llm_decision_type(actual_manifest: 
     assert "unknown_schema" not in requested
     assert set(LLM_DECISION_TYPES) <= requested
     assert set(LLM_DECISION_TYPES) <= journaled
+
+
+def test_the_legislation_scenario_reads_bills_on_the_issues_a_budget_would_take(actual_manifest: dict[str, Any]) -> None:
+    # Without a law there is nothing for this scenario to pin.
+    assert actual_manifest["legislation"]["by_event_type"]["bill_enacted"]["count"] > 0

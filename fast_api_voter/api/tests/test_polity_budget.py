@@ -11,7 +11,7 @@ import pytest
 
 from api.domain.polity.agents import ISSUES
 from api.domain.polity import run_polity_simulation as engine
-from api.domain.polity.budget import LINES, SPENDING_LINES, TAXATION, year_budget
+from api.domain.polity.budget import LINES, SPENDING_LINES, TAXATION, draft_budget, year_budget
 from api.domain.polity.checkpoint import config_hash, load_checkpoint
 from api.domain.polity.config import BudgetConfig, PolityConfig, PolityConfigError, load_config, validate_config
 from api.domain.polity.legislation import Legislature
@@ -39,7 +39,7 @@ def test_the_lines_are_the_pages_five_and_taxation() -> None:
 def test_the_shipped_settings() -> None:
     assert _PAGE == BudgetConfig(
         enabled=False, committed_share=0.7, tax_weight=0.3, interest_rate=0.02, interest_per_year_of_debt=0.015,
-        cohabitation_block=False,
+        interest_covered=0.0, cohabitation_block=False,
     )
 
 
@@ -78,7 +78,7 @@ def test_interest_grows_with_the_debt_and_savings_earn_and_cost_nothing() -> Non
 
 
 @pytest.mark.parametrize(
-    "setting", ["committed_share", "tax_weight", "interest_rate", "interest_per_year_of_debt"],
+    "setting", ["committed_share", "tax_weight", "interest_rate", "interest_per_year_of_debt", "interest_covered"],
 )
 def test_a_setting_outside_its_range_is_refused_on_load(setting: str, tmp_path: Path) -> None:
     import yaml
@@ -153,8 +153,9 @@ def test_off_no_budget_is_voted_and_ordinary_bills_move_the_lines(tmp_path: Path
     assert any(set(e["payload"]["dimensions"]) & set(LINES) for e in _of(events, "bill_proposed"))
 
 
-def test_on_one_budget_a_year_is_voted_the_lines_move_only_with_it_and_the_books_follow(tmp_path: Path) -> None:
-    events, checkpoint, _ = _run(_config(tmp_path, budget=True))
+@pytest.mark.parametrize("covered", [0.0, 0.5, 1.0])
+def test_on_one_budget_a_year_is_voted_the_lines_move_only_with_it_and_the_books_follow(covered: float, tmp_path: Path) -> None:
+    events, checkpoint, _ = _run(_config(tmp_path, budget=True, interest_covered=covered))
     proposed, voted = _of(events, "budget_proposed"), _of(events, "budget_voted")
     assert [(e["tick"], e["payload"]["bill_id"]) for e in proposed] == [(e["tick"], e["payload"]["bill_id"]) for e in voted]
     ticks = [e["tick"] for e in proposed]
@@ -202,7 +203,8 @@ def test_a_budget_that_fails_leaves_last_years_lines(tmp_path: Path) -> None:
 
 
 def _vote(
-    *, aim: float = 0.9, coalition: tuple[int, ...] = (0,), agreement: dict[int, int] | None = None, **settings: Any
+    *, aim: float = 0.9, coalition: tuple[int, ...] = (0,), agreement: dict[int, int] | None = None, debt: float = 0.0,
+    **settings: Any,
 ) -> tuple[Legislature, list[Any]]:
     """One budget vote, from a policy at 0.5: party 0 (8 seats of 12) wants `aim` everywhere, party 1 (4 seats) and the
     president want 0. The president's party is outside the coalition (cohabitation), so party 0 drafts."""
@@ -219,7 +221,7 @@ def _vote(
     president = SimpleNamespace(citizen_id=7, party_affiliation=2, revealed_position=(0.0,) * n, issue_priorities=(1 / n,) * n)
     legislature = Legislature(
         policy=(0.5,) * n, seats={0: 8, 1: 4}, votes={0: 0.6, 1: 0.4}, coalition=coalition, agreement=agreement,
-        budget_start=(0.5,) * n,
+        budget_start=(0.5,) * n, debt=debt,
     )
     engine._vote_budget(
         SimpleNamespace(config=config, journal=journal, tick=4), SimpleNamespace(parties=parties), legislature, president,  # type: ignore[arg-type]
@@ -257,6 +259,79 @@ def test_a_drafter_already_at_its_aim_still_puts_the_unchanged_budget_to_a_vote(
     legislature, (proposed, voted) = _vote(aim=0.5)
     assert proposed.dimensions == [] and proposed.proposal == []
     assert (voted.passed, legislature.policy) == (0, (0.5,) * len(ISSUES))
+
+
+_PUBLIC_SPENDING, _WELFARE = SPENDING_LINES[0], SPENDING_LINES[1]
+
+
+def _balance(lines: list[float] | tuple[float, ...]) -> float:
+    """Taxes minus spending of a budget, from the 0.5 everywhere the vote above starts at."""
+    books = year_budget(lines, (0.5,) * len(ISSUES), 0.0, _PAGE)
+    return float(books.revenue - books.spending)
+
+
+def _proposed(proposed: Any) -> list[float]:
+    values = dict(zip(proposed.dimensions, proposed.proposal))
+    return [values.get(d, 0.5) for d in range(len(ISSUES))]
+
+
+@pytest.mark.parametrize("covered", [0.0, 0.5, 1.0])
+def test_none_half_or_all_of_the_interest_is_found_on_top_of_the_drafters_own_draft(covered: float) -> None:
+    interest = 0.035  # on a year of budget of debt
+    _, (own, _voted) = _vote(debt=1.0, interest_covered=0.0)
+    _, (proposed, _voted) = _vote(debt=1.0, interest_covered=covered)
+    assert _balance(_proposed(proposed)) - _balance(_proposed(own)) == pytest.approx(covered * interest)
+    assert _balance(_proposed(own)) == pytest.approx(0.0)  # the draft itself: every line up a step
+    assert proposed.payload().get("unmet") is None
+
+
+@pytest.mark.parametrize("debt", [0.0, -1.0])
+def test_without_debt_there_is_nothing_to_cover(debt: float) -> None:
+    _, none = _vote(debt=debt, interest_covered=0.0)
+    _, everything = _vote(debt=debt, interest_covered=1.0)
+    assert [event.payload() for event in everything] == [event.payload() for event in none]
+
+
+def test_what_the_lines_cannot_find_in_one_budget_is_journaled_and_borrowed() -> None:
+    _, (proposed, _voted) = _vote(debt=10.0, interest_covered=1.0)  # interest 1.7 years of budget
+    assert proposed.dimensions == sorted(LINES) and proposed.proposal == pytest.approx([0.6] + [0.4] * 5)
+    # taxation stays where the draft already put it, at its step up; the five lines go from a step up to a step down
+    assert proposed.unmet == pytest.approx(1.7 - 0.12)
+
+
+def test_no_line_is_pushed_outside_zero_and_one() -> None:
+    low = tuple(0.95 if d == TAXATION else 0.05 for d in range(len(ISSUES)))
+    budget, unmet = draft_budget(low, low, (1.0,) * len(ISSUES), 1.0, 0.1, _PAGE)
+    assert [budget[d] for d in LINES] == [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    assert unmet == pytest.approx(1.0 - 0.05 * 0.6 - 5 * 0.05 * 0.12)
+
+
+def _cuts(aim: dict[int, float], weights: dict[int, float], need: float) -> dict[int, float]:
+    """What covering `need` moves on top of the draft, from 0.5 everywhere."""
+    policy = (0.5,) * len(ISSUES)
+    target = tuple(aim.get(d, 0.5) for d in range(len(ISSUES)))
+    weighed = tuple(weights.get(d, 1.0) for d in range(len(ISSUES)))
+    drafted, _ = draft_budget(policy, target, weighed, 0.0, 0.1, _PAGE)
+    covered, _ = draft_budget(policy, target, weighed, need, 0.1, _PAGE)
+    return {d: round(covered[d] - drafted[d], 9) for d in LINES if covered[d] != drafted[d]}
+
+
+def test_among_lines_weighed_alike_the_move_the_programme_is_closest_to_wanting_comes_first() -> None:
+    # A programme that wants a little less welfare, the same taxes and more of every other line. Welfare is cut first (its
+    # draft already went to 0.45, so 0.05 is left: 0.006 of money); then taxation, which it is indifferent to; then public
+    # spending, the line it wants raised least.
+    aim = {d: 0.8 for d in SPENDING_LINES} | {_WELFARE: 0.45, _PUBLIC_SPENDING: 0.55}
+    assert _cuts(aim, {}, 0.006) == {_WELFARE: -0.05}
+    assert _cuts(aim, {}, 0.018) == {_WELFARE: -0.05, TAXATION: 0.02}
+    assert _cuts(aim, {}, 0.078) == {_WELFARE: -0.05, TAXATION: 0.1, _PUBLIC_SPENDING: -0.1}
+    # A programme that wants higher taxes finds the money there first; one that wants them no higher, last.
+    assert _cuts({TAXATION: 0.55}, {}, 0.03) == {TAXATION: 0.05}
+    assert list(_cuts({TAXATION: 0.45}, {}, 0.012)) == [_PUBLIC_SPENDING]  # all else tied: the lower issue
+
+
+def test_a_drafter_that_weighs_the_lines_cuts_the_one_it_weighs_least_whatever_its_programme_wants() -> None:
+    aim = {_WELFARE: 0.3, _PUBLIC_SPENDING: 0.9}
+    assert list(_cuts(aim, {_PUBLIC_SPENDING: 0.0}, 0.006)) == [_PUBLIC_SPENDING]
 
 
 @pytest.mark.parametrize("crash_tick", [21, 24])

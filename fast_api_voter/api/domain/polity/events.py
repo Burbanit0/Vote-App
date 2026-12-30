@@ -572,6 +572,7 @@ class BudgetProposed(Event):
     dimensions: list[int]
     status_quo: list[float]
     proposal: list[float]
+    unmet: float = OMIT  # money of the interest to cover that the lines could not find, in years of the starting budget
 
 
 @dataclass(frozen=True, kw_only=True)

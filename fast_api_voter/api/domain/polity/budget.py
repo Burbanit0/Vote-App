@@ -1,6 +1,6 @@
 """ADR-053, docs/plan/polity/budget.md: the money behind the policy in force, in years of the run's starting budget.
-The debt is read by nothing yet. Pure; the legislation phase books it once a year, journals the result and has the
-assembly vote the next year's lines.
+The yearly budget vote reads the debt (the interest it must cover); no citizen does. Pure: the legislation phase books
+the year once, journals the result and has the assembly vote the next year's lines.
 """
 from __future__ import annotations
 
@@ -16,6 +16,43 @@ TAXATION = _ISSUE["taxation"]
 SPENDING_LINES = tuple(_ISSUE[name] for name in ("public spending", "welfare", "healthcare", "education", "defence"))
 LINES = (TAXATION, *SPENDING_LINES)
 """The issues only the yearly budget vote moves, while the budget is on."""
+_NOTHING = 1e-12
+"""Money below this is rounding."""
+
+
+def interest_on(debt: float, config: BudgetConfig) -> float:
+    """One year's interest on `debt`; savings (below 0) earn and cost nothing."""
+    owed = max(debt, 0.0)
+    # ponytail: no ceiling on debt (the owner's choice); the rate is linear in it, so interest compounds quadratically
+    return (config.interest_rate + config.interest_per_year_of_debt * owed) * owed
+
+
+def draft_budget(
+    policy: Sequence[float], aim: Sequence[float], weights: Sequence[float], need: float, step: float, config: BudgetConfig,
+) -> tuple[tuple[float, ...], float]:
+    """(`policy` as the budget would leave it, the money of `need` it could not find). Each line first moves toward the
+    drafter's `aim` by at most `step`. Then, on top of that draft, `need` is found by lowering spending lines or raising
+    taxation, one line at a time as far as it goes (never more than `step` from `policy`, nor outside 0-1): the line the
+    drafter weighs least first, among lines weighed alike the cut or tax rise its aim is closest to wanting, then the
+    lower issue."""
+    budget = [v + max(-step, min(step, aim[d] - v)) if d in LINES else v for d, v in enumerate(policy)]
+
+    def order(d: int) -> tuple[float, float, int]:
+        wanted = aim[d] - policy[d] if d == TAXATION else policy[d] - aim[d]
+        return weights[d], -wanted, d
+
+    for d in sorted(LINES, key=order):
+        # what a move of 1 is worth in year_budget's money, and which way it saves
+        saves, worth = (1, 2 * config.tax_weight) if d == TAXATION else (-1, 2 * (1 - config.committed_share) / len(SPENDING_LINES))
+        if need <= _NOTHING or worth <= 0:
+            continue
+        end = min(1.0, max(0.0, policy[d] + saves * step))
+        room = saves * (end - budget[d])
+        if room * worth <= need:
+            budget[d], need = end, need - room * worth
+        else:
+            budget[d], need = budget[d] + saves * need / worth, 0.0
+    return tuple(budget), need if need > _NOTHING else 0.0
 
 
 class Books(NamedTuple):
@@ -34,7 +71,5 @@ def year_budget(policy: Sequence[float], start: Sequence[float], debt: float, co
     rise = sum(policy[d] - start[d] for d in SPENDING_LINES) / len(SPENDING_LINES)
     spending = 1 + 2 * (1 - config.committed_share) * rise
     revenue = 1 + 2 * config.tax_weight * (policy[TAXATION] - start[TAXATION])
-    owed = max(debt, 0.0)
-    # ponytail: no ceiling on debt (the owner's choice); the rate is linear in it, so interest compounds quadratically
-    interest = (config.interest_rate + config.interest_per_year_of_debt * owed) * owed
+    interest = interest_on(debt, config)
     return Books(spending=spending, revenue=revenue, interest=interest, debt=debt + spending - revenue + interest)

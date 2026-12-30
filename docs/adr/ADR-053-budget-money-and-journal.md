@@ -1,11 +1,11 @@
 # ADR-053: the budget's money and its journal
 
-**Status**: Accepted — built, off by default (`budget.enabled` false) in every profile. Rule engine only. The money and
-the yearly vote; nothing reads the debt yet (the interest a budget must cover is open, below).
+**Status**: Accepted — built, off by default (`budget.enabled` false) in every profile. Rule engine only. The money, the
+yearly vote and the interest a budget must cover; no citizen reads any of it.
 **Date**: 2026-12-28
 **Context**: a law costs nothing: there are positions on taxes and spending, and no money behind them. The
 [page of studies](../plan/polity/budget.md) holds the counts, the studies, the designs and the expected effects (E1 to E9);
-the owner chose design B and answered its six questions the same day. This is the first of its pull requests.
+the owner chose design B and answered its six questions the same day. This records the first two of its pull requests.
 
 ## Decision
 
@@ -13,7 +13,7 @@ Once a year the run books what the policy in force costs and brings in, in years
 (`budget_status`: spending, revenue, interest, debt).
 
 - **Lines.** Spending: the positions on public spending, welfare, healthcare, education and defence. Revenue: taxation.
-  Ordinary laws still move all six, and the books follow; only the budget will move them once its vote exists.
+  With the budget on, only the yearly vote moves them (below); the books follow.
 - **Formula** (the page's). Spending = 1 + 2 × (1 − committed share) × average rise of the five lines. Revenue = 1 + 2 × 0.3 ×
   rise of taxation. Rises are counted from the policy the run started on, so a run starts balanced. Deficit = spending −
   revenue + interest. Interest = (2% + 1.5 points × debt) × debt; savings (a debt below 0) earn and cost nothing.
@@ -29,7 +29,8 @@ Once a year the run books what the policy in force costs and brings in, in years
   model is told about a budget. `legislation.enabled` is required: without it there is no policy to cost.
 - **Off, nothing moves.** The `budget` section is left out of the config hash while it is off, so no profile version
   changes, an earlier checkpoint resumes, and the journal, checkpoint and snapshots are the same bytes (E1). A run's
-  `config.json` lists the new section.
+  `config.json` lists the new section. The `legislation` scenario of `golden/polity_golden.json` pins all three files for a
+  run with laws and no budget, with hashes written by the code from before the vote.
 
 ## The yearly vote (second pull request, 2026-12-29)
 
@@ -50,25 +51,41 @@ Once a year the run books what the policy in force costs and brings in, in years
   are not counted among bills (R1). A budget takes its `bill_id` from the bills' counter, so a `coalition_ruptured` names
   one thing. The record view and the pages do not read the two events yet.
 
-## Open: what "cover the interest" means
+## The interest a budget must cover (the owner, 2026-12-29)
 
 The page gives "the share of the year's interest the budget must cover, by lowering a spending line or raising taxation,
-starting with the one its proposer weighs least". Not built, because two points are left open and both change results:
+starting with the one its proposer weighs least". It left two points open, and the owner answered both:
 
-- **Against what is it measured?** Against nothing (taxes minus spending must reach the share of the interest), against the
-  drafter's own draft (the share is found on top of it), or against last year's budget (found on top of that, so it adds up
-  year after year).
-- **Which line first when all weigh alike** (a government drafting under cohabitation weighs every issue 1)?
+- **Measured on top of the drafter's own draft** ("On top of its draft"). The budget's taxes minus spending must be the
+  draft's plus `budget.interest_covered` times the year's interest. What the draft overspends is still borrowed.
+- **A tie between lines weighed alike** ("Closest to its programme"): the cut or tax rise the drafter's programme is closest
+  to wanting comes first. It is the case of a government drafting under cohabitation, which weighs every issue 1. Where the
+  proposer does weigh the lines, the page's rule stands: the one it weighs least.
+
+As built, `interest_covered` is 0 (none, the default), 0.5 or 1, and any share between them is accepted.
+
+- **The interest** is that of the year being budgeted, on the debt it opens with, as the books will count it.
+- **Each line is taken as far as it goes** before the next: to `max_bill_step` from where it stood, or to 0 or 1. So the
+  cover can undo the draft's own rise of that line. "Closest to wanting" is how far the programme stands from the policy in
+  force in the saving direction (below it for a spending line, above it for taxation); a last tie takes the lower issue.
+- **When the lines cannot find it all** in one budget, they give what they can, the rest is borrowed, and
+  `budget_proposed` says how much is `unmet`. Nothing is carried to the next year except through the debt.
+- **Debt at 0 or below** (savings) has no interest: nothing is found, and the three settings give the same budget.
 
 ## Alternatives set aside
 
 - **Ignoring the setting on a model run**: a run whose config says "budget" and has none.
 - **Hashing the section always** (ADR-048 and ADR-051 moved the three profile versions for settings that were off): it would
   refuse earlier checkpoints for settings that do nothing.
+- **The share measured against nothing** (taxes minus spending must reach it): debt would barely grow once it appeared, so
+  half and all would give nearly the same. **Against last year's budget**: it adds up, and tightens until the debt is
+  repaid.
+- **Among lines weighed alike, the lower issue first** (a government would always raise taxes before any cut) **or an
+  even spread** over the six.
 - **Journaling budgets as bills**: the pages would show them at once, and every count of bills would take them in.
 - **Proposing nothing in a year that changes nothing**: the journal would not say whether the year had a budget.
 - **Reading the policy at the year's opening**: the last record would open a thirty-first year that is never run.
-- **Averaging the policy over the year**: more state to carry, and the budget vote will set a year's lines at its start.
+- **Averaging the policy over the year**: more state to carry, and the budget vote sets a year's lines at its start.
 
 ## Not settled
 

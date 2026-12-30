@@ -193,7 +193,7 @@
      ],
      "ref": {
       "file": "config.py",
-      "line": 1532,
+      "line": 1535,
       "label": null,
       "expect": "# must hold for a config built in code with dataclasses.replace, which never passes"
      }
@@ -574,7 +574,7 @@
      "calls": [],
      "ref": {
       "file": "events.py",
-      "line": 896,
+      "line": 897,
       "label": null,
       "expect": "EVENT_TYPES: dict[str, type[Event]] = {cls.EVENT_TYPE: cls for cls in EVENT_CLASSES}"
      }
@@ -2483,7 +2483,7 @@
    "when": "A bill every 2 ticks; a suspended bill's second reading when due.",
    "who": "The agenda setter (the government under cohabitation, otherwise the president), the assembly, the chamber.",
    "inputs": "Platforms, the president's position, seats, members' chamber positions.",
-   "decision": "Draft: the top 2 priority-weighted gaps, each moved ≤ 0.1 (or the president agent's own bill). Assembly: each seated party votes yes iff the bill brings policy closer to its platform; passes above half the seats. Under cohabitation the president can block a bill that moves policy away from them. First reading only: the chamber reviews, and a majority against suspends the bill for 2 ticks. Then enacted. With the budget on (off by default), ordinary bills leave its six lines alone and, at each year's opening, the assembly votes them in one budget the chamber does not review.",
+   "decision": "Draft: the top 2 priority-weighted gaps, each moved ≤ 0.1 (or the president agent's own bill). Assembly: each seated party votes yes iff the bill brings policy closer to its platform; passes above half the seats. Under cohabitation the president can block a bill that moves policy away from them. First reading only: the chamber reviews, and a majority against suspends the bill for 2 ticks. Then enacted. With the budget on (off by default), ordinary bills leave its six lines alone and, at each year's opening, the assembly votes them in one budget the chamber does not review, which can be made to cover a share of the year's interest (budget.interest_covered).",
    "knobs": [
     [
      "legislation.enabled",
@@ -2522,6 +2522,12 @@
      ""
     ],
     [
+     "budget.interest_covered",
+     "0",
+     "",
+     ""
+    ],
+    [
      "budget.cohabitation_block",
      "false",
      "",
@@ -2553,7 +2559,7 @@
    "refs": [
     {
      "file": "budget.py",
-     "line": 30,
+     "line": 67,
      "label": "year_budget",
      "expect": "def year_budget("
     },
