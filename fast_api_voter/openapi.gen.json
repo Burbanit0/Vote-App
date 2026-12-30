@@ -6881,6 +6881,41 @@
         "title": "LiquidDemocracyResponse",
         "type": "object"
       },
+      "LotDraw": {
+        "additionalProperties": false,
+        "description": "One exact tie a count settled by the seeded lot (engine/utils/tie_lot.py).",
+        "properties": {
+          "picked": {
+            "description": "The name the lot drew.",
+            "title": "Picked",
+            "type": "string"
+          },
+          "place": {
+            "description": "What the draw gave: the election, or a place in the runoff.",
+            "enum": [
+              "winner",
+              "runoff"
+            ],
+            "title": "Place",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The names that tied.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tied",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tied",
+          "picked",
+          "place"
+        ],
+        "title": "LotDraw",
+        "type": "object"
+      },
       "MajorityTyrannyRequest": {
         "additionalProperties": false,
         "description": "Tocqueville's tyranny of the majority across decision rules.",
@@ -7361,6 +7396,21 @@
             ],
             "description": "Did the method elect the Condorcet winner?",
             "title": "Condorcet Consistent"
+          },
+          "lot_draws": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LotDraw"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The draws by lot this method's count made. Filled by /simulate and /profile-simulate only. Null when there was no draw between names: ranked pairs and River report none where the lot only ordered equal duels.",
+            "title": "Lot Draws"
           },
           "majority_satisfaction": {
             "anyOf": [

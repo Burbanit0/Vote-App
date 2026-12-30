@@ -186,6 +186,7 @@ def simulate(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         blank_vote=blank_enabled,
         override_utilities=effective_utilities,
         seed=seed,
+        report_draws=True,
     )
 
     condorcet_winner = result.get("condorcet_winner")
@@ -206,6 +207,7 @@ def simulate(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
             "bayesian_regret":      md.get("bayesian_regret"),
             "majority_satisfaction": md.get("majority_satisfaction"),
             "condorcet_consistent": md.get("condorcet_consistent"),
+            "lot_draws":            md.get("lot_draws"),
         }
         if blank_enabled:
             rule_result = apply_blank_rule(
