@@ -48,7 +48,7 @@ def count_events(events: Sequence[dict[str, Any]]) -> tuple[collections.Counter[
         kind, payload = event["event_type"], event["payload"]
         if kind == "bill_proposed":
             bills[payload["bill_id"]] = False
-        elif kind == "bill_enacted" and payload["bill_id"] in bills:  # a slice of a journal may lack its proposal
+        elif kind == "bill_enacted":
             bills[payload["bill_id"]] = True
         elif kind == "candidacy_declared":
             declared.add(event["citizen_id"])

@@ -1,11 +1,11 @@
 """The reading of the first comparison between rule runs and model runs, as fixed in
 docs/plan/polity/first-comparison.md before its first run.
 
-Usage (from fast_api_voter/):  python scripts/polity_compare_read.py RULE_DIR [AI_DIR]
+Usage (from fast_api_voter/):  python scripts/polity_compare_read.py RULE_DIR [AI_DIR --ai-runs N]
 
 RULE_DIR holds the runs of seeds 3001 to 3200, AI_DIR the model runs of seeds 3001 upward, all made by
 run_polity_flagship.py with --compare. Without AI_DIR: the rule figures, and how far a group of 3, 5 or 10 rule runs
-strays from them, which is the smallest gap that many model runs could show.
+strays from them; the smallest gap that many model runs could show is that or the margin, whichever is larger.
 """
 from __future__ import annotations
 
@@ -62,12 +62,13 @@ def read_run(journal: Path) -> Run:
         json.loads(journal.with_name(name).read_text(encoding="utf-8"))
         for name in ("digest.json", "config.json", "run_metadata.json")
     )
+    records = [meta, *meta.get("resumes", [])]  # a resumed run records the code of each start
     count, assembly = count_events(events)
     trajectory = digest["trajectory"]
     return {
         "seed": config["run"]["seed"], "journal": journal, "events": events, "one": 1,
-        "ai": config["llm"]["enabled"], "label": config["run"]["run_label"], "sha": meta["git_sha"],
-        "dirty": meta["git_dirty"], "done": digest["outcome"] == "completed" and events[-1]["tick"] == LAST_TICK,
+        "ai": config["llm"]["enabled"], "label": config["run"]["run_label"],
+        "shas": {r["git_sha"] for r in records}, "clean": all(r["git_dirty"] is False for r in records), "done": digest["outcome"] == "completed" and events[-1]["tick"] == LAST_TICK,
         "fallbacks": digest["llm_fallbacks"], "enacted": count["enacted"], "bills": count["bills"],
         "won": count["won"], "ran": count["ran"], "eligible": count["eligible"],
         "presidential": [(e["tick"], e["turnout"]) for e in trajectory["elections"]],
@@ -81,8 +82,8 @@ def read_run(journal: Path) -> Run:
 
 def comparable(run: Run, *, ai: bool) -> bool:
     """Finished, made from committed code, on the side's engine and with the comparison setup."""
-    clean = run["done"] and not run["dirty"]
-    return bool(clean and run["ai"] == ai and run["label"].startswith("compare-30y-p100"))
+    sound = run["done"] and run["clean"]
+    return bool(sound and run["ai"] == ai and run["label"].startswith("compare-30y-p100"))
 
 
 def load(folder: Path, *, ai: bool) -> list[Run]:
@@ -131,31 +132,40 @@ def line(name: str, percent: bool, values: Sequence[float]) -> str:
 
 
 def rule_only(rule: list[Run]) -> None:
-    print(f"rule runs: {len(rule)}. Figure, then the half-width of the central 95% of groups of 3, 5 and 10 rule runs")
+    print(f"rule runs: {len(rule)}. Figure, then the smallest gap that 3, 5 and 10 model runs could show")
     everyone = np.arange(len(rule))[None, :]
     matrix = distances(rule, [])
     sizes = [groups_of(n) for n in (3, 5, 10)]
-    for name, num, den, _, percent in READINGS:
+    for name, num, den, margin, percent in READINGS:
         value = figure(rule, everyone, num, den)[0]
         halves = [np.diff(np.nanpercentile(figure(rule, picks, num, den), [2.5, 97.5]))[0] / 2 for picks in sizes]
-        print(line(name, percent, [value, *halves]))
+        print(line(name, percent, [value, *(max(half, margin) for half in halves)]))
     full = mean_distance(matrix, range(len(rule)))
     halves = [
         np.diff(np.percentile([mean_distance(matrix, p) / full for p in picks], [2.5, 97.5]))[0] / 2 for picks in sizes
     ]
-    print(line("distance between runs (ratio)", True, [1.0, *halves]))
+    print(line("distance between runs (ratio)", True, [1.0, *(max(half, VARIETY_MARGIN) for half in halves)]))
+
+
+def spread(runs: Sequence[Run], num: str, den: str) -> float:
+    """The standard deviation between runs of a reading's per-run value."""
+    return float(np.std([r[num] / r[den] for r in runs if r[den]], ddof=1))
 
 
 def print_readings(rule: list[Run], ai: list[Run], same: list[Run]) -> None:
     n = len(ai)
     picks, everyone, ours = groups_of(n), np.arange(len(rule))[None, :], np.arange(n)[None, :]
-    print(f"{n} model runs against {len(rule)} rule runs. model | rule | rule, same seeds | gap | 95% of rule groups")
+    changed = sum(bool(read_initiatives(r["journal"])["rule_changes"]) for r in ai)
+    print(f"{n} model runs against {len(rule)} rule runs; the rules changed in {changed} of the {n} model runs.")
+    print("model | rule | rule, same seeds | gap | 95% of rule groups")
     for name, num, den, margin, percent in READINGS:
         model, base, paired = (
             float(figure(side, rows, num, den)[0]) for side, rows in ((ai, ours), (rule, everyone), (same, ours))
         )
         low, high = (float(v) for v in np.nanpercentile(figure(rule, picks, num, den) - base, [2.5, 97.5]))
         said = "nothing to read" if np.isnan(model - paired) else verdict(model - base, model - paired, low, high, margin)
+        if said in ("higher", "lower") and spread(ai, num, den) > 2 * spread(rule, num, den):
+            said += ", a lead only: the model runs spread more than twice as much as the rule runs"
         print(f"{line(name, percent, [model, base, paired, model - base, low, high])} | {said}")
 
 
@@ -174,8 +184,7 @@ def print_variety(rule: list[Run], ai: list[Run], same: list[Run]) -> None:
 def print_spread(rule: list[Run], ai: list[Run]) -> None:
     print("\nnot read by a verdict: the spread between runs (standard deviation), model | rule")
     for name, num, den, _, percent in READINGS:
-        per_run = ([r[num] / r[den] for r in side if r[den]] for side in (ai, rule))
-        print(line(name, percent, [float(np.std(values, ddof=1)) for values in per_run]))
+        print(line(name, percent, [spread(side, num, den) for side in (ai, rule)]))
     for label, side in (("model", ai), ("rule", rule)):
         labels = diversity({str(r["seed"]): r["archetype"] for r in side}, {})
         failing = Counter(name for r in side for name in r["failed"])
@@ -183,11 +192,15 @@ def print_spread(rule: list[Run], ai: list[Run]) -> None:
 
 
 def window_line(label: str, run: Run, window: range) -> str:
-    """Bills and turnout of the ticks in `window`."""
-    count, assembly = count_events([e for e in run["events"] if e["tick"] in window])
+    """The bills proposed in `window`, whenever they passed, and the turnout of its elections."""
+    proposed, enacted = (
+        {e["payload"]["bill_id"] for e in run["events"] if e["event_type"] == kind and e["tick"] in ticks}
+        for kind, ticks in (("bill_proposed", window), ("bill_enacted", range(LAST_TICK + 1)))
+    )
+    _, assembly = count_events([e for e in run["events"] if e["tick"] in window])
     president = [t for at, t in run["presidential"] if at in window]
     turnouts = (f"{statistics.mean(t):.1%}" if t else "no election" for t in (president, assembly))
-    return (f"{label:5} bills passed {count['enacted']}/{count['bills']}; turnout, president {next(turnouts)}, "
+    return (f"{label:5} bills passed {len(proposed & enacted)}/{len(proposed)}; turnout, president {next(turnouts)}, "
             f"assembly {next(turnouts)}")
 
 
@@ -220,12 +233,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("rule_dir", type=Path)
     parser.add_argument("ai_dir", type=Path, nargs="?")
+    parser.add_argument("--ai-runs", type=int, choices=(3, 5, 10), help="the size fixed at the go")
     args = parser.parse_args()
     rule = load(args.rule_dir, ai=False)
     if args.ai_dir is None:
         return rule_only(rule)
     ai = load(args.ai_dir, ai=True)
-    if len({r["sha"] for r in (*rule, *ai)}) != 1:
+    if len(ai) != args.ai_runs:
+        raise SystemExit(f"{args.ai_dir}: {len(ai)} model runs, --ai-runs {args.ai_runs}: no verdict before all are in")
+    if len(set().union(*(r["shas"] for r in (*rule, *ai)))) != 1:
         raise SystemExit("the runs were not all made on one commit")
     compare(rule, ai)
 

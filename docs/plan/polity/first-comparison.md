@@ -25,13 +25,14 @@ Smallest gap each size can show (points are percentage points):
 |---|---:|---:|---:|
 | bills passed | 18 points | 14 points | 10 points |
 | turnout | 6 points | 5 points | 3 points |
-| number of parties (effective) | 0.30 | 0.23 | 0.16 |
+| number of parties (effective) | 0.30 | 0.25 | 0.25 |
 | presidents re-elected when they run | 30 points | 23 points | 16 points |
 | presidents who run again | 24 points | 17 points | 12 points |
 | variety between societies | 37% | 27% | 18% |
 | runs inside the plausibility band, if 1 rule run in 4 is | only 3 of 3 | 4 of 5 or more | 6 of 10 or more |
 
-A true gap of that size is caught about one time in two; a gap 1.4 times larger, about four times in five. These
+A true gap of that size is caught about one time in two; a gap 1.4 times larger, about four times in five (for parties at
+5 and 10 runs the limit is the margin, 0.25, not the size). These
 figures come from how much 150 rule runs of version 19 differ from each other
 ([oriented-issues test](orient-issues-test.md), coalition rules **on**). The comparison's rule side has them off, which
 was not measured. **The rule side is run first and prints the real figures before any GPU time**, so you can still change
@@ -79,7 +80,7 @@ the 200. The **gap** is AI minus the figure of all 200 rule runs.
 | verdict | when |
 |---|---|
 | **higher** or **lower** | all three: the AI figure falls where fewer than 1 rule group in 20 falls (the outer 2.5% on either side); the gap is larger than the margin; the gap against the rule runs on the AI's own seeds has the same sign |
-| **no visible difference** | the gap is within the margin, and 19 rule groups in 20 are within a band no wider than twice the margin. At these sizes this will rarely happen |
+| **no visible difference** | the gap is within the margin, and 19 rule groups in 20 are within a band no wider than twice the margin. At these sizes this is likely only for the number of parties, at 5 or 10 runs |
 | **not told apart** | anything else. It does **not** mean the same |
 
 | reading | how it is measured | margin |
@@ -94,6 +95,8 @@ the 200. The **gap** is AI minus the figure of all 200 rule runs.
 | variety | mean distance between a side's own runs, against the rule side's (higher: more varied) | 10% |
 
 - There is no "better" or "worse": the question is how they differ.
+- This sets AI runs beside rule runs, which the [state page](polity-state-2026-11.md) rules out for testing a mechanism
+  (runs are compared with each other). Here the comparison is the question you asked; the rule stands elsewhere.
 - Eight readings at 1 in 20 each: about one chance in three that some verdict is luck. **One verdict alone is a lead.**
 - The method assumes AI runs spread like rule runs. If a reading's spread between AI runs is more than twice the rule
   spread, its "higher" or "lower" is reported as a lead only.
@@ -155,16 +158,18 @@ export LLAMA_IMG=polity-llama:ac5b7b693 SPEC="--spec-type draft-mtp -kvu --kv-un
     "$PWD" "$O/ai" "3001 3002 3003 3004 3005" --years 30 --compare
 
 # 3. the reading, and the initiatives of each AI run
-python scripts/polity_compare_read.py "$O/rule" "$O/ai" | tee "$O/reading.txt"
+python scripts/polity_compare_read.py "$O/rule" "$O/ai" --ai-runs 5 | tee "$O/reading.txt"
 for s in 3001 3002 3003 3004 3005; do python scripts/polity_initiatives.py "$O/ai/seed$s" > "$O/initiatives-$s.txt"; done
 ```
 
 - **Time.** An estimate: no 30-year run with the forum has been made. GPU-7c and GPU-8 took 1 h 54 and 2 h 03 without
   it, and GPU-4's forum doubled an 8-year run (65 minutes against 31). If the first AI run passes 6 hours, stop and ask.
-- **A stopped run** is continued with the same command. **A run that fails its health checks** (ADR-052, as for GPU-8) is
-  kept, reported, and run again once on the same seed. No seed is replaced.
+- **A stopped AI run** is continued with the same command. If the rule side is stopped, delete `$O/rule` and start it
+  again. **An AI run that fails its health checks** (ADR-052, as for GPU-8) is moved out of `$O/ai` (to `$O/failed/`),
+  reported, and run again once from the start on the same seed. No seed is replaced.
 - [`polity_compare_read.py`](../../../fast_api_voter/scripts/polity_compare_read.py) holds the margins and verdict rules
-  above, and refuses runs made on different commits, unfinished, or without `--compare`.
+  above, and refuses runs made on different commits (resumes included), unfinished, or without `--compare`, and an
+  AI side that is not yet complete.
 - **Seen before these rules were written:** the earlier AI runs (none in this setup), and one rule run in this setup on
   seed 42, outside the test, to time it and to check that the scripts read it.
 - A rule, margin or size changed after a result is a dated amendment here, with the reason.
