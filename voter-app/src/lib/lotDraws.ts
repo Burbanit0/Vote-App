@@ -71,8 +71,9 @@ export function drawsByRule(
       const key = keyOf(draw);
       if (skip.has(key)) continue;
       const seen = out.get(key);
-      if (seen) seen.rules.push(rule);
-      else out.set(key, { key, draw, rules: [rule] });
+      // A method may report the same draw for two of its counts: named once.
+      if (!seen) out.set(key, { key, draw, rules: [rule] });
+      else if (!seen.rules.includes(rule)) seen.rules.push(rule);
     }
   return [...out.values()];
 }

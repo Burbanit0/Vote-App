@@ -48,7 +48,6 @@ const en: TranslationKeys = {
       k1: 'their favourite',
       k2: 'their top two',
       k3: 'all of them',
-      tie: 'Tie',
     },
     anim: {
       replay: 'Replay',

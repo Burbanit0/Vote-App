@@ -4,9 +4,11 @@ import { Play } from 'lucide-react';
 import { useInstrumentCtx } from '../playground/PlaygroundController';
 import MethodReplayModal from '../playground/MethodReplayModal';
 import { useVotingLabels } from '../../hooks/useVotingLabels';
-import { LEADER_RULES, EXTRA_RULES, hasFixedWinner } from '../../lib/scorecard';
+import { LEADER_RULES, EXTRA_RULES, hasFixedWinner, winnersByRule } from '../../lib/scorecard';
 import NoFixedWinner from '../playground/NoFixedWinner';
-import { ruleWinner, type Rule } from '../../lib/playgroundVoting';
+import type { Rule } from '../../lib/playgroundVoting';
+import type { LotDraw } from '../../lib/lotDraws';
+import LotDraws from '../playground/LotDraws';
 import { getMethodInfo, methodAnalogy, type Lang } from '../../lib/methodInfo';
 import { candidateColor as candColor, textTone } from '../../lib/palette';
 
@@ -22,6 +24,14 @@ const MethodGallery: React.FC = () => {
   const { ruleLabels } = useVotingLabels();
   const { votingVoters, leaderCandidates } = useInstrumentCtx();
   const [replayRule, setReplayRule] = useState<Rule | null>(null);
+  const lots: Partial<Record<Rule, LotDraw[]>> = {};
+  const winners = winnersByRule(
+    votingVoters,
+    leaderCandidates,
+    [...LEADER_RULES, ...EXTRA_RULES],
+    undefined,
+    lots
+  );
 
   return (
     <section className="flex flex-col gap-3">
@@ -35,10 +45,7 @@ const MethodGallery: React.FC = () => {
         {[...LEADER_RULES, ...EXTRA_RULES].map((rule) => {
           const info = getMethodInfo(rule)?.[lang];
           const analogy = methodAnalogy(rule, lang);
-          const winIdx =
-            hasFixedWinner(rule) && votingVoters.length && leaderCandidates.length
-              ? ruleWinner(votingVoters, leaderCandidates, rule)
-              : -1;
+          const winIdx = winners[rule] ?? -1;
           const winner = winIdx >= 0 ? leaderCandidates[winIdx] : null;
           return (
             <div
@@ -65,6 +72,7 @@ const MethodGallery: React.FC = () => {
                   </span>
                 )}
               </div>
+              <LotDraws draws={lots[rule]} className="m-0 text-xs font-semibold" />
               {info && (
                 <p className="text-xs leading-relaxed text-muted-foreground">{info.summary}</p>
               )}

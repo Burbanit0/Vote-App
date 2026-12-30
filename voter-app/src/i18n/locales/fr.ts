@@ -46,7 +46,6 @@ const fr = {
       k1: 'son préféré',
       k2: 'ses 2 préférés',
       k3: 'tous',
-      tie: 'Égalité',
     },
     anim: {
       replay: 'Rejouer',

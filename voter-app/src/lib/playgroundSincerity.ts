@@ -43,6 +43,8 @@ export interface SincerityVerdict {
     /** Who wins once your bloc lies — a candidate you prefer to the sincere winner. */
     newWinner: string;
   } | null;
+  /** The draws by lot behind the winners named here; usually none. */
+  draws?: LotDraw[];
 }
 
 export interface SincerityReport {
@@ -91,9 +93,10 @@ export function sincerityProbe(
     // No strategic dilemma exists with fewer than three candidates.
     for (const rule of LEADER_RULES) {
       const scores = computeScores(electorate, cands);
-      const w = ruleWinnerFromRanks(electorateRanks, m, rule, scores, names);
+      const { winner: w, draws } = countWithLot(electorateRanks, m, rule, scores, names);
       verdicts.push({
         rule,
+        draws,
         sincereWinner: w >= 0 ? cands[w].name : '—',
         sincereIsBest: true,
         gain: 0,
@@ -108,16 +111,16 @@ export function sincerityProbe(
   const sincereRow = ranking; // the bloc's sincere ranking (indices best→worst)
 
   // Recompute the winner with the bloc rows overridden by a strategic ballot.
-  const winnerWith = (rule: Rule, stratRank: number[], stratScore: number[] | null): number => {
+  const countBloc = (rule: Rule, stratRank: number[], stratScore: number[] | null) => {
     const ranks = baseRanks.map((r, v) => (v >= blocStart ? stratRank : r));
     const scores = CARDINAL_RULES.has(rule)
       ? baseScores.map((s, v) => (v >= blocStart && stratScore ? stratScore : s))
       : baseScores;
-    return ruleWinnerFromRanks(ranks, m, rule, scores, names);
+    return countWithLot(ranks, m, rule, scores, names);
   };
 
   for (const rule of LEADER_RULES) {
-    const w0 = ruleWinnerFromRanks(baseRanks, m, rule, baseScores, names);
+    const { winner: w0, draws } = countWithLot(baseRanks, m, rule, baseScores, names);
     if (w0 < 0) {
       verdicts.push({ rule, sincereWinner: '—', sincereIsBest: true, gain: 0, temptation: null });
       continue;
@@ -131,9 +134,11 @@ export function sincerityProbe(
         sincereIsBest: true,
         gain: 0,
         temptation: null,
+        draws,
       });
       continue;
     }
+    let lieDraws: LotDraw[] = [];
     let temptation: SincerityVerdict['temptation'] = null;
     let gain = 0;
 
@@ -143,8 +148,9 @@ export function sincerityProbe(
     for (const c of better) {
       const stratRank = [c, ...sincereRow.filter((x) => x !== c && x !== w0), w0];
       const stratScore = cands.map((_, i) => (i === c ? 1 : 0)); // bullet-vote c
-      const w1 = winnerWith(rule, stratRank, stratScore);
+      const { winner: w1, draws: made } = countBloc(rule, stratRank, stratScore);
       if (util[w1] > util[w0] + EPS) {
+        lieDraws = made;
         temptation = { type: 'compromise', voteFor: cands[c].name, newWinner: cands[w1].name };
         gain = util[w1] - util[w0];
         break;
@@ -156,8 +162,9 @@ export function sincerityProbe(
       const fav = ranking[0];
       const stratRank = [fav, ...sincereRow.filter((x) => x !== fav && x !== w0), w0];
       const stratScore = cands.map((_, i) => (i === w0 ? 0 : Math.max(0, util[i] - util[w0])));
-      const w1 = winnerWith(rule, stratRank, stratScore);
+      const { winner: w1, draws: made } = countBloc(rule, stratRank, stratScore);
       if (util[w1] > util[w0] + EPS) {
+        lieDraws = made;
         temptation = { type: 'burying', voteFor: cands[fav].name, newWinner: cands[w1].name };
         gain = util[w1] - util[w0];
       }
@@ -169,6 +176,7 @@ export function sincerityProbe(
       sincereIsBest: temptation === null,
       gain: Math.round(gain * 1000) / 1000,
       temptation,
+      draws: [...draws, ...lieDraws],
     });
   }
 
