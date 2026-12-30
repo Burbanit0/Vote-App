@@ -99,7 +99,9 @@ happens in model runs.
 The two existing measurement scripts are used unmodified. One small script, committed with this page, reads their rows:
 [`polity_orient_read.py`](../../../fast_api_voter/scripts/polity_orient_read.py). It holds the margins above.
 
-`run.sh`, run with `sh` from `fast_api_voter/`, with the backend's Python:
+`run.sh`, run with `sh` from `fast_api_voter/`, with the backend's Python. **From version 21 the profile has the setting
+on**, so at a later commit the "off" arm must say so (`SET="--set citizens.orient_issues=false"`), or run it at the commit
+under [Results](#results):
 
 ```bash
 set -eu

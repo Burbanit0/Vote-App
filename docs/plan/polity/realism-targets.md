@@ -84,6 +84,8 @@ read the turnout band on 1-30.
   difference between the arms one from resampling seeds in pairs. A difference whose interval holds 0 is reported as
   not told apart from nothing on these runs.
 
+Run at version 19's commit; from version 21, add `--set citizens.orient_issues=false` to both lines to draw its societies.
+
 ```bash
 cd fast_api_voter && export PYTHONHASHSEED=0
 ZERO="--set vote.blank_return_gave_up=0 --set vote.blank_return_left=0"

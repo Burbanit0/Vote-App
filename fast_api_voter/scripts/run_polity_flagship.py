@@ -584,7 +584,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--compare", action="store_true",
-        help="ADR-057, with --profile scenario: the same voting settings, coalition rules and press sizes on both engines, "
+        help="ADR-057, with --profile scenario: the same voting settings, coalition rules, press sizes and oriented issues on both engines, "
              "to compare one --engine deterministic run with one --engine llm run; give both the same other options, "
              "except --without forum and --stakeholders, which only the model side has something to turn off or on",
     )

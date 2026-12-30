@@ -100,11 +100,12 @@ def test_a_setting_outside_its_range_is_refused_on_load(setting: str, tmp_path: 
 
 
 _IN_DEBT = 5
-"""A seed whose 60-citizen society owes money at years 4 and 5, and more of it at 5: what the two bankruptcy-ending runs need."""
+"""A seed whose 60-citizen society goes into debt, more at year 5 than at year 4, so the runs here exercise interest and
+the ending. Under version 21's drawn issues, seed 1 only ever runs a surplus."""
 
 
 def _config(
-    tmp_path: Path, *, budget: bool, engine: str = "deterministic", years: int = 8, seed: int = 1, **settings: Any,
+    tmp_path: Path, *, budget: bool, engine: str = "deterministic", years: int = 8, seed: int = _IN_DEBT, **settings: Any,
 ) -> PolityConfig:
     config = flagship_config(
         engine=engine, years=years, population=60, seats=10, seed=seed, output_dir=tmp_path, max_batch_replays=0,
@@ -176,6 +177,7 @@ def test_on_one_budget_a_year_is_voted_the_lines_move_only_with_it_and_the_books
     assert ticks == sorted(set(ticks)) and set(ticks) <= set(range(0, 32, 4))  # never the closing tick's year
     assert len(ticks) >= 6 and any(e["payload"]["passed"] for e in voted)
     assert [e["tick"] for e in _of(events, "budget_status")] == list(range(0, 33, 4))  # booked every year, the last tick's too
+    assert max(e["payload"]["debt"] for e in _of(events, "budget_status")) > 0  # or there is no interest to check
 
     budgets = {e["payload"]["bill_id"] for e in proposed}
     bills = _of(events, "bill_proposed")
@@ -366,21 +368,21 @@ def test_a_resumed_run_keeps_its_books_and_its_budgets(crash_tick: int, tmp_path
         with pytest.raises(KeyboardInterrupt):
             run_simulation(config, run_id="r")
     held = load_checkpoint(tmp_path / "cut" / "r" / "checkpoint.json").state.legislature
-    assert held is not None and held.budget_start is not None and held.debt != 0.0
+    assert held is not None and held.budget_start is not None and held.debt > 0.0
 
     assert _run(config, resume=True) == whole
 
 
 @pytest.mark.behavior("ELE-02")
 def test_a_debt_above_the_ceiling_ends_the_society_and_a_debt_at_it_does_not(tmp_path: Path) -> None:
-    whole, _, _ = _run(_config(tmp_path / "whole", budget=True, seed=_IN_DEBT))
+    whole, _, _ = _run(_config(tmp_path / "whole", budget=True))
     debts = {e["tick"]: e["payload"]["debt"] for e in _of(whole, "budget_status")}
     assert not _of(whole, "society_ended") and 0.0 < debts[16] < debts[20] < _PAGE.bankruptcy_debt
 
-    at, _, _ = _run(_config(tmp_path / "at", budget=True, seed=_IN_DEBT, bankruptcy_debt=debts[16]))
+    at, _, _ = _run(_config(tmp_path / "at", budget=True, bankruptcy_debt=debts[16]))
     assert [(e["tick"], e["payload"]["year"]) for e in _of(at, "society_ended")] == [(20, 5)]  # not at 16: not above it
 
-    config = _config(tmp_path / "above", budget=True, seed=_IN_DEBT, bankruptcy_debt=math.nextafter(debts[16], 0.0))
+    config = _config(tmp_path / "above", budget=True, bankruptcy_debt=math.nextafter(debts[16], 0.0))
     ended = _run(config)
     events, checkpoint, snapshots = ended
     last = events[-1]
@@ -418,7 +420,7 @@ def test_a_debt_above_the_ceiling_ends_the_society_and_a_debt_at_it_does_not(tmp
 
 
 def test_a_crash_on_the_ending_tick_resumes_to_the_same_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    whole = _run(_config(tmp_path / "whole", budget=True, seed=_IN_DEBT, bankruptcy_debt=0.1))
+    whole = _run(_config(tmp_path / "whole", budget=True, bankruptcy_debt=0.1))
     end = whole[0][-1]
     assert end["event_type"] == "society_ended"
     real = engine._phase_legislation
@@ -428,7 +430,7 @@ def test_a_crash_on_the_ending_tick_resumes_to_the_same_end(tmp_path: Path, monk
         if context.tick == end["tick"]:
             raise KeyboardInterrupt
 
-    config = _config(tmp_path / "cut", budget=True, seed=_IN_DEBT, bankruptcy_debt=0.1)
+    config = _config(tmp_path / "cut", budget=True, bankruptcy_debt=0.1)
     with monkeypatch.context() as patched:
         patched.setattr(engine, "TICK_PHASES", tuple(crash if phase is real else phase for phase in engine.TICK_PHASES))
         with pytest.raises(KeyboardInterrupt):
