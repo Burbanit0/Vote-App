@@ -1,17 +1,21 @@
-"""ADR-053, PR 1 of docs/plan/polity/budget.md: the budget's money and its journal."""
+"""ADR-053, docs/plan/polity/budget.md: the budget's money, its journal and the yearly vote."""
 from __future__ import annotations
 
 import dataclasses
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from api.domain.polity.agents import ISSUES
-from api.domain.polity.budget import SPENDING_LINES, TAXATION, year_budget
+from api.domain.polity import run_polity_simulation as engine
+from api.domain.polity.budget import LINES, SPENDING_LINES, TAXATION, draft_budget, year_budget
 from api.domain.polity.checkpoint import config_hash, load_checkpoint
 from api.domain.polity.config import BudgetConfig, PolityConfig, PolityConfigError, load_config, validate_config
+from api.domain.polity.legislation import Legislature
+from api.domain.polity.parties import Party
 from api.domain.polity.profiles import PROFILE_VERSIONS, flagship_config
 from api.domain.polity.run_polity_simulation import run_simulation
 
@@ -35,6 +39,7 @@ def test_the_lines_are_the_pages_five_and_taxation() -> None:
 def test_the_shipped_settings() -> None:
     assert _PAGE == BudgetConfig(
         enabled=False, committed_share=0.7, tax_weight=0.3, interest_rate=0.02, interest_per_year_of_debt=0.015,
+        interest_covered=0.0, cohabitation_block=False,
     )
 
 
@@ -73,7 +78,7 @@ def test_interest_grows_with_the_debt_and_savings_earn_and_cost_nothing() -> Non
 
 
 @pytest.mark.parametrize(
-    "setting", ["committed_share", "tax_weight", "interest_rate", "interest_per_year_of_debt"],
+    "setting", ["committed_share", "tax_weight", "interest_rate", "interest_per_year_of_debt", "interest_covered"],
 )
 def test_a_setting_outside_its_range_is_refused_on_load(setting: str, tmp_path: Path) -> None:
     import yaml
@@ -88,7 +93,7 @@ def test_a_setting_outside_its_range_is_refused_on_load(setting: str, tmp_path: 
 
 def _config(tmp_path: Path, *, budget: bool, engine: str = "deterministic", years: int = 8, **settings: Any) -> PolityConfig:
     config = flagship_config(
-        engine=engine, years=years, population=60, seats=10, seed=2, output_dir=tmp_path, max_batch_replays=0,
+        engine=engine, years=years, population=60, seats=10, seed=1, output_dir=tmp_path, max_batch_replays=0,
         provider=None, workers=1, profile="scenario",
     )
     return dataclasses.replace(config, budget=dataclasses.replace(config.budget, enabled=budget, **settings))
@@ -133,42 +138,205 @@ def _run(config: PolityConfig, run_id: str = "r", **kwargs: Any) -> tuple[list[d
     )
 
 
-def _society(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The journal without the budget's records, and without the ids their lines shift."""
-    return [{k: v for k, v in e.items() if k != "event_id"} for e in events if e["event_type"] != "budget_status"]
+def _of(events: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
+    return [e for e in events if e["event_type"] == kind]
 
 
-def test_on_the_society_is_the_same_and_the_books_are_the_formulas(tmp_path: Path) -> None:
-    off_events, off_checkpoint, off_snapshots = _run(_config(tmp_path / "off", budget=False))
-    on_events, on_checkpoint, on_snapshots = _run(_config(tmp_path / "on", budget=True))
+def test_off_no_budget_is_voted_and_ordinary_bills_move_the_lines(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def never(*_: Any) -> None:
+        raise AssertionError("a budget was voted with the budget off")
 
-    assert not any(e["event_type"] == "budget_status" for e in off_events)
-    assert not {"budget_start", "debt"} & set(off_checkpoint["legislature"])
-    assert _society(on_events) == _society(off_events)
-    assert on_snapshots == off_snapshots
-    books = on_checkpoint["legislature"]
-    for checkpoint in (off_checkpoint, on_checkpoint):
-        del checkpoint["config_hash"], checkpoint["next_event_id"]
-    start, debt = books.pop("budget_start"), books.pop("debt")
-    assert on_checkpoint == off_checkpoint
+    monkeypatch.setattr(engine, "_vote_budget", never)
+    events, checkpoint, _ = _run(_config(tmp_path, budget=False))
+    assert not [e for e in events if e["event_type"].startswith("budget_")]
+    assert not {"budget_start", "debt"} & set(checkpoint["legislature"])
+    assert any(set(e["payload"]["dimensions"]) & set(LINES) for e in _of(events, "bill_proposed"))
 
-    ledger = [e for e in on_events if e["event_type"] == "budget_status"]
-    policies = [e for e in on_events if e["event_type"] == "policy_status"]
-    assert [e["tick"] for e in ledger] == [e["tick"] for e in policies] == list(range(0, 33, 4))  # the run's last tick opens a year too
-    assert any(e["payload"]["policy"] != start for e in policies), "no law moved policy: nothing was tested"
-    assert start == policies[0]["payload"]["policy"]
-    owed = 0.0
-    for entry, policy in zip(ledger, policies):
-        expected = year_budget(policy["payload"]["policy"], start, owed, _PAGE)
-        assert entry["payload"] == expected._asdict()
-        owed = expected.debt
-    assert debt == owed != 0.0
+
+@pytest.mark.parametrize("covered", [0.0, 0.5, 1.0])
+def test_on_one_budget_a_year_is_voted_the_lines_move_only_with_it_and_the_books_follow(covered: float, tmp_path: Path) -> None:
+    events, checkpoint, _ = _run(_config(tmp_path, budget=True, interest_covered=covered))
+    proposed, voted = _of(events, "budget_proposed"), _of(events, "budget_voted")
+    assert [(e["tick"], e["payload"]["bill_id"]) for e in proposed] == [(e["tick"], e["payload"]["bill_id"]) for e in voted]
+    ticks = [e["tick"] for e in proposed]
+    assert ticks == sorted(set(ticks)) and set(ticks) <= set(range(0, 32, 4))  # never the closing tick's year
+    assert len(ticks) >= 6 and any(e["payload"]["passed"] for e in voted)
+    assert [e["tick"] for e in _of(events, "budget_status")] == list(range(0, 33, 4))  # booked every year, the last tick's too
+
+    budgets = {e["payload"]["bill_id"] for e in proposed}
+    bills = _of(events, "bill_proposed")
+    assert bills and not budgets & {e["payload"]["bill_id"] for e in bills}
+    assert not any(set(e["payload"]["dimensions"]) & set(LINES) for e in bills)
+    assert not budgets & {e["payload"]["bill_id"] for e in _of(events, "bill_reviewed")}  # the chamber reads no budget
+
+    start = checkpoint["legislature"]["budget_start"]
+    policy, owed, proposals = list(start), 0.0, {}
+    for event in events:
+        kind, payload = event["event_type"], event["payload"]
+        if kind == "policy_status":
+            assert payload["policy"] == policy
+        elif kind == "budget_status":
+            expected = year_budget(policy, start, owed, _PAGE)
+            assert payload == expected._asdict()
+            owed = expected.debt
+        elif kind == "budget_proposed":
+            assert set(payload["dimensions"]) <= set(LINES)
+            assert all(abs(new - old) <= 0.1 + 1e-12 for new, old in zip(payload["proposal"], payload["status_quo"]))
+            proposals[payload["bill_id"]] = payload
+        elif (kind == "budget_voted" and payload["passed"]) or kind == "bill_enacted":
+            law = proposals[payload["bill_id"]] if kind == "budget_voted" else {
+                "dimensions": payload["dimensions"], "proposal": payload["new_values"]}
+            for d, value in zip(law["dimensions"], law["proposal"]):
+                policy[d] = value
+    assert checkpoint["legislature"]["debt"] == owed != 0.0
+    assert checkpoint["legislature"]["policy"] == policy
+
+
+def test_a_budget_that_fails_leaves_last_years_lines(tmp_path: Path) -> None:
+    config = _config(tmp_path, budget=True)
+    nothing_passes = dataclasses.replace(config.legislation, assembly_majority_ratio=1.0, block_override_ratio=0.0)
+    events, checkpoint, _ = _run(dataclasses.replace(config, legislation=nothing_passes))
+    voted = _of(events, "budget_voted")
+    assert voted and not any(e["payload"]["passed"] for e in voted)
+    start = checkpoint["legislature"]["budget_start"]
+    assert [checkpoint["legislature"]["policy"][d] for d in LINES] == [start[d] for d in LINES]
+    assert [e["payload"] for e in _of(events, "budget_status")][-1] == {"spending": 1.0, "revenue": 1.0, "interest": 0.0, "debt": 0.0}
+
+
+def _vote(
+    *, aim: float = 0.9, coalition: tuple[int, ...] = (0,), agreement: dict[int, int] | None = None, debt: float = 0.0,
+    **settings: Any,
+) -> tuple[Legislature, list[Any]]:
+    """One budget vote, from a policy at 0.5: party 0 (8 seats of 12) wants `aim` everywhere, party 1 (4 seats) and the
+    president want 0. The president's party is outside the coalition (cohabitation), so party 0 drafts."""
+    config = load_config()
+    config = dataclasses.replace(
+        config,
+        legislation=dataclasses.replace(config.legislation, block_override_ratio=settings.pop("override", 0.0)),
+        budget=dataclasses.replace(config.budget, enabled=True, **settings),
+    )
+    written: list[Any] = []
+    journal = SimpleNamespace(write_event=lambda *, tick, event, citizen_id=None: written.append(event))
+    n = len(ISSUES)
+    parties = [Party(party_id=0, platform=(aim,) * n), Party(party_id=1, platform=(0.0,) * n)]
+    president = SimpleNamespace(citizen_id=7, party_affiliation=2, revealed_position=(0.0,) * n, issue_priorities=(1 / n,) * n)
+    legislature = Legislature(
+        policy=(0.5,) * n, seats={0: 8, 1: 4}, votes={0: 0.6, 1: 0.4}, coalition=coalition, agreement=agreement,
+        budget_start=(0.5,) * n, debt=debt,
+    )
+    engine._vote_budget(
+        SimpleNamespace(config=config, journal=journal, tick=4), SimpleNamespace(parties=parties), legislature, president,  # type: ignore[arg-type]
+    )
+    return legislature, written
+
+
+@pytest.mark.parametrize(
+    ("settings", "outcome", "enacted"),
+    [
+        ({}, {}, True),
+        ({"cohabitation_block": True}, {"blocked": 1}, False),
+        ({"cohabitation_block": True, "override": 0.6}, {"overridden": 1}, True),
+    ],
+)
+def test_the_president_blocks_a_budget_only_when_the_setting_says_so(
+    settings: dict[str, Any], outcome: dict[str, int], enacted: bool
+) -> None:
+    legislature, written = _vote(**settings)
+    proposed, voted = written
+    assert (proposed.agenda_setter, proposed.proposer, proposed.dimensions) == ("government", 0, sorted(LINES))
+    assert proposed.proposal == pytest.approx([0.6] * len(LINES))  # every line, a step each, and no other issue
+    assert voted.payload() == {"bill_id": 1, "yes_seats": 8, "no_seats": 4, "yes_parties": [0], "passed": 1, **outcome}
+    assert legislature.policy == tuple(0.6 if enacted and d in LINES else 0.5 for d in range(len(ISSUES)))
+
+
+def test_a_partner_leaves_when_a_budget_passes_against_a_line_it_owns() -> None:
+    welfare = next(d for d, issue in enumerate(ISSUES) if issue.name == "welfare")
+    legislature, written = _vote(coalition=(0, 1), agreement={welfare: 1})
+    assert [event.EVENT_TYPE for event in written][:3] == ["budget_proposed", "budget_voted", "coalition_ruptured"]
+    assert written[2].leavers == [1] and legislature.coalition == (0,)
+
+
+def test_a_drafter_already_at_its_aim_still_puts_the_unchanged_budget_to_a_vote() -> None:
+    legislature, (proposed, voted) = _vote(aim=0.5)
+    assert proposed.dimensions == [] and proposed.proposal == []
+    assert (voted.passed, legislature.policy) == (0, (0.5,) * len(ISSUES))
+
+
+_PUBLIC_SPENDING, _WELFARE = SPENDING_LINES[0], SPENDING_LINES[1]
+
+
+def _balance(lines: list[float] | tuple[float, ...]) -> float:
+    """Taxes minus spending of a budget, from the 0.5 everywhere the vote above starts at."""
+    books = year_budget(lines, (0.5,) * len(ISSUES), 0.0, _PAGE)
+    return float(books.revenue - books.spending)
+
+
+def _proposed(proposed: Any) -> list[float]:
+    values = dict(zip(proposed.dimensions, proposed.proposal))
+    return [values.get(d, 0.5) for d in range(len(ISSUES))]
+
+
+@pytest.mark.parametrize("covered", [0.0, 0.5, 1.0])
+def test_none_half_or_all_of_the_interest_is_found_on_top_of_the_drafters_own_draft(covered: float) -> None:
+    interest = 0.035  # on a year of budget of debt
+    _, (own, _voted) = _vote(debt=1.0, interest_covered=0.0)
+    _, (proposed, _voted) = _vote(debt=1.0, interest_covered=covered)
+    assert _balance(_proposed(proposed)) - _balance(_proposed(own)) == pytest.approx(covered * interest)
+    assert _balance(_proposed(own)) == pytest.approx(0.0)  # the draft itself: every line up a step
+    assert proposed.payload().get("unmet") is None
+
+
+@pytest.mark.parametrize("debt", [0.0, -1.0])
+def test_without_debt_there_is_nothing_to_cover(debt: float) -> None:
+    _, none = _vote(debt=debt, interest_covered=0.0)
+    _, everything = _vote(debt=debt, interest_covered=1.0)
+    assert [event.payload() for event in everything] == [event.payload() for event in none]
+
+
+def test_what_the_lines_cannot_find_in_one_budget_is_journaled_and_borrowed() -> None:
+    _, (proposed, _voted) = _vote(debt=10.0, interest_covered=1.0)  # interest 1.7 years of budget
+    assert proposed.dimensions == sorted(LINES) and proposed.proposal == pytest.approx([0.6] + [0.4] * 5)
+    # taxation stays where the draft already put it, at its step up; the five lines go from a step up to a step down
+    assert proposed.unmet == pytest.approx(1.7 - 0.12)
+
+
+def test_no_line_is_pushed_outside_zero_and_one() -> None:
+    low = tuple(0.95 if d == TAXATION else 0.05 for d in range(len(ISSUES)))
+    budget, unmet = draft_budget(low, low, (1.0,) * len(ISSUES), 1.0, 0.1, _PAGE)
+    assert [budget[d] for d in LINES] == [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    assert unmet == pytest.approx(1.0 - 0.05 * 0.6 - 5 * 0.05 * 0.12)
+
+
+def _cuts(aim: dict[int, float], weights: dict[int, float], need: float) -> dict[int, float]:
+    """What covering `need` moves on top of the draft, from 0.5 everywhere."""
+    policy = (0.5,) * len(ISSUES)
+    target = tuple(aim.get(d, 0.5) for d in range(len(ISSUES)))
+    weighed = tuple(weights.get(d, 1.0) for d in range(len(ISSUES)))
+    drafted, _ = draft_budget(policy, target, weighed, 0.0, 0.1, _PAGE)
+    covered, _ = draft_budget(policy, target, weighed, need, 0.1, _PAGE)
+    return {d: round(covered[d] - drafted[d], 9) for d in LINES if covered[d] != drafted[d]}
+
+
+def test_among_lines_weighed_alike_the_move_the_programme_is_closest_to_wanting_comes_first() -> None:
+    # A programme that wants a little less welfare, the same taxes and more of every other line. Welfare is cut first (its
+    # draft already went to 0.45, so 0.05 is left: 0.006 of money); then taxation, which it is indifferent to; then public
+    # spending, the line it wants raised least.
+    aim = {d: 0.8 for d in SPENDING_LINES} | {_WELFARE: 0.45, _PUBLIC_SPENDING: 0.55}
+    assert _cuts(aim, {}, 0.006) == {_WELFARE: -0.05}
+    assert _cuts(aim, {}, 0.018) == {_WELFARE: -0.05, TAXATION: 0.02}
+    assert _cuts(aim, {}, 0.078) == {_WELFARE: -0.05, TAXATION: 0.1, _PUBLIC_SPENDING: -0.1}
+    # A programme that wants higher taxes finds the money there first; one that wants them no higher, last.
+    assert _cuts({TAXATION: 0.55}, {}, 0.03) == {TAXATION: 0.05}
+    assert list(_cuts({TAXATION: 0.45}, {}, 0.012)) == [_PUBLIC_SPENDING]  # all else tied: the lower issue
+
+
+def test_a_drafter_that_weighs_the_lines_cuts_the_one_it_weighs_least_whatever_its_programme_wants() -> None:
+    aim = {_WELFARE: 0.3, _PUBLIC_SPENDING: 0.9}
+    assert list(_cuts(aim, {_PUBLIC_SPENDING: 0.0}, 0.006)) == [_PUBLIC_SPENDING]
 
 
 @pytest.mark.parametrize("crash_tick", [21, 24])
-def test_a_resumed_run_keeps_its_books(crash_tick: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from api.domain.polity import run_polity_simulation as engine
-
+def test_a_resumed_run_keeps_its_books_and_its_budgets(crash_tick: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     whole = _run(_config(tmp_path / "whole", budget=True))
     real = engine._phase_legislation
 
