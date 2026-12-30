@@ -96,4 +96,6 @@ As built, `interest_covered` is 0 (none, the default), 0.5 or 1, and any share b
   strict JSON reader rejects. No cap is set, since that would be a limit on the debt.
 - **The committed share sets a slope, not a floor.** A society whose five lines start above 0.5 on average and are all cut
   to 0 would spend less than the committed share. The counts see nothing near such cuts.
+- **No diversity measurement yet** (the page's E9), and nothing shows that the vote gives plausible results: that is the
+  test's work, whose rules are still to be written.
 - Who reacts, the screen, the test's rules and the bankruptcy ending: the pull requests that follow.
