@@ -421,7 +421,7 @@ const blankRunoff = (fixtureJson as { blankRunoffScenarios: Scenario[] }).blankR
 
 describe('engine parity — two-round with the Blank in the field', () => {
   it('matches the backend on every profile, ties and all', () => {
-    expect(blankRunoff.length).toBe(300);
+    expect(blankRunoff).toHaveLength(300);
     expect(exhaustiveMismatchesFor(blankRunoff, 'two_round')).toEqual([]);
   });
 });

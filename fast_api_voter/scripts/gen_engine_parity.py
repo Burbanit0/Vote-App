@@ -712,7 +712,7 @@ def generate_blank_runoff_scenarios() -> list[dict]:
     engines draw over the names), from its own stream, so no other block's ballots move."""
     rng = random.Random(f"{SEED}:blank-runoff")
     cands = ["Ann", "Bea", "Cat", "Blank"]
-    scenarios = []
+    scenarios: list[dict[str, Any]] = []
     for _ in range(300):
         ballots = [rng.sample(cands, len(cands)) for _ in range(rng.randint(3, 25))]
         scenarios.append({"candidates": cands, "ballots": ballots, "winners": {"two_round": get_two_round_winner(ballots)}})
