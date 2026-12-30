@@ -51,7 +51,7 @@ def test_the_registry_reproduces_the_sets_three_modules_kept_by_hand() -> None:
         "confidence_vote_result", "petition_expired", "recalled", "sortition_rotation", "chamber_deliberation",
     } | {"opinion_dynamics_step", "emotions_updated", "engagement_updated"} | {  # S4.3 and S4.2, after the lists were retired
         "bill_proposed", "bill_voted", "bill_blocked", "bill_reviewed", "bill_enacted", "policy_status",
-        "budget_status", "budget_proposed", "budget_voted",  # ADR-053
+        "budget_status", "budget_proposed", "budget_voted", "society_ended",  # ADR-053
     } | {"agent_turn", "vote_intention_poll"} | {"constitution_amended", "amendment_proposed", "amendment_vote", "amendment_resolved", "forum_post", "referendum_held", "extra_legal_act", "campaign_run"} | {  # ADR-014, ADR-015, ADR-016, ADR-020, ADR-022, ADR-023
         "party_founded", "party_dissolved",  # ADR-018: flagged institutional since #705, but never registered until now
         "citizen_replaced",  # ADR-035
@@ -72,6 +72,7 @@ def test_the_registry_reproduces_the_sets_three_modules_kept_by_hand() -> None:
         "constitution_amended", "amendment_proposed", "amendment_resolved", "referendum_held", "extra_legal_act",
         "campaign_run", "party_founded", "party_dissolved",
         "coalition_ruptured",  # ADR-042
+        "society_ended",  # ADR-053
     }
     assert PRESIDENT_ELECTION_OUTCOMES == {"elected", "election_no_winner", "election_invalidated"}
     assert LLM_DECISION_EVENT_TYPES == set(LLM_DECISION_TYPES) | {"agent_turn", "amendment_vote", "forum_post", "stakeholder_turn", "press_chosen", "press_news"}  # the golden run has no agent

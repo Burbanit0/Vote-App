@@ -380,6 +380,9 @@ budget:
   interest_covered: 0.0         # part des intérêts de l'année que le budget doit trouver en plus du
                                 #   projet de son auteur (baisse d'une ligne ou hausse de la fiscalité) ;
                                 #   0 (aucune), 0.5 et 1 (tout) seront testés
+  bankruptcy_debt: 5.0          # dette au-delà de laquelle l'État est en faillite et la simulation
+                                #   s'arrête (fin de la société), en années du budget de départ.
+                                #   5 = 200 % du PIB, budget à 40 % du PIB (choix du propriétaire)
   cohabitation_block: false     # true = en cohabitation, le président peut bloquer le budget
                                 #   (second bras du test ; la chambre ne l'examine jamais)
 

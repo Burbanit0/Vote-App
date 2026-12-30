@@ -205,6 +205,7 @@ from api.domain.polity.events import (
     RepresentativeResponse,
     ScandalOccurred,
     SnapElectionTriggered,
+    SocietyEnded,
     SortitionRotation,
     StakeholdersDrawn,
     StakeholderTurnTaken,
@@ -619,6 +620,10 @@ def run_simulation(
     journal, and an interrupted run still leaves an exploitable JSONL with
     no half-written `.duckdb` beside it.
 
+    With `budget.enabled`, a run stops short of its last tick when the state goes
+    bankrupt (ADR-053): `society_ended` is then the journal's last line, and a
+    resume runs no further tick.
+
     `resume` (Phase 3, plan-flagship-30y-run.md): a per-tick checkpoint
     (`checkpoint.json`, beside `events.jsonl`) makes a multi-day sequential
     run (Phase 2's own conclusion: this simulator does not run concurrent)
@@ -759,6 +764,8 @@ def run_simulation(
         if config.social_graph.evolving and state.graph is None:  # ADR-036: a new run starts from the generated ties
             state.graph = graph
         for tick in range(first_tick, clock.total_ticks + 1):
+            if _bankrupt(state.legislature, config):  # ADR-053: the society ended, here or before the resume
+                break
             if state.graph is not None and state.graph is not graph:  # the ties moved (or were restored): read them as they stand
                 graph, edges = state.graph, NeighbourEdges.from_graph(state.graph)
             tick_start_time = time.monotonic()
@@ -776,6 +783,8 @@ def run_simulation(
             )
             for phase in TICK_PHASES:
                 phase(context, state)
+                if _bankrupt(state.legislature, config):  # ADR-053: nothing happens after the books that end it
+                    break
             # Phase 3: checkpoint AFTER every tick's phases are fully done and
             # journaled, never mid-tick -- a resume always restarts a tick
             # from its own beginning (see truncate_journal's own docstring),
@@ -1515,13 +1524,9 @@ def _phase_legislation(context: TickContext, state: TickState) -> None:
     legislature, tick = state.legislature, context.tick
     if legislature is None:
         return
-    if is_snapshot_tick(tick, context.config.run.ticks_per_year):
-        fit = congruence(state.citizens, legislature.policy)
-        context.journal.write_event(
-            tick=tick, citizen_id=None,
-            event=PolicyStatus(policy=list(legislature.policy), median_distance=fit.median_distance, mean_citizen_distance=fit.mean_citizen_distance),
-        )
-        _book_year(context, legislature)
+    _yearly_status(context, state, legislature)
+    if _bankrupt(legislature, context.config):
+        return
     president = next((h for h in current_office_holders(state.citizens, Office.PRESIDENT) if h.revealed_position is not None), None)
     if legislature.seats is None or president is None:
         return
@@ -1534,6 +1539,18 @@ def _phase_legislation(context: TickContext, state: TickState) -> None:
         _read_bill(context, state, legislature, president, suspended, reading=2)
 
 
+def _yearly_status(context: TickContext, state: TickState, legislature: Legislature) -> None:
+    """Once a year: how far the policy in force stands from the citizens, then the books (ADR-053)."""
+    if not is_snapshot_tick(context.tick, context.config.run.ticks_per_year):
+        return
+    fit = congruence(state.citizens, legislature.policy)
+    context.journal.write_event(
+        tick=context.tick, citizen_id=None,
+        event=PolicyStatus(policy=list(legislature.policy), median_distance=fit.median_distance, mean_citizen_distance=fit.mean_citizen_distance),
+    )
+    _book_year(context, legislature)
+
+
 def _book_year(context: TickContext, legislature: Legislature) -> None:
     """ADR-053: close the year just ended, on the policy it ends on (before this tick's bill); tick 0, with no rise and no
     debt, is the balanced opening."""
@@ -1542,6 +1559,19 @@ def _book_year(context: TickContext, legislature: Legislature) -> None:
     books = year_budget(legislature.policy, legislature.budget_start, legislature.debt, context.config.budget)
     legislature.debt = books.debt
     context.journal.write_event(tick=context.tick, citizen_id=None, event=BudgetStatus(**books._asdict()))
+    if _bankrupt(legislature, context.config):
+        context.journal.write_event(
+            tick=context.tick, citizen_id=None,
+            event=SocietyEnded(
+                year=context.tick // context.config.run.ticks_per_year, cause="bankruptcy",
+                debt=legislature.debt, ceiling=context.config.budget.bankruptcy_debt,
+            ),
+        )
+
+
+def _bankrupt(legislature: Legislature | None, config: PolityConfig) -> bool:
+    """ADR-053: with a budget, the debt is above the ceiling. Both are checkpointed, so a resume reads the same answer."""
+    return legislature is not None and legislature.budget_start is not None and legislature.debt > config.budget.bankruptcy_debt
 
 
 def _vote_budget_if_due(context: TickContext, state: TickState, legislature: Legislature, president: Citizen) -> None:

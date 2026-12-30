@@ -368,6 +368,9 @@ class BudgetConfig:
     """The share of the year's interest the budget must find on top of its drafter's own draft: 0 (none), 0.5 and 1 are tested."""
     cohabitation_block: bool
     """Under cohabitation the president may block the yearly budget, as a bill. Off; the second arm of the test."""
+    bankruptcy_debt: float
+    """A debt above this, in years of the starting budget, bankrupts the state and ends the run. 5 (the owner's): 200% of
+    GDP with a budget of 40% of GDP."""
 
 
 @dataclass(frozen=True)
@@ -1145,6 +1148,13 @@ def _parse_legislation(raw: dict[str, Any]) -> LegislationConfig:
     )
 
 
+def _parse_bankruptcy_debt(s: dict[str, Any]) -> float:
+    debt = float(_get(s, "budget", "bankruptcy_debt", (int, float)))
+    if not 0.0 < debt < math.inf:
+        raise PolityConfigError(f"'budget.bankruptcy_debt': must be a positive finite number, got {debt}")
+    return debt
+
+
 def _parse_budget(raw: dict[str, Any]) -> BudgetConfig:
     s = _section(raw, "budget")
     return BudgetConfig(
@@ -1155,6 +1165,7 @@ def _parse_budget(raw: dict[str, Any]) -> BudgetConfig:
         interest_per_year_of_debt=_get_ratio(s, "budget", "interest_per_year_of_debt"),
         interest_covered=_get_ratio(s, "budget", "interest_covered"),
         cohabitation_block=_get(s, "budget", "cohabitation_block", bool),
+        bankruptcy_debt=_parse_bankruptcy_debt(s),
     )
 
 

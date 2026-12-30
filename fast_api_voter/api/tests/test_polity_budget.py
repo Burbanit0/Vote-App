@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -13,10 +14,17 @@ from api.domain.polity.agents import ISSUES
 from api.domain.polity import run_polity_simulation as engine
 from api.domain.polity.budget import LINES, SPENDING_LINES, TAXATION, draft_budget, year_budget
 from api.domain.polity.checkpoint import config_hash, load_checkpoint
+from api.domain.polity.explorer_workers import (
+    ExplorerContext, list_polity_runs, polity_citizen, polity_run_frames, polity_run_overview, polity_run_record,
+)
 from api.domain.polity.config import BudgetConfig, PolityConfig, PolityConfigError, load_config, validate_config
+from api.domain.polity.indexer import index_events
+from api.domain.polity.journal_invariants import check_journal
 from api.domain.polity.legislation import Legislature
 from api.domain.polity.parties import Party
 from api.domain.polity.profiles import PROFILE_VERSIONS, flagship_config
+from api.domain.polity.run_catalog import RunCache, RunRoot, load_run
+from api.domain.polity.run_digest import build_digest
 from api.domain.polity.run_polity_simulation import run_simulation
 
 _PAGE = load_config().budget
@@ -39,7 +47,7 @@ def test_the_lines_are_the_pages_five_and_taxation() -> None:
 def test_the_shipped_settings() -> None:
     assert _PAGE == BudgetConfig(
         enabled=False, committed_share=0.7, tax_weight=0.3, interest_rate=0.02, interest_per_year_of_debt=0.015,
-        interest_covered=0.0, cohabitation_block=False,
+        interest_covered=0.0, cohabitation_block=False, bankruptcy_debt=5.0,
     )
 
 
@@ -355,3 +363,85 @@ def test_a_resumed_run_keeps_its_books_and_its_budgets(crash_tick: int, tmp_path
     assert held is not None and held.budget_start is not None and held.debt != 0.0
 
     assert _run(config, resume=True) == whole
+
+
+@pytest.mark.behavior("ELE-02")
+def test_a_debt_above_the_ceiling_ends_the_society_and_a_debt_at_it_does_not(tmp_path: Path) -> None:
+    whole, _, _ = _run(_config(tmp_path / "whole", budget=True))
+    debts = {e["tick"]: e["payload"]["debt"] for e in _of(whole, "budget_status")}
+    assert not _of(whole, "society_ended") and 0.0 < debts[16] < debts[20] < _PAGE.bankruptcy_debt
+
+    at, _, _ = _run(_config(tmp_path / "at", budget=True, bankruptcy_debt=debts[16]))
+    assert [(e["tick"], e["payload"]["year"]) for e in _of(at, "society_ended")] == [(20, 5)]  # not at 16: not above it
+
+    config = _config(tmp_path / "above", budget=True, bankruptcy_debt=math.nextafter(debts[16], 0.0))
+    ended = _run(config)
+    events, checkpoint, snapshots = ended
+    last = events[-1]
+    assert (last["event_type"], last["tick"], last["citizen_id"]) == ("society_ended", 16, None)
+    assert last["payload"] == {
+        "year": 4, "cause": "bankruptcy", "debt": debts[16], "ceiling": config.budget.bankruptcy_debt,
+    }
+    assert events[:-1] == whole[: len(events) - 1]  # the same society up to its last books
+    assert events[-2]["event_type"] == "budget_status" and checkpoint["tick"] == 16
+    assert {json.loads(line)["year"] for line in snapshots.splitlines()} == set(range(5))
+    assert _run(config, resume=True) == ended  # a resume of an ended run runs no further tick
+
+    # what reads a run
+    journal = tmp_path / "above" / "r" / "events.jsonl"
+    assert check_journal(events, config) == []
+    later = {**next(e for e in whole if e["event_type"] == "elected" and e["tick"] > 16), "event_id": len(events)}
+    assert [v.behavior for v in check_journal([*events, later], config)] == ["ELE-02"]
+    digest = build_digest(journal, config, run_id="r", outcome="completed", resume=False)
+    assert digest["ended"] == {"tick": 16, **last["payload"]}
+    assert digest["ticks"]["last_tick_journaled"] == 16 < digest["ticks"]["planned_total"]
+    assert all(term["end_tick"] <= 16 for term in digest["terms"])
+    assert digest["trajectory"]["yearly"]["pressure"][-1] is None
+    assert index_events(events, config).total_ticks == 16
+    loaded = load_run(journal.parent)
+    assert loaded.view.last_tick == 16 and loaded.record()
+
+    explorer = ExplorerContext(roots=(RunRoot("t", tmp_path / "above"),), max_journal_bytes=64_000_000, cache=RunCache(1))
+    listed, status = list_polity_runs(explorer)
+    run = listed["runs"][0]
+    assert (status, run["ticks_reached"], run["ticks_planned"]) == (200, 16, 32)
+    assert polity_run_overview(explorer, run["key"])[1] == 200
+    assert polity_run_frames(explorer, run["key"], 0, None)[1] == 200
+    assert polity_run_record(explorer, run["key"])[1] == 200
+    assert polity_citizen(explorer, run["key"], 0)[1] == 200
+
+
+def test_a_crash_on_the_ending_tick_resumes_to_the_same_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    whole = _run(_config(tmp_path / "whole", budget=True, bankruptcy_debt=0.1))
+    end = whole[0][-1]
+    assert end["event_type"] == "society_ended"
+    real = engine._phase_legislation
+
+    def crash(context: Any, state: Any) -> None:
+        real(context, state)
+        if context.tick == end["tick"]:
+            raise KeyboardInterrupt
+
+    config = _config(tmp_path / "cut", budget=True, bankruptcy_debt=0.1)
+    with monkeypatch.context() as patched:
+        patched.setattr(engine, "TICK_PHASES", tuple(crash if phase is real else phase for phase in engine.TICK_PHASES))
+        with pytest.raises(KeyboardInterrupt):
+            run_simulation(config, run_id="r")
+    assert _run(config, resume=True) == whole
+
+
+def test_without_a_budget_the_ceiling_ends_nothing(tmp_path: Path) -> None:
+    assert _run(_config(tmp_path / "a", budget=False, years=2)) == _run(
+        _config(tmp_path / "b", budget=False, years=2, bankruptcy_debt=-1.0)
+    )
+
+
+@pytest.mark.parametrize("wrong", [0, -5.0, float("inf"), float("nan")])
+def test_a_ceiling_that_is_not_a_positive_number_is_refused_on_load(wrong: float, tmp_path: Path) -> None:
+    import yaml
+
+    raw = load_config().raw
+    path = tmp_path / "polity.yaml"
+    path.write_text(yaml.safe_dump({**raw, "budget": {**raw["budget"], "bankruptcy_debt": wrong}}), encoding="utf-8")
+    with pytest.raises(PolityConfigError, match="bankruptcy_debt"):
+        load_config(path)

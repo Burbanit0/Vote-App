@@ -373,6 +373,11 @@ def _read_json(path: Path) -> dict[str, Any] | None:
     return loaded if isinstance(loaded, dict) else None
 
 
+def _ended(events: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """ADR-053: `ended`, only for a society that ended (bankruptcy), so a short run is not read as a truncated one."""
+    return {"ended": {"tick": e["tick"], **e["payload"]} for e in events if e["event_type"] == "society_ended"}
+
+
 def build_digest(
     journal_path: Path,
     config: PolityConfig,
@@ -402,6 +407,7 @@ def build_digest(
     return {
         "run_id": run_id,
         "outcome": outcome,
+        **_ended(events),
         "error": None if error is None else {"type": type(error).__name__, "message": str(error)},
         "resumed_attempt": resume,
         "elapsed_seconds": None if elapsed_seconds is None else round(elapsed_seconds, 1),

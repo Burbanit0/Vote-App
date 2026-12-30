@@ -27,7 +27,7 @@ accountability, JRN the journal, DET determinism.
 | ID | Invariant | Stated in |
 |---|---|---|
 | ELE-01 | Every legislative result allocates all of the assembly's seats in force (amendments included), or none when no party clears the threshold. | `ballot_and_aggregation.py` (`allocate_seats`) |
-| ELE-02 | Over a run, the presidential outcomes (`elected`, `election_no_winner` or `election_invalidated`) and the legislative results match the electoral calendar: one per election tick, none elsewhere. A pending rerun or snap election replaces the presidential calendar until it resolves, and a successful `refuse_to_leave` cancels that tick's election. | `institutional_clock.py` |
+| ELE-02 | Over a run, the presidential outcomes (`elected`, `election_no_winner` or `election_invalidated`) and the legislative results match the electoral calendar: one per election tick, none elsewhere. A pending rerun or snap election replaces the presidential calendar until it resolves, and a successful `refuse_to_leave` cancels that tick's election. A run that ends early (`society_ended`, ADR-053) has no election after that tick. | `institutional_clock.py` |
 | ELE-03 | A term-limited incumbent is never re-nominated. | `run_polity_simulation.py` (`run_simulation`) |
 | ELE-04 | A barred candidate cannot declare a rupture candidacy. | `run_polity_simulation.py` (`_phase_rupture_candidacies`) |
 | ELE-05 | An `elected` event never carries a `reason`. | `events.py` |
