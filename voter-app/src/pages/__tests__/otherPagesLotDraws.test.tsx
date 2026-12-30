@@ -62,6 +62,10 @@ describe('Découvrir', () => {
     const drawn = drawName(['Pizza', 'Sushi', 'Thaï']);
     expect(draws()).toEqual([`Pizza, Sushi, and Thaï tied; ${drawn} was drawn by lot.`]);
     expect(screen.getByTestId('discover-winner')).toHaveTextContent(drawn);
+    // The count below flags the drawn pile too, though all three hold twelve.
+    const flagged = document.querySelectorAll('.lucide-check');
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0].parentElement).toHaveTextContent(drawn);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { countWithLot } from './lotDraws';
+import { countWithLot, drawsByRule, type LotDraw } from './lotDraws';
 import { mulberry32, ruleWinnerFromRanks, type NamedPt, type Rule } from './playgroundVoting';
 import { drawName, withDraws } from './tieLot';
 import { buildTraceFromBallots } from './voteTrace';
@@ -235,5 +235,13 @@ describe('what the Playground and the replay say', () => {
     expect(Object.keys(lots)).toEqual(['score']);
     for (const behavior of ['sincere', 'strategic'] as const)
       expect(strategicVote(voters, cands, 'score', behavior)!.draws).toEqual(lots.score);
+  });
+});
+
+describe('drawsByRule', () => {
+  it('names a method once when it reports one draw for two of its counts', () => {
+    const draw: LotDraw = { tied: ['Ann', 'Ben'], picked: 'Ann', place: 'winner' };
+    const out = drawsByRule(['borda', 'score'], { borda: [draw, draw], score: [draw] });
+    expect(out.map((o) => o.rules)).toEqual([['borda', 'score']]);
   });
 });
