@@ -145,7 +145,7 @@ depends on that figure (for example: "holds at 1.5 points, not at 3"). Stage 2 a
 ## Commands
 
 `run.sh`, run with `sh` from `fast_api_voter/`, with the backend's Python, on a commit that holds PR #1354
-(`9b482223`) and the new version of the scenario profile.
+(`9b482223`) and version 22 of the scenario profile (PR #1359) or later; `commit.txt` records it.
 
 ```bash
 set -eu
