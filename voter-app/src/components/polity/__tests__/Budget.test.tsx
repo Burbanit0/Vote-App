@@ -45,9 +45,10 @@ const budget = {
   votes: [
     vote(2, {}),
     vote(3, { passed: false, yes_seats: 4, no_seats: 6, agenda_setter: 'government' }),
-    vote(4, { blocked: true, unmet: 0.01, moves: [] }),
+    // a move too small to show is no change
+    vote(4, { blocked: true, unmet: 0.01, moves: [{ issue: 1, before: 0.6, after: 0.60001 }] }),
   ],
-  ended: { tick: 16, year: 4, cause: 'bankruptcy', debt: 5.2, ceiling: 5 },
+  ended: { tick: 16, year: 4, cause: 'bankruptcy', debt: 5.001, ceiling: 5 },
 };
 
 function open(url: string, overview: unknown, ended: string | null = null) {
@@ -79,14 +80,19 @@ describe('the budget screen', () => {
   });
 
   it('says a bankrupt run ended, instead of calling it unfinished', async () => {
-    open('/polity', runOverview('aaaa', { budget }), 'bankruptcy');
+    const timeline = [{ tick: 12, event_type: 'society_ended', details: {} }];
+    open('/polity', runOverview('aaaa', { budget, timeline }), 'bankruptcy');
     expect(await screen.findByTestId('polity-bankruptcy')).toHaveTextContent(
-      'The state went bankrupt at the end of year 4: it owed 5.2 years of budget, more than the 5 years of budget it can carry.'
+      'The state went bankrupt at the end of year 4: it owed 5.01 years of budget, more than the 5 years of budget it can carry.'
     );
     expect(screen.getByTestId('polity-fact-status')).toHaveTextContent('State bankrupt');
     expect(screen.getByTestId('polity-run-picker')).toHaveTextContent('State bankrupt');
     expect(screen.getByTestId('polity-run-picker')).not.toHaveTextContent('unfinished');
     expect(screen.getByTestId('polity-view-budget')).toBeInTheDocument();
+    expect(screen.getByTestId('timeline-legend-bankrupt')).toBeInTheDocument();
+    expect(screen.getByTestId('timeline-events-society')).toHaveTextContent(
+      'the state goes bankrupt'
+    );
   });
 
   it('tells each year’s vote, what it cut or raised and where the books closed', async () => {
@@ -106,6 +112,7 @@ describe('the budget screen', () => {
     expect(await year(4)).toHaveTextContent('It changed nothing.');
     expect(await year(4)).toHaveTextContent('1% of a budget');
     expect(screen.getByTestId('polity-budget-passed')).toHaveTextContent('1 of 3');
+    expect(screen.getByTestId('polity-budget-final-interest')).toHaveTextContent('2%');
     expect(screen.getByTestId('polity-budget-final-debt')).toHaveTextContent('5.2 years of budget');
     expect(screen.getByTestId('polity-budget-debt')).toBeInTheDocument();
     expect(screen.getByTestId('polity-budget-money')).toBeInTheDocument();

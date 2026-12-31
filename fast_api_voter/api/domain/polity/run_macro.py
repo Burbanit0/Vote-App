@@ -242,12 +242,18 @@ def _budget_vote(event: Mapping[str, Any], proposal: Mapping[str, Any], year: in
     )
 
 
+def _ending(events: Sequence[Mapping[str, Any]]) -> Ending | None:
+    return next((
+        Ending(tick=int(e["tick"]), **{key: e["payload"][key] for key in ("year", "cause", "debt", "ceiling")})
+        for e in events if e["event_type"] == "society_ended"
+    ), None)
+
+
 def _budget(events: Sequence[Mapping[str, Any]], ceiling: float | None) -> Budget | None:
     policy: Sequence[float] = ()
     books: list[BudgetBooks] = []
     votes: list[BudgetVote] = []
     proposals: dict[int, Mapping[str, Any]] = {}
-    ended = None
     for event in events:
         kind, tick, payload = event["event_type"], int(event["tick"]), event.get("payload") or {}
         if kind == "policy_status":
@@ -262,10 +268,9 @@ def _budget(events: Sequence[Mapping[str, Any]], ceiling: float | None) -> Budge
         elif kind == "budget_voted":
             # a vote follows the books of its tick, so as many books are closed as its year's number
             votes.append(_budget_vote(event, proposals[payload["bill_id"]], year=len(books)))
-        elif kind == "society_ended":
-            ended = Ending(tick=tick, year=payload["year"], cause=payload["cause"], debt=payload["debt"], ceiling=payload["ceiling"])
     if not books:
         return None
+    ended = _ending(events)
     return Budget(lines=LINES, books=tuple(books), votes=tuple(votes), ceiling=ended.ceiling if ended else ceiling, ended=ended)
 
 

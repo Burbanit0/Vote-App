@@ -14,7 +14,8 @@ const BankruptcyNotice: React.FC<{ ending: components['schemas']['PolityEnding']
     >
       {t('budget.bankruptcy', {
         year: ending.year,
-        debt: debt(ending.debt),
+        // rounded up: a debt just over the ceiling must not print as the ceiling
+        debt: debt(Math.ceil(ending.debt * 100) / 100),
         ceiling: debt(ending.ceiling),
         interpolation: { escapeValue: false },
       })}

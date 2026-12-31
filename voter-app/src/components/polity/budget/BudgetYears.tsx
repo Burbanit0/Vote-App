@@ -22,15 +22,14 @@ const outcomeKey = (vote: BudgetVote): string => {
 /** The lines a budget raised or cut; "would have" when it was not applied. */
 const Moves: React.FC<{ vote: BudgetVote }> = ({ vote }) => {
   const { t, line, level } = useBudgetText();
-  if (vote.moves.length === 0) return <p>{t('budget.noChange')}</p>;
+  // a move too small to show would read "62.3 → 62.3"
+  const shown = vote.moves.filter((m) => level(m.before) !== level(m.after));
+  if (shown.length === 0) return <p>{t('budget.noChange')}</p>;
   const sides = [
-    [
-      applied(vote) ? 'budget.cut' : 'budget.wouldCut',
-      vote.moves.filter((m) => m.after < m.before),
-    ],
+    [applied(vote) ? 'budget.cut' : 'budget.wouldCut', shown.filter((m) => m.after < m.before)],
     [
       applied(vote) ? 'budget.raised' : 'budget.wouldRaise',
-      vote.moves.filter((m) => m.after > m.before),
+      shown.filter((m) => m.after > m.before),
     ],
   ] as const;
   return (

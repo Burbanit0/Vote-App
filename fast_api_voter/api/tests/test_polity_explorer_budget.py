@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 
 import pytest
 
@@ -44,6 +45,10 @@ def test_each_year_has_its_books_and_the_vote_says_what_it_would_move(context: E
     assert budget.lines == list(LINES) and budget.ceiling == 5.0
     assert [b.year for b in budget.books] == list(range(9))
     assert [b.tick for b in budget.books] == [year * 4 for year in range(9)]
+    journal = next(context.roots[0].path.glob("a-budget/events.jsonl")).read_text(encoding="utf-8").splitlines()
+    booked = [e["payload"] for e in map(json.loads, journal) if e["event_type"] == "budget_status"]
+    assert [b.model_dump(include={"spending", "revenue", "interest", "debt"}) for b in budget.books] == booked
+    assert budget.books[-1].interest > 0, "this society is in debt, so it pays interest"
     opening = budget.books[0]
     assert (opening.spending, opening.revenue, opening.debt) == (1.0, 1.0, 0.0)
     assert budget.votes, "an assembly and a president are elected within eight years"

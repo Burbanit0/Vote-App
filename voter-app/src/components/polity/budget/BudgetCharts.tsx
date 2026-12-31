@@ -129,12 +129,10 @@ export const DeficitChart: React.FC<{ budget: PolityBudget }> = ({ budget }) => 
           <YAxis tickFormatter={(v: number) => text.percent(v)} {...axis} />
           <Tooltip
             {...tooltip}
-            formatter={(v, name) => [
-              text.percent(Number(v)),
-              name === 'interest'
-                ? t('budget.interest')
-                : t(Number(v) < 0 ? 'budget.surplus' : 'budget.deficit'),
-            ]}
+            formatter={(v, name) => {
+              const bar = Number(v) < 0 ? 'budget.surplus' : 'budget.deficit';
+              return [text.percent(Number(v)), t(name === 'interest' ? 'budget.interest' : bar)];
+            }}
           />
           <ReferenceLine y={0} stroke={theme.tickFill} />
           <Bar dataKey="deficit" maxBarSize={24} isAnimationActive={false}>
