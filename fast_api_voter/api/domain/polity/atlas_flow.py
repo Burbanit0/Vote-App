@@ -7,14 +7,14 @@ how each citizen voted), so the page says they are not recorded rather than work
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from api.domain.polity.agents import ISSUES
+from api.domain.polity.codebook import PressureAct
 from api.domain.polity.run_explorer import RunView
 from api.domain.polity.run_polity_simulation import TICK_PHASES
-from api.domain.polity.simple_rules import PressureAct
 
 Event = Mapping[str, Any]
 
@@ -24,12 +24,12 @@ PHASE_EVENTS: dict[str, tuple[str, ...]] = {
     "_phase_exogenous_events": ("scandal_occurred", "economic_shock_tick"),
     "_phase_presidential_election": (
         "extra_legal_act", "candidacy_declared", "candidacy_considered", "party_nomination_choice", "nomination_lost",
-        "vote_intention_poll", "campaign_run", "campaign_positioning", "agent_turn:nominee", "vote_cast", "elected",
+        "vote_intention_poll", "clamped_at_bound", "campaign_run", "campaign_positioning", "agent_turn:nominee", "vote_cast", "elected",
         "election_no_winner", "election_invalidated", "mandate_pledge_declared",
     ),
     "_phase_legislative_election": ("legislative_result", "coalition_decision", "coalition_formed", "coalition_failed"),
-    "_phase_sortition_chamber": ("sortition_rotation", "chamber_deliberation"),
-    "_phase_leaders": ("agent_turn:president", "amendment_proposed"),
+    "_phase_sortition_chamber": ("sortition_rotation", "chamber_deliberation", "clamped_at_bound"),
+    "_phase_leaders": ("agent_turn:president", "amendment_proposed", "clamped_at_bound"),
     "_phase_forum": ("forum_post", "party_founded", "party_dissolved"),
     "_phase_stakeholders": ("stakeholders_drawn", "stakeholder_turn", "private_message"),
     "_phase_legislation": (
@@ -42,7 +42,7 @@ PHASE_EVENTS: dict[str, tuple[str, ...]] = {
     "_phase_accountability": (
         "reaction_to_event", "representative_response", "mandate_deviation_recorded", "press_story", "press_chosen",
         "pressure_action", "petition_launched", "petition_signed", "petition_expired", "confidence_vote_triggered",
-        "confidence_vote_result", "recalled", "legitimacy_updated",
+        "confidence_vote_result", "recalled", "legitimacy_updated", "clamped_at_bound",
     ),
     "_phase_snap_election": ("snap_election_triggered",),
     "_phase_opinion_dynamics": ("opinion_dynamics_step", "citizen_replaced", "ties_rewired"),
@@ -61,145 +61,144 @@ def act_name(act: Any) -> str:
     return ACTS.get(act, str(act)) if isinstance(act, int) else str(act)
 
 
-def summary(event: Mapping[str, Any]) -> str:
+_SENTENCES: dict[str, Callable[[Event, Mapping[str, Any], Any, str], str]] = {
+    "pressure_action": lambda e, p, cid, who: (
+        f"{who}: {act_name(p.get('act'))} (motif {e.get('motif')})"
+    ),
+    "elected": lambda e, p, cid, who: (
+        f"citizen {cid} elected {p.get('office')}"
+        + (
+            f" ({p['abstained']} abstained)"
+            if p.get("abstained") is not None
+            else ""
+        )
+    ),
+    "vote_cast": lambda e, p, cid, who: (
+        f"{who} votes "
+        + (
+            "blank"
+            if p.get("blank")
+            else "ranking " + " > ".join(map(str, p.get("ranking", [])[:5]))
+        )
+    ),
+    "candidacy_considered": lambda e, p, cid, who: (
+        f"{who} {'declares' if p.get('outcome') else 'declines'} (motif {e.get('motif')})"
+    ),
+    "forum_post": lambda e, p, cid, who: (
+        f"{who} posts; party move: {p.get('party_move') or 'none'}"
+        + (
+            f"; mind shifts on issue {p['shift_issue']}"
+            if p.get("shift_issue") not in (-1, None)
+            else ""
+        )
+    ),
+    "citizen_replaced": lambda e, p, cid, who: (
+        f"{who} replaced by a newcomer (party {p.get('party_id')}, views from a circle of {p.get('circle')})"
+    ),
+    "ties_rewired": lambda e, p, cid, who: f"{p.get('moved')} of {p.get('ties')} ties moved; tied citizens' views {p.get('mean_gap'):.2f} apart on average",
+    "party_repositioned": lambda e, p, cid, who: (
+        f"party {p.get('party_id')} " + (f"moved its platform {p.get('shift', 0):.3f}" if p.get("shift") else "kept its platform")
+        + f" ({p.get('rule')}, poll share {p.get('share', 0):.2f})"
+    ),
+    "president_repositioned": lambda e, p, cid, who: f"{who} moved {p.get('shift', 0):.3f} toward the voters",
+    "press_news": lambda e, p, cid, who: f"the press runs a {p.get('kind')} story",
+    "party_founded": lambda e, p, cid, who: f"party {p.get('party_id')} founded ({_members(p)})",
+    "party_dissolved": lambda e, p, cid, who: (
+        f"party {p.get('party_id')} dissolved ({_members(p)})"
+    ),
+    "chamber_deliberation": lambda e, p, cid, who: (
+        f"chamber member {cid}: motif {e.get('motif')} (deviation {p.get('chamber_deviation', 0):.2f})"
+    ),
+    "coalition_formed": lambda e, p, cid, who: (
+        f"coalition of parties {', '.join(map(str, p.get('coalition', [])))}"
+        + (
+            f" after {p['rounds_used']} rounds"
+            if p.get("rounds_used") is not None
+            else ""
+        )
+    ),
+    "coalition_decision": lambda e, p, cid, who: (
+        f"party {p.get('party_id')} {'joins' if p.get('action') == 1 else 'stays out of'} party {p.get('initiator')}'s coalition"
+        + (f" (round {p['round']})" if p.get("round") is not None else "")
+        + (
+            f", answered by its leader, citizen {p['leader']}"
+            if p.get("leader") is not None
+            else ""
+        )
+    ),
+    "legislative_result": lambda e, p, cid, who: (
+        "legislature: "
+        + ", ".join(f"party {k} {v} seats" for k, v in _top_seats(p))
+    ),
+    "bill_proposed": lambda e, p, cid, who: (
+        f"bill {p.get('bill_id')} proposed by {_drafter(p)} on issues {p.get('dimensions')}"
+    ),
+    "bill_voted": lambda e, p, cid, who: (
+        f"bill {p.get('bill_id')} {'passes' if p.get('passed') else 'fails'}: {p.get('yes_seats')} yes / {p.get('no_seats')} no"
+    ),
+    "society_ended": lambda e, p, cid, who: (
+        f"the society ends in year {p.get('year')} ({p.get('cause')}): debt {round(p.get('debt', 0), 2)} above {p.get('ceiling')}"
+    ),
+    "budget_proposed": lambda e, p, cid, who: (
+        f"budget {p.get('bill_id')} proposed by the {p.get('agenda_setter')} on lines {p.get('dimensions')}"
+    ),
+    "budget_voted": lambda e, p, cid, who: (
+        f"budget {p.get('bill_id')} {'blocked' if p.get('blocked') else 'passes' if p.get('passed') else 'fails'}: "
+        f"{p.get('yes_seats')} yes / {p.get('no_seats')} no"
+    ),
+    "amendment_proposed": lambda e, p, cid, who: (
+        f"amendment proposed on {p.get('article')} (now {p.get('old')})"
+    ),
+    "amendment_resolved": lambda e, p, cid, who: (
+        f"amendment on {p.get('article')} {'ratified' if p.get('ratified') else 'rejected'}: {p.get('yes')}/{p.get('members')} yes"
+    ),
+    "constitution_amended": lambda e, p, cid, who: (
+        f"constitution v{p.get('version')}: {p.get('article')} {p.get('old')} -> {p.get('new')}"
+    ),
+    "confidence_vote_triggered": lambda e, p, cid, who: (
+        f"confidence vote on the {p.get('office')}: "
+        + (
+            "legitimacy fell below the floor"
+            if p.get("cause") == "legitimacy_floor"
+            else f"petition reached {p.get('signed_ratio', 0):.0%}"
+        )
+    ),
+    "confidence_vote_result": lambda e, p, cid, who: (
+        f"confidence vote: {p.get('keep')}/{p.get('ballots')} keep, {'retained' if p.get('retained') else 'recalled'}"
+    ),
+    "campaign_run": lambda e, p, cid, who: (
+        f"nominee {cid} campaigns on issue {p.get('issue')} to the {p.get('audience')} ({p.get('citizens')} citizens moved)"
+    ),
+    "agent_turn": lambda e, p, cid, who: (
+        f"{p.get('role', 'agent')} {cid}'s turn"
+        + (
+            f": “{(p.get('note_to_self') or '')[:90]}”"
+            if p.get("note_to_self")
+            else ""
+        )
+    ),
+    "amendment_vote": lambda e, p, cid, who: (
+        f"chamber member {cid} votes {p.get('vote', '?')} on {p.get('article')}"
+    ),
+    "sortition_rotation": lambda e, p, cid, who: (
+        f"chamber reseated: {len(p.get('seated', []))} members drawn by lot"
+    ),
+    "legitimacy_updated": lambda e, p, cid, who: (
+        f"legitimacy of the {p.get('office')}: {p.get('legitimacy', 0):.2f}"
+    ),
+}
+
+
+def summary(event: Event) -> str:
     """One line a person can read for one journaled event."""
-    p, kind, cid = (
-        event.get("payload") or {},
-        event["event_type"],
-        event.get("citizen_id"),
-    )
-    who = f"citizen {cid}" if cid is not None else "the polity"
-    lines = {
-        "pressure_action": lambda: (
-            f"{who}: {act_name(p.get('act'))} (motif {event.get('motif')})"
-        ),
-        "elected": lambda: (
-            f"citizen {cid} elected {p.get('office')}"
-            + (
-                f" ({p['abstained']} abstained)"
-                if p.get("abstained") is not None
-                else ""
-            )
-        ),
-        "vote_cast": lambda: (
-            f"{who} votes "
-            + (
-                "blank"
-                if p.get("blank")
-                else "ranking " + " > ".join(map(str, p.get("ranking", [])[:5]))
-            )
-        ),
-        "candidacy_considered": lambda: (
-            f"{who} {'declares' if p.get('outcome') else 'declines'} (motif {event.get('motif')})"
-        ),
-        "forum_post": lambda: (
-            f"{who} posts; party move: {p.get('party_move') or 'none'}"
-            + (
-                f"; mind shifts on issue {p['shift_issue']}"
-                if p.get("shift_issue") not in (-1, None)
-                else ""
-            )
-        ),
-        "citizen_replaced": lambda: (
-            f"{who} replaced by a newcomer (party {p.get('party_id')}, views from a circle of {p.get('circle')})"
-        ),
-        "ties_rewired": lambda: f"{p.get('moved')} of {p.get('ties')} ties moved; tied citizens' views {p.get('mean_gap'):.2f} apart on average",
-        "party_repositioned": lambda: (
-            f"party {p.get('party_id')} " + (f"moved its platform {p.get('shift', 0):.3f}" if p.get("shift") else "kept its platform")
-            + f" ({p.get('rule')}, poll share {p.get('share', 0):.2f})"
-        ),
-        "president_repositioned": lambda: f"{who} moved {p.get('shift', 0):.3f} toward the voters",
-        "press_news": lambda: f"the press runs a {p.get('kind')} story",
-        "party_founded": lambda: f"party {p.get('party_id')} founded ({_members(p)})",
-        "party_dissolved": lambda: (
-            f"party {p.get('party_id')} dissolved ({_members(p)})"
-        ),
-        "chamber_deliberation": lambda: (
-            f"chamber member {cid}: motif {event.get('motif')} (deviation {p.get('chamber_deviation', 0):.2f})"
-        ),
-        "coalition_formed": lambda: (
-            f"coalition of parties {', '.join(map(str, p.get('coalition', [])))}"
-            + (
-                f" after {p['rounds_used']} rounds"
-                if p.get("rounds_used") is not None
-                else ""
-            )
-        ),
-        "coalition_decision": lambda: (
-            f"party {p.get('party_id')} {'joins' if p.get('action') == 1 else 'stays out of'} party {p.get('initiator')}'s coalition"
-            + (f" (round {p['round']})" if p.get("round") is not None else "")
-            + (
-                f", answered by its leader, citizen {p['leader']}"
-                if p.get("leader") is not None
-                else ""
-            )
-        ),
-        "legislative_result": lambda: (
-            "legislature: "
-            + ", ".join(f"party {k} {v} seats" for k, v in _top_seats(p))
-        ),
-        "bill_proposed": lambda: (
-            f"bill {p.get('bill_id')} proposed by {_drafter(p)} on issues {p.get('dimensions')}"
-        ),
-        "bill_voted": lambda: (
-            f"bill {p.get('bill_id')} {'passes' if p.get('passed') else 'fails'}: {p.get('yes_seats')} yes / {p.get('no_seats')} no"
-        ),
-        "society_ended": lambda: (
-            f"the society ends in year {p.get('year')} ({p.get('cause')}): debt {round(p.get('debt', 0), 2)} above {p.get('ceiling')}"
-        ),
-        "budget_proposed": lambda: (
-            f"budget {p.get('bill_id')} proposed by the {p.get('agenda_setter')} on lines {p.get('dimensions')}"
-        ),
-        "budget_voted": lambda: (
-            f"budget {p.get('bill_id')} {'blocked' if p.get('blocked') else 'passes' if p.get('passed') else 'fails'}: "
-            f"{p.get('yes_seats')} yes / {p.get('no_seats')} no"
-        ),
-        "amendment_proposed": lambda: (
-            f"amendment proposed on {p.get('article')} (now {p.get('old')})"
-        ),
-        "amendment_resolved": lambda: (
-            f"amendment on {p.get('article')} {'ratified' if p.get('ratified') else 'rejected'}: {p.get('yes')}/{p.get('members')} yes"
-        ),
-        "constitution_amended": lambda: (
-            f"constitution v{p.get('version')}: {p.get('article')} {p.get('old')} -> {p.get('new')}"
-        ),
-        "confidence_vote_triggered": lambda: (
-            f"confidence vote on the {p.get('office')}: "
-            + (
-                "legitimacy fell below the floor"
-                if p.get("cause") == "legitimacy_floor"
-                else f"petition reached {p.get('signed_ratio', 0):.0%}"
-            )
-        ),
-        "confidence_vote_result": lambda: (
-            f"confidence vote: {p.get('keep')}/{p.get('ballots')} keep, {'retained' if p.get('retained') else 'recalled'}"
-        ),
-        "campaign_run": lambda: (
-            f"nominee {cid} campaigns on issue {p.get('issue')} to the {p.get('audience')} ({p.get('citizens')} citizens moved)"
-        ),
-        "agent_turn": lambda: (
-            f"{p.get('role', 'agent')} {cid}'s turn"
-            + (
-                f": “{(p.get('note_to_self') or '')[:90]}”"
-                if p.get("note_to_self")
-                else ""
-            )
-        ),
-        "amendment_vote": lambda: (
-            f"chamber member {cid} votes {p.get('vote', '?')} on {p.get('article')}"
-        ),
-        "sortition_rotation": lambda: (
-            f"chamber reseated: {len(p.get('seated', []))} members drawn by lot"
-        ),
-        "legitimacy_updated": lambda: (
-            f"legitimacy of the {p.get('office')}: {p.get('legitimacy', 0):.2f}"
-        ),
-    }
-    if kind in ("petition_launched", "petition_signed", "petition_expired"):
+    p: Mapping[str, Any] = event.get("payload") or {}
+    kind, cid = str(event["event_type"]), event.get("citizen_id")
+    if kind.startswith("petition_"):
         return f"{kind.replace('_', ' ')} against citizen {p.get('target', cid)}: {p.get('signed_ratio', 0):.0%} signed"
-    if kind in lines:
-        return str(lines[kind]())
-    return str(kind).replace("_", " ") + (f" ({who})" if cid is not None else "")
+    who = f"citizen {cid}" if cid is not None else "the polity"
+    if kind in _SENTENCES:
+        return str(_SENTENCES[kind](event, p, cid, who))
+    return kind.replace("_", " ") + (f" ({who})" if cid is not None else "")
 
 
 def _drafter(payload: Mapping[str, Any]) -> str:
@@ -286,6 +285,11 @@ def _dense(seats: Mapping[str, Any]) -> list[int]:
     return [by_party.get(party, 0) for party in range(max(by_party, default=-1) + 1)]
 
 
+def _first_choice(ballot: Mapping[str, Any]) -> int:
+    """The candidate a ballot ranks first; -1 for a blank one."""
+    return -1 if ballot["blank"] else int((ballot["ranking"] or [-1])[0])
+
+
 def _value(kind: str, p: Mapping[str, Any]) -> Any:
     """The one value of an event the page draws."""
     values: dict[str, Any] = {
@@ -305,7 +309,7 @@ def _value(kind: str, p: Mapping[str, Any]) -> Any:
         "bill_enacted": lambda: 1,
         "reaction_to_event": lambda: p["salience_delta"],
         "confidence_vote_result": lambda: [p["keep"], p["ballots"], int(p["retained"])],
-        "vote_cast": lambda: -1 if p["blank"] else (p["ranking"] or [-1])[0],
+        "vote_cast": lambda: _first_choice(p),
     }
     return values[kind]() if kind in values else None
 
@@ -329,61 +333,90 @@ def _sentence(event: Event) -> str:
     return summary(event)
 
 
+def _bill(p: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "id": p["bill_id"], "by": p["proposer"], "gov": int(p["agenda_setter"] == "government"),
+        "ch": [[d, round(a, 3), round(b, 3)] for d, a, b in zip(p["dimensions"], p["status_quo"], p["proposal"])],
+        "st": [],
+    }
+
+
+_BILL_STEPS: dict[str, Callable[[Mapping[str, Any], list[int]], list[Any]]] = {
+    "bill_proposed": lambda p, seats: ["proposed"],
+    "bill_voted": lambda p, seats: ["voted", p["reading"], p["yes_seats"], p["no_seats"], p["yes_parties"],
+                                    p.get("conceded", []), seats, p["passed"]],
+    "bill_reviewed": lambda p, seats: ["reviewed", p["yes"], p["no"], p["veto"], p.get("returns_at_tick")],
+    "bill_enacted": lambda p, seats: ["enacted", [round(v, 3) for v in p["old_values"]], p.get("overridden", 0)],
+    "bill_blocked": lambda p, seats: ["blocked"],
+    "coalition_ruptured": lambda p, seats: ["ruptured", p["leavers"]],
+}
+"""What a bill's page says of each event of its path; `seats` are the assembly's, by party, at that moment."""
+
+
+def _by_model(event: Event) -> bool:
+    p = event.get("payload") or {}
+    return bool(p.get("llm_call_id") or event.get("codebook_version")) and not p.get("llm_fallback")
+
+
+def _model_mechanics(events: Sequence[Event], mechanics: Mapping[str, str]) -> set[str]:
+    """The mechanics a model decided for, in at least one event that is not a fallback to the rule."""
+    return {mechanics[name] for name in map(_type_name, filter(_by_model, events)) if name in mechanics}
+
+
+def _next_phase(numbers: Mapping[str, list[int]], name: str, payload: Mapping[str, Any], previous: int) -> int:
+    """The phase an event was written in: inside a tick the phases only go forward."""
+    allowed = numbers.get(_phase_key(name, payload), [previous])
+    return next((n for n in allowed if n >= previous), allowed[-1])
+
+
+def _bill_of(bills: dict[int, dict[str, Any]], kind: str, p: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The bill an event is a step of, opened by its proposal."""
+    if kind == "bill_proposed":
+        bills[p["bill_id"]] = _bill(p)
+    return bills.get(p.get("bill_id", -1)) if kind in _BILL_STEPS else None
+
+
 def _replay(events: Sequence[Event], mechanics: Mapping[str, str]) -> tuple[list[str], list[list[Any]], list[dict[str, Any]], set[str]]:
     """Every event as [tick, type, citizen or -1, value, phase, sentence?, bill?], the bills with their path, and the
-    mechanics the model decided for."""
+    mechanics the model decided for (_model_mechanics)."""
     phases = _phase_numbers()
     types: dict[str, int] = {}
     rows: list[list[Any]] = []
     bills: dict[int, dict[str, Any]] = {}
-    model: set[str] = set()
     seats: list[int] = []
     tick, phase = -1, 1
     for event in events:
         name, kind, p = _type_name(event), str(event["event_type"]), event.get("payload") or {}
         if event["tick"] != tick:
             tick, phase = event["tick"], 1
-        allowed = phases.get(_phase_key(name, p), [phase])
-        phase = next((n for n in allowed if n >= phase), allowed[-1])
+        phase = _next_phase(phases, name, p, phase)
         cid = event.get("citizen_id")
         row: list[Any] = [tick, types.setdefault(name, len(types)), -1 if cid is None else cid, _value(kind, p), phase]
-        if p.get("llm_call_id") or event.get("codebook_version"):
-            if not p.get("llm_fallback") and name in mechanics:
-                model.add(mechanics[name])
         if kind == "legislative_result":
             seats = _dense(p["seats"])
-        if kind == "bill_proposed":
-            bills[p["bill_id"]] = {
-                "id": p["bill_id"], "by": p["proposer"], "gov": int(p["agenda_setter"] == "government"),
-                "ch": [[d, round(a, 3), round(b, 3)] for d, a, b in zip(p["dimensions"], p["status_quo"], p["proposal"])], "st": [],
-            }
-        bill = bills.get(p.get("bill_id", -1)) if kind.startswith("bill_") or kind == "coalition_ruptured" else None
+        bill = _bill_of(bills, kind, p)
         if kind not in _QUIET:
             row.append(_sentence(event))
             if bill is not None:
                 row.append(bill["id"])
         rows.append(row)
-        if bill is None:
-            continue
-        step = {
-            "bill_proposed": lambda: ["proposed"],
-            "bill_voted": lambda: ["voted", p["reading"], p["yes_seats"], p["no_seats"], p["yes_parties"],
-                                   p.get("conceded", []), seats, p["passed"]],
-            "bill_reviewed": lambda: ["reviewed", p["yes"], p["no"], p["veto"], p.get("returns_at_tick")],
-            "bill_enacted": lambda: ["enacted", [round(v, 3) for v in p["old_values"]], p.get("overridden", 0)],
-            "bill_blocked": lambda: ["blocked"],
-            "coalition_ruptured": lambda: ["ruptured", p["leavers"]],
-        }[kind]
-        bill["st"].append([tick, *step()])
-    return list(types), rows, list(bills.values()), model
+        if bill is not None:
+            bill["st"].append([tick, *_BILL_STEPS[kind](p, seats)])
+    return list(types), rows, list(bills.values()), _model_mechanics(events, mechanics)
 
 
 _NOT_RECORDED, _SIGNED_ALREADY, _NO_PETITION = 0, 1, 2
 _CALM, _SIGNED, _LAUNCHED, _STREET = 0, 1, 2, 3
 
 
+def _told(event: Event) -> list[list[Any]]:
+    """What a model was shown and said for its act, when the journal has it."""
+    ctx, said = (event.get("payload") or {}).get("ctx") or {}, event.get("rationale") or ""
+    return [[ctx.get("self_gap"), ctx.get("blank_threshold"), said]] if ctx or said else []
+
+
 class _Accountability:
-    """The president, their petition and the confidence vote, followed through the journal."""
+    """The president, their petition and the confidence vote, followed through the journal one tick at a time."""
 
     def __init__(self) -> None:
         self.president = -1
@@ -392,11 +425,88 @@ class _Accountability:
         self.legitimacy: float | None = None
         self.approval: float | None = None
 
-    def open_at(self, tick: int) -> bool:
-        return self.expires is not None and tick < self.expires
-
     def close(self) -> None:
         self.signers, self.expires = set(), None
+
+    def tick(self, tick: int, todays: Sequence[Event]) -> tuple[dict[str, Any], list[list[Any]]]:
+        """The tick's row (who held office, signatures, legitimacy, vote) and what each woken citizen did."""
+        row: dict[str, Any] = {"s0": len(self.signers), "peak": len(self.signers), "v": None, "cause": 0,
+                               "L0": self.legitimacy}
+        acts: list[list[Any]] = []
+        for i, event in enumerate(todays):
+            kind, p, cid = str(event["event_type"]), event.get("payload") or {}, event.get("citizen_id")
+            if kind == "pressure_action":
+                if cid is not None:
+                    acts.append(self._act(tick, event, todays[i + 1] if i + 1 < len(todays) else None))
+                continue
+            handler = self._HANDLERS.get(kind)
+            if handler is not None:
+                handler(self, row, p, cid)
+            if kind in ("petition_launched", "petition_signed"):
+                row["peak"] = max(row["peak"], p["signatures"])
+        row.setdefault("h", self.president)
+        row["L"], row["app"] = self.legitimacy, self.approval
+        return row, acts
+
+    def _act(self, tick: int, event: Event, after: Event | None) -> list[Any]:
+        """[citizen, the engine's act, where it led, why they could not sign], and the model's own words."""
+        p, cid = event.get("payload") or {}, event["citizen_id"]
+        follows = str(after["event_type"]) if after is not None and after.get("citizen_id") == cid else ""
+        outcome = {"petition_launched": _LAUNCHED, "petition_signed": _SIGNED}.get(
+            follows, _STREET if p["act"] == PressureAct.MOBILIZE else _CALM)
+        why = _NOT_RECORDED
+        if outcome in (_STREET, _CALM) and p["act"] != PressureAct.NOTHING:
+            why = self._why_not(tick, cid)
+        return [cid, p["act"], outcome, why, *_told(event)]
+
+    def _why_not(self, tick: int, cid: int) -> int:
+        if cid in self.signers:
+            return _SIGNED_ALREADY
+        open_now = self.expires is not None and tick < self.expires
+        return _NOT_RECORDED if open_now else _NO_PETITION
+
+    def _elected(self, row: dict[str, Any], p: Mapping[str, Any], cid: int | None) -> None:
+        if p.get("office") == "president":
+            self.president = cid if cid is not None else -1
+            self.close()
+
+    def _launched(self, row: dict[str, Any], p: Mapping[str, Any], cid: int | None) -> None:
+        self.signers, self.expires = {cid} if cid is not None else set(), p["expires_at_tick"]
+
+    def _signed(self, row: dict[str, Any], p: Mapping[str, Any], cid: int | None) -> None:
+        if cid is not None:
+            self.signers.add(cid)
+
+    def _expired(self, row: dict[str, Any], p: Mapping[str, Any], cid: int | None) -> None:
+        self.close()
+
+    def _replaced(self, row: dict[str, Any], p: Mapping[str, Any], cid: int | None) -> None:
+        if cid is not None:
+            self.signers.discard(cid)
+
+    def _legitimacy(self, row: dict[str, Any], p: Mapping[str, Any], cid: int | None) -> None:
+        self.legitimacy, self.approval = p["legitimacy"], p.get("approval")
+        row["h"] = self.president
+
+    def _triggered(self, row: dict[str, Any], p: Mapping[str, Any], cid: int | None) -> None:
+        # A petition's vote uses the petition up; the legitimacy floor's leaves it open.
+        row["cause"] = 2 if p.get("cause") == "legitimacy_floor" else 1
+        if row["cause"] == 1:
+            self.close()
+
+    def _result(self, row: dict[str, Any], p: Mapping[str, Any], cid: int | None) -> None:
+        row["v"] = [p["keep"], p["ballots"], int(p["retained"])]
+
+    def _recalled(self, row: dict[str, Any], p: Mapping[str, Any], cid: int | None) -> None:
+        row["h"] = row.get("h", self.president)
+        self.president = -1
+        self.close()
+
+    _HANDLERS: dict[str, Callable[..., None]] = {
+        "elected": _elected, "petition_launched": _launched, "petition_signed": _signed, "petition_expired": _expired,
+        "citizen_replaced": _replaced, "legitimacy_updated": _legitimacy, "confidence_vote_triggered": _triggered,
+        "confidence_vote_result": _result, "recalled": _recalled,
+    }
 
 
 def _ticks(events: Sequence[Event], last_tick: int) -> tuple[list[dict[str, Any]], dict[int, list[list[Any]]]]:
@@ -409,58 +519,32 @@ def _ticks(events: Sequence[Event], last_tick: int) -> tuple[list[dict[str, Any]
     ticks: list[dict[str, Any]] = []
     acts: dict[int, list[list[Any]]] = {}
     for tick in range(last_tick + 1):
-        todays = by_tick.get(tick, [])
-        row: dict[str, Any] = {"s0": len(state.signers), "peak": 0, "v": None, "cause": 0,
-                               "L0": state.legitimacy}
-        row["peak"] = row["s0"]
-        for i, event in enumerate(todays):
-            kind, p, cid = event["event_type"], event.get("payload") or {}, event.get("citizen_id")
-            if kind == "elected" and p.get("office") == "president":
-                state.president = cid if cid is not None else -1
-                state.close()
-            elif kind == "petition_launched":
-                state.signers, state.expires = {cid} if cid is not None else set(), p["expires_at_tick"]
-            elif kind == "petition_signed" and cid is not None:
-                state.signers.add(cid)
-            elif kind == "petition_expired":
-                state.close()
-            elif kind == "citizen_replaced" and cid is not None:
-                state.signers.discard(cid)
-            elif kind == "legitimacy_updated":
-                state.legitimacy, state.approval = p["legitimacy"], p.get("approval")
-                row["h"] = state.president
-            elif kind == "confidence_vote_triggered":
-                row["cause"] = 2 if p.get("cause") == "legitimacy_floor" else 1
-                if row["cause"] == 1:
-                    state.close()
-            elif kind == "confidence_vote_result":
-                row["v"] = [p["keep"], p["ballots"], int(p["retained"])]
-            elif kind == "recalled":
-                row["h"] = row.get("h", state.president)
-                state.president = -1
-                state.close()
-            elif kind == "pressure_action" and cid is not None:
-                after = todays[i + 1] if i + 1 < len(todays) else None
-                follows = after["event_type"] if after is not None and after.get("citizen_id") == cid else None
-                outcome = {"petition_launched": _LAUNCHED, "petition_signed": _SIGNED}.get(
-                    str(follows), _STREET if p["act"] == PressureAct.MOBILIZE else _CALM)
-                why = _NOT_RECORDED
-                if outcome in (_STREET, _CALM) and p["act"] != PressureAct.NOTHING:
-                    if cid in state.signers:
-                        why = _SIGNED_ALREADY
-                    elif not state.open_at(tick):
-                        why = _NO_PETITION
-                entry: list[Any] = [cid, p["act"], outcome, why]
-                if p.get("ctx") or p.get("rationale"):
-                    ctx = p.get("ctx") or {}
-                    entry.append([ctx.get("self_gap"), ctx.get("blank_threshold"), event.get("rationale") or ""])
-                acts.setdefault(tick, []).append(entry)
-            if kind in ("petition_launched", "petition_signed"):
-                row["peak"] = max(row["peak"], p["signatures"])
-        row.setdefault("h", state.president)
-        row["L"], row["app"] = state.legitimacy, state.approval
+        row, woken = state.tick(tick, by_tick.get(tick, []))
         ticks.append(row)
+        if woken:
+            acts[tick] = woken
     return ticks, acts
+
+
+_ELECTION_ENDS = ("elected", "election_no_winner", "election_invalidated")
+
+
+def _field(standing: Sequence[list[Any]]) -> list[list[Any]]:
+    """Party nominees first, then the outsiders by citizen number; a nominee who also stood as an outsider is
+    one candidate."""
+    once: dict[int, list[Any]] = {}
+    for candidate in sorted(standing, key=lambda c: (c[2], c[0] if c[2] else 0)):
+        once.setdefault(candidate[0], candidate)
+    return list(once.values())
+
+
+def _election(event: Event, standing: Sequence[list[Any]], votes: Mapping[int, int]) -> dict[str, Any]:
+    p, cid = event.get("payload") or {}, event.get("citizen_id")
+    return {
+        "t": event["tick"], "c": _field(standing), "win": cid if event["event_type"] == "elected" and cid is not None else -1,
+        "outcome": event["event_type"], "ab": p.get("abstained_by") or {}, "away": p.get("abstained", 0),
+        "votes": dict(votes) or None,
+    }
 
 
 def _elections(events: Sequence[Event]) -> list[dict[str, Any]]:
@@ -474,18 +558,9 @@ def _elections(events: Sequence[Event]) -> list[dict[str, Any]]:
         if kind == "candidacy_declared" and cid is not None:
             standing.append([cid, p.get("party_id"), int(p.get("path") == "rupture")])
         elif kind == "vote_cast" and cid is not None and not p.get("audit"):
-            votes[cid] = -1 if p["blank"] else (p["ranking"] or [-1])[0]
-        elif kind in ("elected", "election_no_winner", "election_invalidated") and p.get("office") == "president":
-            # Party nominees first, then the outsiders by citizen number.
-            field = sorted(standing, key=lambda c: (c[2], c[0] if c[2] else 0))
-            once: dict[int, list[Any]] = {}
-            for candidate in field:  # a nominee who also stood as an outsider is one candidate
-                once.setdefault(candidate[0], candidate)
-            elections.append({
-                "t": event["tick"], "c": list(once.values()), "win": cid if kind == "elected" and cid is not None else -1,
-                "outcome": kind, "ab": p.get("abstained_by") or {}, "away": p.get("abstained", 0),
-                "returned": p.get("returned_blank", 0), "votes": votes or None,
-            })
+            votes[cid] = _first_choice(p)
+        elif kind in _ELECTION_ENDS and p.get("office") == "president":
+            elections.append(_election(event, standing, votes))
             standing, votes = [], {}
     return elections
 
@@ -501,9 +576,10 @@ def _census(snapshots: Sequence[Mapping[str, Any]], population: int) -> list[lis
 
 def _rules(config: Mapping[str, Any]) -> dict[str, Any]:
     """The settings the page's forks compare against, from the run's own config."""
-    get = lambda section: config.get(section) or {}  # noqa: E731
-    run, institutions, petition = get("run"), get("institutions"), get("petition")
-    legitimacy, legislation, chamber = get("legitimacy"), get("legislation"), get("sortition_chamber")
+    run, institutions, petition, legitimacy, legislation, chamber = (
+        config.get(section) or {}
+        for section in ("run", "institutions", "petition", "legitimacy", "legislation", "sortition_chamber")
+    )
     ticks_per_year = run.get("ticks_per_year", 4)
     return {
         "tpy": ticks_per_year,
@@ -518,8 +594,7 @@ def _rules(config: Mapping[str, Any]) -> dict[str, Any]:
         "billEvery": legislation.get("bill_interval_ticks", 2),
         "override": legislation.get("block_override_ratio", 0.0),
         "chamberSeats": chamber.get("seats", 0),
-        "parties": get("parties").get("initial_count", 0),
-        "awakening": bool(get("awakening").get("enabled")),
+        "parties": (config.get("parties") or {}).get("initial_count", 0),
     }
 
 
@@ -541,7 +616,6 @@ def flow_run(run_dir: Path, lanes: Sequence[Mapping[str, Any]]) -> dict[str, Any
         "lastTick": view.last_tick,
         "planned": view.ticks_planned,
         "model": llm.get("model") if llm.get("enabled") else None,
-        "crowdByModel": bool(llm.get("enabled") and llm.get("crowd", True)),
         "ended": {"year": ended["year"], "cause": ended["cause"]} if ended else None,
         "rules": _rules(config),
         "types": types,

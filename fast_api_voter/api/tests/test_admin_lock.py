@@ -25,6 +25,7 @@ from api.tests.test_browser_engine import _builder
 
 BACKEND = Path(__file__).resolve().parents[2]
 PAGE = "/admin/atlas"
+ATLAS = "<title>Engine atlas</title>"
 REMOTE = "192.168.1.18"
 
 
@@ -112,7 +113,7 @@ def test_with_the_flag_this_computer_gets_the_page_and_it_is_in_no_api_descripti
     # Nothing under /admin but the locked app, and the 404 on the bare path.
     assert served["admin"] == ["Route /admin", "Mount /admin"]
     status, page = served["local"]
-    assert status == 200 and "<body></body>" in page
+    assert status == 200 and ATLAS in page
     assert served["remote"][0] == 404
     assert served["openapi"] == []
 
@@ -124,7 +125,7 @@ def test_where_the_server_also_serves_the_app_the_page_is_not_the_app_shell(tmp_
     (dist / "index.html").write_text("APP-SHELL")
 
     on = _served(tmp_path, FRONTEND_DIR=str(dist), POLITY_ADMIN="1")
-    assert "<body></body>" in on["local"][1]
+    assert ATLAS in on["local"][1]
     assert on["remote"][0] == 404 and "APP-SHELL" not in on["remote"][1]
 
     off = _served(tmp_path, FRONTEND_DIR=str(dist))

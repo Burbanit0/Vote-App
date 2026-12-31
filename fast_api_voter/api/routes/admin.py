@@ -152,12 +152,12 @@ def atlas_run(key: str) -> Response:
     if entry is None:
         raise HTTPException(status_code=404, detail="no such run")
     run = flow_run(entry.run_dir, _tool().load_content()["lanes"])
-    return JSONResponse({**run, "key": key, "label": entry.label, "path": entry.relative_path})
+    return JSONResponse({**run, "key": key, "path": entry.relative_path})
 
 
 @admin_app.get("/atlas/old/", response_class=HTMLResponse)
 def old_atlas() -> str:
-    """The atlas as it was (rules, prompts, A against B), with this server's fonts and no other site's."""
+    """The atlas as it was (rules, prompts, A against B), without its links to another site's fonts."""
     page: str = _tool().render_page(None)
     return re.sub(r'<link [^>]*fonts\.(googleapis|gstatic)\.com[^>]*>\n?', "", page)
 
