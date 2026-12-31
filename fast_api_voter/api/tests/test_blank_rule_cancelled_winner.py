@@ -115,3 +115,11 @@ def test_interpret_is_unchanged_when_nothing_is_cancelled(rule):
     body, _ = workers._interpret_worker({**result, "lang": "en"})
     assert [g["winner"] for g in body["method_groups"]] == ["Alice"]
     assert body["headline"] != "Election invalidated"
+
+
+def test_interpret_one_elected_winner_is_not_several():
+    methods = {f"m{i}": {"winner": "Alice"} for i in range(8)}
+    methods |= {f"c{i}": {"winner": "Blank", "blank_triggered": True} for i in range(2)}
+    body, _ = workers._interpret_worker(
+        {"methods": methods, "inter_method_agreement": 0.8, "lang": "en"})
+    assert body["headline"] == "✓ Broad consensus: 80% of methods elect Alice."

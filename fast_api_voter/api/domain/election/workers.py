@@ -551,7 +551,9 @@ def _interpret_headline(
     top_group = method_groups[0] if method_groups else None
     top_winner = top_group["winner"] if top_group else "?"
 
-    if inter_agreement > 0.85:
+    # A single group under 85% (the others elect nobody) is not "1 different winners".
+    alone = len(method_groups) == 1 and inter_agreement >= 0.5
+    if inter_agreement > 0.85 or alone:
         headline = T["consensus"].format(pct=pct_int, winner=top_winner)
     elif inter_agreement >= 0.5:
         headline = T["moderate_diverg"].format(n_groups=len(method_groups), pct=pct_int)
