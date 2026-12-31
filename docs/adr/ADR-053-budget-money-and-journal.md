@@ -122,7 +122,8 @@ At `none` a run is byte for byte as before the setting, and a budget run's confi
 - **"Ignore it"**: that citizen sees the line where it stood.
 - **"Counts three times"**: what the cuts do to the citizen's judgement, the judgement with them less the judgement with
   those lines left where they stood, is multiplied by three. It is three times for a citizen who wanted more, and also
-  three times the other way for one who wanted less.
+  three times the other way for one who wanted less. **Confirmed by the owner** (2026-12-30): asked whether the cut
+  should also count three times in the government's favour with those who wanted less, he answered "Both, as built".
 - **Who cares** is read on the priorities the judgement itself uses at that moment, the press's raised attention included.
 
 ## Alternatives set aside

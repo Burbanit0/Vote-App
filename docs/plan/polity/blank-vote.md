@@ -59,7 +59,17 @@ also add `--set citizens.orient_issues=false` ([ADR-055](../../adr/ADR-055-orien
 | **Runoff, as counted then** (of voters) | 8.3% | 0% | 0% | 0% |
 | **Runoff: neither finalist acceptable** (of voters) | 26.0% | 21.2% | 7.0% | 7.0% |
 
-The last line is what a runoff blank would be **if the ballot allowed one**. It does since 2026-12-30: the runoff counts those ballots as blank, and `polity_blank_count.py` now prints one runoff line. **Every figure in this note from a run with a runoff was measured before:** a runoff that now elects someone else changes the rest of its run, so first rounds, turnout and recalls can move too.
+The last line is what a runoff blank would be **if the ballot allowed one**. It does since 2026-12-30 (flagship and exploration version 13, scenario 22): the runoff counts those ballots as blank, and `polity_blank_count.py` now prints one runoff line. **Every figure in this note from a run with a runoff was measured before:** a runoff that now elects someone else changes the rest of its run, so first rounds, turnout and recalls can move too.
+
+### How many rule runs the runoff count changes
+
+Counted on 2026-12-30: rule runs of 30 years, 100 citizens, 14 seats, seeds 1-30, each run twice on the same code, the second time with no ballot label read as the Blank (`get_two_round_winner`'s default set to `None`, the old count). A run differs when some presidential election ends differently (`elected`, `election_no_winner` or `election_invalidated`, or another winner).
+
+| profile | runs that differ | election ticks that differ |
+|---|---|---|
+| scenario | 7 of 30 | 32 of 245 |
+| flagship | 18 of 30 | 571 of 1390 |
+| exploration | 12 of 30 | 45 of 240 |
 
 ### How often each threshold is reached
 
