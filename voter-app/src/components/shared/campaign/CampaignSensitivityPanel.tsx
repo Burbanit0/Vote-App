@@ -22,6 +22,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useElection } from '../../../stores/useElectionStore';
 import { fetchCampaignSensitivity, CampaignSensitivityResult } from '../../../services/electionApi';
+import { isInvalidated } from '../../../lib/blankVote';
 import { useChartTheme } from '../../../hooks/useChartTheme';
 import LiveBadge from '../ui/LiveBadge';
 import CampaignSwimlane from './CampaignSwimlane';
@@ -84,7 +85,8 @@ const StabilityChart: React.FC<{
   return (
     <div>
       {/* Pedagogical messages */}
-      {most_stable_method && mostStable && mostStable.winner_changes === 0 && (
+      {/* No winner to keep where the blank rule cancelled every day. */}
+      {most_stable_method && mostStable?.winner_changes === 0 && mostStable.final_winner && (
         <Alert variant="success" className="py-2 mb-2" style={{ fontSize: '0.8rem' }}>
           ✓{' '}
           {t('campaign.mostStableMsg', {
@@ -333,7 +335,7 @@ const CampaignSensitivityPanel: React.FC = () => {
                     ...new Set(
                       result.snapshots.flatMap((s) =>
                         Object.values(s.methods)
-                          .map((m) => m.winner)
+                          .map((m) => (isInvalidated(m) ? null : m.winner))
                           .filter((w): w is string => !!w)
                       )
                     ),
