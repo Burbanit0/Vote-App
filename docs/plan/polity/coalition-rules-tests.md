@@ -39,8 +39,8 @@ The coalition rules, plus outsiders may run again and voters are less sure about
 
 The first two columns were run again as a check. They give the published figures.
 
-> These are the figures of 2026-12-27, before the blank return. The last reading of the profile is at version 19, in
-> [the realism targets](realism-targets.md#results-at-version-19); the profile has changed since.
+> These are the figures of 2026-12-27, before the blank return. The last reading of the profile is at version 22, in
+> [the realism targets](realism-targets.md#results-at-version-22).
 
 **Test 1 holds.** On fresh seeds 62% of bills pass and turnout stays in range. By the stricter rule of the targets page (both blocks in range) R1 is **not** met: seeds 1-30 give 59%. The true share is near the bottom of the range, and either block could have fallen on the other side.
 
