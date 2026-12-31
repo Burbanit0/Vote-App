@@ -61,8 +61,9 @@ const ICONS: Record<string, LucideIcon> = {
   ThumbsUp,
 };
 
-/** A phone screen, upright or on its side. */
-const PHONE = '(max-width: 639.98px), (max-height: 499.98px)';
+/** Phones, and short windows where the story bar is capped (under lg): a question would push
+ * its "Next" button out of it. */
+const NO_ROOM = '(max-width: 639.98px), (max-width: 1023.98px) and (max-height: 799.98px)';
 
 const StoryPlayer: React.FC = () => {
   // Only the store + journey slices: a story patches settings, the rule and
@@ -77,7 +78,7 @@ const StoryPlayer: React.FC = () => {
   const [stepIdx, setStepIdx] = React.useState(0);
   // The visitor's guess about the scene it opened; forgotten on leaving it. Never stored.
   const [guess, setGuess] = React.useState<{ scene: number; name: string } | null>(null);
-  const phone = useMediaQuery(PHONE);
+  const noRoom = useMediaQuery(NO_ROOM);
   // One completion event per playthrough, however often the user scrubs the end.
   const completed = React.useRef(false);
 
@@ -161,12 +162,11 @@ const StoryPlayer: React.FC = () => {
   });
 
   // The next scene's question, while this one is on screen as the story set it: under another
-  // rule the screen no longer shows it, and a tactical result trails its count. None on a phone,
-  // where the question would push the "Next" button out of the sticky bar.
+  // rule the screen no longer shows it, and a tactical result trails its count.
   const next = active ? questionAt(active, stepIdx) : null;
   const question =
     next &&
-    !phone &&
+    !noRoom &&
     ctx.mode === 'leader' &&
     ctx.behavior === 'sincere' &&
     isSpatialSource(ctx.prefSource) &&
@@ -177,6 +177,11 @@ const StoryPlayer: React.FC = () => {
   const open = question !== null;
   React.useLayoutEffect(() => ctx.setGuessOpen(open), [open]);
   React.useEffect(() => () => ctx.setGuessOpen(false), []);
+
+  // Tactical voting makes the verdict moot: forget the guess, so it is not judged again.
+  React.useEffect(() => {
+    if (ctx.behavior !== 'sincere') setGuess(null);
+  }, [ctx.behavior]);
 
   const answer = (name: string) => {
     goto(stepIdx + 1);
@@ -206,6 +211,7 @@ const StoryPlayer: React.FC = () => {
         // inside, so a long beat on a short or landscape screen leaves room for the map.
         // tailwind.css pads page scrolling by the same amount (`[data-story-bar]`).
         data-story-bar
+        data-scene={stepIdx + 1}
         className="mb-3 rounded-xl border border-primary/40 bg-primary/5 p-3 shadow-sm max-lg:sticky max-lg:top-12 max-lg:z-20 max-lg:max-h-[40svh] max-lg:overflow-y-auto max-lg:bg-card"
       >
         <div className="flex items-start justify-between gap-3">

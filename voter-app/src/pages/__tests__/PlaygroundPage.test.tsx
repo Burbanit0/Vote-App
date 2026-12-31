@@ -1000,6 +1000,7 @@ describe('PlaygroundPage — guessing the winner inside a story (P7-2a)', () => 
     return renderPage();
   };
   const click = (testId: string) => fireEvent.click(screen.getByTestId(testId));
+  const scene = () => Number(screen.getByTestId('story-bar').dataset.scene);
   const winnerOnMap = () =>
     [...screen.getByTestId('field-winner').querySelectorAll('strong')].pop()?.textContent;
 
@@ -1015,20 +1016,22 @@ describe('PlaygroundPage — guessing the winner inside a story (P7-2a)', () => 
     'instrument-status',
   ];
   const namedElsewhere = (names: string[]) => {
-    const found = new Set<string>();
     // Whole words: the clones story names its candidates "A" and "B".
     const aName = new RegExp(`(?<![\\p{L}])(${names.join('|')})(?![\\p{L}])`, 'u');
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      // “A “strategic” voter…” is the article, not the clone named A.
-      if (!aName.test(node.textContent!.replace('A “strategic”', ''))) continue;
-      const el = node.parentElement!;
-      if (!MAY_NAME.some((id) => el.closest(`[data-testid="${id}"]`)))
-        found.add(
-          `${el.closest('[data-testid]')?.getAttribute('data-testid')}: ${node.textContent}`
-        );
-    }
-    return [...found];
+    const texts: Node[] = [];
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    return texts
+      .filter(
+        (node) =>
+          // “A “strategic” voter…” is the article, not the clone named A.
+          aName.test(node.textContent!.replace('A “strategic”', '')) &&
+          !MAY_NAME.some((id) => node.parentElement!.closest(`[data-testid="${id}"]`))
+      )
+      .map(
+        (node) =>
+          `${node.parentElement!.closest('[data-testid]')?.getAttribute('data-testid')}: ${node.textContent}`
+      );
   };
   /** Nothing that counts the electorate by another method than the scene's. */
   const nothingGivesItAway = (names: string[]) => {
@@ -1076,24 +1079,40 @@ describe('PlaygroundPage — guessing the winner inside a story (P7-2a)', () => 
     (id) => {
       open(id);
       for (const { story, i, q } of asked.filter((a) => a.story.id === id)) {
-        while (!screen.getByTestId('story-bar').textContent!.includes(`Scene ${i + 1} /`))
-          click('story-next');
+        while (scene() < i + 1) click('story-next');
         expect(screen.getByTestId('story-question'), `${story.id} ${i}`).toBeInTheDocument();
         nothingGivesItAway(q.names);
       }
     }
   );
 
+  it('every one of the 17 answers is judged against the winner the next scene shows', () => {
+    for (const id of new Set(asked.map((a) => a.story.id))) {
+      const view = open(id);
+      for (const { i, q } of asked.filter((a) => a.story.id === id)) {
+        while (scene() < i + 1) click('story-next');
+        click('story-guess-0');
+        const winner = winnerOnMap()!;
+        expect(screen.getByTestId('story-verdict'), `${id} ${i}`).toHaveTextContent(
+          winner === q.names[0] ? `Right: ${winner} wins.` : `${winner} wins.`
+        );
+        click('story-prev');
+      }
+      click('story-quit');
+      view.unmount();
+    }
+  });
+
   it('a guess opens the next scene, is judged against the map, and takes the focus', () => {
     open('five');
     click('story-guess-0'); // Chirac, under instant-runoff: Jospin wins
-    expect(screen.getByTestId('story-bar')).toHaveTextContent('Scene 2 /');
+    expect(scene()).toBe(2);
     expect(winnerOnMap()).toBe('Jospin');
     const verdict = screen.getByTestId('story-verdict');
     expect(verdict).toHaveTextContent('You said Chirac. Jospin wins.');
     expect(verdict).toHaveFocus();
     // The next question is open, under it.
-    expect(screen.getByRole('group', { name: /^Next scene/ })).toBeInTheDocument();
+    expect(screen.getByTestId('story-question')).toHaveAccessibleName(/^Next scene/);
     click('story-guess-3'); // Bayrou, under Borda
     expect(screen.getByTestId('story-verdict')).toHaveTextContent('Right: Bayrou wins.');
   });
@@ -1104,7 +1123,15 @@ describe('PlaygroundPage — guessing the winner inside a story (P7-2a)', () => 
     expect(screen.queryByTestId('story-verdict')).not.toBeInTheDocument();
     expect(screen.getByTestId('story-question')).toBeInTheDocument();
     click('story-prev');
-    expect(screen.getByTestId('story-bar')).toHaveTextContent('Scene 1 /');
+    expect(scene()).toBe(1);
+  });
+
+  it('a verdict put away by tactical voting does not come back', () => {
+    open('five');
+    click('story-guess-0');
+    act(() => useElectionStore.getState().setPlayground({ behavior: 'strategic' }));
+    act(() => useElectionStore.getState().setPlayground({ behavior: 'sincere' }));
+    expect(screen.queryByTestId('story-verdict')).not.toBeInTheDocument();
   });
 
   it('the answers come back when the story ends', () => {
@@ -1122,7 +1149,7 @@ describe('PlaygroundPage — guessing the winner inside a story (P7-2a)', () => 
     expect(screen.getByTestId('winner-strip-others')).toBeInTheDocument();
   });
 
-  it('asks nothing on a phone, where the stories stay as they were', () => {
+  it('asks nothing on a phone or a short window, where the stories stay as they were', () => {
     fakeMedia({ 'max-width: 639': true });
     open('five');
     expect(screen.queryByTestId('story-question')).not.toBeInTheDocument();

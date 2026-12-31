@@ -58,8 +58,10 @@ ticked when met, nothing saved.
 ## Phones: left out for now
 
 The owner, 2026-12-31: "CAN ignore the phone constraint for now". Read as: no question on a
-phone-sized screen (under 640 px wide, or under 500 px high), where the stories stay as they
-were. Tablets and computers ask.
+phone, where the stories stay as they were. No question either in a window under 1024 px wide and
+800 px high: the story bar is capped there too, and at 960 x 600 "Next" was pushed out of it on
+11 of the 17 questions. So: under 640 px wide, or under 1024 px wide and 800 px high, nothing is
+asked. Larger windows and computer screens ask.
 
 For later, what was measured on the eight-candidate story at 360 x 780 in French. The story bar
 may take 40% of the screen, 312 px there.

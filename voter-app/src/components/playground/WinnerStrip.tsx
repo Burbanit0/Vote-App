@@ -97,9 +97,13 @@ const WinnerStrip: React.FC = () => {
   const { enabledRules } = useMethodSelection();
   const shown = mode === 'leader' && isSpatialSource(prefSource);
 
+  // None while a story's question is open: what other methods elect would answer it.
   const otherRules = React.useMemo(
-    () => LEADER_RULES.filter((r) => r !== leaderRule && hasFixedWinner(r) && enabledRules.has(r)),
-    [leaderRule, enabledRules]
+    () =>
+      LEADER_RULES.filter(
+        (r) => !guessOpen && r !== leaderRule && hasFixedWinner(r) && enabledRules.has(r)
+      ),
+    [leaderRule, enabledRules, guessOpen]
   );
   // The expressed ballots, ranked and scored once: the winners and the reason below read the same.
   const ballots = React.useMemo(
@@ -212,7 +216,7 @@ const WinnerStrip: React.FC = () => {
           </span>
         </span>
       )}
-      {otherRules.length > 0 && !guessOpen && (
+      {otherRules.length > 0 && (
         <span
           data-testid="winner-strip-others"
           data-rules={otherRules.join(',')}
@@ -242,7 +246,7 @@ const WinnerStrip: React.FC = () => {
       <LotDraws draws={shownDraws} className="m-0 basis-full text-[0.8rem] font-bold" />
       {/* The draws behind the other methods' winners named above. */}
       <OtherLotDraws
-        rules={guessOpen ? [] : shownRules}
+        rules={shownRules}
         lots={lots}
         // Those winners are sincere counts: a strategic draw above does not tell theirs.
         told={strategic ? [] : draws}
