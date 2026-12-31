@@ -1,12 +1,22 @@
 # Rule runs against AI runs: the first comparison
 
-> **status:** live, written 2026-12-30. **Nothing has been run, and nothing starts without the owner's go.** It follows
-> [ADR-057](../../adr/ADR-057-rule-against-model-comparison.md), which built the separate setup (`--compare`).
+> **status:** live, written 2026-12-30. **Nothing has been run and no go is given: the number of AI runs is still to be
+> chosen.** It follows [ADR-057](../../adr/ADR-057-rule-against-model-comparison.md), which built the separate setup
+> (`--compare`).
 
 ## Your choices
 
-**1. How many AI runs?** Each is one society over 30 years, 100 citizens, forum on. Rule runs cost minutes of processor,
-so the rule side always has 200 societies.
+**Your answers (2026-12-30).**
+
+- **How many AI runs: "Not yet"**, put to you as "No AI run for now. The plan stays ready." Nothing starts, on either side.
+- **The three settings: "Confirm all three (Recommended)"**, put to you as "The comparison can start without changing any
+  AI prompt. The rule side won't match your published realism figures, because of the coalition rules."
+
+**Before any run:** your go, with the number of AI runs; and a commit, the same for both sides, that holds PR #1354 and
+the new profile version that follows it.
+
+**1. Still to choose: how many AI runs?** Each is one society over 30 years, 100 citizens, forum on. Rule runs cost
+minutes of processor, so the rule side always has 200 societies.
 
 | AI runs | GPU hours (estimate) | what it can show |
 |---|---:|---|
@@ -39,18 +49,20 @@ each other: the "on" arm of the [oriented-issues test](orient-issues-test.md) (v
 measured. **The rule side is run first and prints the real figures before any GPU time**, so you can still change the
 size then. After the first AI run the size does not change.
 
-**2. Confirm or change three choices I made.**
+**2. Decided: the three settings** (yours since 2026-12-30; ADR-057 still calls them working choices, and is updated with
+the new profile version).
 
-| choice | why | what it costs | the other way |
-|---|---|---|---|
-| Both sides use the rule side's turnout and blank-vote settings | the rule side's realism was measured with them | the AI side is not the usual AI run; its turnout settings have never been tried this way | use the AI side's values on both |
-| Coalition rules off on both sides | the AI president is not told these rules | the rule side passes about 15% of bills instead of about 59% | tell the AI the rules: a prompt change, to test first |
-| Related opinions point the same way on both sides (design A) | both societies are then drawn the same way | nothing known on the AI side | off on both |
+| setting | why | what it costs |
+|---|---|---|
+| Both sides use the rule side's turnout and blank-vote settings | the rule side's realism was measured with them | the AI side is not the usual AI run; its turnout settings have never been tried this way |
+| Coalition rules off on both sides | the AI president is not told these rules | the rule side passes about 15% of bills instead of about 59%, so it does not match the published realism figures |
+| Related opinions point the same way on both sides (design A) | both societies are then drawn the same way | nothing known on the AI side |
 
 Your own choices are kept: the AI is free (it may amend the rules), it has its journalist, and the forum is on.
 
-**3. One optional extra** (4 h): run the first AI society a second time, to see whether the same start gives the same
-initiatives. Described only, in no figure. I do not recommend it: a new society teaches more than a repeat.
+**3. Undecided: one optional extra** (4 h): run the first AI society a second time, to see whether the same start gives
+the same initiatives. Described only, in no figure. It was not put to you. I do not recommend it: a new society teaches
+more than a repeat.
 
 ## The question
 
@@ -148,8 +160,11 @@ The three questions, answered by hand from the journal (these kinds are few):
 
 ## Running it
 
-**Commit.** Both sides on the same commit of `polity`, **after PR #1354 is merged** (runoff ballots that rank Blank above
-both finalists; it can change who is president), in a clean checkout. No change of code between the two sides.
+**Commit.** Both sides on the same commit of `polity`, in a clean checkout, **after PR #1354 is merged** (runoff ballots
+that rank Blank above both finalists; it can change who is president) **and on the new profile version that follows it**.
+No change of code between the two sides. The commands below check PR #1354 only: check the version by hand
+(`profile_version` in a run's `config.json`). They are written for 5 AI runs: change the seed lists and `--ai-runs` to
+the size chosen.
 
 **Seeds.** 3001 to 3200 for the rule side; 3001 upward for the AI side (3001 to 3005 at 5 runs). No test or run found in
 the repo or under `/data/polity-runs/` has used them.
