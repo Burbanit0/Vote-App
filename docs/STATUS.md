@@ -44,10 +44,12 @@ list is [decided](plan/polity/features-0.4.0.md) since 2026-12-27: five are kept
 citizens with a stake (ADR-047) and the three
 re-election settings (ADR-049). The blank vote's first step, some of those who stay home coming back to vote blank,
 is on at 25% of both groups in the scenario profile's rule runs since 2026-12-28 (version 19; confirmed on seeds 1001-1030, though on 61-90 only [16 of 30 runs](plan/polity/realism-targets.md#results-at-version-19) keep turnout inside the band; off in runs with a model, untested there) ([ADR-051](adr/ADR-051-blank-return.md), [page](plan/polity/blank-vote.md)).
-Of the budget, the money, its journal, the yearly vote, the bankruptcy ending and who reacts to a cut (only those who care, weak
-or strong) and the run explorer's screen (#1360) are built, the budget off in every profile, rule engine only ([page](plan/polity/budget.md), [ADR-053](adr/ADR-053-budget-money-and-journal.md)).
-Its test on seeds has run (2026-12-31, [results](plan/polity/budget-test.md#results)): all six settings pass, `half-weak` is proposed
-by the order agreed beforehand and passes under each of the five variations; turning it on waits on the owner (below).
+The budget (the money, its journal, the yearly vote, the bankruptcy ending, who reacts to a cut, the run explorer's screen #1360)
+**is on in the scenario profile's rule runs since 2026-12-31 (version 23, the owner's call)**: half the interest covered, the
+weak reaction, and a president who may block it under cohabitation; off in runs with a model, which cannot have one
+([ADR-053](adr/ADR-053-budget-money-and-journal.md#turned-on-the-owners-2026-12-31)). Its [test on seeds](plan/polity/budget-test.md#results)
+passed it and showed no gain in realism. Rule runs differ from version 22's, so **the realism figures below describe
+version 22** and have not been read again.
 Which ends of the issues go together (economy, society; the owner's choice, not data) is set in the scenario profile's
 rule runs since 2026-12-30 (version 21, the owner's call; off in runs with a model, except under `--compare`) ([ADR-055](adr/ADR-055-oriented-issues.md)).
 Its test on seeds found nothing worse, better, higher or lower, and four readings that cannot tell
@@ -90,9 +92,8 @@ and exploration 13, scenario 22), and a run begun before does not resume. Realis
 ## Waiting on the owner
 
 - **The upstream vLLM request** drafted in EXP-026 is yours to file.
-- **Turning the budget on** (ADR-053): the [test](plan/polity/budget-test.md#results) proposes the weak reaction with half the
-  interest covered in the scenario profile's rule runs. All six settings passed, so that one comes from the order agreed
-  beforehand, not from doing better. The president's block was tested as a variation only and is off.
+- **The budget and the rule-against-AI comparison** ([ADR-057](adr/ADR-057-rule-against-model-comparison.md#the-budget-version-23-the-two-sides-differ-not-decided)):
+  since version 23 the rule side has a budget and the AI side cannot. Which way out, before any comparison run.
 - **Re-election** (ADR-049): the settings tested with the coalition rules overshoot the target on fresh seeds (83%) and stay off
   ([test](plan/polity/coalition-rules-tests.md)). What to try next is open.
 - **Work orders**: decisions D7, D8 and D9 block some of them

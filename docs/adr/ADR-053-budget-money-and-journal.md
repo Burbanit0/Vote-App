@@ -1,8 +1,8 @@
 # ADR-053: the budget's money and its journal
 
-**Status**: Accepted — built, off by default (`budget.enabled` false) in every profile. Rule engine only. The money, the
-yearly vote, the interest a budget must cover, the bankruptcy ending and who reacts to a cut (itself off by default,
-`budget.cut_reaction: none`). No citizen reads the money or the debt.
+**Status**: Accepted. Built. **On in the scenario profile's rule runs since 2026-12-31 (version 23)**, the owner's call
+([below](#turned-on-the-owners-2026-12-31)); off by default (`budget.enabled` false), in the flagship and exploration
+profiles, and on the model engine, which refuses it. No citizen reads the money or the debt.
 **Date**: 2026-12-28
 **Context**: a law costs nothing: there are positions on taxes and spending, and no money behind them. The
 [page of studies](../plan/polity/budget.md) holds the counts, the studies, the designs and the expected effects (E1 to E9);
@@ -126,6 +126,30 @@ At `none` a run is byte for byte as before the setting, and a budget run's confi
   should also count three times in the government's favour with those who wanted less, he answered "Both, as built".
 - **Who cares** is read on the priorities the judgement itself uses at that moment, the press's raised attention included.
 
+## Turned on (the owner's, 2026-12-31)
+
+The [test on seeds](../plan/polity/budget-test.md#results) had all six settings pass, proposed `half-weak` by the order
+agreed beforehand, and passed it too with the president's block. Asked by question tool, the owner chose **"On, with the
+block"**, described to him as: "Same setting, but the president can block budgets. It also passed; the government's
+budgets then pass 34% of the time instead of 80%, with fewer cuts and tax rises."
+
+| setting | in the scenario profile's rule runs |
+|---|---|
+| `budget.enabled` | true |
+| `budget.interest_covered` | 0.5 (half) |
+| `budget.cut_reaction` | `weak` |
+| `budget.cohabitation_block` | true |
+| the rest (`committed_share` 0.7, `tax_weight` 0.3, `interest_rate` 0.02, `interest_per_year_of_debt` 0.015, `bankruptcy_debt` 5) | the config file's, as tested |
+
+- **A blocked budget is overridden as a bill is** (ADR-048: two thirds of the seats), as the test ran it.
+- **Version 23** of the scenario profile. Its rule fingerprint in `golden/polity_profiles.json` moves; the model one does
+  not. The profile gives the arm tested, run for run (seeds 1-30 and 4001-4200).
+- **Rule runs of version 22 and 23 differ**: in the tested arm every run's yearly series differs from the budget off (230
+  of 230 seeds). Figures read at version 22 describe that version.
+- **What it was not turned on for**: the test showed no gain in realism ([seeds 1-30 included](../plan/polity/budget-test.md#after-the-results-the-owners-choice-and-the-block-on-seeds-1-30)).
+- **Model runs, the flagship and the exploration profiles keep it off.** Under `--compare` the two sides now differ, which
+  is [not decided](ADR-057-rule-against-model-comparison.md#the-budget-version-23-the-two-sides-differ-not-decided).
+
 ## Alternatives set aside
 
 - **Ignoring the setting on a model run**: a run whose config says "budget" and has none.
@@ -146,16 +170,14 @@ At `none` a run is byte for byte as before the setting, and a budget run's confi
 
 ## Not settled
 
-- **Whether to turn it on.** The [test on seeds](../plan/polity/budget-test.md#results) (2026-12-31) proposes the weak
-  reaction with half the interest covered, by the order agreed before it ran: all six settings passed its guards, so it
-  does not say that setting does better. Turning it on is the owner's call and takes a new profile version.
 - **How often the ending is reached** was measured on that test's settings only (30 years, 100 citizens): at most 4 runs
   in 200. The rate is linear in the debt, so interest compounds quadratically: a deficit before interest held at 0.1 of
   the starting budget passes 5 years of budget before year 30. The ceiling also keeps the debt finite, unless it is set
   very high.
 - **Ensembles.** The readings that compare runs year by year cut to the shortest one (`trajectory.py`), so one early
   bankruptcy shortens the comparison of all. The test counts a bankrupt run apart, and so does `polity_realism.py`; the
-  other measurement scripts do not ([how a bankrupt run is read](../plan/polity/budget-test.md#how-a-bankrupt-run-is-read)).
+  other measurement scripts do not ([how a bankrupt run is read](../plan/polity/budget-test.md#how-a-bankrupt-run-is-read)),
+  and since version 23 they run with a budget.
 - **The committed share sets a slope, not a floor.** A society whose five lines start above 0.5 on average and are all cut
   to 0 would spend less than the committed share. The counts see nothing near such cuts.
 - **The reaction to a cut shows nothing visible** in the test (the page's E6): presidents whose term cut more are not

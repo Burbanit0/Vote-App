@@ -39,8 +39,10 @@ BLOCKS = [(1, 30), (4001, 200)]  # (first seed, seeds): the working block decide
 WORKERS = 4
 ORDER = ("half-weak", "half-strong", "all-weak", "all-strong", "none-weak", "none-strong")  # the first that passes is proposed
 COVERED = {"none": 0.0, "half": 0.5, "all": 1.0}
-ARMS: dict[str, list[str]] = {"off": []} | {
-    arm: ["budget.enabled=true", f'budget.cut_reaction="{arm.split("-")[1]}"', f"budget.interest_covered={COVERED[arm.split('-')[0]]}"]
+# every arm says what the scenario profile says for itself since version 23, so the script gives the test's arms there too
+ARMS: dict[str, list[str]] = {"off": ["budget.enabled=false"]} | {
+    arm: ["budget.enabled=true", f'budget.cut_reaction="{arm.split("-")[1]}"', f"budget.interest_covered={COVERED[arm.split('-')[0]]}",
+          "budget.cohabitation_block=false"]
     for arm in ORDER
 }
 SENSITIVITY = {

@@ -370,7 +370,7 @@ class BudgetConfig:
     interest_covered: float
     """The share of the year's interest the budget must find on top of its drafter's own draft: 0 (none), 0.5 and 1 are tested."""
     cohabitation_block: bool
-    """Under cohabitation the president may block the yearly budget, as a bill. Off; the second arm of the test."""
+    """Under cohabitation the president may block the yearly budget, as a bill. Off by default; on in the scenario profile's rule runs."""
     cut_reaction: str
     """Who judges a cut of a spending line: "none" (off), every citizen, as any policy; "weak", only those who put
     simple_rules.CARES or more on the line, as they judge any policy; "strong", only they, and the cut counts three times.
