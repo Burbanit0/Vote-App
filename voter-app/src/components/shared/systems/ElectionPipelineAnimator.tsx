@@ -19,6 +19,8 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../../../i18n';
 import { useElection } from '../../../stores/useElectionStore';
 import MethodGroupDonut from '../results/MethodGroupDonut';
+import { MethodLotDraws } from '../../playground/LotDraws';
+import type { LotDraw } from '../../../lib/lotDraws';
 import { $api } from '../../../api/hooks';
 
 // ── SVG constants (same [-1,1]→SVG coordinate convention used elsewhere in the app) ──
@@ -84,6 +86,8 @@ interface PipelineStep {
   voters: VoterSnap[];
   metrics: Record<string, number | string | null>;
   winner_groups?: WinnerGroup[];
+  /** Per method, the draws by lot behind its winner (results step). */
+  lot_draws?: Record<string, LotDraw[]>;
 }
 
 interface PipelineResult {
@@ -500,6 +504,7 @@ const ElectionPipelineAnimator: React.FC = () => {
                       }))}
                       totalMethods={step.winner_groups.reduce((s, g) => s + g.methods.length, 0)}
                     />
+                    <MethodLotDraws lots={step.lot_draws ?? {}} className="m-0 mt-1 text-xs" />
                   </div>
                 )}
 

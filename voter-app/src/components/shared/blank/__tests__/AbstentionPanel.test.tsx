@@ -205,3 +205,35 @@ describe('AbstentionPanel', () => {
     await waitFor(() => expect(screen.getByText(/Erreur|Error/i)).toBeInTheDocument());
   });
 });
+
+// ── Winners drawn by lot ──
+
+const LOT = [{ tied: ['Alice', 'Bob'], picked: 'Alice', place: 'winner' as const }];
+const SENTENCE = 'Alice and Bob tied; Alice was drawn by lot.';
+
+async function runWith(draws: (typeof LOT)[]) {
+  const data = makeData(true);
+  data.rounds = data.rounds.map((r, i) => ({ ...r, lot_draws: draws[i] ?? [] }));
+  apiClient.POST.mockResolvedValue(ok(data));
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /lancer|run|simul|calcul|analy/i }));
+  await act(() => vi.runAllTimersAsync());
+}
+
+it('says which of the two compared counts was drawn by lot', async () => {
+  await runWith([[], [], [], LOT]);
+  expect(screen.getByTestId('lot-draw')).toHaveTextContent(`${SENTENCE} (With abstention)`);
+});
+
+it('says a middle round own draw only while that round is shown', async () => {
+  await runWith([[], LOT]);
+  expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByTestId('round-slider'), { target: { value: '1' } });
+  expect(screen.getByTestId('lot-draw')).toHaveTextContent(SENTENCE);
+});
+
+it('says no draw when no round had one', async () => {
+  await runWith([]);
+  expect(screen.getByTestId('winner-comparison-band')).toBeInTheDocument();
+  expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+});

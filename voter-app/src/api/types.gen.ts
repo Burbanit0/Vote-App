@@ -1597,6 +1597,11 @@ export interface components {
         AbstentionRound: {
             /** Abstention Map */
             abstention_map: components["schemas"]["AbstentionVoter"][];
+            /**
+             * Lot Draws
+             * @description The draws by lot behind winner_fptp; empty when there was none.
+             */
+            lot_draws?: components["schemas"]["LotDraw"][] | null;
             /** Round */
             round: number;
             /** Turnout */
@@ -1789,6 +1794,13 @@ export interface components {
             }[];
             /** Affective Cw */
             affective_cw?: string | null;
+            /**
+             * Affective Lot Draws
+             * @description Per method, the draws by lot behind affective_results.
+             */
+            affective_lot_draws?: {
+                [key: string]: components["schemas"]["LotDraw"][];
+            } | null;
             /** Affective Results */
             affective_results: {
                 [key: string]: unknown;
@@ -1811,6 +1823,13 @@ export interface components {
             pedagogical_note: string;
             /** Sincere Cw */
             sincere_cw?: string | null;
+            /**
+             * Sincere Lot Draws
+             * @description Per method, the draws by lot behind sincere_results.
+             */
+            sincere_lot_draws?: {
+                [key: string]: components["schemas"]["LotDraw"][];
+            } | null;
             /** Sincere Results */
             sincere_results: {
                 [key: string]: unknown;
@@ -2973,6 +2992,11 @@ export interface components {
             information_model: boolean;
             /** Inter Method Agreement */
             inter_method_agreement: number;
+            /**
+             * Lot Draws
+             * @description The draws by lot behind plurality_winner; null when there was none.
+             */
+            lot_draws?: components["schemas"]["LotDraw"][] | null;
             /** Plurality Winner */
             plurality_winner: string | null;
             /** Winner Differs From Base */
@@ -5028,7 +5052,7 @@ export interface components {
             condorcet_consistent?: boolean | null;
             /**
              * Lot Draws
-             * @description The draws by lot this method's count made. Filled by /simulate and /profile-simulate only. Null when there was no draw between names: ranked pairs and River report none where the lot only ordered equal duels.
+             * @description The draws by lot this method's count made. Filled by /simulate, /profile-simulate and /campaign-sensitivity. Null when there was no draw between names: ranked pairs and River report none where the lot only ordered equal duels.
              */
             lot_draws?: components["schemas"]["LotDraw"][] | null;
             /**

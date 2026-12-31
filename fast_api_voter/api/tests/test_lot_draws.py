@@ -79,3 +79,73 @@ def test_simulate_reports_the_draw_it_made(
     plurality = methods["plurality"]
     expected = [{"tied": ["Alice", "Bob"], "picked": plurality["winner"], "place": "winner"}]
     assert plurality["lot_draws"] == (expected if tied else None)
+
+
+# Six candidates on one spot: each voter's favourite falls to their own lot, so the count can tie.
+SAME_SPOT = [{"name": n, "x": 0.0, "y": 0.0} for n in ("Alice", "Bob", "Carol", "Dave", "Erin", "Frank")]
+
+
+def _plurality_group(step: dict[str, Any]) -> str:
+    return next(str(g["winner"]) for g in step["winner_groups"] if "plurality" in g["methods"])
+
+
+#: A Lab route, its own body fields, and the (winner shown, draws reported) of a plurality count.
+LAB_COUNTS: dict[str, tuple[dict[str, Any], Any]] = {
+    "divergence": ({}, lambda r: [
+        (r[run]["methods"]["plurality"]["winner"], r[run]["methods"]["plurality"]["lot_draws"])
+        for run in ("without_blank", "with_blank")]),
+    "campaign-sensitivity": ({"snapshot_days": [0]}, lambda r: [
+        (r["snapshots"][0]["methods"]["plurality"]["winner"],
+         r["snapshots"][0]["methods"]["plurality"]["lot_draws"])]),
+    "combined-effects": ({}, lambda r: [
+        (r["combinations"][0]["plurality_winner"], r["combinations"][0]["lot_draws"])]),
+    "simulate-pipeline": ({}, lambda r: [
+        (_plurality_group(r["steps"][-1]), r["steps"][-1]["lot_draws"].get("plurality"))]),
+    "affective-polarization": ({"num_simulations": 5}, lambda r: [
+        (r[f"{kind}_results"]["plurality"], r[f"{kind}_lot_draws"].get("plurality"))
+        for kind in ("sincere", "affective")]),
+    "abstention": ({"num_rounds": 1}, lambda r: [
+        (r["rounds"][0]["winner_fptp"], r["rounds"][0]["lot_draws"])]),
+    "compulsory-voting": ({}, lambda r: [
+        (r["voluntary"]["winner"], r["voluntary"]["lot_draws"])]),
+    "demographic-turnout": ({}, lambda r: [
+        (r[f"{kind}_result"]["winner"], r[f"{kind}_result"]["lot_draws"])
+        for kind in ("biased", "corrected")]),
+}
+
+
+#: `drawn` says, count by count, which of the route's counts the lot decided: where a route
+#: compares two (without and with blank, biased and corrected), one can be drawn and not the other.
+@pytest.mark.parametrize("route, candidates, num_voters, seed, drawn", [
+    ("divergence", CANDS, 10, 171, (True, False)),
+    ("divergence", CANDS, 10, 0, (False, False)),
+    ("campaign-sensitivity", CANDS, 10, 41, (True,)),
+    ("campaign-sensitivity", CANDS, 10, 0, (False,)),
+    ("combined-effects", CANDS, 10, 171, (True,)),
+    ("combined-effects", CANDS, 10, 0, (False,)),
+    ("simulate-pipeline", CANDS, 10, 171, (True,)),
+    ("simulate-pipeline", CANDS, 10, 0, (False,)),
+    ("affective-polarization", SAME_SPOT, 50, 0, (True, True)),
+    ("affective-polarization", CANDS, 50, 0, (False, False)),
+    ("abstention", SAME_SPOT, 50, 0, (True,)),
+    ("abstention", CANDS, 50, 0, (False,)),
+    ("compulsory-voting", SAME_SPOT, 50, 4, (True,)),
+    ("compulsory-voting", CANDS, 50, 0, (False,)),
+    ("demographic-turnout", SAME_SPOT, 50, 0, (False, True)),
+    ("demographic-turnout", CANDS, 50, 0, (False, False)),
+])
+def test_a_lab_route_reports_the_draw_behind_the_winner_it_names(
+    client: TestClient, route: str, candidates: list[dict[str, Any]], num_voters: int,
+    seed: int, drawn: tuple[bool, ...],
+) -> None:
+    extra, counts = LAB_COUNTS[route]
+    body = {"candidates": candidates, "num_voters": num_voters, "seed": seed, **extra}
+    resp = client.post(f"/api/v2/election/{route}", json=body)
+    assert resp.status_code == 200, resp.text
+    for (winner, draws), by_lot in zip(counts(resp.json()), drawn, strict=True):
+        if not by_lot:
+            assert not draws
+            continue
+        (only,) = draws
+        assert (only["picked"], only["place"]) == (winner, "winner")
+        assert winner in only["tied"] and len(only["tied"]) > 1

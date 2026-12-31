@@ -144,3 +144,42 @@ describe('CampaignSensitivityPanel', () => {
     expect(checkbox).toBeInTheDocument(); // no crash
   });
 });
+
+// ── Winners drawn by lot ──
+
+const LOT = [{ tied: ['Alice', 'Bob'], picked: 'Alice', place: 'winner' as const }];
+const SENTENCE = 'Alice and Bob tied; Alice was drawn by lot.';
+
+it('says which day of the timeline had a winner drawn by lot', async () => {
+  const [first, last] = MOCK_RESULT.snapshots;
+  fetchCampaignSensitivity.mockResolvedValue({
+    ...MOCK_RESULT,
+    snapshots: [
+      first,
+      { ...last, methods: { ...last.methods, plurality: { winner: 'Alice', lot_draws: LOT } } },
+    ],
+  });
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  expect(await screen.findByTestId('lot-day-14')).toHaveTextContent(`${SENTENCE} (plurality)`);
+  expect(screen.queryByTestId('lot-day-0')).not.toBeInTheDocument();
+});
+
+it('lists together the days that drew the same', async () => {
+  const drawn = MOCK_RESULT.snapshots.map((s) => ({
+    ...s,
+    methods: { ...s.methods, plurality: { winner: 'Alice', lot_draws: LOT } },
+  }));
+  fetchCampaignSensitivity.mockResolvedValue({ ...MOCK_RESULT, snapshots: drawn });
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  expect(await screen.findByTestId('lot-day-0')).toHaveTextContent(/(Day|Jour) 0, 14/);
+  expect(screen.getAllByTestId('lot-draw')).toHaveLength(1);
+});
+
+it('says no draw when no day had one', async () => {
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  await screen.findByTestId('stability-x-tick');
+  expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+});

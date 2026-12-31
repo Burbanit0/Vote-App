@@ -152,6 +152,7 @@ def _run_methods_on_electorate(
         blank_vote=blank_enabled,
         override_utilities=utilities,
         seed=seed,
+        report_draws=True,
     )
     condorcet_winner = result.get("condorcet_winner")
     blank_pct        = result.get("blank_pct") or 0.0
@@ -160,7 +161,7 @@ def _run_methods_on_electorate(
     methods_out: Dict[str, Any] = {}
     for method_name, md in methods_data.items():
         winner = md.get("winner")
-        entry: Dict[str, Any] = {"winner": winner}
+        entry: Dict[str, Any] = {"winner": winner, "lot_draws": md.get("lot_draws")}
         if blank_enabled:
             rule_result = apply_blank_rule(winner=winner, blank_pct=blank_pct, rule=blank_rule)
             entry["winner_after_rule"] = rule_result.get("winner")
@@ -210,6 +211,7 @@ def _snapshot_election_winners(
         # a default in another module.
         compute_strategic=False,
         seed=seed,
+        report_draws=True,
     )
     blank_pct = report.get("blank_pct") or 0.0
 
@@ -220,6 +222,7 @@ def _snapshot_election_winners(
             "winner":     winner,
             # None when no winner; the copy reported 0.0, so keep that.
             "vote_share": md.get("majority_satisfaction") or 0.0,
+            "lot_draws":  md.get("lot_draws"),
         }
         if blank_enabled:
             rule_res = apply_blank_rule(

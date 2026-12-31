@@ -306,13 +306,17 @@ def _demographic_turnout_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
     voted_ids, actual_voters = _dt_turnout_draw(raw_voters, voter_demo, seed)
     n_actual = len(actual_voters)
 
-    biased_winner, biased_shares = _dt_winner(
-        actual_voters, utils, cand_names, primary_method, seed
-    )
-    corrected_winner, corrected_shares = (
-        _dt_winner(raw_voters, utils, cand_names, primary_method, seed) if correct_flag
-        else (biased_winner, biased_shares)
-    )
+    with tie_lot.recording() as biased_draws:
+        biased_winner, biased_shares = _dt_winner(
+            actual_voters, utils, cand_names, primary_method, seed
+        )
+    with tie_lot.recording() as corrected_draws:
+        corrected_winner, corrected_shares = (
+            _dt_winner(raw_voters, utils, cand_names, primary_method, seed) if correct_flag
+            else (biased_winner, biased_shares)
+        )
+    if not correct_flag:
+        corrected_draws = biased_draws
 
     full_mean  = _dt_mean(raw_voters, voter_demo, "ideology")
     bias_mean  = _dt_mean(actual_voters, voter_demo, "ideology")
@@ -328,6 +332,7 @@ def _demographic_turnout_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
     return {
         "biased_result": {
             "winner":         biased_winner,
+            "lot_draws":      biased_draws,
             "vote_shares":    biased_shares,
             "actual_turnout": round(n_actual / num_voters, 4),
             "voter_profile": {
@@ -339,6 +344,7 @@ def _demographic_turnout_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
         },
         "corrected_result": {
             "winner":         corrected_winner,
+            "lot_draws":      corrected_draws,
             "vote_shares":    corrected_shares,
             "mean_ideology_x": full_mean,
             "winners_by_method": corrected_by_method,
@@ -437,7 +443,9 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
             comp_vote[vid] = sincere_vote[vid]
 
     # ── Election runner (plurality) ───────────────────────────────────────
-    def _run(vote_dict: Dict[int, str], voter_set: set[Any]) -> tuple[str, Dict[str, float], float]:
+    def _run(
+        vote_dict: Dict[int, str], voter_set: set[Any],
+    ) -> tuple[str, Dict[str, float], float, List[Dict[str, Any]]]:
         tally: Counter[Any] = Counter()
         n_null = sum(1 for vid in voter_set if vote_dict.get(vid, _NULL) == _NULL)
         for vid in voter_set:
@@ -445,16 +453,18 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
             if v != _NULL:
                 tally[v] += 1
         n_valid = len(voter_set) - n_null
-        winner  = tie_lot.best(tally, tally.__getitem__, seed) if tally else cand_names[0]
+        with tie_lot.recording() as draws:
+            winner = tie_lot.best(tally, tally.__getitem__, seed) if tally else cand_names[0]
         shares  = {
             c: round(tally.get(c, 0) / n_valid, 4) if n_valid else 0.0
             for c in cand_names
         }
-        return winner, shares, round(n_null / len(voter_set), 4) if voter_set else 0.0
+        null_rate = round(n_null / len(voter_set), 4) if voter_set else 0.0
+        return winner, shares, null_rate, draws
 
     vol_vote = {vid: sincere_vote[vid] for vid in voluntary_ids}
-    vol_winner,  vol_shares,  vol_null  = _run(vol_vote, voluntary_ids)
-    comp_winner, comp_shares, comp_null = _run(comp_vote, compulsory_ids)
+    vol_winner,  vol_shares,  vol_null,  vol_draws  = _run(vol_vote, voluntary_ids)
+    comp_winner, comp_shares, comp_null, comp_draws = _run(comp_vote, compulsory_ids)
     winner_changed = vol_winner != comp_winner
 
     # ── Statistics ────────────────────────────────────────────────────────
@@ -504,6 +514,7 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
         "voluntary": {
             "turnout":     round(n_vol  / num_voters, 4),
             "winner":      vol_winner,
+            "lot_draws":   vol_draws,
             "vote_shares": vol_shares,
             "null_rate":   vol_null,
             "voter_profile": {
@@ -515,6 +526,7 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
         "compulsory": {
             "turnout":          round(n_comp / num_voters, 4),
             "winner":           comp_winner,
+            "lot_draws":        comp_draws,
             "vote_shares":      comp_shares,
             "null_rate":        comp_null,
             "reluctant_count":  n_rel,
