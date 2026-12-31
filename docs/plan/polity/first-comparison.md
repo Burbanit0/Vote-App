@@ -108,6 +108,10 @@ moves, party births and deaths, campaigns, coalition talks and other acts (the r
 its five parties); approval, trust, legitimacy, recalls and a president's distance from their pledge (the two
 journalists pick different stories, and a rule president never leaves the pledge).
 
+One trace of that stays in the variety reading: a president who leaves the pledge makes citizens readier to petition and
+protest, which the distance between runs counts. We treat it as part of what a free president does; its size is not
+measured.
+
 ## When the AI changes a rule
 
 The rule side cannot. Expect it: both earlier 30-year AI runs changed a rule (in years 15 and 25), and two of the four
@@ -154,7 +158,8 @@ the repo or under `/data/polity-runs/` has used them.
 # from fast_api_voter/ of a clean checkout at that commit, with the backend's Python
 export PYTHONHASHSEED=0
 # stop unless this prints: PR #1354 is in this commit
-git merge-base --is-ancestor "$(gh pr view 1354 --json mergeCommit -q .mergeCommit.oid)" HEAD && echo "1354 is in"
+git merge-base --is-ancestor "$(gh pr view 1354 --json mergeCommit -q .mergeCommit.oid)" HEAD \
+    && echo "1354 is in" || echo "STOP: PR #1354 is not in this commit"
 O=/data/polity-runs/first-comparison; mkdir -p "$O"
 # 1. rule side: 200 runs, about 4 minutes on 4 processes, 1.4 GB
 seq 3001 3200 | nice xargs -P 4 -I{} python scripts/run_polity_flagship.py --profile scenario --compare \
