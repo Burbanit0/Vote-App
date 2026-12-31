@@ -13,7 +13,7 @@
   AI prompt. The rule side won't match your published realism figures, because of the coalition rules."
 
 **Before any run:** your go, with the number of AI runs; and a commit, the same for both sides, that holds PR #1354 and
-the new profile version that follows it.
+scenario profile version 22, the number that follows it.
 
 **1. Still to choose: how many AI runs?** Each is one society over 30 years, 100 citizens, forum on. Rule runs cost
 minutes of processor, so the rule side always has 200 societies.
@@ -45,12 +45,13 @@ Smallest gap each size can show (points are percentage points):
 A true gap of that size is caught about one time in two; a gap 1.4 times larger, about four times in five (for parties at
 5 and 10 runs the limit is the margin, 0.25, not the size). These figures come from how much 150 rule runs differ from
 each other: the "on" arm of the [oriented-issues test](orient-issues-test.md) (version 19, design A on, coalition rules
-**on**), read with the comparison's own script. The comparison's rule side has the coalition rules off, which was not
+**on**), read with the comparison's own script. They were also measured before the two-round runoff counted a ballot
+with the Blank above both finalists as blank (#1354). The comparison's rule side has the coalition rules off, which was not
 measured. **The rule side is run first and prints the real figures before any GPU time**, so you can still change the
 size then. After the first AI run the size does not change.
 
-**2. Decided: the three settings** (yours since 2026-12-30; ADR-057 still calls them working choices, and is updated with
-the new profile version).
+**2. Decided: the three settings** (yours since 2026-12-30,
+[ADR-057](../../adr/ADR-057-rule-against-model-comparison.md)).
 
 | setting | why | what it costs |
 |---|---|---|
@@ -161,9 +162,10 @@ The three questions, answered by hand from the journal (these kinds are few):
 ## Running it
 
 **Commit.** Both sides on the same commit of `polity`, in a clean checkout, **after PR #1354 is merged** (runoff ballots
-that rank Blank above both finalists; it can change who is president) **and on the new profile version that follows it**.
-No change of code between the two sides. The commands below check PR #1354 only: check the version by hand
-(`profile_version` in a run's `config.json`). They are written for 5 AI runs: change the seed lists and `--ai-runs` to
+that rank Blank above both finalists; it can change who is president) **and at scenario profile version 22**, the number
+that follows it. No change of code between the two sides. The commands below check PR #1354 only: check the version by hand
+(`profile_version` in a run's `config.json` reads 22; a higher number means the profile has changed since this was
+written). They are written for 5 AI runs: change the seed lists and `--ai-runs` to
 the size chosen.
 
 **Seeds.** 3001 to 3200 for the rule side; 3001 upward for the AI side (3001 to 3005 at 5 runs). No test or run found in
