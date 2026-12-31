@@ -173,3 +173,9 @@ describe('HistoricalReferencePanel and a cancelled winner', () => {
     expect(screen.queryByText('Election invalidated')).not.toBeInTheDocument();
   });
 });
+
+it('leaves a method the result lacks without a name', () => {
+  const { irv: _irv, ...methods } = MOCK_RESULT.methods;
+  renderPanel(FRANCE2002_META, { ...MOCK_RESULT, methods });
+  expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+});
