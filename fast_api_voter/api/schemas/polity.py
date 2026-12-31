@@ -34,6 +34,7 @@ class PolityRunSummary(_Model):
     seed: Optional[int] = None
     ticks_reached: Optional[int] = None
     ticks_planned: Optional[int] = None
+    ended: Optional[str] = Field(None, description="Why the simulated society ended (bankruptcy); null when it did not.")
 
 
 class PolityRunList(_Model):
@@ -133,6 +134,51 @@ class PolityMotif(_Model):
     label: str
 
 
+class PolityBudgetBooks(_Model):
+    tick: int
+    year: int = Field(..., description="The year these books close; 0 for the opening.")
+    spending: float = Field(..., description="In years of the run's starting budget, as revenue, interest and debt.")
+    revenue: float
+    interest: float
+    debt: float = Field(..., description="Owed after this year; below 0, savings.")
+    levels: List[float] = Field(..., description="Each budget line's level (0-1) as the year closed, in the order of `lines`.")
+
+
+class PolityBudgetMove(_Model):
+    issue: int = Field(..., description="0-indexed issue dimension.")
+    before: float
+    after: float
+
+
+class PolityBudgetVote(_Model):
+    tick: int
+    year: int = Field(..., description="The year the budget is for.")
+    agenda_setter: Literal["president", "government"]
+    yes_seats: int
+    no_seats: int
+    passed: bool
+    blocked: bool = Field(..., description="The president blocked it: last year's lines carry on.")
+    overridden: bool
+    unmet: Optional[float] = Field(None, description="Money of the interest to cover that the lines could not find.")
+    moves: List[PolityBudgetMove] = Field(..., description="What was proposed; applied only if passed and not blocked.")
+
+
+class PolityEnding(_Model):
+    tick: int
+    year: int
+    cause: str
+    debt: float
+    ceiling: float
+
+
+class PolityBudget(_Model):
+    lines: List[int] = Field(..., description="The budget's issues, taxation first.")
+    books: List[PolityBudgetBooks]
+    votes: List[PolityBudgetVote]
+    ceiling: Optional[float] = Field(None, description="The debt above which the state is bankrupt, in years of the starting budget.")
+    ended: Optional[PolityEnding] = None
+
+
 class PolityRunOverview(_Model):
     key: str
     label: str
@@ -153,6 +199,7 @@ class PolityRunOverview(_Model):
     elections: List[PolityElection]
     legislative: List[PolityLegislative]
     motifs: List[PolityMotif]
+    budget: Optional[PolityBudget] = Field(None, description="The yearly budget (ADR-053); null for a run without one.")
 
 
 # ── /runs/{run_key}/frames ─────────────────────────────────────────────────
