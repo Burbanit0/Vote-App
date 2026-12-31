@@ -32,6 +32,7 @@ import {
   type NamedPt,
   lastPlaces,
   readFromTheBottom,
+  runoffCounts,
 } from './playgroundVoting';
 
 export type TraceFamily = 'count' | 'elim' | 'pairwise' | 'twophase' | 'lottery';
@@ -378,7 +379,7 @@ function traceTwoRound(cands: NamedPt[], ranks: number[][], m: number): TraceFra
   const alive: boolean[] = new Array(m).fill(false);
   alive[a] = true;
   alive[b] = true;
-  const runoff = pluralityCounts(ranks, alive, m);
+  const runoff = runoffCounts(ranks, a, b, names);
   const elim = alive.map((x) => !x);
   frames.push({
     caption: { key: 'replay.elim.trRunoff', params: { a: cands[a].name, b: cands[b].name } },

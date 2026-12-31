@@ -43,8 +43,8 @@ list is [decided](plan/polity/features-0.4.0.md) since 2026-12-27: five are kept
 citizens with a stake (ADR-047) and the three
 re-election settings (ADR-049). The blank vote's first step, some of those who stay home coming back to vote blank,
 is on at 25% of both groups in the scenario profile's rule runs since 2026-12-28 (version 19; confirmed on seeds 1001-1030, though on 61-90 only [16 of 30 runs](plan/polity/realism-targets.md#results-at-version-19) keep turnout inside the band; off in runs with a model, untested there) ([ADR-051](adr/ADR-051-blank-return.md), [page](plan/polity/blank-vote.md)).
-Of the budget, the money, its journal, the yearly vote and the bankruptcy ending are built and off everywhere, rule engine
-only; no citizen reads any of it yet, and who reacts comes next ([page](plan/polity/budget.md), [ADR-053](adr/ADR-053-budget-money-and-journal.md)).
+Of the budget, the money, its journal, the yearly vote, the bankruptcy ending and who reacts to a cut (only those who care, weak
+or strong) are built and off everywhere, rule engine only; the screen and the test are next ([page](plan/polity/budget.md), [ADR-053](adr/ADR-053-budget-money-and-journal.md)).
 Which ends of the issues go together (economy, society; the owner's choice, not data) is set in the scenario profile's
 rule runs since 2026-12-30 (version 21, the owner's call; off in runs with a model, except under `--compare`) ([ADR-055](adr/ADR-055-oriented-issues.md)).
 Its test on seeds found nothing worse, better, higher or lower, and four readings that cannot tell

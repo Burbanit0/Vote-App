@@ -371,6 +371,10 @@ class BudgetConfig:
     """The share of the year's interest the budget must find on top of its drafter's own draft: 0 (none), 0.5 and 1 are tested."""
     cohabitation_block: bool
     """Under cohabitation the president may block the yearly budget, as a bill. Off; the second arm of the test."""
+    cut_reaction: str
+    """Who judges a cut of a spending line: "none" (off), every citizen, as any policy; "weak", only those who put
+    simple_rules.CARES or more on the line, as they judge any policy; "strong", only they, and the cut counts three times.
+    Raises and taxation are judged as before under all three."""
     bankruptcy_debt: float
     """A debt above this, in years of the starting budget, bankrupts the state and ends the run. 5 (the owner's): 200% of
     GDP with a budget of 40% of GDP."""
@@ -1172,6 +1176,7 @@ def _parse_budget(raw: dict[str, Any]) -> BudgetConfig:
         interest_per_year_of_debt=_get_ratio(s, "budget", "interest_per_year_of_debt"),
         interest_covered=_get_ratio(s, "budget", "interest_covered"),
         cohabitation_block=_get(s, "budget", "cohabitation_block", bool),
+        cut_reaction=_get_enum(s, "budget", "cut_reaction", {"none", "weak", "strong"}),
         bankruptcy_debt=_parse_bankruptcy_debt(s),
     )
 
