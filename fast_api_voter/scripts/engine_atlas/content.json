@@ -154,7 +154,7 @@
    "text": "Index the run into <code>metrics.json</code>",
    "ref": {
     "file": "scripts/run_polity_flagship.py",
-    "line": 453,
+    "line": 454,
     "label": null,
     "expect": "metrics = index_run(journal_path, config)"
    }

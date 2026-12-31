@@ -69,9 +69,9 @@ def _first(*values: Any) -> Any:
     return next((value for value in values if value is not None), None)
 
 
-def _last_journaled_tick(journal: Path) -> int | None:
-    """The last line's tick, read from the end of the file -- a p500 journal is
-    hundreds of megabytes, and only its last complete line is needed."""
+def _last_event(journal: Path) -> dict[str, Any]:
+    """The last complete line, read from the end of the file -- a p500 journal is
+    hundreds of megabytes, and only that line is needed."""
     try:
         with journal.open("rb") as handle:
             handle.seek(0, 2)
@@ -79,14 +79,23 @@ def _last_journaled_tick(journal: Path) -> int | None:
             handle.seek(max(size - 65536, 0))
             lines = [line for line in handle.read().splitlines() if line.strip()]
     except OSError:
-        return None
+        return {}
     for line in reversed(lines):
         try:
-            tick = json.loads(line).get("tick")
+            event = json.loads(line)
         except ValueError:
             continue  # a torn final line from an interrupted write
-        return tick if isinstance(tick, int) else None
-    return None
+        return event if isinstance(event, dict) else {}
+    return {}
+
+
+def _ending(last: dict[str, Any]) -> str | None:
+    """ADR-053: why the society ended, when its journal's last line says it did."""
+    payload = last.get("payload")
+    if last.get("event_type") != "society_ended" or not isinstance(payload, dict):
+        return None
+    cause = payload.get("cause")
+    return cause if isinstance(cause, str) else None
 
 
 @dataclass(frozen=True)
@@ -159,9 +168,12 @@ class _RunFiles:
     def outcome_fields(self, journal: Path) -> dict[str, Any]:
         ticks = self.digest.get("ticks") or {}
         alerts = self.digest.get("llm_fallback_alerts")
+        last = _last_event(journal)
+        tick = last.get("tick")
         return {
+            "ended": _ending(last),
             "outcome": self.digest.get("outcome"),
-            "ticks_reached": _first(ticks.get("last_tick_journaled"), self.progress.get("tick"), _last_journaled_tick(journal)),
+            "ticks_reached": _first(ticks.get("last_tick_journaled"), self.progress.get("tick"), tick if isinstance(tick, int) else None),
             "decisions": _first(self.progress.get("decisions_total"), self.meta.get("decisions_total")),
             "retries": _first(self.progress.get("retry_count"), self.digest.get("llm_retries")),
             "fallbacks": _first(self.progress.get("fallback_count"), self.digest.get("llm_fallbacks")),

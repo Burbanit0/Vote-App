@@ -49,7 +49,7 @@ or strong) are built and off everywhere, rule engine only; the screen and the te
 Which ends of the issues go together (economy, society; the owner's choice, not data) is set in the scenario profile's
 rule runs since 2026-12-30 (version 21, the owner's call; off in runs with a model, except under `--compare`) ([ADR-055](adr/ADR-055-oriented-issues.md)).
 Its test on seeds found nothing worse, better, higher or lower, and four readings that cannot tell
-([results](plan/polity/orient-issues-test.md), #1350). The realism figures below have not been read again since.
+([results](plan/polity/orient-issues-test.md), #1350).
 Candidates without a party's nomination are now polled and campaign like the nominees, in the scenario profile's model
 runs (version 20); the rule engine has no campaign, and no model run has tried it ([ADR-056](adr/ADR-056-outsiders-campaign.md)).
 To compare a rule run with a model run, `--compare` gives both the same voting settings, coalition rules (off), press
@@ -60,8 +60,7 @@ lists what the model took on itself; no comparison has been run yet, and how man
 engines); before, it went to the finalist ranked higher. **Rule runs change**: over 30 years at 100 citizens, seeds 1-30,
 who is elected president differs at some election in 7 runs of the scenario profile, 18 of the flagship and 12 of the
 exploration one ([how it was counted](plan/polity/blank-vote.md#how-many-rule-runs-the-runoff-count-changes)). Model runs use the same count. No setting moved, so only the profile numbers tell the two apart (flagship
-and exploration 13, scenario 22), and a run begun before does not resume. **Realism is to be read again**: no published
-realism figure was measured with this count.
+and exploration 13, scenario 22), and a run begun before does not resume. Realism was read again with both changes (item 3 below).
 
 1. **Correctness** ([Phase 3](plan/vote-app/PLAN_GLOBAL_2026-11.md#phase-3-correctness)),
    what is left: one stated convention for truncated ballots per rule and one shared
@@ -71,14 +70,14 @@ realism figure was measured with this count.
    now #692 (the scheduled check of the Playwright image digest is built, work order P6-6). Closing `PLAN_BEYOND_CI`: W3.5 (class mode) waits for the teacher
    outreach, and the preprint for its author line.
 3. **Polity's realism, before the next release** (the owner's call, 2026-12-24): against the
-   [targets](plan/polity/realism-targets.md), coalition discipline with an override (ADR-048, #1258) takes
+   [targets](plan/polity/realism-targets.md), coalition discipline with an override (ADR-048, #1258) took
    bills enacted from 15% to about 60% (58% and 63% on two blocks of seeds at version 19) and is on in the scenario profile's rule runs
-   since 2026-12-27. [Read at version 19](plan/polity/realism-targets.md#results-at-version-19) (2026-12-28): re-election
-   49% and 56%, under its target; turnout change in range; 10 and 6 of 30 runs inside the plausibility band (10 and 11
-   without the blank return). Re-election has three settings
+   since 2026-12-27. [Read at version 22](plan/polity/realism-targets.md#results-at-version-22) (2026-12-30), **no target is
+   met** on both blocks of seeds: bills 55% and 56%, re-election 46% and 59%, legislative turnout change -0.110 and -0.055
+   (on 120 new seeds, which do not decide: 61%, 51% and -0.080); 13 and 8 of 30 runs inside the plausibility band. Re-election has three settings
    built, off too (ADR-049, #1260): with all three on, 78% of the presidents who run again win instead
    of 42%, inside the 60% to 80% target on seeds 1-30 (not yet checked on other seeds). With ADR-048 on as well
-   it is 86%, above the target. `develop` has the new `/polity` page and the reference runs since
+   it is 86%, above the target (neither was measured again at version 22). `develop` has the new `/polity` page and the reference runs since
    #1256; they reach the live site with the next release, which also waits on every
    [work order](plan/vote-app/WORK_ORDERS_2026-11.md) (the owner's rule).
 4. **Polity's close-out** ([`polity-state-2026-11.md`](plan/polity/polity-state-2026-11.md)):
