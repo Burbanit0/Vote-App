@@ -215,3 +215,90 @@ re-elected): `check/`.
 **If the run is cut:** each block is saved as it ends (`ARM-FIRST.json`). Resume from a checkout of the commit in
 `commit.txt`, never a newer one: either run the two scripts again (the runs are seeded, so finished blocks come out the
 same), or run only the missing blocks with the script's `run` function.
+
+## Results
+
+### Stage 1: every setting passes, so the order proposes `half-weak`
+
+Rule runs, 30 years, 100 citizens. Figures are on the deciding seeds 4001-4200 unless said. Full reading:
+`reading-main.txt` in the run folder.
+
+**The four guards.**
+
+| setting | 1. bankrupt, at most 10% | 2. believable debt, two in three | 3. nothing "worse" | 4. no target lost | passes |
+|---|---:|---:|---|---|---|
+| `half-weak` | 0/200 | 91.0% | none | none to lose | **yes** |
+| `half-strong` | 0/200 | 91.5% | none | none to lose | **yes** |
+| `all-weak` | 0/200 | 91.0% | none | none to lose | **yes** |
+| `all-strong` | 0/200 | 91.0% | none | none to lose | **yes** |
+| `none-weak` | 4/200 (2.0% [0.5, 4.0], years 28-29) | 88.5% | none | none to lose | **yes** |
+| `none-strong` | 3/200 (1.5% [0.0, 3.5], years 28-30) | 89.5% | none | none to lose | **yes** |
+
+- **All six pass.** The guards do not tell the settings apart: `half-weak` is proposed because it is first in the order
+  agreed beforehand, not because it did better.
+- **Guard 4 could not fail anything:** with the budget off, no target is met in both blocks.
+- No reading is "worse" on seeds 1-30 either.
+
+**Against the budget off**, seeds 4001-4200, difference on minus off in points (95% interval):
+
+| reading | off | `half-weak` | `half-strong` | `all-weak` | `all-strong` | `none-weak` | `none-strong` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| bills enacted | 58.0% | +0.3 | -0.4 | +1.5 | -0.1 | +0.5 | -0.2 |
+| re-elected when running | 50.2% | +2.5 ? | +3.8 ? | +1.9 ? | +3.1 ? | +1.9 ? | +4.2 better |
+| eligible presidents who run | 67.5% | +1.0 | +1.1 | +0.8 | +1.3 | +1.2 | +1.6 |
+| runs inside the band | 29.5% | +1.5 | -1.0 | +1.5 | -0.5 | +1.0 | -1.5 |
+| assembly turnout change, median | -0.070 | -0.005 | -0.005 | -0.005 | -0.005 | 0.000 | -0.005 |
+| distance between runs | | +1.3% | +1.3% | +1.7% | +1.7% | +1.4% | +1.3% |
+
+"?" is **cannot tell**; every other cell except "better" is **no visible change**. The same holds for presidential and
+assembly turnout and for the number of parties, which are not in the table.
+
+- **Every "cannot tell" on the deciding seeds** is re-election when running, for five settings of six. `none-strong`
+  reads better (+4.2 [+0.2, +8.2]); one such verdict among some sixty could be chance.
+- **On seeds 1-30** (which decide nothing) most readings are "cannot tell", and the share of runs inside the band is 7 to
+  10 points lower with the budget on, a sign the deciding seeds do not repeat (-1.5 to +1.5).
+- **No target is met** in any arm on both blocks. The assembly turnout change is inside its range in every budget arm on
+  both blocks' point figures (-0.070 to -0.103), where the budget off has -0.110 on seeds 1-30; no verdict tells the two
+  apart.
+
+**The debt** at year 30, in years of the starting budget (10th percentile / median / 90th), and the share ending in debt:
+
+| setting | p10 / median / p90 | ends in debt |
+|---|---|---:|
+| `half-weak` | -1.15 / -0.03 / +1.20 | 48% |
+| `half-strong` | -1.10 / -0.03 / +1.05 | 49% |
+| `all-weak` | -1.15 / -0.05 / +0.92 | 45% |
+| `all-strong` | -1.14 / -0.04 / +0.90 | 48% |
+| `none-weak` | -1.12 / -0.02 / +1.45 | 50% |
+| `none-strong` | -1.08 / +0.02 / +1.55 | 51% |
+
+**Are governments that cut punished? Not visibly.** Among presidents who ran again, the share re-elected after a term
+that cut more than the median term, less that of the others: -1.4 to +3.2 points across the six settings, every interval
+holding 0. With the strong reaction the gap is no larger than with the weak one (strong less weak: +0.6 to +1.9 points,
+each "cannot tell"). Only presidents are read: nothing here says whether a governing party loses members or votes.
+
+**Variety between runs.** The distance between an arm's runs does not visibly change. Run labels on 4001-4200:
+
+| arm | alternation | stasis | churn |
+|---|---:|---:|---:|
+| off | 176 | 24 | 0 |
+| `half-weak` | 178 | 21 | 1 |
+| `half-strong` | 180 | 18 | 2 |
+| `all-weak` | 179 | 20 | 1 |
+| `all-strong` | 180 | 19 | 1 |
+| `none-weak` | 178 | 21 | 1 |
+| `none-strong` | 177 | 21 | 2 |
+
+**The expected effects** (they decide nothing):
+
+| # | result |
+|---|---|
+| E2 | **not held.** The president's and the government's budgets pass about as often (within 10 points), but the president's budgets pass **more** often than the president's bills, not less (81.0% against 77.9% in `half-weak`). The government's budgets pass at about 80%, its bills at about 30% |
+| E3 | held: with none covered, 50% and 51% of runs end in debt (20% to 80%) |
+| E4 | held: more cuts and tax rises with half covered than none, and with all than half, under both reactions. The steps are small (+0.004 and +0.003 a year, in the policy's units) |
+| E6 | weak reaction: held (no gap of 10 points). Strong reaction: **cannot tell** whether it punishes cuts more |
+| E7 | coalitions break more often with all covered than none under the weak reaction; cannot tell under the strong one |
+| E8 | held: no visible gift before a presidential election (every interval holds 0) |
+| E9 | held: the 10th and 90th percentiles of the debt are 2.1 to 2.6 years of budget apart, and variety does not read worse |
+
+E5, and the second half of E2 (with the president's block), are read in stage 2.
