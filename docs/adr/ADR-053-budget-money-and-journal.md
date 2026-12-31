@@ -146,14 +146,17 @@ At `none` a run is byte for byte as before the setting, and a budget run's confi
 
 ## Not settled
 
-- **How often the ending is reached** is not measured. The rate is linear in the debt, so interest compounds quadratically:
-  a deficit before interest held at 0.1 of the starting budget passes 5 years of budget before year 30. The ceiling also
-  keeps the debt finite, unless it is set very high.
+- **Whether to turn it on.** The [test on seeds](../plan/polity/budget-test.md#results) (2026-12-31) proposes the weak
+  reaction with half the interest covered, by the order agreed before it ran: all six settings passed its guards, so it
+  does not say that setting does better. Turning it on is the owner's call and takes a new profile version.
+- **How often the ending is reached** was measured on that test's settings only (30 years, 100 citizens): at most 4 runs
+  in 200. The rate is linear in the debt, so interest compounds quadratically: a deficit before interest held at 0.1 of
+  the starting budget passes 5 years of budget before year 30. The ceiling also keeps the debt finite, unless it is set
+  very high.
 - **Ensembles.** The readings that compare runs year by year cut to the shortest one (`trajectory.py`), so one early
-  bankruptcy shortens the comparison of all. The test's rules must say how a run that ended counts.
+  bankruptcy shortens the comparison of all. The test counts a bankrupt run apart, and so does `polity_realism.py`; the
+  other measurement scripts do not ([how a bankrupt run is read](../plan/polity/budget-test.md#how-a-bankrupt-run-is-read)).
 - **The committed share sets a slope, not a floor.** A society whose five lines start above 0.5 on average and are all cut
   to 0 would spend less than the committed share. The counts see nothing near such cuts.
-- **No diversity measurement yet** (the page's E9), and nothing shows that the vote gives plausible results: that is the
-  test's work, whose rules are still to be written.
-- The screen and the test's rules: the pull requests that follow.
-- **How much the reaction moves results** is not measured (the page's E6).
+- **The reaction to a cut shows nothing visible** in the test (the page's E6): presidents whose term cut more are not
+  visibly re-elected less, with either reaction. Whether a governing party loses members or votes was not read.

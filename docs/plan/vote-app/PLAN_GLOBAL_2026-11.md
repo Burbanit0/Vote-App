@@ -92,8 +92,10 @@ A box is ticked when the change is on `polity`.
   tallies (#1076). What is left is the Open list of `LISTING_ORDER_TIES.md` (the apportionment comparison breaks
   a tie by name by design, and Hotelling's move order and identity voting's default groups are
   settled).
-- One stated convention for truncated ballots per rule, one shared pairwise-defeat definition,
-  and Hypothesis strategies with truncated and unequal ballots.
+- ~~One stated convention for truncated ballots per rule, one shared pairwise-defeat definition,
+  and Hypothesis strategies with truncated and unequal ballots.~~ Done: the convention is in
+  [`truncated-ballots.md`](../../spec/truncated-ballots.md) (#1285, #1286, #1289, #1310, and the
+  field and strategies after them).
 - One electorate for both sides: send the client's voters to the backend, or lock the sampler,
   turnout, scores and scorecard axes with a second golden fixture.
 - ~~Versioned, validated localStorage (`loadConfig` casts whatever it finds).~~ Done for the election
