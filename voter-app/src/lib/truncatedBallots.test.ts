@@ -10,7 +10,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import fixtureJson from './__fixtures__/truncatedBallots.json';
-import { computeRanks, pairwise, ruleWinnerFromRanks, type Rule } from './playgroundVoting';
+import {
+  computeRanks,
+  condorcetWinnerIdx,
+  pairwise,
+  ruleWinnerFromRanks,
+  type Rule,
+} from './playgroundVoting';
 
 interface Fixture {
   candidates: string[];
@@ -210,6 +216,8 @@ describe('the "duel" probe: every rule elects A on both engines', () => {
       [0, 0, 0, 0],
     ]);
     for (const rule of PAIRWISE) expect(backend[rule], rule).toBe('A');
+    // The panels' Condorcet winner (scorecard, criteria, campaign, leader canvas) reads it too.
+    expect(condorcetWinnerIdx([[0], [0], [0], [1, 2], [1, 2]], 4)).toBe(0);
   });
 
   it('Borda, Nanson and Baldwin give a bullet vote the points of a first place on the whole field', () => {
@@ -232,6 +240,10 @@ describe('the "field" probe: a candidate no ballot ranks', () => {
       expect(backend[rule]).not.toContain('A');
     }
   );
+});
+
+it.each(ORDINAL)('%s: ballots that rank nobody still elect on the client', (rule) => {
+  expect(NAMES).toContain(clientWinner([[], []], rule));
 });
 
 describe("equal ranks: neither engine follows the listing, and a voter's lot is the same", () => {

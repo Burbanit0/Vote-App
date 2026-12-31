@@ -58,11 +58,11 @@ def test_the_order_the_ballots_arrive_in_decides_nothing(votes, seed, random):
 
 @settings(max_examples=200, deadline=None)
 @given(_ballots)
-def test_a_duel_counts_exactly_the_ballots_that_rank_one_of_the_two(votes):
+def test_a_duel_counts_the_ballots_that_put_one_above_the_other(votes):
     """The one pairwise definition: a ranked candidate is above an unranked one, and a ballot that
     ranks neither says nothing."""
     pw = _pairwise_wins(votes)
     for a in pw:
         for b in pw:
             if a != b:
-                assert pw[a][b] + pw[b][a] == sum(a in v or b in v for v in votes)
+                assert pw[a][b] == sum(a in v and (b not in v or v.index(a) < v.index(b)) for v in votes)

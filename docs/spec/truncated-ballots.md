@@ -143,6 +143,9 @@ named field is struck off. Polity's election tally names its nominees, and the B
 choice. Nanson and Baldwin can then miss the Condorcet winner of short ballots, which they cannot on
 full ones: a left-out candidate's points no longer follow from its duels.
 
+**When no ballot ranks anyone**, the engines differ: the backend elects nobody, and the client, which
+never gets such a ballot, draws a candidate.
+
 **Pairwise.** Both engines read one duel count (backend `_pairwise_wins`, client `pairwise()`): a
 candidate a ballot leaves out is **below every ranked one**, a ballot that ranks neither of two
 candidates casts **no vote** in their duel, and a candidate defeats another when more ballots prefer it,

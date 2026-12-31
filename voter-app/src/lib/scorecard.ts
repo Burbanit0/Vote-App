@@ -25,6 +25,7 @@ import {
   applyTurnout,
   computeRanks,
   computeScores,
+  condorcetWinnerIdx,
   ruleWinnerFromRanks,
   sampleVoters,
   type Dims,
@@ -226,23 +227,6 @@ const rateBand = (p: number, n: number): Band => {
   return { mean: p, lo: Math.max(0, p - half), hi: Math.min(1, p + half) };
 };
 
-/** Condorcet winner index from rankings, or -1 if none (cycle/tie). */
-export function condorcetFromRanks(ranks: number[][], m: number): number {
-  for (let a = 0; a < m; a++) {
-    let beatsAll = true;
-    for (let b = 0; b < m && beatsAll; b++) {
-      if (a === b) continue;
-      let av = 0;
-      for (const r of ranks) {
-        if (r.indexOf(a) < r.indexOf(b)) av++;
-      }
-      if (av * 2 <= ranks.length) beatsAll = false;
-    }
-    if (beatsAll) return a;
-  }
-  return -1;
-}
-
 /** Duverger-style compression probe: preferred frontrunner top, other bottom. */
 export function compressRanks(
   ranks: number[][],
@@ -302,7 +286,7 @@ export function leaderScorecard(
     ).voters;
     const ranks = computeRanks(voters, candidates);
     const scores = computeScores(voters, candidates);
-    const cw = condorcetFromRanks(ranks, m);
+    const cw = condorcetWinnerIdx(ranks, m);
     const probe = compressRanks(ranks, m, names);
 
     // Per-candidate mean utility (= mean score) for welfare/regret.

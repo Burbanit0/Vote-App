@@ -15,12 +15,13 @@
 //
 // It reuses the SAME public helpers the playground uses (composeElectorate /
 // sampleVoters / applyTurnout / driftCandidates / medianPoint / ruleWinner /
-// computeRanks / condorcetFromRanks), so a given (config, playground, rule) is
+// computeRanks / condorcetWinnerIdx), so a given (config, playground, rule) is
 // scored identically on both pages — the page is a faithful continuation of J0.
 
 import {
   applyTurnout,
   computeRanks,
+  condorcetWinnerIdx,
   ruleWinner,
   sampleVoters,
   type Dims,
@@ -29,7 +30,6 @@ import {
   type Rule,
   type TurnoutModel,
 } from './playgroundVoting';
-import { condorcetFromRanks } from './scorecard';
 import { composeElectorate } from './playgroundElectorate';
 import { driftCandidates, medianPoint } from './playgroundDynamics';
 import type { ElectionConfig, PlaygroundState } from '../stores/useElectionStore';
@@ -158,7 +158,7 @@ export function metricsAt(
 
   const winnerIdx = ruleWinner(voters, drifted, params.rule);
   const ranks = computeRanks(voters, drifted);
-  const cwIdx = condorcetFromRanks(ranks, m);
+  const cwIdx = condorcetWinnerIdx(ranks, m);
 
   // Regret — utilitarian, normalized to [0,1] over the field.
   const costs = socialCosts(voters, drifted);
