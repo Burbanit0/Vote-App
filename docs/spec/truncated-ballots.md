@@ -15,7 +15,7 @@
 
 A **truncated ballot** is a ranking that lists only some of the candidates (a bullet vote `[A]`, a
 two-place ballot `[B, C]`). An **equal rank** is a voter exactly as near to two candidates as to each
-other. The two engines treat them differently.
+other. The experiments below set the two engines' readings side by side.
 
 1. **The "duel" probe**, on the 21 ordinal rules the engines share: `[[A], [A], [A], [B, C], [B, C]]`,
    three bullet votes for A and two ballots B then C; nobody ranks D. On the backend
@@ -25,12 +25,13 @@ other. The two engines treat them differently.
 2. **60 short-ballot profiles** of 5 to 9 ballots over A, B, C, D, each ballot ranking 1 to 4 of them.
    *Disagree on* counts the profiles where the two winners differ. These counts include ties each
    engine draws by lot (the client always at seed 0), so they size the gap; they do not say why.
+   **60 profiles with an unranked candidate** are counted the same way, the four candidates named to
+   the backend as on offer: two picked so that the unranked A wins (under Coombs, under
+   anti-plurality), 58 drawn from only two or three of A, B, C, D, 3 to 9 ballots each.
 3. **Equal ranks**: nine voters, several exactly equidistant from A and B or from C and D, turned
    into ballots by each engine's own way (the backend's `rankings_from_utilities`, the client's
    `computeRanks`), the candidates listed as given and reversed. One electorate only. *Follows the
    listing* says whether reversing the order changes the winner.
-   Then **60 profiles with an unranked candidate**: 3 to 9 ballots drawn from only two or three of
-   A, B, C, D, the four named to the backend as the candidates on offer.
 4. **The "field" probe**: `[[D, B], [C, D], [B, C]]`, a profile on which nobody ranks A.
 5. **A cut score ballot** (five score rules): the backend's `project_ballot` ("rank_truncated", the top
    2 scored 1.0 and 0.5, the rest 0) on seven voters, handed to both engines as the same matrix, a
@@ -154,7 +155,7 @@ client counts all `m`. A backend rule cannot know who was on offer unless its ca
 (`candidates=`): without that, it reads the field off the ballots. Naming the field matters to the
 seven rules that take it. Borda, Nanson, Baldwin, Black and Split Cycle count points over it.
 Anti-plurality and Coombs can elect a candidate nobody ranks, and are the only rules that can
-(Coombs only when every ranked candidate is eliminated before it). The other fourteen give such a
+(Coombs rarely: it takes several candidates leaving at once, or a lot among all those left). The other fourteen give such a
 candidate no first place and no duel won, so they take no field. Polity's election tally names its
 nominees; no other caller in the app hands one of the seven short ballots. On the field probe A can
 be vetoed like any candidate a ballot leaves out, and neither engine elects it. The seeds move the

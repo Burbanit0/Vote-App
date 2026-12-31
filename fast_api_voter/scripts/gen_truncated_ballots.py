@@ -155,7 +155,7 @@ TIED_ON_THE_DUEL = frozenset({"anti_plurality"})
 
 
 #: Two profiles on which a candidate nobody ranks (A) wins, under Coombs then anti-plurality: rare
-#: under Coombs (every ranked candidate must be eliminated at once), so random profiles miss it.
+#: under Coombs (several candidates must leave at once, or a lot decide), so the random ones miss it.
 UNRANKED_WINS: List[List[List[str]]] = [
     [["C"], ["B"], ["D"], ["C", "D"], ["B"]],
     [["D"], ["C"], ["D", "C"], ["C"], ["D", "C"], ["C", "D"], ["C"], ["D"]],
