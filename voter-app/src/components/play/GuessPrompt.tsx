@@ -21,7 +21,7 @@ export const CandidateChoices: React.FC<{
         aria-pressed={value === undefined ? undefined : value === i}
         onClick={() => onChoose(i)}
         className={cn(
-          'flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors max-sm:min-h-11',
+          'flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors',
           value === i
             ? 'font-semibold text-foreground'
             : 'border-border text-muted-foreground hover:text-foreground'

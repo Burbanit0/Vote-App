@@ -1,7 +1,7 @@
 """What the BACKEND does with a truncated ballot, today, one reading at a time.
 
-This pins the readings as they are (docs/spec/truncated-ballots.md): the duels, the Borda points and the
-last place follow the convention decided for D4, the rest does not yet (PLAN_GLOBAL_2026-11.md Phase 3, work order P3-6). A rule is handed a ranking that lists only some of the
+This pins the readings, which follow the convention decided for D4 (docs/spec/truncated-ballots.md;
+PLAN_GLOBAL_2026-11.md Phase 3, work order P3-6). A rule is handed a ranking that lists only some of the
 candidates: nothing in the API forbids it, `project_ballot`'s "rank_truncated" ballot makes them, and
 the rules do not crash. What each one makes of the candidates a ballot leaves out is below.
 
@@ -153,14 +153,26 @@ def test_an_empty_ballot_vetoes_no_one(rule):
     assert RANKED_RULES[rule](with_empty) == RANKED_RULES[rule](ballots)
 
 
-def test_a_candidate_no_ballot_ranks_is_not_in_the_field():
-    """The candidates are read off the ballots. Nobody ranks A: the backend never considers it,
-    where a field of four would give a never-vetoed A zero vetoes and the win."""
+def test_a_rule_not_told_the_field_reads_it_off_the_ballots():
+    """Nobody ranks A and no caller names it, so the rule never considers it. A caller with a field
+    names it (`candidates=`), as in the test below."""
     ballots = [["D", "B"], ["C", "D"], ["B", "C"]]
     for rule in ("anti_plurality", "coombs"):
         assert {RANKED_RULES[rule]([list(b) for b in ballots], seed=s) for s in range(12)} <= {
             "B", "C", "D",
         }
+
+
+def test_coombs_can_elect_a_candidate_on_offer_that_no_ballot_ranks():
+    """Nobody ranks A, and under every seed the voters' lots leave it standing last."""
+    ballots = [["C"], ["B"], ["D"], ["C", "D"], ["B"]]
+    for seed in range(12):
+        assert RANKED_RULES["coombs"](ballots, seed=seed, candidates=list("ABCD")) == "A"
+
+
+def test_anti_plurality_can_elect_a_candidate_on_offer_that_no_ballot_ranks():
+    ballots = [["D"], ["C"], ["D", "C"], ["C"], ["D", "C"], ["C", "D"], ["C"], ["D"]]
+    assert RANKED_RULES["anti_plurality"](ballots, candidates=list("ABCD")) == "A"
 
 
 def test_project_ballot_rank_truncated_gives_the_ranked_places_their_share_and_the_rest_zero():

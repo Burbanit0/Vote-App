@@ -8,6 +8,7 @@ import {
   randomBallotProbGrid,
   randomBallotShares,
   computeRanks,
+  condorcetWinnerIdx,
   type Dims,
   type NamedPt,
   type Pt,
@@ -27,7 +28,7 @@ import {
   type Behavior,
   type StrategicOutcome,
 } from '../../lib/playgroundSincerity';
-import { condorcetFromRanks, hasFixedWinner, LEADER_RULES } from '../../lib/scorecard';
+import { hasFixedWinner, LEADER_RULES } from '../../lib/scorecard';
 import { summarizeMap } from '../../lib/mapSummary';
 import NoFixedWinner from './NoFixedWinner';
 import { criteriaMatrix, CRITERIA, type CriteriaRow } from '../../lib/playgroundCriteria';
@@ -258,7 +259,7 @@ const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
   // cheap; the cap exists for the O(n²)/grid work.
   const cwIndex = useMemo(() => {
     if (lens !== 'criteria' || hideOtherResults || candidates.length === 0) return -1;
-    return condorcetFromRanks(computeRanks(voters, candidates), candidates.length);
+    return condorcetWinnerIdx(computeRanks(voters, candidates), candidates.length);
   }, [lens, hideOtherResults, voters, candidates]);
 
   // Current field's lottery (existing candidates' first-preference shares).

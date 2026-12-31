@@ -1,6 +1,6 @@
 # Polity features for 0.4.0
 
-> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Of the five, items 1 to 3 are done, except the re-election settings, which failed their test and stay off; of item 4 only the first step is built, and of item 5 only the money, its journal, the yearly vote and who reacts to a cut ([page](budget.md)).
+> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Of the five, items 1 to 3 are done, except the re-election settings, which failed their test and stay off; of item 4 only the first step is built, and item 5 is built and off, its screen and its test done ([page](budget.md), [results](budget-test.md#results)).
 
 0.4.0 waits for the new Polity features and the screens that go with them (the owner's call, 2026-12-25). This page proposes which ones.
 
@@ -91,7 +91,7 @@ Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for 
 
 ### 5. Budget
 
-**Decided on 2026-12-25:** 70% of spending is already committed (50% and 85% are tested too). Debt has no fixed limit but costs more and more (the limit was replaced on 2026-12-28: above 200% of GDP the state is bankrupt and the run ends, [ADR-053](../../adr/ADR-053-budget-money-and-journal.md)). Only citizens who care about an area react when it is cut, in a weak and a strong version. Drifts, such as gifts before an election, are watched and not programmed. The studies, the design chosen and the pull requests: [budget.md](budget.md); the first three, the money and its journal, the yearly vote and who reacts to a cut, are built and off ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)).
+**Decided on 2026-12-25:** 70% of spending is already committed (50% and 85% are tested too). Debt has no fixed limit but costs more and more (the limit was replaced on 2026-12-28: above 200% of GDP the state is bankrupt and the run ends, [ADR-053](../../adr/ADR-053-budget-money-and-journal.md)). Only citizens who care about an area react when it is cut, in a weak and a strong version. Drifts, such as gifts before an election, are watched and not programmed. The studies, the design chosen and the pull requests: [budget.md](budget.md); the money and its journal, the yearly vote, the bankruptcy ending, who reacts to a cut and the screen are built, the budget off ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)), and the [test on seeds](budget-test.md#results) has run.
 
 **Already there:** the society has positions on taxes, public spending, welfare, healthcare, education, defence and more, and laws move them. No money is behind them: a law costs nothing.
 

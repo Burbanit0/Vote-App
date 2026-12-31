@@ -79,6 +79,7 @@ import {
   DEFAULT_CONFIG,
   __flushPersistedStoreForTests,
 } from '../../stores/useElectionStore';
+import { scenarioHash } from '../../lib/scenarioLink';
 
 const LS_PG = 'votelab_playground';
 
@@ -882,5 +883,104 @@ describe('PlaygroundPage — plain-language names reach every rule name on the i
     expect(screen.getByTestId('rule-check-random_ballot')).toHaveTextContent(
       'Draw a ballot at random'
     );
+  });
+});
+
+describe('PlaygroundPage — a story leaves the visitor’s own settings alone', () => {
+  // A visitor's own set-up: composed blocs, a strategic share and their own seed.
+  const own = () => {
+    act(() => {
+      useElectionStore.getState().setConfig({ seed: 999 });
+      useElectionStore.getState().applyElectoratePreset('three_poles');
+      useElectionStore.getState().setPlayground({ behavior: 'strategic' });
+      __flushPersistedStoreForTests();
+    });
+    return snapshot();
+  };
+  const snapshot = () => {
+    const { config, playground } = useElectionStore.getState();
+    return { config, playground };
+  };
+  const stored = () => {
+    __flushPersistedStoreForTests();
+    return JSON.parse(localStorage.getItem(LS_PG)!);
+  };
+  const start = (id: string) => {
+    fireEvent.click(screen.getByTestId('story-launch'));
+    fireEvent.click(screen.getByTestId(`story-pick-${id}`));
+  };
+
+  it('never stores the story’s settings, so a reload cannot keep them', () => {
+    const mine = own();
+    renderPage();
+    start('paradox');
+    fireEvent.click(screen.getByTestId('story-next'));
+    expect(stored()).toMatchObject(mine.playground);
+    expect(JSON.parse(localStorage.getItem('votelab_election_config')!)).toMatchObject({
+      seed: 999,
+    });
+  });
+
+  it('puts them back when the page is left without Quit', () => {
+    const mine = own();
+    const view = renderPage();
+    start('paradox');
+    expect(snapshot()).not.toEqual(mine);
+    view.unmount();
+    expect(snapshot()).toEqual(mine);
+  });
+
+  it('runs a story from the default settings, whatever the visitor’s are', () => {
+    const mine = own();
+    renderPage();
+    start('five');
+    const { playground } = snapshot();
+    expect(playground.electorate).toEqual(DEFAULT_PLAYGROUND.electorate);
+    expect(playground.behavior).toBe('sincere');
+    fireEvent.click(screen.getByTestId('story-quit'));
+    expect(snapshot()).toEqual(mine);
+  });
+
+  const openLink = (mode: 'leader' | 'parliament' = 'leader') =>
+    act(() => {
+      window.location.hash = scenarioHash({
+        config: DEFAULT_CONFIG,
+        playground: { ...DEFAULT_PLAYGROUND, mode },
+        rule: 'borda',
+        moment: 'strategy',
+        lens: 'winner',
+      });
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+  const onMoment = (id: string) =>
+    expect(screen.getByTestId(`moment-${id}`)).toHaveAttribute('aria-checked', 'true');
+
+  it('“Back to my scenario” after a link opened mid-story gives the visitor’s own', () => {
+    const mine = own();
+    renderPage();
+    start('monotonie');
+    openLink();
+    fireEvent.click(screen.getByTestId('shared-scenario-restore'));
+    expect(snapshot()).toEqual(mine);
+    onMoment('electorate'); // not the story's moment
+  });
+
+  it('“Back to my scenario” during a story ends it, and what it puts back is saved', () => {
+    const mine = own();
+    renderPage();
+    openLink();
+    start('paradox');
+    fireEvent.click(screen.getByTestId('shared-scenario-restore'));
+    expect(screen.queryByTestId('story-bar')).not.toBeInTheDocument();
+    expect(snapshot()).toEqual(mine);
+    expect(stored()).toMatchObject(mine.playground);
+  });
+
+  it('a link to the other mode, opened mid-story, keeps its own moment', () => {
+    renderPage();
+    start('paradox');
+    openLink('parliament');
+    expect(screen.queryByTestId('story-bar')).not.toBeInTheDocument();
+    onMoment('strategy');
   });
 });
