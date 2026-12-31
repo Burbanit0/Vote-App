@@ -55,6 +55,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import statistics
 import subprocess
 import sys
@@ -149,16 +150,19 @@ def _flagship_args(
 
 
 def _refuse_other_settings(
-    *, plan: Sequence[tuple[int, int]], years: int, population: int, seats: int, output_dir: Path,
+    *, years: int, population: int, seats: int, output_dir: Path,
     max_batch_replays: int, run_flags: Sequence[str], model: str | None = None,
 ) -> None:
-    """One batch is one way of counting. A run of the plan that the folder would keep, finished or with a checkpoint
-    to resume from, must have been begun under the config it would get now: the same `config_hash` a single run's
-    checkpoint is refused on, which holds the profile, its version and every setting. A run that recorded none cannot
-    be told apart and is refused too. Checked for the whole plan before anything runs; nothing is deleted or
-    rerun."""
+    """One folder is one way of counting. Every run of these years and population that the folder would keep,
+    finished or with a checkpoint to resume from, must have been begun under the config it would get now: the same
+    `config_hash` a single run's checkpoint is refused on, which holds the profile, its version and every setting. A
+    run that recorded none cannot be told apart and is refused too. Seeds not asked for this time are compared as
+    well: a later call, or a script reading the whole folder, counts them. Checked before anything runs; nothing is
+    deleted or rerun."""
     others = []
-    for seed, repeat in plan:
+    name = re.compile(rf"sweep-{years}y-p{population}-seed(-?\d+)(?:-rep(\d+))?")
+    held = [m for path in output_dir.glob("sweep-*") if path.is_dir() and (m := name.fullmatch(path.name))]
+    for seed, repeat in sorted((int(m[1]), int(m[2] or 1)) for m in held):
         run_id = _run_id_for(years, population, seed, repeat)
         digest_path = _digest_path(output_dir, run_id)
         if not (digest_path.with_name("checkpoint.json").exists() or _completed(digest_path)):
@@ -555,9 +559,8 @@ def main(argv: list[str] | None = None) -> int:
     if not seeds:
         parser.error("--seeds must name at least one seed")
     _claim_output_dir(args.output_dir, run_flags)
-    plan = sweep_run_plan(seeds)
     _refuse_other_settings(
-        plan=plan, years=args.years, population=args.population, seats=args.seats or 75, output_dir=args.output_dir,
+        years=args.years, population=args.population, seats=args.seats or 75, output_dir=args.output_dir,
         max_batch_replays=args.max_batch_replays, run_flags=run_flags, model=args.model,
     )
 
@@ -580,6 +583,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"registered experiment {experiment.experiment_id}: {experiment.hypothesis}")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
+    plan = sweep_run_plan(seeds)
     for i, (seed, repeat) in enumerate(plan, start=1):
         print(f"[{i}/{len(plan)}] seed={seed} repeat={repeat} ...", flush=True)
         result = trial.record_trial(

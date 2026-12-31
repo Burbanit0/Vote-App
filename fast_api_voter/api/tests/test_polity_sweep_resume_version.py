@@ -29,7 +29,7 @@ def finished(seed_sweep: Any, tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def _check(seed_sweep: Any, out: Path, *, seats: int = 5) -> None:
     seed_sweep._refuse_other_settings(
-        plan=[(1, 1), (2, 1)], years=1, population=30, seats=seats, output_dir=out, max_batch_replays=2, run_flags=FLAGS,
+        years=1, population=30, seats=seats, output_dir=out, max_batch_replays=2, run_flags=FLAGS,
     )
 
 
@@ -42,7 +42,7 @@ def _files(out: Path) -> dict[str, bytes]:
 
 
 def test_a_run_of_the_same_version_is_kept_and_not_run_again(seed_sweep: Any, finished: Path) -> None:
-    _check(seed_sweep, finished)  # seed 2 has no run yet: nothing to compare
+    _check(seed_sweep, finished)
     result = seed_sweep._run_one_seed(
         years=1, population=30, seed=1, repeat=1, seats=5, output_dir=finished, max_batch_replays=2,
         resume_sweep=True, run_flags=FLAGS,
@@ -58,7 +58,7 @@ def test_another_profile_version_is_refused_before_anything_runs_or_changes(
     before = _files(finished)
     with pytest.raises(SystemExit) as refusal:
         seed_sweep.main([
-            "--engine", "deterministic", "--years", "1", "--population", "30", "--seats", "5", "--seeds", "2,1",
+            "--engine", "deterministic", "--years", "1", "--population", "30", "--seats", "5", "--seeds", "2",
             "--output-dir", str(finished), "--resume-sweep",
         ])
     message = str(refusal.value)
@@ -92,6 +92,10 @@ def test_a_run_that_recorded_no_version_or_no_metadata_is_refused(seed_sweep: An
             _check(seed_sweep, finished)
         path.write_text(recorded[:20], encoding="utf-8")
         with pytest.raises(SystemExit, match="no profile version recorded"):
+            _check(seed_sweep, finished)
+        custom = {**json.loads(recorded), "profile": "custom", "profile_version": 0, "config_hash": "hand-built"}
+        path.write_text(json.dumps(custom), encoding="utf-8")
+        with pytest.raises(SystemExit, match="profile custom version 0"):
             _check(seed_sweep, finished)
         path.unlink()
         with pytest.raises(SystemExit, match="no profile version recorded"):
