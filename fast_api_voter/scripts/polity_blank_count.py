@@ -55,20 +55,18 @@ def by_cause(abstainers: list[Any]) -> dict[str, int]:
 
 def two_rounds(ballots: list[list[str]]) -> dict[str, Any]:
     """The engine's two-round count of one election, round by round, checked against its own winner. `round2` is None
-    without a runoff. `neither` counts the ballots that rank the Blank above both finalists: round 2 counts them for
-    one of the two, unless the Blank is itself a finalist."""
+    without a runoff. Its `blank` counts the ballots that rank the Blank above the other finalists: they count for
+    neither finalist, or for the Blank when it is one."""
     tally = _first_choice_tally(ballots, False)
     reading: dict[str, Any] = {"voters": len(ballots), "blank": tally[BLANK_LABEL], "round2": None}
     winner = next((label for label, votes in tally.items() if votes > len(ballots) // 2), None)
     if winner is None:
         finalists = _runoff_finalists(tally, 0)
-        # a ballot that ranks neither finalist (a returner's lone Blank) counts for none
-        counted = [label for ballot in ballots for label in [next((c for c in ballot if c in finalists), None)] if label]
+        stops = {*finalists, BLANK_LABEL}
+        counted = [next((c for c in ballot if c in stops), None) for ballot in ballots]
         winner = max(finalists, key=counted.count)
-        others = [f for f in finalists if f != BLANK_LABEL]
-        neither = sum(next((c for c in ballot if c == BLANK_LABEL or c in others), None) == BLANK_LABEL for ballot in ballots)
         reading["round2"] = {
-            "blank": counted.count(BLANK_LABEL), "neither": neither, "blank_finalist": BLANK_LABEL in finalists,
+            "blank": counted.count(BLANK_LABEL), "blank_finalist": BLANK_LABEL in finalists,
             "tied": len({counted.count(f) for f in finalists}) < len(finalists),
         }
         if reading["round2"]["tied"]:
@@ -234,8 +232,7 @@ def summarise(rows: list[dict[str, Any]]) -> None:
     report("president, first round", president)
     report("president, first round, scheduled elections", [r for r in president if r["snap_after"] is None])
     report("president, first round, snap elections", [r for r in president if r["snap_after"] is not None])
-    report("president, second round, as counted today", [{**r, "blank": r["round2"]["blank"]} for r in runoffs])
-    report("president, second round, neither finalist acceptable", [{**r, "blank": r["round2"]["neither"]} for r in runoffs])
+    report("president, second round", [{**r, "blank": r["round2"]["blank"]} for r in runoffs])
     report("assembly", assembly)
     print(f"  runoffs: {len(runoffs)}/{len(president)}; Blank a finalist in "
           f"{sum(r['round2']['blank_finalist'] for r in runoffs)}; Blank won {sum(r['blank_won'] and not r['cancelled'] for r in president)}, "

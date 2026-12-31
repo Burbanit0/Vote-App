@@ -407,3 +407,21 @@ describe('kemeny engine boundary', () => {
     expect(KEMENY_EXACT_CAP).toBe(fixture._kemenyExactCap);
   });
 });
+
+// Two-round over a field that holds the Blank (gen_engine_parity.py's generate_blank_runoff_scenarios):
+// in the runoff, a ballot that ranks it above both finalists counts for neither, on both engines.
+const blankRunoff = (fixtureJson as { blankRunoffScenarios: Scenario[] }).blankRunoffScenarios.map(
+  (sc) => ({
+    m: sc.candidates.length,
+    candidates: sc.candidates,
+    ranks: sc.ballots.map((b) => b.map((name) => sc.candidates.indexOf(name))),
+    winners: sc.winners,
+  })
+);
+
+describe('engine parity — two-round with the Blank in the field', () => {
+  it('matches the backend on every profile, ties and all', () => {
+    expect(blankRunoff).toHaveLength(300);
+    expect(exhaustiveMismatchesFor(blankRunoff, 'two_round')).toEqual([]);
+  });
+});
