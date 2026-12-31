@@ -1,11 +1,15 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { DEFAULT_CONFIG, DEFAULT_PLAYGROUND } from '../../../stores/useElectionStore';
+import {
+  DEFAULT_CONFIG,
+  DEFAULT_PLAYGROUND,
+  useElectionStore,
+} from '../../../stores/useElectionStore';
 import { storyById } from '../../../lib/stories';
 
 // Mock the controller context: StoryPlayer must drive the live setters, so we spy
-// on them and hand it a known "current sandbox" to snapshot + restore.
+// on them. The visitor's "current sandbox" is in the real store, which keeps it.
 const setConfig = vi.fn();
 const setPlayground = vi.fn();
 const setMode = vi.fn();
@@ -20,8 +24,6 @@ const ctxState = { mode: 'leader' as 'leader' | 'parliament', linkOpens: 0 };
 // fields from each, so one flat fixture serves both. A factory (not a const) so
 // `mode` is re-read on every render after a test flips ctxState.mode.
 const ctxFixture = () => ({
-  config: SNAP_CONFIG,
-  playground: SNAP_PLAYGROUND,
   mode: ctxState.mode,
   linkOpens: ctxState.linkOpens,
   leaderRule: 'borda',
@@ -88,15 +90,22 @@ describe('StoryPlayer', () => {
     expect(new URL(href).searchParams.get('where')).toBe(`story:spoiler/${spoiler.steps[1].id}`);
   });
 
+  // The setters are spies here: stand in for what the beats wrote to the store.
+  const storyWrites = () =>
+    useElectionStore.setState({ config: DEFAULT_CONFIG, playground: DEFAULT_PLAYGROUND });
+  const sandbox = () =>
+    useElectionStore.setState({ config: SNAP_CONFIG, playground: SNAP_PLAYGROUND });
+
   it('quit restores the pre-story sandbox verbatim', () => {
+    sandbox();
     render(<StoryPlayer />);
     fireEvent.click(screen.getByTestId('story-launch'));
     fireEvent.click(screen.getByTestId('story-pick-spoiler'));
-    setConfig.mockClear();
+    storyWrites();
 
     fireEvent.click(screen.getByTestId('story-quit'));
-    expect(setConfig).toHaveBeenCalledWith(SNAP_CONFIG);
-    expect(setPlayground).toHaveBeenCalledWith(SNAP_PLAYGROUND);
+    expect(useElectionStore.getState().config).toBe(SNAP_CONFIG);
+    expect(useElectionStore.getState().playground).toBe(SNAP_PLAYGROUND);
     expect(setLeaderRule).toHaveBeenCalledWith('borda');
     expect(setActiveMoment).toHaveBeenCalledWith('campaign');
     // Back to the idle launcher.
@@ -119,17 +128,20 @@ describe('StoryPlayer', () => {
   });
 
   it('switching instrument ends the running story and restores the sandbox on the new mode', () => {
+    sandbox();
     const { rerender } = render(<StoryPlayer />);
     fireEvent.click(screen.getByTestId('story-launch'));
     fireEvent.click(screen.getByTestId('story-pick-spoiler'));
-    setPlayground.mockClear();
+    storyWrites();
+    setMode.mockClear();
 
     ctxState.mode = 'parliament';
     rerender(<StoryPlayer />);
 
     expect(screen.queryByTestId('story-bar')).not.toBeInTheDocument();
     // Sandbox back, but on the mode the user just picked — not the story's.
-    expect(setPlayground).toHaveBeenCalledWith({ ...SNAP_PLAYGROUND, mode: 'parliament' });
+    expect(useElectionStore.getState().playground).toBe(SNAP_PLAYGROUND);
+    expect(setMode).toHaveBeenCalledWith('parliament');
   });
 
   it('auto-starts from the ?story= query param', () => {

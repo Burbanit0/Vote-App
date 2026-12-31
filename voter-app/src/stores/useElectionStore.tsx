@@ -615,8 +615,12 @@ function debouncedWriter<T extends object>(key: string) {
 
 const configWriter = debouncedWriter<ElectionConfig>(LS_KEY);
 
+// The visitor's own settings while a story plays on their instrument (holdSettings): nothing is
+// written to storage then, so no reload or closed tab can make the story's settings theirs.
+let held: Pick<ElectionState, 'config' | 'scenarioMeta' | 'playground'> | null = null;
+
 function saveConfig(config: ElectionConfig): void {
-  configWriter.write(config);
+  if (!held) configWriter.write(config);
 }
 
 function loadPlayground(): PlaygroundState {
@@ -633,7 +637,7 @@ function loadPlayground(): PlaygroundState {
 const playgroundWriter = debouncedWriter<PlaygroundState>(LS_PLAYGROUND_KEY);
 
 function savePlayground(pg: PlaygroundState): void {
-  playgroundWriter.write(pg);
+  if (!held) playgroundWriter.write(pg);
 }
 
 // Test-only: force both debounced writers to flush synchronously (e.g. to
@@ -794,6 +798,19 @@ export const useElectionStore = create<ElectionState>((set) => ({
 
   hydrate: () => set({ config: loadConfig(), playground: loadPlayground() }),
 }));
+
+/** Keeps the visitor's settings aside: what changes from here on is not saved. */
+export function holdSettings(): void {
+  const { config, scenarioMeta, playground } = useElectionStore.getState();
+  held ??= { config, scenarioMeta, playground };
+}
+
+/** Puts them back and saves again. Does nothing when none are held. */
+export function releaseSettings(): void {
+  if (!held) return;
+  useElectionStore.setState(held);
+  held = null;
+}
 
 // ── Convenience hook (former ElectionContext API) ─────────────────────────────
 

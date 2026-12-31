@@ -1,5 +1,5 @@
 import React from 'react';
-import { useElectionStore, type ScenarioMeta } from '../stores/useElectionStore';
+import { releaseSettings, useElectionStore, type ScenarioMeta } from '../stores/useElectionStore';
 import type { ElectionConfig, PlaygroundState } from '../lib/electionTypes';
 import type { Lens, MomentId } from '../lib/journeyTypes';
 import type { Rule } from '../lib/playgroundVoting';
@@ -82,6 +82,8 @@ export function useScenarioLink(options: Options) {
         window.location.pathname + window.location.search
       );
       track('scenario_link_opened');
+      // A story playing now ends: what the link replaces is the visitor's own, not the story's.
+      releaseSettings();
       const { config, playground, scenarioMeta } = useElectionStore.getState();
       const { leaderRule, activeMoment, lens, setLeaderRule } = latest.current;
       // The first link keeps what the visitor had; a second one must not replace it with the first.
