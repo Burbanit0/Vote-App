@@ -1,7 +1,8 @@
 # Predict-then-reveal and challenges (P7-2): design note
 
 > **status:** live. A proposal written 2026-12-31 (D9: this is the first Phase 7 feature).
-> No code until the owner agrees.
+> Its four open choices are answered (below). The note as a whole and the build still wait for
+> the owner's yes: no code until then.
 
 ## What the app has already
 
@@ -40,26 +41,48 @@ also say which story it was.
 the Playground, guessing real elections, and the other stories (seats, blank vote, and the four
 where something else than the rule or the candidates changes).
 
-**Then, challenges:** a goal the app checks on your own electorate, such as "move one
-candidate so that plurality and Condorcet pick different winners". Three of them, ticked when
-met, nothing saved.
+**Then, challenges** (a second step): a goal the app checks on your own electorate, such as
+"move one candidate so that plurality and Condorcet pick different winners". Three of them,
+ticked when met, nothing saved.
 
 ## How it would be tested
 
 - Component tests on the story player: a question only before a scene with a new rule or new
   candidates, "Next" skips it, no other method's winner is shown while it is open, the verdict
   matches the winner on screen, quitting clears it.
-- One browser test on a story, on a computer and on a phone: the 8 buttons must fit in the
-  phone's story bar (at most 40% of the screen).
+- One browser test on a story, on a computer.
 - The buttons work with the keyboard and the verdict is read out by a screen reader.
 
-## To decide
+## The phone check
 
-| Question | Suggestion |
+Whether 8 buttons fit is not known yet, so the first version measures it before it is called
+done. A browser test on the phone the suite already uses (360 x 780, in French) opens a
+question in the eight-candidate story and checks that:
+
+- the story bar (at most 40% of the screen, 312 px there) does not scroll: the question, the 8
+  names and "Next" are all visible at once;
+- each button is at least 44 px tall, as the bar's other buttons are on a phone;
+- the map is still fully visible under the bar.
+
+First thing to try: on a phone, the question takes the place of the scene's text while it is
+open. If the test still fails, the work stops and comes back to the owner with another layout;
+the buttons are not shrunk. On a phone held sideways the bar already scrolls, and stays so.
+
+## Decided (the owner, 2026-12-31)
+
+| Question | Decision |
 |---|---|
-| Start in the stories, or in free play (which means hiding the winner wherever it shows: much bigger)? | Stories |
-| Challenges in the first version? | No, as a second step |
-| Must the visitor guess to go on? | No, it stays optional |
-| Show a score at the end of a story ("3 of 4")? | Not in the first version |
+| Where to guess first | In the guided stories |
+| Challenges in the first version | No, as a second step |
+| Must the visitor guess to go on | No, it stays optional |
+| A score at the end of a story | Not at first |
 
-Once agreed, two work orders: P7-2a (guesses in the stories), then P7-2b (three challenges).
+## Work orders
+
+Listed in the status table of [`WORK_ORDERS_2026-11.md`](WORK_ORDERS_2026-11.md). Neither
+starts before the owner agrees to this note.
+
+- **P7-2a. A guess inside the stories.** Branch `feat/story-guess`. The first version above:
+  the six stories, the hidden other winners, the phone check.
+- **P7-2b. Three challenges.** Branch `feat/playground-challenges`. After P7-2a. Which three
+  goals is settled when it starts.
