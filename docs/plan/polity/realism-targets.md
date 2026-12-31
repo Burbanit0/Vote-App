@@ -145,6 +145,44 @@ its own blocks: [25 of 30 on 1-30](blank-vote.md#results-of-steps-1-to-3), the s
 ([coalition rules' tests](coalition-rules-tests.md#results): 59% and 62%, 49% and 55%, 71% and 66%, -0.070 and -0.058,
 10 and 11 runs). So the code changes since those readings (versions 17 and 18, and the tie fixes) moved none of them.
 
+## Re-reading at version 22: what is read, and how
+
+Written on 2026-12-30, before this reading's first run. Like the [reading at version 19](#re-reading-at-version-19-what-is-read-and-how),
+**not a test**: nothing passes or fails by it, and no setting is changed or tuned whatever it gives.
+
+Two changes move rule runs since version 19: issues oriented by hand (design A, version 21,
+[ADR-055](../../adr/ADR-055-oriented-issues.md)) and the count of a two-round runoff (version 22, #1354). Version 20
+(ADR-056) reaches model runs only.
+
+- **Read, as at version 19:** R1, R2, R3, the share of eligible presidents who run, the runs inside the band and the runs
+  failing each of its four checks, at the page's size (100 citizens, 14 seats, 30 years), with the same script.
+- **A target is read as met** only if in range on both seeds 1-30 and 61-90, as at version 19.
+- **Neither block is new, and these two are not blind:** #1354 reported R1, R2, R3 and the band on both, with the new
+  count at version 21's settings, which are version 22's.
+- **Added, decides nothing:** seeds **2121-2240**, which no recorded test or run was found to use, with the same
+  readings. Where a target is in range on one side of the page's verdict and out on these, that is said.
+- **Which change does what** (description): four arms on the same seeds, design A off or on, each with the old count and
+  the new one. The old count is run at `7b8227fa`, the commit before #1354 (nothing else under
+  `fast_api_voter/api/domain/polity/` or `api/engine/` differs but the three version numbers). "Version 19" is that commit
+  with `--set citizens.orient_issues=false`, "version 22" is `polity` as it is.
+- **Check of the setup:** the "version 19" arm on 1-30 and 61-90 must give the rows of 2026-12-28, and the "version 22"
+  arm the figures of #1354. A difference is traced or reported as unexplained.
+- **Spread:** as at version 19, 95% intervals from 10,000 resamples of a block's runs, in pairs for a difference.
+- **Variety between runs** (reported, no threshold): the runs of one version compared with each other, never with the
+  other version's, by [`polity_blank_count.py`](../../../fast_api_voter/scripts/polity_blank_count.py): run labels, their
+  entropy and largest share, the mean distance between runs, and the standard deviation between runs of turnout, bills
+  enacted and effective parties. Its turnout must equal the realism script's, run by run.
+
+```bash
+cd fast_api_voter && export PYTHONHASHSEED=0 PYTHON_CPU_COUNT=4   # four processes: others use the machine
+OFF="--set citizens.orient_issues=false"
+for block in "1 30" "61 30" "2121 120"; do
+    first=${block% *}; seeds=${block#* }
+    python scripts/polity_realism.py --first-seed $first --seeds $seeds --out on-$first.json
+    python scripts/polity_realism.py --first-seed $first --seeds $seeds $OFF --out off-$first.json
+done   # then the same at 7b8227fa; variety: polity_blank_count.py --profile scenario --workers 4, versions 19 and 22
+```
+
 ## Rules for reaching them
 
 - A change is a mechanism with a reason that does not mention the target. A setting that fixes the number directly (for
