@@ -469,6 +469,7 @@ _T: Dict[str, Dict[str, str]] = {
         "fact_condorcet_n":  "Il n'existe pas de vainqueur de Condorcet (cycle de préférences).",
         "fact_best":         "Régret bayésien minimal : l'élection de {winner}, retenue par {n} méthode(s) sur {total}.",
         "team":              "Équipe {winner}",
+        "invalidated":       "Élection annulée",
     },
     "en": {
         "consensus":         "✓ Broad consensus: {pct}% of methods elect {winner}.",
@@ -486,8 +487,20 @@ _T: Dict[str, Dict[str, str]] = {
         "fact_condorcet_n":  "No Condorcet winner exists (preference cycle).",
         "fact_best":         "Lowest Bayesian Regret: electing {winner}, the outcome of {n} of {total} methods.",
         "team":              "Team {winner}",
+        "invalidated":       "Election invalidated",
     },
 }
+
+
+def _interpret_elected_only(methods_raw: Dict[str, Any]) -> tuple[Dict[str, Any], bool]:
+    """Step 0 — a method whose winner the blank rule cancelled elects nobody:
+    emptied here, it names no one in any later step. Also says whether one was."""
+    cancelled = {
+        name for name, md in methods_raw.items()
+        if isinstance(md, dict) and md.get("blank_triggered")
+        and not (md.get("winner_with_blank") or md.get("winner_after_rule"))
+    }
+    return {m: {} if m in cancelled else md for m, md in methods_raw.items()}, bool(cancelled)
 
 
 def _interpret_group_methods(
@@ -653,7 +666,7 @@ def _interpret_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     lang = str(data.get("lang", "fr")) if str(data.get("lang", "fr")) in ("fr", "en") else "fr"
     T    = _T[lang]
 
-    methods_raw        = data.get("methods") or {}
+    methods_raw, cancelled = _interpret_elected_only(data.get("methods") or {})
     condorcet_winner   = data.get("condorcet_winner")
     condorcet_exists   = bool(data.get("condorcet_exists", condorcet_winner is not None))
     inter_agreement    = float(data.get("inter_method_agreement", 0.0))
@@ -664,7 +677,12 @@ def _interpret_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         return {"error": "No methods data provided"}, 400
 
     method_groups, plurality_winner = _interpret_group_methods(methods_raw)
+    if cancelled:
+        # The request's agreement counts the cancelled names too: count the elected ones.
+        inter_agreement = method_groups[0]["pct"] if method_groups else 0.0
     headline, top_winner = _interpret_headline(T, inter_agreement, method_groups)
+    if cancelled and not method_groups:
+        headline = T["invalidated"]
     condorcet_analysis = _interpret_condorcet_analysis(
         T, condorcet_exists, condorcet_winner, plurality_winner, top_winner,
     )

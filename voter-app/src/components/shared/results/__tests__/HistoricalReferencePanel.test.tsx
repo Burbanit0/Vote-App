@@ -153,3 +153,23 @@ describe('HistoricalReferencePanel', () => {
     expect(alerts.length).toBeGreaterThan(0);
   });
 });
+
+describe('HistoricalReferencePanel and a cancelled winner', () => {
+  const withRule = (winner_with_blank: string | null, blank_triggered: boolean) => ({
+    ...MOCK_RESULT,
+    methods: {
+      ...MOCK_RESULT.methods,
+      plurality: { ...MOCK_RESULT.methods.plurality, winner_with_blank, blank_triggered },
+    },
+  });
+
+  it('does not name the winner the blank rule cancelled', () => {
+    renderPanel(FRANCE2002_META, withRule(null, true));
+    expect(screen.getByText('Election invalidated')).toBeInTheDocument();
+  });
+
+  it('keeps the name when the rule did not fire', () => {
+    renderPanel(FRANCE2002_META, withRule('Chirac', false));
+    expect(screen.queryByText('Election invalidated')).not.toBeInTheDocument();
+  });
+});

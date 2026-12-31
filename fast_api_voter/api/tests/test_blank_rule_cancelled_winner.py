@@ -7,6 +7,7 @@ import pytest
 
 from api.domain.election import workers
 from api.domain.election._electorate import _apply_rule_to_entry
+from api.domain.election.election_service import simulate
 from api.engine.utils.blank_vote_rules import BlankVoteRule
 
 
@@ -73,3 +74,44 @@ def test_a_cancelled_winner_keeps_the_runoff_draw_only():
     entry = {"winner": "Alice", "lot_draws": [win]}
     _apply_rule_to_entry(entry, 0.2, BlankVoteRule.THRESHOLD_30)
     assert entry["winner_after_rule"] == "Alice" and entry["lot_draws"] == [win]
+
+
+@pytest.mark.parametrize("rule", [r.value for r in BlankVoteRule])
+def test_simulate(rule):
+    body, _ = simulate(_payload(rule))
+    for md in body["methods"].values():
+        cancelled = _cancels(rule, md["winner"])
+        assert md["winner_with_blank"] == (None if cancelled else md["winner"])
+        assert "winner_after_rule" not in md
+        if cancelled:
+            assert all(d["place"] != "winner" for d in md["lot_draws"] or [])
+
+
+@pytest.mark.parametrize("lang, invalidated", [
+    ("fr", "Élection annulée"), ("en", "Election invalidated"),
+])
+def test_interpret_names_no_cancelled_winner(lang, invalidated):
+    result, _ = simulate(_payload("threshold_30"))
+    body, _ = workers._interpret_worker({**result, "lang": lang})
+    assert body["headline"] == invalidated
+    assert body["method_groups"] == [] and body["best_by_regret"] == []
+    assert not any("Alice" in f or "Bob" in f for f in body["key_facts"]
+                   if "Condorcet" not in f)
+
+
+def test_interpret_counts_the_elected_methods_only():
+    result, _ = simulate(_payload("symbolic"))
+    elected = [md for md in result["methods"].values() if not md["blank_triggered"]]
+    body, _ = workers._interpret_worker({**result, "lang": "en"})
+    assert "Blank" not in [g["winner"] for g in body["method_groups"]]
+    assert sum(len(g["methods"]) for g in body["method_groups"]) == len(elected)
+
+
+@pytest.mark.parametrize("rule", ["symbolic", "competitive"])
+def test_interpret_is_unchanged_when_nothing_is_cancelled(rule):
+    payload = _payload(rule)
+    payload["blank_vote"]["enabled"] = False
+    result, _ = simulate(payload)
+    body, _ = workers._interpret_worker({**result, "lang": "en"})
+    assert [g["winner"] for g in body["method_groups"]] == ["Alice"]
+    assert body["headline"] != "Election invalidated"
