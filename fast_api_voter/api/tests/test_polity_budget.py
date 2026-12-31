@@ -12,8 +12,9 @@ import pytest
 
 from api.domain.polity.agents import ISSUES
 from api.domain.polity import run_polity_simulation as engine
-from api.domain.polity.budget import LINES, SPENDING_LINES, TAXATION, draft_budget, year_budget
+from api.domain.polity.budget import CUT_WEIGHTS, LINES, SPENDING_LINES, TAXATION, draft_budget, year_budget
 from api.domain.polity.checkpoint import config_hash, load_checkpoint
+from api.domain.polity.citizen import Office
 from api.domain.polity.explorer_workers import (
     ExplorerContext, list_polity_runs, polity_citizen, polity_run_frames, polity_run_overview, polity_run_record,
 )
@@ -26,6 +27,7 @@ from api.domain.polity.profiles import PROFILE_VERSIONS, flagship_config
 from api.domain.polity.run_catalog import RunCache, RunRoot, load_run
 from api.domain.polity.run_digest import build_digest
 from api.domain.polity.run_polity_simulation import run_simulation
+from api.domain.polity.simple_rules import CARES, PolicyRecord, policy_gain
 
 _PAGE = load_config().budget
 
@@ -47,7 +49,7 @@ def test_the_lines_are_the_pages_five_and_taxation() -> None:
 def test_the_shipped_settings() -> None:
     assert _PAGE == BudgetConfig(
         enabled=False, committed_share=0.7, tax_weight=0.3, interest_rate=0.02, interest_per_year_of_debt=0.015,
-        interest_covered=0.0, cohabitation_block=False, bankruptcy_debt=5.0,
+        interest_covered=0.0, cohabitation_block=False, cut_reaction="none", bankruptcy_debt=5.0,
     )
 
 
@@ -121,7 +123,7 @@ def test_no_profile_turns_it_on(profile: str, engine: str, tmp_path: Path) -> No
         engine=engine, years=2, population=50, seats=8, seed=1, output_dir=tmp_path, max_batch_replays=0,
         provider=None, workers=1, profile=profile,
     )
-    assert not config.budget.enabled
+    assert (config.budget.enabled, config.budget.cut_reaction) == (False, "none")
 
 
 def test_it_is_refused_with_a_model_engine_without_legislation_and_without_the_named_issues(tmp_path: Path) -> None:
@@ -143,6 +145,15 @@ def test_off_its_settings_leave_the_config_hash_alone(tmp_path: Path) -> None:
     assert config_hash(_config(tmp_path, budget=True)) != config_hash(_config(tmp_path, budget=True, committed_share=0.5))
 
 
+def test_with_the_budget_on_no_reaction_is_left_out_of_the_hash(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """So a budget run begun before the setting still resumes."""
+    real, hashed = json.dumps, []
+    monkeypatch.setattr(json, "dumps", lambda payload, **kwargs: hashed.append(payload) or real(payload, **kwargs))
+    for reaction in ("none", "weak"):
+        config_hash(_config(tmp_path, budget=True, cut_reaction=reaction))
+    assert [payload["budget"].get("cut_reaction") for payload in hashed] == [None, "weak"]
+
+
 def _run(config: PolityConfig, run_id: str = "r", **kwargs: Any) -> tuple[list[dict[str, Any]], dict[str, Any], str]:
     """(journal, checkpoint, snapshots) of one run."""
     directory = run_simulation(config, run_id=run_id, **kwargs).parent
@@ -155,6 +166,16 @@ def _run(config: PolityConfig, run_id: str = "r", **kwargs: Any) -> tuple[list[d
 
 def _of(events: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
     return [e for e in events if e["event_type"] == kind]
+
+
+def _passed_cuts(events: list[dict[str, Any]]) -> list[int]:
+    """The ticks of the budgets that passed and lowered a spending line."""
+    passed = {e["payload"]["bill_id"] for e in _of(events, "budget_voted") if e["payload"]["passed"]}
+    return [
+        e["tick"] for e in _of(events, "budget_proposed") if e["payload"]["bill_id"] in passed and any(
+            new < old for d, old, new in zip(e["payload"]["dimensions"], e["payload"]["status_quo"], e["payload"]["proposal"])
+            if d in SPENDING_LINES)
+    ]
 
 
 def test_off_no_budget_is_voted_and_ordinary_bills_move_the_lines(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -178,6 +199,7 @@ def test_on_one_budget_a_year_is_voted_the_lines_move_only_with_it_and_the_books
     assert len(ticks) >= 6 and any(e["payload"]["passed"] for e in voted)
     assert [e["tick"] for e in _of(events, "budget_status")] == list(range(0, 33, 4))  # booked every year, the last tick's too
     assert max(e["payload"]["debt"] for e in _of(events, "budget_status")) > 0  # or there is no interest to check
+    assert _passed_cuts(events)  # and a budget that lowers a spending line passes
 
     budgets = {e["payload"]["bill_id"] for e in proposed}
     bills = _of(events, "bill_proposed")
@@ -452,4 +474,110 @@ def test_a_ceiling_that_is_not_a_positive_number_is_refused_on_load(wrong: float
     path = tmp_path / "polity.yaml"
     path.write_text(yaml.safe_dump({**raw, "budget": {**raw["budget"], "bankruptcy_debt": wrong}}), encoding="utf-8")
     with pytest.raises(PolityConfigError, match="bankruptcy_debt"):
+        load_config(path)
+
+
+# ── who reacts to a cut ──
+
+
+_EDUCATION = SPENDING_LINES[3]
+
+
+def _moved(changes: dict[int, float]) -> tuple[float, ...]:
+    return tuple(changes.get(d, 0.5) for d in range(len(ISSUES)))
+
+
+def _voter(wants: dict[int, float], weighs: dict[int, float]) -> Any:
+    """A citizen at 0.5 everywhere but `wants`, weighing each issue 0.05 but `weighs`."""
+    return SimpleNamespace(issue_positions=_moved(wants), issue_priorities=tuple(weighs.get(d, 0.05) for d in range(len(ISSUES))))
+
+
+def _gain(voter: Any, now: dict[int, float], weight: float | None = None) -> float:
+    """How the voter judges the move from 0.5 everywhere to `now`; `weight` None is no reaction rule."""
+    record = PolicyRecord(then=_moved({}), now=_moved(now))
+    if weight is not None:
+        record = dataclasses.replace(record, cut_lines=SPENDING_LINES, cut_weight=weight)
+    return policy_gain(voter, record)
+
+
+_CUT_AND_RAISE = {_WELFARE: 0.4, _PUBLIC_SPENDING: 0.6, TAXATION: 0.4}
+"""Welfare cut, public spending raised, taxation lowered (no cut of a spending line)."""
+_REST = {_PUBLIC_SPENDING: 0.6, TAXATION: 0.4}
+"""The same without the cut."""
+
+
+@pytest.mark.parametrize("wants", [0.9, 0.1])
+def test_a_citizen_who_does_not_care_ignores_the_cut_and_judges_the_rest_as_before(wants: float) -> None:
+    voter = _voter({_WELFARE: wants, _PUBLIC_SPENDING: 0.9, TAXATION: 0.2}, {_WELFARE: 0.099})
+    today = _gain(voter, _CUT_AND_RAISE)
+    assert today != _gain(voter, _REST)  # they do judge it, a little, with no reaction rule
+    assert _gain(voter, _CUT_AND_RAISE, CUT_WEIGHTS["weak"]) == _gain(voter, _CUT_AND_RAISE, CUT_WEIGHTS["strong"])
+    assert _gain(voter, _CUT_AND_RAISE, CUT_WEIGHTS["strong"]) == _gain(voter, _REST)
+
+
+@pytest.mark.parametrize("wants", [0.9, 0.1])
+def test_a_citizen_who_cares_judges_the_cut_as_before_when_weak_and_three_times_when_strong(wants: float) -> None:
+    voter = _voter({_WELFARE: wants, _PUBLIC_SPENDING: 0.9}, {_WELFARE: CARES})  # exactly 0.10 cares
+    today, rest = _gain(voter, _CUT_AND_RAISE), _gain(voter, _REST)
+    assert (today < rest) if wants > 0.5 else (today > rest)  # those who wanted more lose, the others gain
+    assert _gain(voter, _CUT_AND_RAISE, CUT_WEIGHTS["weak"]) == pytest.approx(today)
+    assert _gain(voter, _CUT_AND_RAISE, CUT_WEIGHTS["strong"]) == pytest.approx(rest + 3 * (today - rest))
+
+
+def test_of_two_cuts_only_the_one_the_citizen_cares_about_is_judged() -> None:
+    voter = _voter({_WELFARE: 0.9, _EDUCATION: 0.9}, {_WELFARE: 0.2, _EDUCATION: 0.01})
+    both = {_WELFARE: 0.4, _EDUCATION: 0.4}
+    assert _gain(voter, both, CUT_WEIGHTS["weak"]) == pytest.approx(_gain(voter, {_WELFARE: 0.4}))
+    assert _gain(voter, both, CUT_WEIGHTS["strong"]) == pytest.approx(3 * _gain(voter, {_WELFARE: 0.4}))
+
+
+@pytest.mark.parametrize("now", [{_WELFARE: 0.6, _EDUCATION: 0.7}, {TAXATION: 0.4}, {TAXATION: 0.6}])
+def test_raises_and_taxation_are_judged_as_before(now: dict[int, float]) -> None:
+    voter = _voter({_WELFARE: 0.9, TAXATION: 0.1}, {})  # cares about no line
+    assert _gain(voter, now, CUT_WEIGHTS["strong"]) == pytest.approx(_gain(voter, now))
+    assert _gain(voter, now) != 0.0
+
+
+@pytest.mark.parametrize(("reaction", "weight"), [("none", None), ("weak", 1.0), ("strong", 3.0)])
+def test_both_judged_records_carry_the_reaction_and_only_while_a_budget_runs(reaction: str, weight: float | None) -> None:
+    config = load_config()
+    config = dataclasses.replace(config, budget=dataclasses.replace(config.budget, cut_reaction=reaction))
+    president = SimpleNamespace(citizen_id=1, office=Office.PRESIDENT, party_affiliation=0, press_news=None)
+    for start in (_moved({}), None):
+        legislature = Legislature(
+            policy=_moved(_CUT_AND_RAISE), policy_at_term_start=_moved({}), policy_at_assembly_start=_moved({}),
+            budget_start=start,
+        )
+        governing = engine._governing_record([president], legislature, config=config)  # type: ignore[list-item]
+        term = engine._term_policy_record(legislature, config)
+        assert governing is not None and term is not None
+        expected = (SPENDING_LINES, weight) if start is not None and weight is not None else ((), 1.0)
+        for record in (term, governing.policy):
+            assert (record.cut_lines, record.cut_weight) == expected
+
+
+def test_the_reaction_moves_approval_and_the_assembly_vote(tmp_path: Path) -> None:
+    """Seed 5 cuts lines from its first year, so the three settings meet cuts at every judgement after it."""
+    runs = {}
+    for reaction in ("none", "weak", "strong"):
+        events, _, _ = _run(_config(tmp_path / reaction, budget=True, cut_reaction=reaction))
+        runs[reaction] = {
+            "approval": [e["payload"]["approval"] for e in _of(events, "legitimacy_updated")],
+            "assembly": [e["payload"]["votes"] for e in _of(events, "legislative_result")],
+            "opening": [e for e in events if e["tick"] == 0],
+        }
+    for reaction in ("weak", "strong"):
+        assert runs[reaction]["opening"] == runs["none"]["opening"]  # nothing is judged before a cut
+        assert runs[reaction]["approval"] != runs["none"]["approval"]
+    assert runs["weak"]["approval"] != runs["strong"]["approval"]
+    assert runs["strong"]["assembly"] != runs["none"]["assembly"]
+
+
+def test_an_unknown_reaction_is_refused_on_load(tmp_path: Path) -> None:
+    import yaml
+
+    raw = load_config().raw
+    path = tmp_path / "polity.yaml"
+    path.write_text(yaml.safe_dump({**raw, "budget": {**raw["budget"], "cut_reaction": "loud"}}), encoding="utf-8")
+    with pytest.raises(PolityConfigError, match="cut_reaction"):
         load_config(path)
