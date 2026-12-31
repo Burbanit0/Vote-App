@@ -1,7 +1,9 @@
 # Budget: the test on seeds
 
-> **status:** live, written 2026-12-30 (ENG-2): **the rules only, not run.** The owner reads them first. The design
-> tested is [budget.md](budget.md)'s B, as built ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)).
+> **status:** rules written 2026-12-30 and approved by the owner; **run, both stages** ([results](#results), 2026-12-31):
+> all six settings pass, `half-weak` is proposed by the order agreed beforehand, and it passes under each of the five
+> variations. The budget stays off until the owner decides. The design tested is [budget.md](budget.md)'s B, as built
+> ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)).
 
 **The question.** The budget is built and off. If it is turned on in the scenario profile's rule runs, with which
 interest to cover and which reaction to a cut; does the debt stay believable; how often does a society go bankrupt; are
@@ -189,3 +191,198 @@ changed after. A quick trial before this page gave 1 bankrupt run in 10 (its see
   no reading says who leaves a governing party.
 - With **none** covered, the committed share and the rate change the books and not the budgets: if a `none-*` setting is
   proposed, those variations say little about cuts, only about the debt.
+
+## The owner's go, and the run
+
+The owner answered on 2026-12-30, by question tool, relayed by the project manager. His selections:
+
+| asked about | his answer |
+|---|---|
+| how often a society may go bankrupt | "At most 1 run in 10 (Recommended)" |
+| a believable debt (savings of 50% to a debt of 150% of GDP) in two runs out of three | "Yes, keep this check (Recommended)" |
+| which setting first when several pass | "Half, weak reaction (Recommended)", then half with strong, all with weak, all with strong, none with weak, none with strong |
+| the rest of the rules and the run | "Approve and run (Recommended)" |
+
+So C1 to C7 stand as written. No rule or margin above was changed.
+
+**The run** started on 2026-12-30 at 21:35 (UTC-5) on commit `d20c4cd4` of `polity` (1362 merged; the rules and scripts
+are those of its head `b53a2b87`). Every block of both stages runs on that one commit. Outputs are in
+`/data/polity-runs/budget-test/`, with the commit in `commit.txt`. The commands are the block under [Commands](#commands),
+split after the first reading into `run-stage1.sh` and `run-stage2.sh`, to look at stage 1 before stage 2.
+
+**Check before the run:** the budget-off arm on seeds 1-30 gives the rows of the
+[version 22 realism reading](https://github.com/Burbanit0/Vote-App/pull/1365), run by run (741/1349 bills, 45/97
+re-elected): `check/`.
+
+**If the run is cut:** each block is saved as it ends (`ARM-FIRST.json`). Resume from a checkout of the commit in
+`commit.txt`, never a newer one: either run the two scripts again (the runs are seeded, so finished blocks come out the
+same), or run only the missing blocks with the script's `run` function.
+
+**The first attempt at stage 2 was cut.** It started on 2026-12-30 at about 22:23 (`commands.log`) and the machine was shut down at 22:28
+(system journal), before its first block was saved. **The second** ran on 2026-12-31 from 07:48 to 08:17, from a fresh
+checkout of `d20c4cd4` (the first one, in a temporary folder, was lost at the restart), with `run-stage2.sh` as it
+was: same seeds, output in `stage2.log` and `reading.txt`. Before it, `off` and `half-weak` on seeds 1-30 were run again
+in that checkout and gave stage 1's rows, 60 of 60. The stage 1 files are unchanged (checksums), and `reading.txt` starts
+with `reading-main.txt` line for line. The rows, written before stage 2 started, and the checksums are in
+`check-stage2/`.
+
+**Amendment, 2026-12-31, after the results: the script's guard 4 in stage 2.** The rule reads a variation's targets on
+4001-4200 alone. The script compared them with the targets the budget off meets in **both** blocks, which is none, so it
+could not fail any variation. It now reads the budget off on 4001-4200 alone. This departs from "every arm is run
+again" under [Commands](#commands): the fault was in the reading and not in the runs, so no arm was run again. The same rows read again give the same
+output, line for line: no result changes. The table of stage 2 is written by the rule.
+
+## Results
+
+### Stage 1: every setting passes, so the order proposes `half-weak`
+
+Rule runs, 30 years, 100 citizens. Figures are on the deciding seeds 4001-4200 unless said. Full reading:
+`reading-main.txt` in the run folder.
+
+**The four guards.**
+
+| setting | 1. bankrupt, at most 10% | 2. believable debt, two in three | 3. nothing "worse" | 4. no target lost | passes |
+|---|---:|---:|---|---|---|
+| `half-weak` | 0/200 | 91.0% | none | none to lose | **yes** |
+| `half-strong` | 0/200 | 91.5% | none | none to lose | **yes** |
+| `all-weak` | 0/200 | 91.0% | none | none to lose | **yes** |
+| `all-strong` | 0/200 | 91.0% | none | none to lose | **yes** |
+| `none-weak` | 4/200 (2.0% [0.5, 4.0], years 28-29) | 88.5% | none | none to lose | **yes** |
+| `none-strong` | 3/200 (1.5% [0.0, 3.5], years 28-30) | 89.5% | none | none to lose | **yes** |
+
+- **All six pass.** The guards do not tell the settings apart: `half-weak` is proposed because it is first in the order
+  agreed beforehand, not because it did better.
+- **Guard 4 could not fail anything:** with the budget off, no target is met in both blocks.
+- No reading is "worse" on seeds 1-30 either.
+
+**Against the budget off**, seeds 4001-4200, difference on minus off in points (95% interval):
+
+| reading | off | `half-weak` | `half-strong` | `all-weak` | `all-strong` | `none-weak` | `none-strong` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| bills enacted | 58.0% | +0.3 | -0.4 | +1.5 | -0.1 | +0.5 | -0.2 |
+| re-elected when running | 50.2% | +2.5 ? | +3.8 ? | +1.9 ? | +3.1 ? | +1.9 ? | +4.2 better |
+| eligible presidents who run | 67.5% | +1.0 | +1.1 | +0.8 | +1.3 | +1.2 | +1.6 |
+| runs inside the band | 29.5% | +1.5 | -1.0 | +1.5 | -0.5 | +1.0 | -1.5 |
+| assembly turnout change, median | -0.070 | -0.005 | -0.005 | -0.005 | -0.005 | 0.000 | -0.005 |
+| distance between runs | | +1.3% | +1.3% | +1.7% | +1.7% | +1.4% | +1.3% |
+
+"?" is **cannot tell**; every other cell except "better" is **no visible change**. The same holds for presidential and
+assembly turnout and for the number of parties, which are not in the table.
+
+- **Every "cannot tell" on the deciding seeds** is re-election when running, for five settings of six. `none-strong`
+  reads better (+4.2 [+0.2, +8.2]); one such verdict among some sixty could be chance.
+- **On seeds 1-30** (which decide nothing) most readings are "cannot tell", and the share of runs inside the band is 7 to
+  10 points lower with the budget on, a sign the deciding seeds do not repeat (-1.5 to +1.5).
+- **Targets:** bills enacted and re-election are met in no arm. The assembly turnout change is inside its range on both
+  blocks' figures in four settings, a target the budget off does not meet (-0.110 on seeds 1-30, -0.070 on 4001-4200):
+  `half-weak` -0.085 and -0.075, `half-strong` -0.095 and -0.075, `all-weak` -0.085 and -0.075, `none-weak` -0.092 and
+  -0.070. `all-strong` and `none-strong` miss it by 0.003 on seeds 1-30 (-0.103). No verdict tells any of these apart
+  from the budget off, so this is not a gain the runs show.
+
+**The debt** at year 30, in years of the starting budget (10th percentile / median / 90th), and the share ending in debt:
+
+| setting | p10 / median / p90 | ends in debt |
+|---|---|---:|
+| `half-weak` | -1.15 / -0.03 / +1.20 | 48% |
+| `half-strong` | -1.10 / -0.03 / +1.05 | 49% |
+| `all-weak` | -1.15 / -0.05 / +0.92 | 45% |
+| `all-strong` | -1.14 / -0.04 / +0.90 | 48% |
+| `none-weak` | -1.12 / -0.02 / +1.45 | 50% |
+| `none-strong` | -1.08 / +0.02 / +1.55 | 51% |
+
+**Are governments that cut punished? Not visibly.** Among presidents who ran again, the share re-elected after a term
+that cut more than the median term, less that of the others: -1.4 to +3.2 points across the six settings, every interval
+holding 0. The strong reaction does not visibly punish cuts more than the weak one (strong less weak: +0.6 to +1.9 points,
+each "cannot tell"). Only presidents are read: nothing here says whether a governing party loses members or votes.
+
+**Variety between runs.** The distance between an arm's runs does not visibly change. Run labels on 4001-4200:
+
+| arm | alternation | stasis | churn |
+|---|---:|---:|---:|
+| off | 176 | 24 | 0 |
+| `half-weak` | 178 | 21 | 1 |
+| `half-strong` | 180 | 18 | 2 |
+| `all-weak` | 179 | 20 | 1 |
+| `all-strong` | 180 | 19 | 1 |
+| `none-weak` | 178 | 21 | 1 |
+| `none-strong` | 177 | 21 | 2 |
+
+**The expected effects** (they decide nothing):
+
+| # | result |
+|---|---|
+| E2 | **not held.** The president's and the government's budgets pass about as often (within 10 points), but the president's budgets pass **more** often than the president's bills, not less (81.0% against 77.9% in `half-weak`). The government's budgets pass at about 80%, its bills at about 30% |
+| E3 | held: with none covered, 50% and 51% of runs end in debt (20% to 80%) |
+| E4 | held: more cuts and tax rises with half covered than none, and with all than half, under both reactions. The steps are small (+0.004, then +0.002 to +0.003 a year, in the policy's units) |
+| E6 | weak reaction: held (no gap of 10 points). Strong reaction: **cannot tell** whether it punishes cuts more |
+| E7 | coalitions break more often with all covered than none under the weak reaction; cannot tell under the strong one |
+| E8 | held: no visible gift before a presidential election (every interval holds 0) |
+| E9 | held: the 10th and 90th percentiles of the debt are 2.1 to 2.6 years of budget apart, and variety does not read worse |
+
+E5, and the second half of E2 (with the president's block), are read in stage 2.
+
+### Stage 2: `half-weak` passes under all five variations
+
+`half-weak` with one thing changed at a time, seeds 4001-4200 only. Full reading: `reading.txt` in the run folder. **It
+changes nothing about the proposal.**
+
+**The four guards.**
+
+| variation | 1. bankrupt, at most 10% | 2. believable debt, two in three | 3. nothing "worse" | 4. no target lost | passes |
+|---|---:|---:|---|---|---|
+| (stage 1: 70%, 1.5 points, no block) | 0/200 | 91.0% | none | (none to lose) | yes |
+| 50% committed | 1/200 (0.5% [0.0, 1.5], year 28) | 85.5% | none | none | **yes** |
+| 85% committed | 3/200 (1.5% [0.0, 3.5], years 25-29) | 89.0% | none | none | **yes** |
+| 0.5 points per year of budget owed | 0/200 | 91.0% | none | none | **yes** |
+| 3 points | 0/200 | 90.0% | none | none | **yes** |
+| the president's block | 0/200 | 91.0% | none | none | **yes** |
+
+- **No value that was tried makes it fail**: committed 50%, 70% and 85%; 0.5, 1.5 and 3 points; with and without the
+  block. So the test found no figure where the result turns, and says nothing beyond these values or about two changed
+  together.
+- **Guard 4 had one target to lose**, unlike in stage 1: on seeds 4001-4200 alone, the budget off meets the assembly
+  turnout change (-0.070). Every variation keeps it in range (-0.075).
+
+**Against the budget off**, difference on minus off in points (the intervals are in `reading.txt`), and the debt at year 30 in years of the
+starting budget:
+
+| reading | off | `half-weak` | 50% | 85% | 0.5 points | 3 points | block |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| bills enacted | 58.0% | +0.3 | +1.0 | +1.3 | +0.5 | +1.2 | -1.6 |
+| re-elected when running | 50.2% | +2.5 ? | +2.4 ? | +3.5 ? | +2.6 ? | +2.9 ? | +4.2 better |
+| eligible presidents who run | 67.5% | +1.0 | +0.8 | +1.0 | +0.9 | +0.8 | +0.9 |
+| runs inside the band | 29.5% | +1.5 | +0.5 | +1.0 | +1.5 | +1.5 | +1.0 |
+| assembly turnout change, median | -0.070 | -0.005 | -0.005 | -0.005 | -0.005 | -0.005 | -0.005 |
+| distance between runs | | +1.3% | +1.1% | +1.7% | +1.2% | +1.8% | +1.5% |
+| debt, p10 | | -1.15 | -1.50 | -1.19 | -1.15 | -1.22 | -1.14 |
+| debt, median | | -0.03 | +0.03 | -0.09 | -0.03 | -0.04 | -0.08 |
+| debt, p90 | | +1.20 | +1.79 | +1.02 | +1.20 | +1.23 | +1.38 |
+| ends in debt | | 48% | 51% | 44% | 48% | 48% | 48% |
+
+"?" is **cannot tell**; every other cell except "better" is **no visible change**. The one "better" is one verdict among
+many and could be chance. Bankrupt runs are left out of turnout, R3 and distance (1 run at 50%, 3 at 85%).
+
+**The president's block** changes much more than the other variations:
+
+- **The government's budgets pass 34.2%** of the time (n=1973), against 79.9% without the block. The president's still
+  pass 79.4%.
+- **Cuts and tax rises enacted fall by 0.0245 per year lived** [-0.0280, -0.0211] against `half-weak`, from 0.107 to
+  0.083. No other variation moves them by more than 0.002.
+- The guards still hold: no run goes bankrupt and 91% end with a believable debt.
+
+**Cuts and tax rises enacted, the variation less `half-weak`**, per year lived, in the policy's units:
+
+| variation | difference (95%) | verdict |
+|---|---:|---|
+| 50% committed | -0.0009 [-0.0027, +0.0008] | cannot tell |
+| 85% committed | +0.0008 [-0.0015, +0.0030] | cannot tell |
+| 0.5 points | -0.0020 [-0.0031, -0.0010] | lower |
+| 3 points | +0.0008 [-0.0005, +0.0020] | cannot tell |
+| the block | -0.0245 [-0.0280, -0.0211] | lower |
+
+**The two expected effects left:**
+
+| # | result |
+|---|---|
+| E5 | **not held: cannot tell.** The signs are the expected ones (less at 50%, more at 85%), but both intervals hold 0 |
+| E2, with the block | held: the government's budgets pass less than half the time (34.2%). E2 as a whole stays **not held**, by its first half (stage 1) |
