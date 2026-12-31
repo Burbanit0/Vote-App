@@ -184,6 +184,41 @@ def test_an_entry_that_names_nobody_changes_nothing(tmp_path: Path) -> None:
     assert [(t["h"], t["s0"]) for t in run["ticks"]] == [(0, 0), (0, 1)] and run["acts"] == {}
 
 
+@pytest.mark.parametrize("outcome", ["election_no_winner", "election_invalidated"])
+def test_an_election_that_elects_nobody_leaves_the_office_empty(tmp_path: Path, outcome: str) -> None:
+    run = flow_run(_write_run(tmp_path, [
+        *_president(),
+        _event(0, "petition_launched", 1, signatures=1, signed_ratio=0.25, expires_at_tick=9),
+        _event(1, outcome, None, office="president"),
+    ]), _lanes())
+    assert [(t["h"], t["s0"]) for t in run["ticks"]] == [(0, 0), (-1, 1)]
+    assert run["elections"][-1]["win"] == -1
+
+
+def test_a_stakeholder_s_acts_stay_in_the_stakeholders_phase(tmp_path: Path) -> None:
+    # As the engine writes them (ADR-047): the president's turn, then each stakeholder's acts and turn.
+    run = flow_run(_write_run(tmp_path, [
+        _event(1, "amendment_proposed", 0, article="x", old=1, by="president"),
+        _event(1, "candidacy_declared", 1, path="independent"),
+        _event(1, "stakeholder_turn", 1),
+        _event(1, "amendment_proposed", 2, article="y", old=1, by="citizen"),
+        _event(1, "party_founded", 2, party_id=5, members=2),
+        _event(1, "stakeholder_turn", 2),
+        _event(1, "legitimacy_updated", 0, office="president", legitimacy=0.5, mandate_strength=0.6),
+    ]), _lanes())
+    leaders, stakeholders, accountability = (PHASE[f"_phase_{n}"] for n in ("leaders", "stakeholders", "accountability"))
+    assert [row[4] for row in run["ev"]] == [leaders, *[stakeholders] * 5, accountability]
+    assert run["ev"][1][3] == 1  # an outsider
+
+
+def test_an_event_listed_only_earlier_never_sends_the_replay_backwards(tmp_path: Path) -> None:
+    run = flow_run(_write_run(tmp_path, [
+        _event(0, "opinion_dynamics_step", None, mean_shift=0.1),
+        _event(0, "elected", 0, office="president"),
+    ]), _lanes())
+    assert [row[4] for row in run["ev"]] == [PHASE["_phase_opinion_dynamics"]] * 2
+
+
 def test_a_bill_keeps_its_path_and_the_events_the_log_skips_have_no_sentence(tmp_path: Path) -> None:
     seats = {"seats": {"0": 3, "2": 2}}
     run = flow_run(_write_run(tmp_path, [

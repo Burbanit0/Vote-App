@@ -204,16 +204,17 @@ let lawsNew=true;let run,byTick,totals,lastTick,legit,shifts,S,marks,terms,HEMI;
 const home=e=>e[1]===T.candidacy_declared&&e[3]?'rupture':mech[e[1]];
 function load(data){run=data;types=run.types;mech=run.mech;T=Object.fromEntries(types.map((t,i)=>[t,i]));N=run.n;R=run.rules;NEED=Math.ceil(R.signatureShare*N-1e-9);HEMI=layHemi(R.assemblySeats);lastTick=run.lastTick;byTick=Array.from({length:lastTick+1},()=>[]);totals={};legit=[];shifts=[];marks=[];terms=[];
  for(const e of run.ev){byTick[e[0]].push(e);totals[home(e)]=1;if(e[1]===T.legitimacy_updated)legit[e[0]]=e[3];if(e[1]===T.opinion_dynamics_step)shifts[e[0]]=e[3];
-  if([T.elected,T.confidence_vote_result,T.recalled,T.legislative_result].includes(e[1]))marks.push(e);if(e[1]===T.elected){if(terms.length)terms.at(-1)[1]??=e[0];terms.push([e[0]])}if(e[1]===T.recalled&&terms.length)terms.at(-1)[1]=e[0]}
+  if([T.elected,T.confidence_vote_result,T.recalled,T.legislative_result].includes(e[1]))marks.push(e);if(e[1]===T.elected){if(terms.length)terms.at(-1)[1]??=e[0];terms.push([e[0]])}if(e[1]===T.recalled&&terms.length)terms.at(-1)[1]=e[0];if((e[1]===T.election_no_winner||e[1]===T.election_invalidated)&&terms.length)terms.at(-1)[1]??=e[0]}
  PN=Math.max(1,R.parties,...marks.filter(e=>e[1]===T.legislative_result).map(e=>e[3].length))}
 const fresh=()=>({L:null,pres:-1,emo:[0,0,0],eng:[0,0],seats:Array(PN).fill(0),coal:[],chamber:[],laws:0,sig:0,open:false,vote:null,shift:0,cand:0,rup:0,scandals:[],acts:[0,0,0,0,0],woke:new Set(),reacted:new Set(),elected:false,recalled:false,done:false,passed:false,bl:{}});
 function newTick(){if(S.done){S.cand=S.rup=0;S.done=false}S.acts=[0,0,0,0,0];S.woke=new Set();S.reacted=new Set();S.vote=null;S.elected=S.recalled=S.passed=false;Object.keys(G).forEach(m=>dirty.add(m))}
-function apply(e){const[t,ty,c,x]=e;dirty.add(home(e));if(e[6]){S.bl[e[6]]=(S.bl[e[6]]||0)+1;lawsNew=true}switch(types[ty]){
- case'elected':S.pres=c;S.elected=S.done=true;break;case'recalled':S.pres=-1;S.recalled=true;S.elected=false;dirty.add('presidential');break;
+function apply(e){const[t,ty,c,x]=e,shut=()=>{S.sig=0;S.open=false;dirty.add('petitions')};dirty.add(home(e));if(e[6]){S.bl[e[6]]=(S.bl[e[6]]||0)+1;lawsNew=true}switch(types[ty]){
+ case'elected':S.pres=c;S.elected=S.done=true;shut();break;case'recalled':S.pres=-1;S.recalled=true;S.elected=false;dirty.add('presidential');shut();break;
+ case'election_no_winner':case'election_invalidated':S.pres=-1;S.done=true;dirty.add('presidential');shut();break;
  case'candidacy_declared':x?S.rup++:S.cand++;break;case'legitimacy_updated':S.L=x;break;case'emotions_updated':S.emo=x;break;case'engagement_updated':S.eng=x;break;
  case'legislative_result':S.seats=x;S.coal=[];dirty.add('coalition');break;case'coalition_formed':S.coal=x;break;case'coalition_ruptured':S.coal=[];break;
  case'sortition_rotation':S.chamber=x;break;case'bill_enacted':if(x){S.laws++;S.passed=true}break;
- case'petition_launched':case'petition_signed':S.sig=x;S.open=true;break;case'petition_expired':S.sig=0;S.open=false;break;case'confidence_vote_result':S.vote=x;S.sig=0;S.open=false;break;
+ case'petition_launched':case'petition_signed':S.sig=x;S.open=true;break;case'petition_expired':shut();break;case'confidence_vote_result':S.vote=x;if(run.ticks[t].cause!==2)shut();break;/* a vote at the legitimacy floor leaves the petition open */
  case'opinion_dynamics_step':S.shift=x;break;case'scandal_occurred':S.scandals.push(t);break;case'reaction_to_event':S.reacted.add(c);dirty.add('awakening');break;
  case'pressure_action':S.acts[x]++;S.woke.add(c);dirty.add('awakening')}}
 
@@ -346,9 +347,9 @@ function say(){const done=list.slice(0,emitted),n=t=>done.filter(e=>hn(e,t)).len
  if(!list.length)s='Nothing written this quarter.';else if(!emitted)s=SAY[key()]||P.does.replace(/<[^>]+>/g,'');else switch(key()){
  case'election':s=[n('candidacy_declared')&&pl(n('candidacy_declared'),'candidate')+' declared',line('elected')].filter(Boolean).join('; ');break;case'assembly':s=[line('legislative_result'),line('coalition_formed')].filter(Boolean).join('; ');break;
  case'emotions':s=`Average anger ${S.emo[0].toFixed(2)}, anxiety ${S.emo[1].toFixed(2)}, enthusiasm ${S.emo[2].toFixed(2)}`;break;
- case'accountability':s=S.vote?`${S.vote[2]?'Retained':'Recalled'}: ${S.vote[0]} of ${S.vote[1]} keep the president (${Math.round(S.vote[0]/S.vote[1]*100)}%, more than ${pc(R.retain)} needed)`:S.woke.size?`${pl(S.woke.size,'citizen')} woken: ${S.acts[3]} mobilise, ${S.acts[1]+S.acts[2]} sign or launch, ${S.acts[0]} do nothing`:`${pl(S.reacted.size,'citizen')} react to the scandal`;break;
+ case'accountability':s=S.vote?`${S.vote[2]?'Retained':'Recalled'}: ${S.vote[0]} of ${S.vote[1]} keep the president (${Math.round(S.vote[0]/S.vote[1]*100)}%, more than ${pc(R.retain)} needed)`:S.woke.size?`${pl(S.woke.size,'citizen')} woken: ${S.acts[3]} mobilise, ${S.acts[1]+S.acts[2]} sign or launch, ${S.acts[0]} do nothing`:S.reacted.size?`${pl(S.reacted.size,'citizen')} react to the scandal`:'';break;
  case'opinion':s=`Views shift by ${S.shift.toFixed(2)} on average`+(n('citizen_replaced')?`; ${pl(n('citizen_replaced'),'newcomer')}`:'');break;default:s=done.filter(e=>e[5]&&!quiet(e)).slice(-2).map(e=>e[5]).join('; ')||'Policy recorded'}
- $('pd').textContent=cap(s);if(shown!==P.name){shown=P.name;const t=$('pt');t.textContent=P.name;if(SP[sp0]<=1){t.classList.remove('swap');t.offsetWidth;t.classList.add('swap')}}}
+ $('pd').textContent=cap(s||done.filter(e=>e[5]&&!quiet(e)).slice(-2).map(e=>e[5]).join('; ')||SAY[key()]);if(shown!==P.name){shown=P.name;const t=$('pt');t.textContent=P.name;if(SP[sp0]<=1){t.classList.remove('swap');t.offsetWidth;t.classList.add('swap')}}}
 const bar=document.createElement('i'),rail=()=>{$('rail').setAttribute('aria-label',`The ${NPH} phases of a quarter`);$('rail').innerHTML=phases.map((p,i)=>`<button data-i="${i}" aria-label="Phase ${p.n}, ${p.name}" title="${p.n}. ${p.name}"></button>`).join('')};
 
 /* ── the whole run in one strip ── */
@@ -400,11 +401,11 @@ $('log').onclick=e=>{const b=e.target.closest('[data-law]');if(b)openLaw(+b.data
 /* ── the 3D view: scene.js, loaded when first shown ── */
 const cc={},probe=v=>{if(!cc[v]){const e=document.createElement('i');e.style.color=v;document.body.append(e);const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});c.fillStyle=getComputedStyle(e).color;c.fillRect(0,0,1,1);const[r,g,b]=c.getImageData(0,0,1,1).data;cc[v]=new THREE.Color().setRGB(r/255,g/255,b/255,THREE.SRGBColorSpace);e.remove()}return cc[v]};
 const js=u=>new Promise((y,n)=>{const e=document.createElement('script');e.src=u;e.onload=y;e.onerror=n;document.head.append(e)});let v3busy=false;
-async function show(three){document.body.classList.toggle('d3',three);$('view').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='3')===three));$('view').firstElementChild.style.transform=`translateX(${three?0:100}%)`;try{localStorage.setItem('atlas-view',three?3:2)}catch{}movers=[];
+async function show(three,keep=true){document.body.classList.toggle('d3',three);$('view').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='3')===three));$('view').firstElementChild.style.transform=`translateX(${three?0:100}%)`;if(keep)try{localStorage.setItem('atlas-view',three?3:2)}catch{}movers=[];
  if(!three){v3?.destroy();v3=null;$('v3w').textContent='';wire();return}if(v3||v3busy)return;v3busy=true;$('v3w').textContent='Setting out the board…';
  try{if(!window.THREE)await js('atlas/three.min.js');if(!window.makeScene)await js('atlas/scene.js');await Promise.race([Promise.all(['800 80px "Big Shoulders"','600 40px "Atkinson Hyperlegible Next"','500 40px "Atkinson Hyperlegible Next"'].map(f=>document.fonts.load(f))),new Promise(y=>setTimeout(y,2500))]);
   if(document.body.classList.contains('d3')){v3=makeScene({N,R,at:AT,chamber:chamber(),partyColour:colourOfParty,why:()=>whyRun(),bills:()=>run.bills,phase:()=>[ph,clamp(phT/dur(list.length))],pickCitizen:i=>choose(i===cit?null:i),phases,playing:()=>playing,POLES,G,M,NAME,FAM,PARTY,HEMI,LD,LT,READ,still,isTall,lastTick,S:()=>S,tick:()=>tick,shifts:()=>shifts,legit:()=>legit,now:()=>tick+(ph+clamp(phT/dur(list.length)))/NPH,speed:()=>SP[sp0],colour:k=>probe(`var(--${k})`),colourOf:probe,open:m=>m?open(sel===m&&!law?null:m):open(null),lawOpen:()=>!!law,onFollow:v=>$('c-fol').setAttribute('aria-pressed',v)},$('board'));$('v3w').textContent='';mark();v3.who(cit)}}
- catch(e){console.error(e);v3=null;show(false);$('pd').textContent='The 3D view could not start here, so this is the flat one.'}v3busy=false}
+ catch(e){console.error(e);v3=null;show(false,false);$('pd').textContent='The 3D view could not start here, so this is the flat one.'}v3busy=false}
 $('view').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v==='3')};
 $('c-all').onclick=()=>{open(null);v3?.go('all')};$('c-fol').onclick=()=>{v3?.setFollow(!v3.follow);act3()};$('c-in').onclick=()=>v3?.zoom(.78);$('c-out').onclick=()=>v3?.zoom(1.28);
 
@@ -459,7 +460,7 @@ $('speed').onclick=()=>{sp0=(sp0+1)%4;$('speed').textContent=sp0?SP[sp0]+'×':'�
 $('jump').onclick=e=>{const b=e.target.closest('button');if(b&&v3){v3.setFollow(false);v3.go(b.dataset.p)}else if(b)scrollTo({top:scrollY+$('p-'+b.dataset.p).getBoundingClientRect().top-$('phase').offsetHeight-12,behavior:still?'auto':'smooth'})};
 $('rail').onclick=e=>{const b=e.target.closest('button');if(!b)return;seek(tick,+b.dataset.i);if(list.length){one=true;play()}else pause()};
 const tl=$('tl'),scrub=e=>{const b=tl.getBoundingClientRect(),t=clamp((e.clientX-b.left)/b.width*(lastTick+1)|0,0,lastTick);if(t!==tick||e.type==='pointerdown')seek(t)};tl.onpointerdown=e=>{tl.setPointerCapture(e.pointerId);scrub(e)};tl.onpointermove=e=>{if(e.buttons)scrub(e)};
-addEventListener('keydown',e=>{if(e.key==='Escape')open(null);else if(e.target.closest('#sheet'))return;else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();$('go').click()}else if(e.key==='ArrowRight')seek(tick+1);else if(e.key==='ArrowLeft')seek(tick-1)});
+addEventListener('keydown',e=>{if(e.key==='Escape')open(null);else if(e.target.closest('#sheet,select,a'))return;else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();$('go').click()}else if(e.key==='ArrowRight')seek(tick+1);else if(e.key==='ArrowLeft')seek(tick-1)});
 /* ── the runs: listed by the server, one fetched at a time ── */
 const get=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(`${u}: ${r.status} ${(await r.text()).slice(0,200)}`);return r.json()};
 const facts=()=>`${N} citizens over ${run.years} years, ${run.model?`AI: ${run.model}`:'rule engine'}, seed ${run.seed}${run.ended?`. ${cap(run.ended.cause)} in year ${run.ended.year}: the society ends there`:run.lastTick<run.planned?`. Unfinished: stops in year ${run.lastTick/R.tpy|0}`:''}`;

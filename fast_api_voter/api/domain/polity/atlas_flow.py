@@ -31,7 +31,10 @@ PHASE_EVENTS: dict[str, tuple[str, ...]] = {
     "_phase_sortition_chamber": ("sortition_rotation", "chamber_deliberation", "clamped_at_bound"),
     "_phase_leaders": ("agent_turn:president", "amendment_proposed", "clamped_at_bound"),
     "_phase_forum": ("forum_post", "party_founded", "party_dissolved"),
-    "_phase_stakeholders": ("stakeholders_drawn", "stakeholder_turn", "private_message"),
+    "_phase_stakeholders": (
+        "stakeholders_drawn", "stakeholder_turn", "private_message", "candidacy_declared:independent",
+        "amendment_proposed:citizen", "party_founded", "party_dissolved",
+    ),
     "_phase_legislation": (
         "bill_proposed", "bill_voted", "bill_blocked", "bill_reviewed", "bill_enacted", "policy_status", "budget_status",
         "budget_proposed", "budget_voted", "society_ended", "coalition_ruptured", "coalition_decision",
@@ -265,9 +268,16 @@ def _type_name(event: Event) -> str:
     return f"{kind}:{(event.get('payload') or {}).get('role')}" if kind == "agent_turn" else kind
 
 
+_OUTSIDER = ("rupture", "independent")
+"""The candidacy paths outside the parties: the rupture draw, and a stakeholder's own (ADR-047)."""
+
+
 def _phase_key(name: str, payload: Mapping[str, Any]) -> str:
-    """A rupture candidacy is journaled by its own phase, a party's by the election's."""
-    return f"{name}:rupture" if payload.get("path") == "rupture" and name.startswith("candidacy_") else name
+    """Some types are written by more than one phase, and the payload tells which: an outsider's candidacy is not the
+    parties', and a citizen's amendment is not the president's."""
+    if name.startswith("candidacy_") and payload.get("path") in _OUTSIDER:
+        return f"{name}:{payload['path']}"
+    return f"{name}:citizen" if name == "amendment_proposed" and payload.get("by") == "citizen" else name
 
 
 def _phase_numbers() -> dict[str, list[int]]:
@@ -293,7 +303,7 @@ def _first_choice(ballot: Mapping[str, Any]) -> int:
 def _value(kind: str, p: Mapping[str, Any]) -> Any:
     """The one value of an event the page draws."""
     values: dict[str, Any] = {
-        "candidacy_declared": lambda: int(p.get("path") == "rupture"),
+        "candidacy_declared": lambda: int(p.get("path") in _OUTSIDER),
         "sortition_rotation": lambda: p["seated"],
         "emotions_updated": lambda: [round(p[k], 3) for k in ("anger", "anxiety", "enthusiasm")],
         "engagement_updated": lambda: [p["disengaged"], p["exited"]],
@@ -366,7 +376,7 @@ def _model_mechanics(events: Sequence[Event], mechanics: Mapping[str, str]) -> s
 def _next_phase(numbers: Mapping[str, list[int]], name: str, payload: Mapping[str, Any], previous: int) -> int:
     """The phase an event was written in: inside a tick the phases only go forward."""
     allowed = numbers.get(_phase_key(name, payload), [previous])
-    return next((n for n in allowed if n >= previous), allowed[-1])
+    return next((n for n in allowed if n >= previous), previous)
 
 
 def _bill_of(bills: dict[int, dict[str, Any]], kind: str, p: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -470,6 +480,11 @@ class _Accountability:
             self.president = cid if cid is not None else -1
             self.close()
 
+    def _void(self, row: dict[str, Any], p: Mapping[str, Any], cid: int | None) -> None:
+        """An election that elects nobody has still ended the term: the engine vacates the office at every one."""
+        self.president = -1
+        self.close()
+
     def _launched(self, row: dict[str, Any], p: Mapping[str, Any], cid: int | None) -> None:
         self.signers, self.expires = {cid} if cid is not None else set(), p["expires_at_tick"]
 
@@ -503,7 +518,7 @@ class _Accountability:
         self.close()
 
     _HANDLERS: dict[str, Callable[..., None]] = {
-        "elected": _elected, "petition_launched": _launched, "petition_signed": _signed, "petition_expired": _expired,
+        "elected": _elected, "election_no_winner": _void, "election_invalidated": _void, "petition_launched": _launched, "petition_signed": _signed, "petition_expired": _expired,
         "citizen_replaced": _replaced, "legitimacy_updated": _legitimacy, "confidence_vote_triggered": _triggered,
         "confidence_vote_result": _result, "recalled": _recalled,
     }
@@ -556,7 +571,7 @@ def _elections(events: Sequence[Event]) -> list[dict[str, Any]]:
     for event in events:
         kind, p, cid = event["event_type"], event.get("payload") or {}, event.get("citizen_id")
         if kind == "candidacy_declared" and cid is not None:
-            standing.append([cid, p.get("party_id"), int(p.get("path") == "rupture")])
+            standing.append([cid, p.get("party_id"), int(p.get("path") in _OUTSIDER)])
         elif kind == "vote_cast" and cid is not None and not p.get("audit"):
             votes[cid] = _first_choice(p)
         elif kind in _ELECTION_ENDS and p.get("office") == "president":
