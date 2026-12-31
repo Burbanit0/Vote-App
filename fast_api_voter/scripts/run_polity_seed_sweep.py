@@ -100,6 +100,10 @@ def _digest_path(output_dir: Path, run_id: str) -> Path:
     return output_dir / run_id / "run" / run_id / "digest.json"
 
 
+def _completed(digest_path: Path) -> bool:
+    return digest_path.exists() and json.loads(digest_path.read_text(encoding="utf-8")).get("outcome") == "completed"
+
+
 def _run_flags(args: argparse.Namespace) -> list[str]:
     """The flags that make this sweep one arm (PLAN_BEYOND_CI W2.1), passed to every run."""
     return [
@@ -148,17 +152,21 @@ def _refuse_other_settings(
     *, plan: Sequence[tuple[int, int]], years: int, population: int, seats: int, output_dir: Path,
     max_batch_replays: int, run_flags: Sequence[str], model: str | None = None,
 ) -> None:
-    """One batch is one way of counting. A run of the plan already in the folder, finished or not, must have been
-    begun under the config it would get now: the same `config_hash` a single run's checkpoint is refused on, which
-    holds the profile, its version and every setting. A run that recorded none cannot be told apart and is refused
-    too. Checked for the whole plan before anything runs; nothing is deleted or rerun."""
+    """One batch is one way of counting. A run of the plan that the folder would keep, finished or with a checkpoint
+    to resume from, must have been begun under the config it would get now: the same `config_hash` a single run's
+    checkpoint is refused on, which holds the profile, its version and every setting. A run that recorded none cannot
+    be told apart and is refused too. Checked for the whole plan before anything runs; nothing is deleted or
+    rerun."""
     others = []
     for seed, repeat in plan:
         run_id = _run_id_for(years, population, seed, repeat)
-        metadata_path = _digest_path(output_dir, run_id).with_name("run_metadata.json")
-        if not any(metadata_path.with_name(name).exists() for name in (metadata_path.name, "checkpoint.json", "digest.json")):
-            continue  # nothing recorded: not started, or died before its first write
-        then = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.exists() else {}
+        digest_path = _digest_path(output_dir, run_id)
+        if not (digest_path.with_name("checkpoint.json").exists() or _completed(digest_path)):
+            continue  # not started, or died before its first checkpoint: nothing to count, --resume-sweep restarts it
+        try:
+            then = json.loads(digest_path.with_name("run_metadata.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):  # missing or torn: what it ran under is unknown
+            then = {}
         now = config_from_argv(_flagship_args(
             years=years, population=population, seed=seed, repeat=repeat, seats=seats, output_dir=output_dir,
             max_batch_replays=max_batch_replays, run_flags=run_flags, model=model,
@@ -173,7 +181,8 @@ def _refuse_other_settings(
         others.append(
             f"  {run_id}: {ran} (commit {str(then.get('git_sha') or 'not recorded')[:8]}); "
             f"now profile {now.run.profile} version {now.run.profile_version}"
-            + (", other settings (see its run_metadata.json)" if same else "")
+            + (", other settings (pass the same --seats, --model and --max-batch-replays as before; "
+               "see its run_metadata.json)" if same else "")
         )
     if others:
         raise SystemExit(
@@ -192,10 +201,8 @@ def _run_one_seed(
     run_dir = output_dir / run_id
     digest_path = _digest_path(output_dir, run_id)
 
-    if resume_sweep and digest_path.exists():
-        digest = json.loads(digest_path.read_text(encoding="utf-8"))
-        if digest.get("outcome") == "completed":
-            return trial.TrialResult(ok=True, detail=f"already completed (skipped): {run_id}")
+    if resume_sweep and _completed(digest_path):
+        return trial.TrialResult(ok=True, detail=f"already completed (skipped): {run_id}")
 
     args = [
         sys.executable, str(_FLAGSHIP_SCRIPT),

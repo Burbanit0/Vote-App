@@ -74,12 +74,23 @@ def test_other_settings_under_the_same_version_are_refused(seed_sweep: Any, fini
         _check(seed_sweep, finished, seats=7)
 
 
+def test_a_run_that_died_before_its_first_checkpoint_holds_nothing_to_count(seed_sweep: Any, tmp_path: Path) -> None:
+    run_dir = _metadata(tmp_path).parent
+    run_dir.mkdir(parents=True)
+    _metadata(tmp_path).write_text('{"config_hash": "other"}', encoding="utf-8")
+    (run_dir / "digest.json").write_text('{"outcome": "crashed"}', encoding="utf-8")
+    _check(seed_sweep, tmp_path)
+
+
 def test_a_run_that_recorded_no_version_or_no_metadata_is_refused(seed_sweep: Any, finished: Path) -> None:
     path = _metadata(finished)
     recorded = path.read_text(encoding="utf-8")
     try:
         old = {k: v for k, v in json.loads(recorded).items() if k not in ("profile", "profile_version", "config_hash")}
         path.write_text(json.dumps(old), encoding="utf-8")
+        with pytest.raises(SystemExit, match="no profile version recorded"):
+            _check(seed_sweep, finished)
+        path.write_text(recorded[:20], encoding="utf-8")
         with pytest.raises(SystemExit, match="no profile version recorded"):
             _check(seed_sweep, finished)
         path.unlink()
