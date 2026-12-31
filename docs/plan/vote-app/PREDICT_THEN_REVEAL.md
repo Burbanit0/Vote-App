@@ -52,6 +52,7 @@ ticked when met, nothing saved.
   candidates, "Next" skips it, no other method's winner is shown while it is open, the verdict
   matches the winner on screen, quitting clears it.
 - One page test walks all 17 questions, every moment and every view of the map.
+- One browser test on a story, on a computer.
 - The buttons work with the keyboard and the verdict is read out by a screen reader.
 
 ## Phones: left out for now
