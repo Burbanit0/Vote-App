@@ -214,6 +214,20 @@ describe('CampaignSensitivityPanel and a cancelled winner', () => {
     expect(screen.queryByText(/elected at campaign end by/i)).not.toBeInTheDocument();
   });
 
+  it('draws nothing for a day without a winner the rule did not cancel', async () => {
+    fetchCampaignSensitivity.mockResolvedValue({
+      ...MOCK_RESULT,
+      snapshots: [
+        { ...MOCK_RESULT.snapshots[0], methods: { plurality: { winner: null, vote_share: 0 } } },
+        MOCK_RESULT.snapshots[1],
+      ],
+    });
+    await analyse();
+    expect(screen.queryByTestId('swimlane-rect-plurality-0')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('swimlane-rect-schulze-0')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('swimlane-invalidated')).not.toBeInTheDocument();
+  });
+
   it('praises no unchanged winner when there was never one', async () => {
     fetchCampaignSensitivity.mockResolvedValue({
       ...MOCK_RESULT,

@@ -181,7 +181,7 @@ const CampaignSwimlane: React.FC<Props> = ({ snapshots, methodStability, candida
                   const x2 =
                     si < snapshots.length - 1 ? dayToX(snapshots[si + 1].day) : LABEL_W + PLOT_W;
                   const w = Math.max(0, x2 - x1);
-                  const clr = winner ? (candColorMap[winner] ?? '#888') : INVALIDATED_COLOR;
+                  const clr = winner ? candColorMap[winner] : INVALIDATED_COLOR;
                   const sel = selectedCand;
                   const opBase = !mounted ? 0 : sel === null ? 1 : sel === winner ? 1 : 0.25;
 
