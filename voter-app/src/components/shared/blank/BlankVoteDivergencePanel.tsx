@@ -89,11 +89,8 @@ const MethodColumn: React.FC<{
         {/* Method winner table */}
         <div style={{ fontSize: '0.72rem' }}>
           {methods.map(([method, md]) => {
-            const winner = !isBlank
-              ? md.winner
-              : isInvalidated(md)
-                ? t('divergence.invalidated')
-                : (md.winner_after_rule ?? md.winner);
+            const counted = isBlank ? (md.winner_after_rule ?? md.winner) : md.winner;
+            const winner = isBlank && isInvalidated(md) ? t('divergence.invalidated') : counted;
             const hasChanged = changed.includes(method);
             return (
               <div
