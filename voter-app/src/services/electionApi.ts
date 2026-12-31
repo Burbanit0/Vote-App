@@ -96,6 +96,7 @@ export interface CampaignSnapshotMethod {
   winner: string | null;
   vote_share: number;
   winner_after_rule?: string | null;
+  blank_triggered?: boolean | null;
   lot_draws?: LotDraw[] | null;
 }
 

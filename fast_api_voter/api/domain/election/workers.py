@@ -47,6 +47,7 @@ from ._electorate import (
     _run_methods_on_electorate,
     _snapshot_election_winners,
     _apply_blank_contagion,
+    elected_winner,
 )
 from api.engine.utils import tie_lot
 
@@ -111,8 +112,7 @@ def _divergence_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     for method in all_methods:
         winner_a = run_a["methods"].get(method, {}).get("winner")
         # For run B, compare effective winner (after rule) if available
-        md_b   = run_b["methods"].get(method, {})
-        winner_b = md_b.get("winner_after_rule", md_b.get("winner"))
+        winner_b = elected_winner(run_b["methods"].get(method, {}))
         if winner_a != winner_b:
             methods_changed.append(method)
 
@@ -245,7 +245,7 @@ def _campaign_sensitivity_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], 
 
     method_stability: Dict[str, Any] = {}
     for method in all_methods:
-        winners = [s["methods"].get(method, {}).get("winner") for s in snapshots]
+        winners = [elected_winner(s["methods"].get(method, {})) for s in snapshots]
         changes = sum(1 for i in range(1, len(winners)) if winners[i] != winners[i - 1])
         final_w = winners[-1] if winners else None
         score   = round(1.0 - (changes / (n_snaps - 1)), 4) if n_snaps > 1 else 1.0
@@ -402,8 +402,7 @@ def _combined_effects_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]
                 condorcet_w = get_condorcet_winner(rankings_c)
 
                 pl_md  = methods_out.get("plurality", {})
-                pl_win = (pl_md.get("winner_after_rule") or pl_md.get("winner")) \
-                         if blank_on else pl_md.get("winner")
+                pl_win = elected_winner(pl_md)
 
                 combinations.append({
                     "id":                     combo_id,

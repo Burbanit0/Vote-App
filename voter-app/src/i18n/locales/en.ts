@@ -714,6 +714,7 @@ const en: TranslationKeys = {
     prompt:
       'Choose a rule and click "Analyse" to compare inter-method agreement with and without blank vote.',
     withoutBlank: 'Without blank vote',
+    invalidated: 'Election invalidated',
     withBlank: 'With blank vote ({{rule}})',
     agreement: 'Inter-method agreement',
     blankRate: 'Blank vote rate',

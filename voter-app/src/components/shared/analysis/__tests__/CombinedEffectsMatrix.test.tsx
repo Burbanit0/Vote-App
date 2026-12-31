@@ -190,3 +190,34 @@ it('says no draw when no combination had one', async () => {
   await screen.findByRole('table');
   expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
 });
+
+describe('CombinedEffectsMatrix and a cancelled winner', () => {
+  const analyse = async () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+    await screen.findByTestId('bar-chart');
+  };
+
+  it('says the election was invalidated where the blank rule left no winner', async () => {
+    fetchCombinedEffects.mockResolvedValue({
+      ...MOCK_RESULT,
+      combinations: MOCK_RESULT.combinations.map((c) =>
+        c.blank && c.campaign
+          ? {
+              ...c,
+              plurality_winner: null,
+              condorcet_winner: null,
+              winner_differs_from_base: true,
+            }
+          : c
+      ),
+    });
+    await analyse();
+    expect(screen.getAllByText('Election invalidated')).toHaveLength(2);
+  });
+
+  it('says nothing was invalidated when every combination has a winner', async () => {
+    await analyse();
+    expect(screen.queryByText('Election invalidated')).not.toBeInTheDocument();
+  });
+});
