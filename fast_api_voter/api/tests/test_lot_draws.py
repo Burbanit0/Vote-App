@@ -107,7 +107,7 @@ LAB_COUNTS: dict[str, tuple[dict[str, Any], Any]] = {
     "abstention": ({"num_rounds": 1}, lambda r: [
         (r["rounds"][0]["winner_fptp"], r["rounds"][0]["lot_draws"])]),
     "compulsory-voting": ({}, lambda r: [
-        (r["voluntary"]["winner"], r["voluntary"]["lot_draws"])]),
+        (r[kind]["winner"], r[kind]["lot_draws"]) for kind in ("voluntary", "compulsory")]),
     "demographic-turnout": ({}, lambda r: [
         (r[f"{kind}_result"]["winner"], r[f"{kind}_result"]["lot_draws"])
         for kind in ("biased", "corrected")]),
@@ -129,8 +129,8 @@ LAB_COUNTS: dict[str, tuple[dict[str, Any], Any]] = {
     ("affective-polarization", CANDS, 50, 0, (False, False)),
     ("abstention", SAME_SPOT, 50, 0, (True,)),
     ("abstention", CANDS, 50, 0, (False,)),
-    ("compulsory-voting", SAME_SPOT, 50, 4, (True,)),
-    ("compulsory-voting", CANDS, 50, 0, (False,)),
+    ("compulsory-voting", SAME_SPOT, 50, 4, (True, True)),
+    ("compulsory-voting", CANDS, 50, 0, (False, False)),
     ("demographic-turnout", SAME_SPOT, 50, 0, (False, True)),
     ("demographic-turnout", CANDS, 50, 0, (False, False)),
 ])

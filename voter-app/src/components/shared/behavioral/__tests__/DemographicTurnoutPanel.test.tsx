@@ -293,6 +293,18 @@ it('says which of the two winners was drawn by lot', async () => {
   );
 });
 
+it('says a draw of the biased count', async () => {
+  const data = makeData(true).data;
+  apiClient.POST.mockResolvedValue({
+    data: { ...data, biased_result: { ...data.biased_result, lot_draws: LOT } },
+  });
+  renderPanel();
+  fireEvent.click(screen.getByTestId('simulate-btn'));
+  expect(await screen.findByTestId('lot-draw')).toHaveTextContent(
+    `${SENTENCE} (Result with turnout bias)`
+  );
+});
+
 it('says no draw when neither count had one', async () => {
   await runWith([]);
   expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();

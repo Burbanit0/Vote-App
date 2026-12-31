@@ -238,6 +238,13 @@ it('says which of the two elections had a winner drawn by lot', async () => {
   expect(screen.queryByTestId('lot-affect.sincereWinner')).not.toBeInTheDocument();
 });
 
+it('says a draw of the sincere election under its column name', async () => {
+  await runWith({ sincere_lot_draws: { borda: LOT }, affective_lot_draws: {} });
+  expect(screen.getByTestId('lot-affect.sincereWinner')).toHaveTextContent(
+    `Sincere winner${SENTENCE} (borda)`
+  );
+});
+
 it('says no draw when neither election had one', async () => {
   await runWith({ affective_lot_draws: {}, sincere_lot_draws: {} });
   expect(screen.getByTestId('winner-changed-badge')).toBeInTheDocument();

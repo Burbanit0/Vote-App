@@ -225,6 +225,11 @@ it('says which of the two compared counts was drawn by lot', async () => {
   expect(screen.getByTestId('lot-draw')).toHaveTextContent(`${SENTENCE} (With abstention)`);
 });
 
+it('says a draw of the count without abstention', async () => {
+  await runWith([LOT]);
+  expect(screen.getByTestId('lot-draw')).toHaveTextContent(`${SENTENCE} (Without abstention)`);
+});
+
 it('says a middle round own draw only while that round is shown', async () => {
   await runWith([[], LOT]);
   expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
