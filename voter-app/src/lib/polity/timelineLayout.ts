@@ -37,6 +37,7 @@ export type GlyphKind =
   | 'extraLegal'
   | 'campaign'
   | 'party'
+  | 'bankrupt'
   | 'other';
 
 const GLYPHS: Record<string, [TimelineLane, GlyphKind]> = {
@@ -73,6 +74,8 @@ const GLYPHS: Record<string, [TimelineLane, GlyphKind]> = {
   // dissolving share a shape, as a bill's proposal and enactment do; the event list tells them apart.
   party_founded: ['society', 'party'],
   party_dissolved: ['society', 'party'],
+  // ADR-053: the run stops here.
+  society_ended: ['society', 'bankrupt'],
 };
 
 export interface TermInput {

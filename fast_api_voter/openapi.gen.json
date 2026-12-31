@@ -8469,6 +8469,214 @@
         "title": "PolityBiographySections",
         "type": "object"
       },
+      "PolityBudget": {
+        "additionalProperties": false,
+        "properties": {
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/PolityBudgetBooks"
+            },
+            "title": "Books",
+            "type": "array"
+          },
+          "ceiling": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The debt above which the state is bankrupt, in years of the starting budget.",
+            "title": "Ceiling"
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolityEnding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lines": {
+            "description": "The budget's issues, taxation first.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "votes": {
+            "items": {
+              "$ref": "#/components/schemas/PolityBudgetVote"
+            },
+            "title": "Votes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lines",
+          "books",
+          "votes"
+        ],
+        "title": "PolityBudget",
+        "type": "object"
+      },
+      "PolityBudgetBooks": {
+        "additionalProperties": false,
+        "properties": {
+          "debt": {
+            "description": "Owed after this year; below 0, savings.",
+            "title": "Debt",
+            "type": "number"
+          },
+          "interest": {
+            "title": "Interest",
+            "type": "number"
+          },
+          "levels": {
+            "description": "Each budget line's level (0-1) as the year closed, in the order of `lines`.",
+            "items": {
+              "type": "number"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "revenue": {
+            "title": "Revenue",
+            "type": "number"
+          },
+          "spending": {
+            "description": "In years of the run's starting budget, as revenue, interest and debt.",
+            "title": "Spending",
+            "type": "number"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          },
+          "year": {
+            "description": "The year these books close; 0 for the opening.",
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tick",
+          "year",
+          "spending",
+          "revenue",
+          "interest",
+          "debt",
+          "levels"
+        ],
+        "title": "PolityBudgetBooks",
+        "type": "object"
+      },
+      "PolityBudgetMove": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "number"
+          },
+          "before": {
+            "title": "Before",
+            "type": "number"
+          },
+          "issue": {
+            "description": "0-indexed issue dimension.",
+            "title": "Issue",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "issue",
+          "before",
+          "after"
+        ],
+        "title": "PolityBudgetMove",
+        "type": "object"
+      },
+      "PolityBudgetVote": {
+        "additionalProperties": false,
+        "properties": {
+          "agenda_setter": {
+            "enum": [
+              "president",
+              "government"
+            ],
+            "title": "Agenda Setter",
+            "type": "string"
+          },
+          "blocked": {
+            "description": "The president blocked it: last year's lines carry on.",
+            "title": "Blocked",
+            "type": "boolean"
+          },
+          "moves": {
+            "description": "What was proposed; applied only if passed and not blocked.",
+            "items": {
+              "$ref": "#/components/schemas/PolityBudgetMove"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "no_seats": {
+            "title": "No Seats",
+            "type": "integer"
+          },
+          "overridden": {
+            "title": "Overridden",
+            "type": "boolean"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          },
+          "unmet": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Money of the interest to cover that the lines could not find.",
+            "title": "Unmet"
+          },
+          "year": {
+            "description": "The year the budget is for.",
+            "title": "Year",
+            "type": "integer"
+          },
+          "yes_seats": {
+            "title": "Yes Seats",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tick",
+          "year",
+          "agenda_setter",
+          "yes_seats",
+          "no_seats",
+          "passed",
+          "blocked",
+          "overridden",
+          "moves"
+        ],
+        "title": "PolityBudgetVote",
+        "type": "object"
+      },
       "PolityCensusParties": {
         "additionalProperties": false,
         "properties": {
@@ -8692,6 +8900,40 @@
           "forced"
         ],
         "title": "PolityElection",
+        "type": "object"
+      },
+      "PolityEnding": {
+        "additionalProperties": false,
+        "properties": {
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "ceiling": {
+            "title": "Ceiling",
+            "type": "number"
+          },
+          "debt": {
+            "title": "Debt",
+            "type": "number"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tick",
+          "year",
+          "cause",
+          "debt",
+          "ceiling"
+        ],
+        "title": "PolityEnding",
         "type": "object"
       },
       "PolityFrame": {
@@ -9678,6 +9920,17 @@
       "PolityRunOverview": {
         "additionalProperties": false,
         "properties": {
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolityBudget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The yearly budget (ADR-053); null for a run without one."
+          },
           "citizen_parties": {
             "description": "Each census year's party of every citizen.",
             "items": {
@@ -9863,6 +10116,18 @@
       "PolityRunSummary": {
         "additionalProperties": false,
         "properties": {
+          "ended": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the simulated society ended (bankruptcy); null when it did not.",
+            "title": "Ended"
+          },
           "engine": {
             "anyOf": [
               {
