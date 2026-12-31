@@ -149,3 +149,11 @@ def test_a_lab_route_reports_the_draw_behind_the_winner_it_names(
         (only,) = draws
         assert (only["picked"], only["place"]) == (winner, "winner")
         assert winner in only["tied"] and len(only["tied"]) > 1
+
+
+def test_an_uncorrected_turnout_run_says_the_biased_draw_for_both(client: TestClient) -> None:
+    body = {"candidates": SAME_SPOT, "num_voters": 50, "seed": 4, "correct_for_turnout": False}
+    resp = client.post("/api/v2/election/demographic-turnout", json=body)
+    assert resp.status_code == 200, resp.text
+    biased, corrected = resp.json()["biased_result"], resp.json()["corrected_result"]
+    assert biased["lot_draws"] and corrected["lot_draws"] == biased["lot_draws"]

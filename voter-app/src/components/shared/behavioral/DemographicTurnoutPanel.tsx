@@ -358,8 +358,8 @@ const DemographicTurnoutPanel: React.FC = () => {
 
           {/* Either count's winner, when a lot drew it. */}
           <div className="mb-2 text-xs">
-            <LotDraws draws={data.biased_result.lot_draws} suffix={t('demo.biasedWinner')} />
-            <LotDraws draws={data.corrected_result.lot_draws} suffix={t('demo.correctedWinner')} />
+            <LotDraws draws={data.biased_result.lot_draws} suffix={t('demo.biasedResult')} />
+            <LotDraws draws={data.corrected_result.lot_draws} suffix={t('demo.correctedResult')} />
           </div>
 
           {/* Ideology drift visualisation */}

@@ -289,7 +289,7 @@ async function runWith(lotDraws: typeof LOT) {
 it('says which of the two winners was drawn by lot', async () => {
   await runWith(LOT);
   expect(screen.getByTestId('lot-draw')).toHaveTextContent(
-    `${SENTENCE} (Winner (if everyone voted))`
+    `${SENTENCE} (Result if everyone voted)`
   );
 });
 

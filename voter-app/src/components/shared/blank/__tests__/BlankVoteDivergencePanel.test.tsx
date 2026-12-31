@@ -188,6 +188,6 @@ it('says no draw when neither count had one', async () => {
   fetchDivergence.mockResolvedValue(MOCK_NO_EFFECT);
   renderPanel();
   fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
-  await screen.findByText(/n'a pas modifié|did not change/i);
+  await screen.findByTestId('bar-chart');
   expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
 });

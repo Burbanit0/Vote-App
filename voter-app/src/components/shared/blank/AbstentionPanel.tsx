@@ -404,10 +404,6 @@ const AbstentionPanel: React.FC = () => {
                     </Badge>
                   )}
                 </div>
-                {/* A middle round's badge; the first and last are said under the band. */}
-                {round > 0 && round < data.rounds.length - 1 && (
-                  <LotDraws draws={snapshot?.lot_draws} className="m-0 text-xs" />
-                )}
                 <Range
                   min={0}
                   max={data.rounds.length - 1}
@@ -456,6 +452,11 @@ const AbstentionPanel: React.FC = () => {
                     {t('abstention.abstained')}
                   </span>
                 </div>
+                {/* A middle round's badge (the first and last are said under the band). Last in the
+                    box, so playing the rounds does not move the map. */}
+                {round > 0 && round < data.rounds.length - 1 && (
+                  <LotDraws draws={snapshot?.lot_draws} className="m-0 mt-1 text-xs" />
+                )}
               </div>
             </Col>
 
