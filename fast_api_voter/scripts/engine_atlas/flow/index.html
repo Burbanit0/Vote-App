@@ -466,7 +466,7 @@ const get=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new
 const facts=()=>`${N} citizens over ${run.years} years, ${run.model?`AI: ${run.model}`:'rule engine'}, seed ${run.seed}${run.ended?`. ${cap(run.ended.cause)} in year ${run.ended.year}: the society ends there`:run.lastTick<run.planned?`. Unfinished: stops in year ${run.lastTick/R.tpy|0}`:''}`;
 let opening=0;async function pick(key,t){const mine=++opening;$('run').value=key;$('facts').textContent='Reading the run…';let data;try{data=await get('atlas/run/'+key)}catch(e){if(mine===opening)$('facts').textContent='Could not read this run. '+e.message;return}
  if(mine!==opening)return;pause();open(null);v3?.destroy();v3=null;cit=null;wkey='';load(data);build();$('facts').textContent=facts();rest();seek(t??Math.min(64,lastTick));wire();
- $('old').href=`atlas/old/?a=${key}#replay`;window.history.replaceState(null,'',`?run=${key}`);try{localStorage.setItem('atlas-run',key)}catch{}
+ $('old').href=`atlas/old/?a=${encodeURIComponent(key)}#replay`;window.history.replaceState(null,'',`?run=${key}`);try{localStorage.setItem('atlas-run',key)}catch{}
  let v0='3';try{v0=localStorage.getItem('atlas-view')||'3'}catch{}await show(v0==='3');if(!still)play()}
 function rest(){const none=ids.filter(m=>!G[m]&&!totals[m]),also=ids.filter(m=>!G[m]&&totals[m]),btn=L=>L.map(m=>`<button data-m="${m}">${NAME[m]}</button>`).join('');
  $('restp').textContent=`These wrote nothing in this run${run.model?'':': this society was made by the rule engine, with no AI'}. Open one to read its rule.`;$('rest').innerHTML=btn(none);$('also').innerHTML=btn(also);$('alsop').hidden=!also.length}
