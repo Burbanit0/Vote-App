@@ -190,7 +190,11 @@ Run on 2026-12-30, 20:51 to 21:20 (UTC-5): rule runs, no model, four processes. 
 intervals, all four arms), the rows, `SHA256SUMS`.
 
 **Check of the setup.** The "version 19" arm gives the rows of 2026-12-28 exactly, on 1-30 and 61-90. The "version 22"
-arm gives the figures #1354 reported.
+arm gives the figures #1354 reported. In the variety runs the count script's turnout equals the realism script's, run by
+run.
+
+**Blocks.** The [rules for reaching the targets](#rules-for-reaching-them) name seeds 31-60 to confirm a change. They have
+been used since ([failure signs](failure-signs.md)) and were not read here: as at version 19, 61-90 is the second block.
 
 In brackets, the 95% interval from resampling the runs (redrawn here: a version 19 bound can differ by a point from the
 one [published](#results-at-version-19)).
@@ -220,13 +224,17 @@ one [published](#results-at-version-19)).
 
 **The targets.**
 
-- **R1 is not met:** under the range on both blocks, where version 19 was under on one. On the added seeds it is just
-  inside (60.7%), and that interval holds 60%.
+- **R1 is not met:** under the range on both blocks, where version 19 was under on one. Both intervals hold 60%, as does
+  the one of the added seeds, where it is just inside (60.7%).
 - **R2 is not met:** under the range on both blocks. On the added seeds it is clearly short: the whole interval is under 60%.
 - **R3 is not met, where it was at version 19:** seeds 1-30 are 0.010 under the range, and the interval holds -0.10.
   Seeds 61-90 and the added seeds are inside (on the added seeds, the whole interval). Version 22 less version 19 is
   -0.038 [-0.062, +0.025] on 1-30, +0.007 [-0.025, +0.038] on 61-90 and 0.000 [-0.015, +0.020] on the added seeds: these
   runs do not show that legislative turnout falls further than at version 19.
+
+**Version 22 less version 19, same seeds.** R1: -3.4 points [-10.6, +4.4] on 1-30, -6.3 [-13.1, +0.4] on 61-90, +0.9
+[-2.6, +4.5] on the added seeds. R2: -2.2 [-15.4, +10.5], +3.4 [-5.9, +13.2], +1.7 [-4.9, +8.1]. None is told apart from
+nothing.
 
 **Which change does what.** Differences of points (R1, R2) or of turnout change (R3), same seeds.
 
@@ -239,7 +247,8 @@ one [published](#results-at-version-19)).
 | 2121-2240 | runoff count (design A off) | 23/120 | -0.7 [-2.2, +0.8] | +0.6 [-1.2, +2.4] | 0.000 [-0.005, +0.010] |
 | 2121-2240 | design A (new count) | 120/120 | +1.6 [-2.0, +5.2] | +1.0 [-5.4, +7.3] | 0.000 [-0.018, +0.017] |
 
-- **R1 on 61-90** fell because of design A, not the count. The fall does not show on 1-30 (interval holds 0), on the added
+- **R1 on 61-90:** the point fall is design A's step, not the count's; that step's interval stops just short of 0, and the
+  whole change from version 19 holds 0. The fall does not show on 1-30 (interval holds 0), on the added
   seeds, or in the [seeds test](orient-issues-test.md#results) of design A (+1.2 [-2.6, +5.2] on 2001-2120).
 - **R3 on 1-30** (-0.038 in all) comes from both changes on the point figures (in the other order: -0.020 design A, -0.018
   count), and neither is told apart from nothing.
@@ -248,7 +257,7 @@ one [published](#results-at-version-19)).
 
 **Variety between runs** (each version's runs compared with each other; reported, no threshold):
 
-| seeds, version | run labels | entropy (bits) | largest share | mean distance | sd: turnout, bills, parties |
+| seeds, version | run labels | entropy (bits) | largest share | mean distance | sd: presidential turnout, bills, parties |
 |---|---|---:|---:|---:|---|
 | 1-30, 19 | 24 alternation, 5 stasis, 1 churn | 0.85 | 80% | 3.27 | 0.057, 0.157, 0.28 |
 | 1-30, 22 | 28 alternation, 2 stasis | 0.35 | 93% | 3.23 | 0.058, 0.171, 0.28 |
