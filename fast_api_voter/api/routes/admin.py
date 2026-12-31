@@ -10,15 +10,30 @@ tunnel, a proxy that adds no header and rewrites Host).
 """
 from __future__ import annotations
 
+import importlib.util
 import ipaddress
 import re
+import sys
+from functools import lru_cache
+from pathlib import Path
+from types import ModuleType
+from typing import Any
 
-from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from starlette.requests import HTTPConnection
 from starlette.routing import Route
 from starlette.types import ASGIApp, Receive, Scope, Send
 from starlette.websockets import WebSocketClose
+
+from api.core.config import get_settings
+from api.domain.polity.atlas_flow import flow_run, page_content
+from api.domain.polity.explorer_workers import explorer_roots
+from api.domain.polity.run_catalog import RunRoot, find_run, list_runs
+
+_SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+_PAGE = _SCRIPTS / "engine_atlas" / "flow"
 
 _LOCAL_HOST = re.compile(r"(localhost|127\.0\.0\.1)(:[0-9]+)?", re.IGNORECASE)
 _RELAY_HEADERS = {"forwarded", "via", "x-real-ip"}
@@ -59,10 +74,106 @@ admin_app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
 admin_app.add_middleware(LocalOnly)
 
 
-@admin_app.get("/atlas", response_class=HTMLResponse)
-def atlas() -> str:
-    """Step 1: an empty page."""
-    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Atlas</title></head><body></body></html>'
+# ── the engine atlas: scripts/engine_atlas/flow on the runs the explorer lists ──
+
+
+@lru_cache(maxsize=1)
+def _tool() -> ModuleType:
+    """scripts/build_engine_atlas.py: the atlas's content, and the old page with its replay of a run."""
+    spec = importlib.util.spec_from_file_location("build_engine_atlas", _SCRIPTS / "build_engine_atlas.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # its dataclasses look themselves up there
+    spec.loader.exec_module(module)
+    return module
+
+
+def _roots() -> tuple[tuple[RunRoot, ...], int]:
+    settings = get_settings()
+    return explorer_roots(settings.polity_run_roots), settings.polity_explorer_max_journal_bytes
+
+
+@lru_cache(maxsize=1)
+def _index() -> Any:
+    """The old atlas's run index, over the runs the explorer lists (its keys, and its refusal of files
+    outside its folders)."""
+    base: Any = _tool().RunIndex
+
+    class CatalogIndex(base):  # type: ignore[misc]
+        def found(self) -> list[tuple[str, str, str, Path, dict[str, Any]]]:
+            return [(e.key, e.label, e.relative_path, e.run_dir, e.record) for e in list_runs(*_roots())]
+
+    return CatalogIndex([])
+
+
+def _file(name: str, media_type: str, **headers: str) -> FileResponse:
+    return FileResponse(_PAGE / name, media_type=media_type, headers={"Cache-Control": "no-cache", **headers})
+
+
+@admin_app.get("/atlas")
+def atlas() -> FileResponse:
+    return _file("index.html", "text/html")
+
+
+@admin_app.get("/atlas/scene.js")
+def atlas_scene() -> FileResponse:
+    return _file("scene.js", "text/javascript")
+
+
+@admin_app.get("/atlas/fonts.css")
+def atlas_font_faces() -> FileResponse:
+    return _file("fonts.css", "text/css")
+
+
+@admin_app.get("/atlas/three.min.js")
+def atlas_three() -> FileResponse:
+    """Kept gzipped in the repository: every browser that can draw the board reads it."""
+    return _file("vendor/three.min.js.gz", "text/javascript", **{"Content-Encoding": "gzip"})
+
+
+admin_app.mount("/atlas/fonts", StaticFiles(directory=_PAGE / "fonts"))
+
+
+@admin_app.get("/atlas/data")
+def atlas_data() -> Response:
+    tool = _tool()
+    return JSONResponse(page_content(tool.load_content(), tool.commit()))
+
+
+@admin_app.get("/atlas/runs")
+def atlas_runs() -> Response:
+    return JSONResponse(_index().listing())
+
+
+@admin_app.get("/atlas/run/{key}")
+def atlas_run(key: str) -> Response:
+    roots, max_bytes = _roots()
+    entry = find_run(roots, key, max_bytes)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="no such run")
+    run = flow_run(entry.run_dir, _tool().load_content()["lanes"])
+    return JSONResponse({**run, "key": key, "path": entry.relative_path})
+
+
+@admin_app.get("/atlas/old/", response_class=HTMLResponse)
+def old_atlas() -> str:
+    """The atlas as it was (rules, prompts, A against B), without its links to another site's fonts."""
+    page: str = _tool().render_page(None)
+    return re.sub(r'<link [^>]*fonts\.(googleapis|gstatic)\.com[^>]*>\n?', "", page)
+
+
+@admin_app.get("/atlas/old/runs")
+def old_atlas_runs() -> Response:
+    return JSONResponse(_index().listing())
+
+
+@admin_app.get("/atlas/old/run")
+def old_atlas_run(k: str = "") -> Response:
+    roots, max_bytes = _roots()
+    body = _index().replay(k) if find_run(roots, k, max_bytes) is not None else None
+    if body is None:
+        raise HTTPException(status_code=404, detail="no such run")
+    return Response(body, media_type="application/json")
 
 
 def mount_admin(app: FastAPI, enabled: bool) -> None:
