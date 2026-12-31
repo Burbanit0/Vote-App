@@ -1,11 +1,7 @@
 # Realism targets for the simulated society
 
-> **status:** written 2026-12-24, before any change made to reach them. The owner accepted the ranges on 2026-12-24. Last read on 2026-12-28, at version 19 of the scenario profile ([results](#results-at-version-19)).
-> **The figures here describe an older version.** They hold for rule runs at versions 19 and 20. Since version 21
-> (2026-12-30) those runs set which ends of the issues go together ([ADR-055](../../adr/ADR-055-oriented-issues.md)), and
-> the targets have not been read again; the nearest reading is the "on" arm of [that setting's seeds test](orient-issues-test.md#results).
-> Since version 22 (2026-12-30, #1354) a two-round runoff also counts a ballot with the Blank above both finalists as
-> blank, which changes who is elected in some rule runs. No figure here, nor in that test, was measured with this count.
+> **status:** written 2026-12-24, before any change made to reach them. The owner accepted the ranges on 2026-12-24. Last read on 2026-12-30, at version 22 of the scenario profile ([results](#results-at-version-22)).
+> At version 22 **no target is met**. The figures of older versions are kept below as records.
 
 **Why.** Before the next release the owner wants a more realistic society. The plausibility band
 (`trajectory.PLAUSIBILITY_BAND`) checks effective parties, turnout level, volatility and how stable views are. It says
@@ -23,9 +19,12 @@ tuning, so that a change is judged by numbers chosen in advance.
 **Since 2026-12-27** the coalition rules (ADR-048) are on in the profile's rule runs: R1 is 59% on seeds 1-30 and 62% on 61-90, R2 49% and 55%
 ([test](coalition-rules-tests.md)). The last column of the table is the profile before them. Seeds 31-60 were used by the failure signs, so 61-90 served as the holdout.
 Since 2026-12-28 (version 19) some citizens also come back to vote blank ([ADR-051](../../adr/ADR-051-blank-return.md)).
-**Read with them, on seeds 1-30 and 61-90:** R1 58% and 63%, R2 49% and 56%, R3 -0.072 and -0.062; 10 and 6 of 30 runs
-are inside the band. R3 is the only target met ([results](#results-at-version-19)). The table above, the 2026-12-27 figures
+**Read with them at version 19, on seeds 1-30 and 61-90:** R1 58% and 63%, R2 49% and 56%, R3 -0.072 and -0.062; 10 and 6 of 30 runs
+are inside the band. R3 was the only target met ([results](#results-at-version-19)). The table above, the 2026-12-27 figures
 and the two 2026-12-24 figures below are older records.
+
+**At version 22 (2026-12-30), on seeds 1-30 and 61-90:** R1 55% and 56%, R2 46% and 59%, R3 -0.110 and -0.055; 13 and 8
+of 30 runs are inside the band. No target is met ([results](#results-at-version-22)).
 
 **Reported, no target:** the share of eligible presidents who run (67%, 100 of 150, on 2026-12-24). A president the party does not
 nominate has not "run", so R2 alone can be met by dropping weak incumbents: a change that lowers this share to reach R2
@@ -66,7 +65,7 @@ Since 2026-12-28 the script also prints the runs failing each of the band's chec
 
 **Note, 2026-12-28:** seeds 31-60 have since been used by the [failure signs](failure-signs.md), and 61-90 by the
 [coalition rules' test](coalition-rules-tests.md) and the re-reading below. Neither is a holdout for a new change: it needs
-seeds that no recorded test has used.
+seeds that no recorded test has used. Seeds 2121-2240 were used by the [reading at version 22](#results-at-version-22).
 
 ## Re-reading at version 19: what is read, and how
 
@@ -144,6 +143,132 @@ its own blocks: [25 of 30 on 1-30](blank-vote.md#results-of-steps-1-to-3), the s
 **The arm at 0 gives the published figures exactly** on all five readings and both blocks
 ([coalition rules' tests](coalition-rules-tests.md#results): 59% and 62%, 49% and 55%, 71% and 66%, -0.070 and -0.058,
 10 and 11 runs). So the code changes since those readings (versions 17 and 18, and the tie fixes) moved none of them.
+
+## Re-reading at version 22: what is read, and how
+
+Written on 2026-12-30, before this reading's first run. Like the [reading at version 19](#re-reading-at-version-19-what-is-read-and-how),
+**not a test**: nothing passes or fails by it, and no setting is changed or tuned whatever it gives.
+
+Two changes move rule runs since version 19: issues oriented by hand (design A, version 21,
+[ADR-055](../../adr/ADR-055-oriented-issues.md)) and the count of a two-round runoff (version 22, #1354). Version 20
+(ADR-056) reaches model runs only.
+
+- **Read, as at version 19:** R1, R2, R3, the share of eligible presidents who run, the runs inside the band and the runs
+  failing each of its four checks, at the page's size (100 citizens, 14 seats, 30 years), with the same script.
+- **A target is read as met** only if in range on both seeds 1-30 and 61-90, as at version 19.
+- **Neither block is new, and these two are not blind:** #1354 reported R1, R2, R3 and the band on both, with the new
+  count at version 21's settings, which are version 22's.
+- **Added, decides nothing:** seeds **2121-2240**, which no recorded test or run was found to use, with the same
+  readings. Where a target is in range on one side of the page's verdict and out on these, that is said.
+- **Which change does what** (description): four arms on the same seeds, design A off or on, each with the old count and
+  the new one. The old count is run at `7b8227fa`, the commit before #1354 (nothing else under
+  `fast_api_voter/api/domain/polity/` or `api/engine/` differs but the three version numbers). "Version 19" is that commit
+  with `--set citizens.orient_issues=false`, "version 22" is `polity` as it is.
+- **Check of the setup:** the "version 19" arm on 1-30 and 61-90 must give the rows of 2026-12-28, and the "version 22"
+  arm the figures of #1354. A difference is traced or reported as unexplained.
+- **Spread:** as at version 19, 95% intervals from 10,000 resamples of a block's runs, in pairs for a difference.
+- **Variety between runs** (reported, no threshold): the runs of one version compared with each other, never with the
+  other version's, by [`polity_blank_count.py`](../../../fast_api_voter/scripts/polity_blank_count.py): run labels, their
+  entropy and largest share, the mean distance between runs, and the standard deviation between runs of turnout, bills
+  enacted and effective parties. Its turnout must equal the realism script's, run by run.
+
+```bash
+cd fast_api_voter && export PYTHONHASHSEED=0 PYTHON_CPU_COUNT=4   # four processes: others use the machine
+OFF="--set citizens.orient_issues=false"
+for block in "1 30" "61 30" "2121 120"; do
+    first=${block% *}; seeds=${block#* }
+    python scripts/polity_realism.py --first-seed $first --seeds $seeds --out on-$first.json
+    python scripts/polity_realism.py --first-seed $first --seeds $seeds $OFF --out off-$first.json
+done   # then the same at 7b8227fa; variety: polity_blank_count.py --profile scenario --workers 4, versions 19 and 22
+```
+
+### Results at version 22
+
+Run on 2026-12-30, 20:51 to 21:20 (UTC-5): rule runs, no model, four processes. Commit `add674dd` (`polity` at
+`7bb85a25` plus the rules above) and, for the old count, `7b8227fa`. Outputs are in
+`/data/polity-runs/realism-v22-2026-12-30/`: `run.sh` and `commands.log` (the commands), `read.py` and `reading.txt` (the
+intervals, all four arms), the rows, `SHA256SUMS`.
+
+**Check of the setup.** The "version 19" arm gives the rows of 2026-12-28 exactly, on 1-30 and 61-90. The "version 22"
+arm gives the figures #1354 reported. In the variety runs the count script's turnout equals the realism script's, run by
+run.
+
+**Blocks.** The [rules for reaching the targets](#rules-for-reaching-them) name seeds 31-60 to confirm a change. They have
+been used since ([failure signs](failure-signs.md)) and were not read here: as at version 19, 61-90 is the second block.
+
+In brackets, the 95% interval from resampling the runs (redrawn here: a version 19 bound can differ by a point from the
+one [published](#results-at-version-19)).
+
+| | target | version 19, 1-30 | version 19, 61-90 | **version 22, 1-30** | **version 22, 61-90** | met at version 22 |
+|---|---|---:|---:|---:|---:|---|
+| R1 bills enacted | 60% to 85% | 58.3% [53, 64] | 62.7% [56, 69] | **54.9%** (741/1349) [49, 61] | **56.4%** (770/1366) [51, 62] | **no** |
+| R2 re-elected when running | 60% to 80% | 48.5% [37, 61] | 55.6% [47, 65] | **46.4%** (45/97) [38, 56] | **58.9%** (56/95) [50, 68] | **no** |
+| R3 legislative turnout change | -0.10 to 0.00 | -0.072 [-0.137, -0.025] | -0.062 [-0.085, -0.020] | **-0.110** [-0.130, -0.070] | **-0.055** [-0.073, -0.030] | **no** |
+| eligible presidents who run | none | 71.0% | 66.9% | 66.4% (97/146) | 65.5% (95/145) | |
+| runs inside the band, of 30 | none | 10 | 6 | 13 | 8 | |
+| runs failing: turnout | | 5 | 14 | 5 | 13 | |
+| runs failing: stability of views | | 16 | 12 | 14 | 13 | |
+| runs failing: effective parties, volatility | | 0 | 0 | 0 | 0 | |
+| presidential turnout, mean | none | 80.9% | 83.9% | 80.4% | 83.6% | |
+
+**The added block, seeds 2121-2240 (120 runs, not used before). It decides nothing.**
+
+| | target | version 19 | version 22 |
+|---|---|---:|---:|
+| R1 bills enacted | 60% to 85% | 59.8% [57, 63] | 60.7% (3239/5333) [58, 64] |
+| R2 re-elected when running | 60% to 80% | 49.1% [44, 54] | 50.8% (196/386) [46, 56] |
+| R3 legislative turnout change | -0.10 to 0.00 | -0.080 [-0.097, -0.065] | -0.080 [-0.095, -0.060] |
+| eligible presidents who run | none | 64.7% | 64.3% |
+| runs inside the band | none | 28/120 | 29/120 |
+| runs inside the turnout check | none | 92/120 | 99/120 |
+
+**The targets.**
+
+- **R1 is not met:** under the range on both blocks, where version 19 was under on one. Both intervals hold 60%, as does
+  the one of the added seeds, where it is just inside (60.7%).
+- **R2 is not met:** under the range on both blocks. On the added seeds it is clearly short: the whole interval is under 60%.
+- **R3 is not met, where it was at version 19:** seeds 1-30 are 0.010 under the range, and the interval holds -0.10.
+  Seeds 61-90 and the added seeds are inside (on the added seeds, the whole interval). Version 22 less version 19 is
+  -0.038 [-0.062, +0.025] on 1-30, +0.007 [-0.025, +0.038] on 61-90 and 0.000 [-0.015, +0.020] on the added seeds: these
+  runs do not show that legislative turnout falls further than at version 19.
+
+**Version 22 less version 19, same seeds.** R1: -3.4 points [-10.6, +4.4] on 1-30, -6.3 [-13.1, +0.4] on 61-90, +0.9
+[-2.6, +4.5] on the added seeds. R2: -2.2 [-15.4, +10.5], +3.4 [-5.9, +13.2], +1.7 [-4.9, +8.1]. None is told apart from
+nothing.
+
+**Which change does what.** Differences of points (R1, R2) or of turnout change (R3), same seeds.
+
+| seeds | change | runs whose row differs | R1 | R2 | R3 |
+|---|---|---:|---:|---:|---:|
+| 1-30 | runoff count (design A off) | 4/30 | -0.7 [-2.5, +0.7] | -0.5 [-5.2, +4.0] | -0.008 [-0.038, 0.000] |
+| 1-30 | design A (new count) | 30/30 | -2.7 [-10.3, +5.4] | -1.6 [-13.9, +10.4] | -0.030 [-0.060, +0.030] |
+| 61-90 | runoff count (design A off) | 2/30 | +0.5 [0.0, +1.4] | -0.5 [-3.0, +1.6] | +0.005 [0.000, +0.020] |
+| 61-90 | design A (new count) | 30/30 | **-6.8 [-13.6, -0.2]** | +3.8 [-6.0, +13.8] | +0.003 [-0.027, +0.035] |
+| 2121-2240 | runoff count (design A off) | 23/120 | -0.7 [-2.2, +0.8] | +0.6 [-1.2, +2.4] | 0.000 [-0.005, +0.010] |
+| 2121-2240 | design A (new count) | 120/120 | +1.6 [-2.0, +5.2] | +1.0 [-5.4, +7.3] | 0.000 [-0.018, +0.017] |
+
+- **R1 on 61-90:** the point fall is design A's step, not the count's; that step's interval stops just short of 0, and the
+  whole change from version 19 holds 0. The fall does not show on 1-30 (interval holds 0), on the added
+  seeds, or in the [seeds test](orient-issues-test.md#results) of design A (+1.2 [-2.6, +5.2] on 2001-2120).
+- **R3 on 1-30** (-0.038 in all) comes from both changes on the point figures (in the other order: -0.020 design A, -0.018
+  count), and neither is told apart from nothing.
+- **Presidential turnout** on the added seeds is 0.7 points lower than at version 19 [-1.3, -0.1], 0.6 of it design A's.
+  The other blocks do not tell it apart from nothing.
+
+**Variety between runs** (each version's runs compared with each other; reported, no threshold):
+
+| seeds, version | run labels | entropy (bits) | largest share | mean distance | sd: presidential turnout, bills, parties |
+|---|---|---:|---:|---:|---|
+| 1-30, 19 | 24 alternation, 5 stasis, 1 churn | 0.85 | 80% | 3.27 | 0.057, 0.157, 0.28 |
+| 1-30, 22 | 28 alternation, 2 stasis | 0.35 | 93% | 3.23 | 0.058, 0.171, 0.28 |
+| 61-90, 19 | 27 alternation, 3 stasis | 0.47 | 90% | 3.24 | 0.041, 0.171, 0.36 |
+| 61-90, 22 | 30 alternation | 0.00 | 100% | 3.24 | 0.041, 0.142, 0.31 |
+| 2121-2240, 19 | 114 alternation, 6 stasis | 0.29 | 95% | 3.19 | 0.049, 0.149, 0.20 |
+| 2121-2240, 22 | 109 alternation, 10 stasis, 1 realignment | 0.48 | 91% | 3.21 | 0.054, 0.155, 0.25 |
+
+At both versions most runs carry one label. The labels are more alike at version 22 on the two blocks of 30 and less alike
+on the 120 new seeds; the spreads between runs move both ways. The mean distance is standardised within each set of runs,
+so it does not compare the two versions.
 
 ## Rules for reaching them
 

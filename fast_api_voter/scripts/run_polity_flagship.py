@@ -83,6 +83,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import inspect
 import json
 import os
 import logging
@@ -494,7 +495,15 @@ def run_flagship(
     return metrics_path
 
 
-def main(argv: list[str] | None = None) -> int:
+def config_from_argv(argv: Sequence[str]) -> PolityConfig:
+    """The config a run launched with these arguments would run under, without running it: run_polity_seed_sweep.py
+    compares it with what a run already in its folder recorded. Each parameter of `flagship_config` is a flag of the
+    same name."""
+    args = _parser().parse_args(argv)
+    return flagship_config(**{name: getattr(args, name) for name in inspect.signature(flagship_config).parameters})
+
+
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--years", type=int, default=30)
     parser.add_argument("--population", type=int, default=500)
@@ -601,6 +610,11 @@ def main(argv: list[str] | None = None) -> int:
              "(the directory holding its events.jsonl). Needs the same run-shaping flags and --run-id it ran "
              "with; the journal then reproduces the recorded one byte for byte.",
     )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _parser()
     args = parser.parse_args(argv)
 
     if args.replay_calls_from is not None and (args.resume or args.engine != "llm"):

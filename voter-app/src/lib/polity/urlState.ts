@@ -16,11 +16,12 @@ export function parseLens(raw: string | null): PolityLens {
     : DEFAULT_LENS;
 }
 
-/** The page's two readings of a run: played on the map, or read as what was said and done. */
-export type PolityView = 'replay' | 'record';
+/** The page's readings of a run: played on the map, read as what was said and done, or, for a run
+ * that had one, its budget. */
+export type PolityView = 'replay' | 'record' | 'budget';
 
 export function parseView(raw: string | null): PolityView {
-  return raw === 'record' ? 'record' : 'replay';
+  return raw === 'record' || raw === 'budget' ? raw : 'replay';
 }
 
 /**
