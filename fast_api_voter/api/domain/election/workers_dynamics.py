@@ -467,6 +467,7 @@ def _run_all_on_utilities(
     issues:     List[str],
     utilities:  Dict[Any, Dict[str, float]],
     seed:       object = 0,
+    report_draws: bool = False,
 ) -> Dict[str, Any]:
     """Run compare_all_methods with pre-computed utilities."""
     return compare_all_methods(
@@ -474,6 +475,7 @@ def _run_all_on_utilities(
         blank_vote=False,
         override_utilities=utilities,
         seed=seed,
+        report_draws=report_draws,
     )
 
 
@@ -526,8 +528,12 @@ def _affective_polarization_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any]
     )
 
     # ── Run elections ──────────────────────────────────────────────────────
-    sincere_mc  = _run_all_on_utilities(voters, candidates, issues, sincere_utilities, seed)
-    affective_mc = _run_all_on_utilities(voters, candidates, issues, affective_utilities, seed)
+    sincere_mc  = _run_all_on_utilities(
+        voters, candidates, issues, sincere_utilities, seed, report_draws=True,
+    )
+    affective_mc = _run_all_on_utilities(
+        voters, candidates, issues, affective_utilities, seed, report_draws=True,
+    )
 
     sincere_winners  = {m: md.get("winner") for m, md in sincere_mc.get("methods", {}).items()}
     affective_winners = {m: md.get("winner") for m, md in affective_mc.get("methods", {}).items()}
@@ -615,6 +621,12 @@ def _affective_polarization_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any]
     return {
         "sincere_results":     sincere_winners,
         "affective_results":   affective_winners,
+        "sincere_lot_draws":   {
+            m: md["lot_draws"] for m, md in sincere_mc.get("methods", {}).items() if "lot_draws" in md
+        },
+        "affective_lot_draws": {
+            m: md["lot_draws"] for m, md in affective_mc.get("methods", {}).items() if "lot_draws" in md
+        },
         "winner_changed":      winner_changed,
         "condorcet_violation": condorcet_violation,
         "sincere_cw":          sincere_cw,

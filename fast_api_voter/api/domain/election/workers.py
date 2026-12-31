@@ -411,6 +411,7 @@ def _combined_effects_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]
                     "campaign":               campaign_on_flag,
                     "information_model":      info_on,
                     "plurality_winner":       pl_win,
+                    "lot_draws":              pl_md.get("lot_draws"),
                     "condorcet_winner":       condorcet_w,
                     "inter_method_agreement": _inter_method_agreement(methods_out),
                     "winner_differs_from_base": False,
@@ -876,6 +877,7 @@ def _simulate_pipeline_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
         blank_vote=blank_enabled,
         override_utilities=effective_utilities,
         seed=seed,
+        report_draws=True,
     )
     condorcet_w     = result_mc.get("condorcet_winner")
     blank_pct       = result_mc.get("blank_pct") or 0.0
@@ -909,6 +911,7 @@ def _simulate_pipeline_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
             {"winner": w, "methods": ms, "pct": round(len(ms) / max(len(methods_data), 1), 4)}
             for w, ms in sorted(winner_map.items(), key=lambda kv: -len(kv[1]))
         ],
+        "lot_draws": {m: md["lot_draws"] for m, md in methods_data.items() if "lot_draws" in md},
     })
 
     return {

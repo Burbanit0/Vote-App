@@ -160,3 +160,34 @@ describe('BlankVoteDivergencePanel', () => {
     });
   });
 });
+
+// ── Winners drawn by lot ──
+
+const LOT = [{ tied: ['Alice', 'Bob'], picked: 'Alice', place: 'winner' as const }];
+const SENTENCE = 'Alice and Bob tied; Alice was drawn by lot.';
+
+it('says in its own column which of the two counts was drawn by lot', async () => {
+  fetchDivergence.mockResolvedValue({
+    ...MOCK_NO_EFFECT,
+    without_blank: {
+      ...MOCK_NO_EFFECT.without_blank,
+      methods: {
+        plurality: { winner: 'Alice', lot_draws: LOT },
+        schulze: { winner: 'Alice', lot_draws: LOT },
+      },
+    },
+  });
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  const said = await screen.findByTestId('lot-draw');
+  expect(said).toHaveTextContent(`${SENTENCE} (plurality, schulze)`);
+  expect(screen.getAllByTestId('lot-draw')).toHaveLength(1);
+});
+
+it('says no draw when neither count had one', async () => {
+  fetchDivergence.mockResolvedValue(MOCK_NO_EFFECT);
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  await screen.findByTestId('bar-chart');
+  expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+});

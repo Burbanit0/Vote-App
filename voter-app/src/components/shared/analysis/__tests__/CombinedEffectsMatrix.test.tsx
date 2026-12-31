@@ -164,3 +164,29 @@ describe('CombinedEffectsMatrix', () => {
     });
   });
 });
+
+// ── Winners drawn by lot ──
+
+const LOT = [{ tied: ['Alice', 'Bob'], picked: 'Alice', place: 'winner' as const }];
+const SENTENCE = 'Alice and Bob tied; Alice was drawn by lot.';
+
+it('says a draw inside the cell of the combination it decided', async () => {
+  const [first, ...rest] = MOCK_RESULT.combinations;
+  fetchCombinedEffects.mockResolvedValue({
+    ...MOCK_RESULT,
+    combinations: [{ ...first, lot_draws: LOT }, ...rest],
+  });
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  const said = await screen.findByTestId('lot-draw');
+  expect(said).toHaveTextContent(SENTENCE);
+  expect(said.closest('td')).not.toBeNull();
+  expect(screen.getAllByTestId('lot-draw')).toHaveLength(1);
+});
+
+it('says no draw when no combination had one', async () => {
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  await screen.findByRole('table');
+  expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+});

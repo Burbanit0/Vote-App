@@ -27,6 +27,7 @@ import {
 import { useChartTheme } from '../../../hooks/useChartTheme';
 import LiveBadge from '../ui/LiveBadge';
 import MetricTooltip from '../ui/MetricTooltip';
+import LotDraws from '../../playground/LotDraws';
 
 import { numericTooltipFormatter, numericTickFormatter } from '@/lib/rechartsFormatters';
 
@@ -76,6 +77,7 @@ const MatrixCell: React.FC<{
           </>
         )}
       </div>
+      <LotDraws draws={combo.lot_draws ?? undefined} className="m-0 text-[0.65rem]" />
       {combo.condorcet_winner === combo.plurality_winner && combo.condorcet_winner && (
         <Badge variant="success" style={{ fontSize: '0.6rem' }}>
           ✓ C
