@@ -81,8 +81,8 @@ approved directions, as profile version 21. AI runs don't change."
 
 - **Rule runs of the scenario profile only.** Model runs keep the drawn directions: their settings do not move. The
   profile has one version number, so a model run now says 21 too, and one begun at version 20 no longer resumes.
-- **`--compare` (ADR-057) turns it on for both sides**, a working choice the owner was not asked: the two societies must
-  be drawn the same way. The config accepts it with a model, and no prompt says anything about how issues go together:
+- **`--compare` (ADR-057) turns it on for both sides**, confirmed by the owner (2026-12-30,
+  [ADR-057](ADR-057-rule-against-model-comparison.md)): the two societies must be drawn the same way. The config accepts it with a model, and no prompt says anything about how issues go together:
   an agent is told its own positions and each issue's two ends, which the setting does not change.
 - **The published realism figures** ([realism-targets.md](../plan/polity/realism-targets.md)) are for versions 19 and 20,
   whose rule runs drew the directions.

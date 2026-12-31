@@ -42,7 +42,7 @@ often, what a model does with their turns, and whether runs differ more or less 
 **Diversity measurement: not run.** The mechanism exists only where a model plays the candidates, so the rule engine
 cannot measure it.
 
-**The run that would check it**: the scenario profile at version 20 with a model, 30 years, 100 citizens, forum off.
+**The run that would check it**: the scenario profile at version 20 or later with a model, 30 years, 100 citizens, forum off.
 Seed 42 (GPU-7's settings) shows the behaviour: the outsiders' `agent_turn` rows (moves, campaigns, failed turns), who
 they address, and the elections they win. The diversity needs several seeds, their runs compared with each other.
 

@@ -1,10 +1,11 @@
 # ADR-057: a separate setup to compare a rule run with a model run
 
-**Status**: Accepted. The separate setup, the model's freedom, its journalist and the forum on are the owner's choices;
-the voting values and the two coalition rules off are working choices he has not confirmed. No comparison has been run
+**Status**: Accepted. The separate setup, the model's freedom, its journalist, the forum on, the voting values, the two
+coalition rules off and the oriented issues are the owner's choices. How many model runs the first comparison has is not
+decided, and none has been run
 **Date**: 2026-12-30
 **Context**: the scenario profile builds a different society on each engine: 27 settings differ at version 20 (28 at
-version 21, which turns ADR-055's oriented issues on for rule runs only)
+versions 21 and 22: 21 turns ADR-055's oriented issues on for rule runs only, 22 changes no setting)
 ([DATA-8's page](../plan/polity/rule-ai-settings.md) counted 26 at version 19; ADR-056 added `campaign.outsiders`).
 Some of those differences are the point (the model plays the leaders and may change the rules). Others are two
 calibrations or an untried side (turnout, the blank return, the coalition rules, the press), and a gap between two runs
@@ -22,6 +23,11 @@ Then, the same day, on two questions:
   effects are the same on both sides, but part of any gap may come from the choice of stories."
 - "In comparison runs, should the AI side have the forum?": "With the forum", described as: it shows every kind of
   initiative, party moves included, at about double the GPU time (about 4 hours for 30 years instead of 2).
+
+Also the same day, on the three settings both sides share that had been working choices (turnout and blank-vote values
+from the rule side, coalition rules off, design A on for both): "Confirm all three (Recommended)". The question said that
+with the coalition rules off, rule runs pass about 15% of bills instead of 59%. To how many 30-year model runs the first
+comparison should have, he answered "Not yet".
 
 `run_polity_flagship.py --compare`, with `--profile scenario` only, is an overlay
 (`profiles.comparison_config`) applied after the profile and the other flags. It is off by default, and the profiles,
@@ -46,13 +52,12 @@ python scripts/polity_initiatives.py <output dir>/rule-42
 |---|---|---|
 | `vote.turnout_cost`, `habitual_abstention`, `blank_return_gave_up`, `blank_return_left` | 0.02, 0, 0.25, 0.25 (the rule side's) | the rule engine is the reference and its realism was measured there |
 | `legislation.coalition_discipline`, `block_override_ratio` | off, 0 | the config refuses them with a model president, whose briefing does not tell these rules |
-| `citizens.orient_issues` (version 21) | on | both societies are drawn the same way; on is the rule side's, the config accepts it with a model and no prompt becomes false. A working choice |
+| `citizens.orient_issues` (version 21) | on | both societies are drawn the same way; on is the rule side's, the config accepts it with a model and no prompt becomes false |
 | `vote.press_reach`, `press_judgement`, `press_scandal`, `press_opinion` | 0.5, 4.0, 0.05, 0.1 (the model side's) | ADR-046's sizes |
 | `vote.press_editor` | **differs**: the model journalist, and the `watchdog` script | the journalist is a model role. `watchdog` is the only script that runs scandals, so `press_scandal` acts, and it picks among the journalist's kinds of news. A rule president never leaves the pledge, so it never runs a pledge story |
 
 The press editor is the one setting of the three groups that still differs, by the owner's choice above. The first two
-rows and the oriented issues are working choices: he was told that the coalition rules are off and what it costs, and was not asked; he has not
-been told the voting values.
+rows and the oriented issues are confirmed by the owner (2026-12-30, above).
 
 Everything else stays as each side has it: the model side keeps its amendments, its refusal to leave, its parties and its
 campaigns (not `--freeze-amendments`). A comparison run keeps the forum on (the owner's choice): without it no one can

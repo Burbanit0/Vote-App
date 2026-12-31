@@ -399,7 +399,7 @@ PROFILES: dict[str, Callable[[PolityConfig], PolityConfig]] = {
 }
 """--profile: what each profile does to the flagship config. run_polity_seed_sweep.py reads the keys."""
 
-PROFILE_VERSIONS: dict[str, int] = {"flagship": 12, "exploration": 12, "scenario": 21}
+PROFILE_VERSIONS: dict[str, int] = {"flagship": 13, "exploration": 13, "scenario": 22}
 """Bump a profile's number whenever its resolved config changes, the flagship base in `flagship_config` included
 (the flagship profile IS that base). A profile changed after it shipped (the scenario profile took ADR-038's
 economic-voting weight and ADR-039's turnout cost days after its first sweep), and the earlier sweeps can be
@@ -407,6 +407,13 @@ reproduced only by checking out the commit they ran on; a run now records `run.p
 (in `config.json`, `run_metadata.json` and the resume hash), and `api/tests/test_polity_profiles.py` fails when a
 profile's resolved config changes without this number moving: bump it, then `python scripts/gen_polity_profiles.py`.
 The count starts at this module's versioning: states before it are not numbered.
+
+A number also moves when runs change and no setting does. flagship 13, exploration 13 and scenario 22 (2026-12-30, PR
+#1354) are the settings of 12, 12 and 21, with the same hashes in `golden/polity_profiles.json`: since then a two-round
+runoff counts a ballot that ranks the Blank above both finalists as blank, where it went to the finalist ranked higher, on
+both engines. `run.profile_version` (in `config.json` and `run_metadata.json`) is what tells the two counts apart, and a
+checkpoint begun before is refused on resume. A config built by hand (`custom`, 0) has no number: only its `git_sha`
+tells.
 
 The version names the profile's overlay at the runner's default flags. What a flag changed on top (`--threshold`,
 `--freeze-amendments`, `--without`, `--vote-mode`, `--staggered-election`, the server and model) is not in it; it is
