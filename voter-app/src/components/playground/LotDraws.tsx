@@ -62,4 +62,22 @@ export const OtherLotDraws = <R extends string = Rule>({
   </>
 );
 
+/** `OtherLotDraws` for an API answer's methods, listed by their ids. These tables mark no row
+ * as drawn, so a sentence names every method its draw decided. */
+export const MethodLotDraws: React.FC<{
+  lots: Partial<Record<string, LotDraw[] | null>>;
+  className?: string;
+}> = ({ lots, className = 'm-0' }) => {
+  const ids = Object.keys(lots);
+  return (
+    <OtherLotDraws
+      rules={ids}
+      lots={lots}
+      labels={Object.fromEntries(ids.map((id) => [id, id]))}
+      className={className}
+      shown={ids.length}
+    />
+  );
+};
+
 export default LotDraws;

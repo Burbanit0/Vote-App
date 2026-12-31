@@ -19,6 +19,8 @@ import { useElection } from '../../../stores/useElectionStore';
 import { numericTooltipFormatter } from '@/lib/rechartsFormatters';
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
 import { colorByName, LAB_PALETTE_PINK } from '@/lib/palette';
+import LotDraws from '../../playground/LotDraws';
+import type { LotDraw } from '../../../lib/lotDraws';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -29,6 +31,7 @@ interface VoterProfile {
 interface ElectResult {
   turnout: number;
   winner: string | null;
+  lot_draws?: LotDraw[];
   vote_shares: Record<string, number>;
   null_rate: number;
   voter_profile?: VoterProfile;
@@ -114,6 +117,7 @@ const ResultCard: React.FC<ResultCardProps> = ({
         <div className="font-semibold mb-1" style={{ fontSize: '0.78rem', color: accent }}>
           {t('compulsory.winner')}: {result.winner ?? '—'}
         </div>
+        <LotDraws draws={result.lot_draws} className="m-0 mb-1 text-[0.7rem]" />
         <ResponsiveContainer width="100%" height={100}>
           <BarChart data={barData} margin={{ top: 0, right: 4, bottom: 0, left: 0 }}>
             <XAxis dataKey="name" tick={{ fontSize: 9 }} />

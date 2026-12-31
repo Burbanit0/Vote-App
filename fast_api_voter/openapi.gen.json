@@ -219,6 +219,21 @@
             "title": "Abstention Map",
             "type": "array"
           },
+          "lot_draws": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LotDraw"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The draws by lot behind winner_fptp; empty when there was none.",
+            "title": "Lot Draws"
+          },
           "round": {
             "title": "Round",
             "type": "integer"
@@ -648,6 +663,24 @@
             ],
             "title": "Affective Cw"
           },
+          "affective_lot_draws": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "$ref": "#/components/schemas/LotDraw"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per method, the draws by lot behind affective_results.",
+            "title": "Affective Lot Draws"
+          },
           "affective_results": {
             "additionalProperties": true,
             "title": "Affective Results",
@@ -689,6 +722,24 @@
               }
             ],
             "title": "Sincere Cw"
+          },
+          "sincere_lot_draws": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "$ref": "#/components/schemas/LotDraw"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per method, the draws by lot behind sincere_results.",
+            "title": "Sincere Lot Draws"
           },
           "sincere_results": {
             "additionalProperties": true,
@@ -3171,6 +3222,21 @@
           "inter_method_agreement": {
             "title": "Inter Method Agreement",
             "type": "number"
+          },
+          "lot_draws": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LotDraw"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The draws by lot behind plurality_winner; null when there was none.",
+            "title": "Lot Draws"
           },
           "plurality_winner": {
             "anyOf": [
@@ -7409,7 +7475,7 @@
                 "type": "null"
               }
             ],
-            "description": "The draws by lot this method's count made. Filled by /simulate and /profile-simulate only. Null when there was no draw between names: ranked pairs and River report none where the lot only ordered equal duels.",
+            "description": "The draws by lot this method's count made. Filled by /simulate, /profile-simulate and /campaign-sensitivity. Null when there was no draw between names: ranked pairs and River report none where the lot only ordered equal duels.",
             "title": "Lot Draws"
           },
           "majority_satisfaction": {
