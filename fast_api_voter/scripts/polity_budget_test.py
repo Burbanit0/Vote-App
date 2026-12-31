@@ -359,7 +359,7 @@ def read(folder: Path, blocks: Sequence[tuple[int, int]]) -> None:
         budgets(runs)
         label = "E5 " if "+share" in arm else ""
         more(label + "cuts and tax rises, this less the base", deciding[base], runs, "taken")
-        failed = guards(verdicts, bankrupt, inside, off_met - targets_met(runs))  # this block alone
+        failed = guards(verdicts, bankrupt, inside, targets_met(deciding["off"]) - targets_met(runs))  # this block alone
         print(f"  {arm}: " + ("passes every guard" if not failed else "fails: " + "; ".join(failed)))
 
 
