@@ -96,8 +96,10 @@ def _apply_blank_contagion(
     num_voters: int,
     seed: int,
 ) -> Dict[str, Any]:
-    """Run the SIS blank-vote contagion model and reduce each voter's
-    `blank_threshold` in place by 0.4x the resulting final blank rate.
+    """Run the SIS blank-vote contagion model and raise each voter's
+    `blank_threshold` in place by 0.4x the resulting final blank rate: a voter
+    casts blank when no candidate reaches the threshold, so a spreading blank
+    vote asks more of the candidates.
 
     Extracted from the identical block duplicated across
     `election_service.py` and 4 workers in `workers.py`
@@ -108,7 +110,7 @@ def _apply_blank_contagion(
     which voters list to mutate (the live electorate, or a `copy.deepcopy`
     of it) — only the identical inner computation moved here.
 
-    Returns `{"final_blank_rate", "beta", "gamma"}` for the one call site
+    Returns `{"final_blank_rate" (a fraction), "beta", "gamma"}` for the one call site
     (`_simulate_pipeline_worker`) that reports these back in its own
     response; other callers can ignore the return value.
     """
@@ -126,10 +128,9 @@ def _apply_blank_contagion(
         network_type=net,
         seed=seed,
     )
-    final_blank_rate = contagion_result.get("final_blank_rate", 0.05)
-    reduction = final_blank_rate * 0.4
+    final_blank_rate = contagion_result["final_blank_rate"] / 100  # the model reports percent
     for v in voters:
-        v["blank_threshold"] = max(0.05, v["blank_threshold"] - reduction)
+        v["blank_threshold"] = min(1.0, v["blank_threshold"] + final_blank_rate * 0.4)
 
     return {"final_blank_rate": final_blank_rate, "beta": beta, "gamma": gamma}
 
