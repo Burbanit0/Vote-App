@@ -416,14 +416,17 @@ const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
                   {t('canvas.winnerLabel')} <strong>{winner ?? '—'}</strong>
                 </span>
               )}
-              <button
-                type="button"
-                data-testid="replay-open"
-                onClick={() => setReplayOpen(true)}
-                className="flex items-center gap-1 rounded-md border border-primary px-2 py-0.5 text-xs text-primary hover:bg-primary/10"
-              >
-                <Play className="h-3 w-3" /> {t('canvas.replayCta')}
-              </button>
+              {/* The replay counts by any method: not while a story's question is open. */}
+              {!hideOtherResults && (
+                <button
+                  type="button"
+                  data-testid="replay-open"
+                  onClick={() => setReplayOpen(true)}
+                  className="flex items-center gap-1 rounded-md border border-primary px-2 py-0.5 text-xs text-primary hover:bg-primary/10"
+                >
+                  <Play className="h-3 w-3" /> {t('canvas.replayCta')}
+                </button>
+              )}
             </div>
           </div>
           {sampleAtSeed && baseSeed != null && hasFixedWinner(rule) && (
