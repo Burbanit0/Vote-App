@@ -56,6 +56,7 @@ export interface DivergenceMethodResult {
   winner: string | null;
   winner_after_rule?: string | null;
   blank_triggered?: boolean;
+  lot_draws?: LotDraw[] | null;
 }
 
 export interface DivergenceRunResult {
@@ -95,6 +96,7 @@ export interface CampaignSnapshotMethod {
   winner: string | null;
   vote_share: number;
   winner_after_rule?: string | null;
+  lot_draws?: LotDraw[] | null;
 }
 
 export interface CampaignSnapshot {
@@ -138,6 +140,8 @@ export interface CombinedEffectsCombination {
   campaign: boolean;
   information_model: boolean;
   plurality_winner: string | null;
+  /** The draws by lot behind `plurality_winner`. */
+  lot_draws?: LotDraw[] | null;
   condorcet_winner: string | null;
   inter_method_agreement: number;
   winner_differs_from_base: boolean;
