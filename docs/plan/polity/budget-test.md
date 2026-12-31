@@ -218,16 +218,18 @@ re-elected): `check/`.
 `commit.txt`, never a newer one: either run the two scripts again (the runs are seeded, so finished blocks come out the
 same), or run only the missing blocks with the script's `run` function.
 
-**The first attempt at stage 2 was cut.** It started on 2026-12-30 at about 22:20 and the machine was shut down at 22:28
+**The first attempt at stage 2 was cut.** It started on 2026-12-30 at about 22:23 (`commands.log`) and the machine was shut down at 22:28
 (system journal), before its first block was saved. **The second** ran on 2026-12-31 from 07:48 to 08:17, from a fresh
 checkout of `d20c4cd4` (the first one, in a temporary folder, was lost at the restart), with `run-stage2.sh` as it
 was: same seeds, output in `stage2.log` and `reading.txt`. Before it, `off` and `half-weak` on seeds 1-30 were run again
 in that checkout and gave stage 1's rows, 60 of 60. The stage 1 files are unchanged (checksums), and `reading.txt` starts
-with `reading-main.txt` line for line. The rows and checksums are in `check-stage2/`.
+with `reading-main.txt` line for line. The rows, written before stage 2 started, and the checksums are in
+`check-stage2/`.
 
 **Amendment, 2026-12-31, after the results: the script's guard 4 in stage 2.** The rule reads a variation's targets on
 4001-4200 alone. The script compared them with the targets the budget off meets in **both** blocks, which is none, so it
-could not fail any variation. It now reads the budget off on 4001-4200 alone. The same rows read again give the same
+could not fail any variation. It now reads the budget off on 4001-4200 alone. This departs from "every arm is run
+again" under [Commands](#commands): the fault was in the reading and not in the runs, so no arm was run again. The same rows read again give the same
 output, line for line: no result changes. The table of stage 2 is written by the rule.
 
 ## Results
@@ -360,7 +362,7 @@ starting budget:
 "?" is **cannot tell**; every other cell except "better" is **no visible change**. The one "better" is one verdict among
 many and could be chance. Bankrupt runs are left out of turnout, R3 and distance (1 run at 50%, 3 at 85%).
 
-**The president's block** is the variation that changes something:
+**The president's block** changes much more than the other variations:
 
 - **The government's budgets pass 34.2%** of the time (n=1973), against 79.9% without the block. The president's still
   pass 79.4%.
