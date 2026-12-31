@@ -45,7 +45,9 @@ citizens with a stake (ADR-047) and the three
 re-election settings (ADR-049). The blank vote's first step, some of those who stay home coming back to vote blank,
 is on at 25% of both groups in the scenario profile's rule runs since 2026-12-28 (version 19; confirmed on seeds 1001-1030, though on 61-90 only [16 of 30 runs](plan/polity/realism-targets.md#results-at-version-19) keep turnout inside the band; off in runs with a model, untested there) ([ADR-051](adr/ADR-051-blank-return.md), [page](plan/polity/blank-vote.md)).
 Of the budget, the money, its journal, the yearly vote, the bankruptcy ending and who reacts to a cut (only those who care, weak
-or strong) are built and off everywhere, rule engine only; the screen and the test are next ([page](plan/polity/budget.md), [ADR-053](adr/ADR-053-budget-money-and-journal.md)).
+or strong) and the run explorer's screen (#1360) are built, the budget off in every profile, rule engine only ([page](plan/polity/budget.md), [ADR-053](adr/ADR-053-budget-money-and-journal.md)).
+Its test on seeds has run (2026-12-31, [results](plan/polity/budget-test.md#results)): all six settings pass, `half-weak` is proposed
+by the order agreed beforehand and passes under each of the five variations; turning it on waits on the owner (below).
 Which ends of the issues go together (economy, society; the owner's choice, not data) is set in the scenario profile's
 rule runs since 2026-12-30 (version 21, the owner's call; off in runs with a model, except under `--compare`) ([ADR-055](adr/ADR-055-oriented-issues.md)).
 Its test on seeds found nothing worse, better, higher or lower, and four readings that cannot tell
@@ -88,6 +90,9 @@ and exploration 13, scenario 22), and a run begun before does not resume. Realis
 ## Waiting on the owner
 
 - **The upstream vLLM request** drafted in EXP-026 is yours to file.
+- **Turning the budget on** (ADR-053): the [test](plan/polity/budget-test.md#results) proposes the weak reaction with half the
+  interest covered in the scenario profile's rule runs. All six settings passed, so that one comes from the order agreed
+  beforehand, not from doing better. The president's block was tested as a variation only and is off.
 - **Re-election** (ADR-049): the settings tested with the coalition rules overshoot the target on fresh seeds (83%) and stay off
   ([test](plan/polity/coalition-rules-tests.md)). What to try next is open.
 - **Work orders**: decisions D7, D8 and D9 block some of them

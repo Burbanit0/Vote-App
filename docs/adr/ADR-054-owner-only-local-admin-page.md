@@ -1,6 +1,6 @@
 # ADR-054: an owner-only local admin page
 
-**Status**: Accepted (the owner, 2026-12-29). Step 1 is built: the lock and an empty page.
+**Status**: Accepted (the owner, 2026-12-29). Steps 1 and 2 are built: the lock, and the engine atlas behind it.
 **Date**: 2026-12-29
 **Context**: the engine atlas (`scripts/build_engine_atlas.py`) answers "why did the engine do that?" from runs, prompts and
 model exchanges that sit on the owner's computer. The owner wants it as an admin page of the app.
@@ -25,8 +25,13 @@ ADR-007 and does not reopen it: the public app is unchanged.
 4. **The Vite proxy announces itself.** `xfwd: true` is set on the `^/api/` proxy of `vite.config.ts`, so whatever comes
    through it carries forwarding headers and is refused. The admin page is therefore opened on the backend's own port,
    `http://localhost:4434/admin/atlas`, never on Vite's `:3000`.
-5. **Step 1 serves an empty page** at `/admin/atlas`. A route that does something (changing a setting, starting a run)
-   needs more than this lock (POST only, same origin, a token drawn at each start) and is decided with that step.
+5. **`/admin/atlas` is the engine atlas** (step 2; step 1 was an empty page): its Flow and Parts views on the runs under
+   `POLITY_RUN_ROOTS`, the previous atlas at `/admin/atlas/old/`. It only reads: it shows what a run journaled and
+   recomputes nothing with the engine's rules, so what the journal does not hold (the numbers behind a rule decision, a
+   rule run's ballots) is said to be missing. The page is `scripts/engine_atlas/flow/`, its data
+   `api/domain/polity/atlas_flow.py`. Its scripts and fonts are served from the repository: the page asks no other site.
+6. **A route that does something** (changing a setting, starting a run) needs more than this lock (POST only, same
+   origin, a token drawn at each start) and is decided with that step.
 
 **What the lock does not stop.** It reads the request, so it cannot see a relay that leaves no trace in it: an SSH or
 other TCP tunnel to the backend's port, or a proxy that adds no header and rewrites `Host` (nginx's `proxy_pass` does
@@ -63,5 +68,7 @@ the lock should not depend on that.
 - Behind the Vite proxy the backend now sees the visitor's own address, as it does behind any proxy in front of it.
 - In Docker, a published port reaches the backend from the bridge's address, not loopback, so the page stays closed. With
   `network_mode: host` it would not.
-- Where the server also serves the built frontend, its service worker answers navigations with the app:
-  `/admin/` has to be excluded from it when the page gets content.
+- Where the server also serves the built frontend, its service worker answers navigations with the app: `/admin` is
+  excluded from it (`navigateFallbackDenylist` in `vite.config.ts`).
+- The page's three.js (0.160.1, MIT) and fonts (OFL) are committed beside it, with their licences, outside the app's
+  dependencies: Dependabot does not watch them.

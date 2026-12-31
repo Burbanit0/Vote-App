@@ -49,7 +49,7 @@ export default defineConfig(({ mode }) => {
           globIgnores: ['404.html'],
           // The Pages site also carries the CI dashboard under ci/ (release.yml,
           // ci-dashboard.yml): the worker must not answer it with the app.
-          navigateFallbackDenylist: [new RegExp(`^${base}ci/`)],
+          navigateFallbackDenylist: [new RegExp(`^${base}ci/`), /^\/admin(\/|$)/],
         },
         manifest: {
           name: 'Vote Lab — Théorie du vote',
