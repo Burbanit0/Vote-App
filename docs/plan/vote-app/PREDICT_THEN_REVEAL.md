@@ -1,8 +1,7 @@
 # Predict-then-reveal and challenges (P7-2): design note
 
-> **status:** live. A proposal written 2026-12-31 (D9: this is the first Phase 7 feature).
-> Its four open choices are answered (below). The note as a whole and the build still wait for
-> the owner's yes: no code until then.
+> **status:** live. Written 2026-12-31 (D9: this is the first Phase 7 feature). **The owner
+> agreed to it on 2026-12-31** ("Yes, build it"): the first version, P7-2a, is being built.
 
 ## What the app has already
 
@@ -79,8 +78,7 @@ the buttons are not shrunk. On a phone held sideways the bar already scrolls, an
 
 ## Work orders
 
-Listed in the status table of [`WORK_ORDERS_2026-11.md`](WORK_ORDERS_2026-11.md). Neither
-starts before the owner agrees to this note.
+Listed in the status table of [`WORK_ORDERS_2026-11.md`](WORK_ORDERS_2026-11.md).
 
 - **P7-2a. A guess inside the stories.** Branch `feat/story-guess`. The first version above:
   the six stories, the hidden other winners, the phone check.

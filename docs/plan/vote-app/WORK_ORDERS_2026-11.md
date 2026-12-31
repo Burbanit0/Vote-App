@@ -196,8 +196,8 @@ promise: read the "Decide whether the PR is held for review" job on your own PR.
 | P6-5 | Polity's own CI job and requirements file | yes (workflows) | blocked: D8 |
 | P6-6 | A scheduled advisory check of the Playwright image digest | yes (workflows) | done: PR #1281 (merged); the daily run starts once `develop` has it |
 | P7-1 | Bring your own ballots (paste, CSV, PrefLib) and export | no | blocked: D9 |
-| P7-2 | Predict-then-reveal and challenges | no | open: design note ([`PREDICT_THEN_REVEAL.md`](PREDICT_THEN_REVEAL.md)), branch `docs/predict-then-reveal`; no code before the owner agrees |
-| P7-2a | A guess inside the guided stories | no | blocked: the owner's yes to the P7-2 note |
+| P7-2 | Predict-then-reveal and challenges | no | open: design note ([`PREDICT_THEN_REVEAL.md`](PREDICT_THEN_REVEAL.md)), branch `docs/predict-then-reveal`; agreed by the owner 2026-12-31 |
+| P7-2a | A guess inside the guided stories | no | open: branch `feat/story-guess` |
 | P7-2b | Three challenges in the Playground | no | blocked: P7-2a |
 | P7-3 | Class mode | no | blocked: D9 |
 | R-1 | Release 0.4.0 | n/a | after everything above |
