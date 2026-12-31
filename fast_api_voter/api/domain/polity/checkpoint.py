@@ -78,6 +78,8 @@ def config_hash(config: PolityConfig) -> str:
     payload.pop("raw", None)
     if not payload["budget"]["enabled"]:
         del payload["budget"]  # ADR-053: off, its settings do nothing, so a run hashes (and resumes) as before them
+    elif payload["budget"]["cut_reaction"] == "none":
+        del payload["budget"]["cut_reaction"]  # the same for a budget run begun before the setting
     if not payload["citizens"]["orient_issues"]:
         del payload["citizens"]["orient_issues"]  # ADR-055: the same, so hashes and profile versions stand
     if not payload["campaign"]["outsiders"]:

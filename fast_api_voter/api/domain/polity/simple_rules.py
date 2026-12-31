@@ -492,14 +492,31 @@ class PolicyRecord:
     then: tuple[float, ...]
     now: tuple[float, ...]
     economy: float = 0.0
+    cut_lines: tuple[int, ...] = ()
+    """ADR-053: the issues whose cut only those who care judge (budget.cut_reaction); none: every issue is judged alike."""
+    cut_weight: float = 1.0
+    """ADR-053: how many times a cut counts to those who judge it."""
+
+
+CARES = 0.10
+"""ADR-053: the priority on a budget line from which a citizen judges its cut."""
 
 
 def policy_gain(voter: Citizen, record: PolicyRecord, priorities: tuple[float, ...] | None = None) -> float:
     """How much closer policy came to the voter over the term (negative: farther); 0 with no policy record.
-    `priorities` replaces the voter's issue weights."""
+    `priorities` replaces the voter's issue weights.
+    ADR-053: of the `cut_lines` the term lowered, a citizen judges those they put CARES or more on and sees the others as they
+    stood; what those cuts do to the judgement, on top of everything else that moved, counts `cut_weight` times."""
     if not record.then:
         return 0.0
-    return weighted_distance(voter, record.then, priorities) - weighted_distance(voter, record.now, priorities)
+    before = weighted_distance(voter, record.then, priorities)
+    if not record.cut_lines:
+        return before - weighted_distance(voter, record.now, priorities)
+    weights = voter.issue_priorities if priorities is None else priorities
+    uncut = tuple(max(record.then[d], v) if d in record.cut_lines else v for d, v in enumerate(record.now))
+    seen = tuple(v if weights[d] >= CARES else uncut[d] for d, v in enumerate(record.now))
+    rest = before - weighted_distance(voter, uncut, priorities)
+    return rest + record.cut_weight * (before - weighted_distance(voter, seen, priorities) - rest)
 
 
 @dataclass(frozen=True)

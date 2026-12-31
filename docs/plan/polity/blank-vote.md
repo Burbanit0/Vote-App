@@ -19,7 +19,7 @@ Checked in the code at `7357368a`.
 | Who votes blank | A citizen for whom no candidate (or no party) is within their own tolerance (`blank_threshold`): distance on the issues, which some profiles correct for the incumbent's record. This is the only reason simulated. |
 | Presidential, first round | The blank is a candidate like any other: it counts in the majority ("inside") and can reach the runoff. |
 | The 50% rule | More than 50% blank first choices cancels the election; it is held again without those candidates. A scheduled election can be cancelled three times, a snap election twice; the next rerun is then accepted whatever the blank share. **Off in `polity_config.yaml`, on in the flagship, exploration and scenario profiles** (`blank_vote_competitive`). |
-| Presidential, runoff | There is no second ballot: each first-round ranking is counted for the finalist it ranks higher. A voter can vote blank in the runoff only if the blank is itself a finalist. If the blank wins, nobody is elected. In the three profiles the vacant office is then voted on again the next quarter (`snap_election_on_recall`), **with the same candidates allowed and no limit on repeats**. |
+| Presidential, runoff | There is no second ballot: each first-round ranking is counted for the finalist it ranks higher, and counts as blank, for neither, when it ranks the blank above both (since 2026-12-30; before, it went to the finalist it ranked higher). The finalist with more votes wins, however many ballots counted as blank. The blank itself can win only as a finalist. If it does, nobody is elected. In the three profiles the vacant office is then voted on again the next quarter (`snap_election_on_recall`), **with the same candidates allowed and no limit on repeats**. |
 | The winner's starting mandate | The share of ballots that rank the winner above the blank. A blank voter is not in it, so each blank already weakens the mandate. |
 | Legislative | Blanks get no seat and are left out of the 5% seat threshold ("outside"). Nothing else follows. |
 | The citizen chamber | It exists. On the rule engine its only power is to suspend a bill; it cannot put a subject on the agenda. |
@@ -56,10 +56,10 @@ also add `--set citizens.orient_issues=false` ([ADR-055](../../adr/ADR-055-orien
 | of party votes ("outside") | 5.0% | 4.8% | 0.5% | 0.7% |
 | per election: lowest to highest | 0 to 9.0% | 2.4 to 7.4% | 0 to 5.5% | 0 to 6.9% |
 | per seed: lowest to highest | 0 to 9.0% | 2.4 to 7.4% | 0.2 to 1.8% | 0.2 to 2.4% |
-| **Runoff, as counted today** (of voters) | 8.3% | 0% | 0% | 0% |
+| **Runoff, as counted then** (of voters) | 8.3% | 0% | 0% | 0% |
 | **Runoff: neither finalist acceptable** (of voters) | 26.0% | 21.2% | 7.0% | 7.0% |
 
-The last line is what a runoff blank would be **if the ballot allowed one**; today those ballots go to one of the two finalists.
+The last line is what a runoff blank would be **if the ballot allowed one**. It does since 2026-12-30: the runoff counts those ballots as blank, and `polity_blank_count.py` now prints one runoff line. **Every figure in this note from a run with a runoff was measured before:** a runoff that now elects someone else changes the rest of its run, so first rounds, turnout and recalls can move too.
 
 ### How often each threshold is reached
 
@@ -188,7 +188,7 @@ S5 (which issue the examination could use before a list exists) falls with S4 fo
 | Q7 | Inside or outside the valid votes? | Test both, as decided; **default inside**, which is how the engine counts a majority today. At 5% the two differ little; at 10% "outside" is reached up to three times as often (3 against 8 elections in the scenario profile) |
 | Q8 | Which threshold by default? | Decide after Q2 is measured. Expect **20% never to fire**, and 10% rarely |
 | Q9 | A blank that wins the runoff already brings a new vote, with the same candidates and no limit. Bar them, as the 50% rule does? | **Yes**: bar them and count it as one of the cancellations allowed |
-| Q10 | A blank in the runoff for those who accept neither finalist? | **Not in the first version**: it can change who wins. It is where real blank shares are highest |
+| Q10 | A blank in the runoff for those who accept neither finalist? | **Not in the first version**: it can change who wins. It is where real blank shares are highest. **Decided later, 2026-12-30: count it as blank** (both voting engines) |
 | Q11 | Organised groups, mistakes, blanks cast only to reach a threshold? | **Leave out of the first version** and say so on screen. Organised calls would be the first to add |
 | Q12 | Rule runs only? | Yes for everything but the list. **It cannot hold for the list**: Q3 has a model write it, so that part needs model runs |
 
