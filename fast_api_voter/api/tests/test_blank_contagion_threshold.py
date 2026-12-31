@@ -52,5 +52,5 @@ def test_the_pipeline_shows_more_blank_ballots_under_contagion() -> None:
     )
     step = next(s for s in body["steps"] if s["id"] == "contagion")
 
-    assert 0.0 < step["metrics"]["blank_rate"] < 1.0
+    assert step["metrics"]["blank_rate"] == step["metrics"]["blank_count"] / 100
     assert step["metrics"]["blank_count"] > without > 0
