@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Engine atlas</title>
+<meta name="claude:search" content="The living engine atlas of the Polity simulation, in the Vote Lab style: paper white slips, one per mechanic, grouped in four poles joined by labelled arrows, and a Flow view where the 100 citizens are marbles that go left or right at each decision, with the two numbers that decided it. Follow one citizen or open a fork to see why. Voters travel the lines as dots while a 30-year society replays phase by phase, with tally strokes, a hemicycle, a legitimacy curve and a result stamp. Open a slip for its rule, settings and code, or a law for what it changes and the votes it went through. Also called the engine map or run replay.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Big+Shoulders:wght@600;700;800&display=swap">
+<style>
+/* Vote Lab's own tokens (voter-app/src/styles/tailwind.css), light and dark. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f4,#0f1722);--ink:light-dark(#16202e,#e6e9ef);--card:light-dark(#fff,#16202e);--mute:light-dark(#586677,#9aa7b8);--line:light-dark(#dadcd4,#2a394d);--wash:light-dark(#eceee9,#1a2533);--petrol:light-dark(#0e7068,#2bb3a3);--onpetrol:light-dark(#fff,#06201d);--tint:light-dark(#e2ece9,#163029);--env:light-dark(#d7dee6,#1d2938);--stamp:light-dark(#5b3a9e,#b9a2f0);--red:light-dark(#c0362c,#e4606d);--orange:light-dark(#d9682b,#f0935c);--blue:light-dark(#2b5bd0,#7ba2ff);--green:light-dark(#1e8a4c,#4cc38a);
+ --ease:cubic-bezier(.2,.7,.2,1);--disp:"Big Shoulders","Arial Narrow",sans-serif;--body:"Atkinson Hyperlegible Next",system-ui,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--disp);margin:0;font-weight:800;line-height:1.05}
+button{font:600 15px/1.2 var(--body);color:inherit;cursor:pointer}:focus-visible{outline:2px solid var(--petrol);outline-offset:2px}
+.w{max-width:1320px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding-top:calc(16px + env(safe-area-inset-top,0px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:end;padding-bottom:14px}
+h1{font-size:clamp(38px,5vw,60px);overflow:hidden;padding-bottom:.04em}h1 span{display:block;animation:rise .9s var(--ease) both}@keyframes rise{from{transform:translateY(108%)}}
+#facts{color:var(--mute);margin:0;grid-column:1;align-self:start}
+#when{font:800 clamp(30px,4vw,46px)/1 var(--disp);display:flex;align-items:baseline;gap:.22em;white-space:nowrap}#when small{font:500 16px/1 var(--body);color:var(--mute)}
+#segs{display:flex;gap:10px}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--env);border-radius:10px;padding:4px;position:relative}
+.seg button{border:0;background:none;padding:0 16px;min-height:40px;border-radius:7px;position:relative;transition:color .3s}.seg button[aria-pressed=true]{color:var(--onpetrol)}
+.seg i{position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);background:var(--petrol);border-radius:7px;transition:transform .48s var(--ease)}
+@media(max-width:620px){header{padding-bottom:10px}header{gap:2px 12px}#segs{grid-column:1/-1;margin-top:6px}#segs .seg{flex:1 1 auto}#segs .seg button{padding:0 9px;font-size:14.5px}h1{font-size:36px}#when{font-size:30px}#when small{font-size:14px}#facts{font-size:14px;grid-column:1/-1}}
+/* rolling digits */
+.roll{display:inline-flex;overflow:hidden;height:1em;line-height:1;font-variant-numeric:tabular-nums}.roll b{display:block;font-weight:inherit;transition:transform .48s var(--ease)}.roll b{text-align:center}.roll b u{display:block;height:1em;text-decoration:none}
+</style>
+<header class="w">
+  <h1><span>Engine atlas</span></h1>
+  <div id="when" role="timer" aria-live="off"><small>Year</small><span id="yr"></span><small id="qr"></small></div>
+  <p id="facts"></p>
+  <div id="segs"><div class="seg" id="view" role="group" aria-label="View"><i></i><button data-v="3">Flow</button><button data-v="2">Parts</button></div><div class="seg" id="runs" role="group" aria-label="Recorded society"><i></i></div></div>
+</header>
+
+<style>
+#env{background:var(--env);border-radius:18px;padding:14px}
+#phase{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:2px 20px;align-items:baseline;padding:2px 6px 10px}
+#phase h2{font-size:25px;padding-bottom:.12em;margin-bottom:-.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#phase p{margin:0;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swap{animation:up .48s var(--ease)}@keyframes up{from{opacity:0;transform:translateY(8px)}}
+#rail{grid-column:1/-1;display:flex;gap:4px;margin-top:4px}
+#rail button{flex:1;height:26px;border:0;background:none;padding:10px 0;position:relative}
+#rail button::before{content:"";display:block;height:6px;border-radius:3px;background:var(--ink);opacity:.13;transition:opacity .3s}#rail .has::before{opacity:.34}#rail button:hover::before{opacity:.6}
+#rail i{position:absolute;left:0;top:10px;height:6px;width:100%;border-radius:3px;background:var(--petrol);transform:scaleX(var(--p,0));transform-origin:left;pointer-events:none}
+#board{--gx:44px;--gy:44px;--px:20px;--hub:168px;position:relative;background:var(--card);border-radius:12px;padding:20px}
+#grid{--cw:calc((100% - var(--hub) - 3*var(--gx) - 4*var(--px))/5);display:grid;grid-template-columns:calc(3*var(--cw) + 2*var(--gx) + 2*var(--px)) calc(2*var(--cw) + var(--gx) + 2*var(--px));column-gap:var(--hub);row-gap:76px;position:relative}
+.pole{--rh:clamp(116px,13.6vh,150px);display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:var(--rh);gap:var(--gy) var(--gx);padding:14px var(--px) 22px;border-radius:14px;background:color-mix(in srgb,var(--pc) 5%,light-dark(#fafbf9,#131d2a));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) calc(16% + var(--on,0)*54%),transparent);transition:box-shadow .6s,opacity .4s}
+.pole header{grid-column:1/-1;padding:0;margin-bottom:-24px;display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline}.pole h3{font-size:26px;color:var(--pc)}.pole header p{margin:0;color:var(--mute);font-size:15px}
+.keys{list-style:none;margin:0;padding:0;align-self:center;display:grid;gap:9px;color:var(--mute);font-size:14.5px;line-height:1.25}.keys li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:9px;align-items:center}.keys svg{width:30px;height:12px;overflow:visible}
+#jump{display:none}
+#board .v3{display:none;width:100%;height:clamp(430px,calc(100vh - 262px),860px);touch-action:pan-y;border-radius:12px}#v3c{display:none}
+.d3 #board{padding:0;overflow:hidden}.d3 #board .v3{display:block}.d3 :is(#grid,#wires,#dots){display:none}
+.d3 #v3cx{display:flex;gap:8px;position:absolute;left:14px;top:14px;flex-wrap:wrap}#v3c button{min-height:44px;min-width:44px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 90%,transparent)}#v3c button[aria-pressed=true]{background:var(--petrol);border-color:var(--petrol);color:var(--onpetrol)}
+#board .tags{position:absolute;inset:0 0 auto;overflow:hidden;pointer-events:none}.fl{position:absolute;left:0;top:0;white-space:nowrap;font:500 12.5px/1.25 var(--body);color:var(--mute)}.fl b{font-weight:600;color:var(--ink);font-size:14px}.fl span{display:block}
+.fl.t{font-size:14px}.fl.t i{font:800 21px/1 var(--disp);margin-left:3px;font-variant-numeric:tabular-nums}.fl.q{text-align:center}.fl.q b{font:800 19px/1.05 var(--disp)}.fl.k{font-weight:600;color:var(--ink);background:var(--card);border-radius:5px;padding:1px 5px}.fl.s{text-align:left}.fl.p b{font:800 27px/1 var(--disp)}.fl.p span{font-size:14px;margin-top:2px}.fl.h b{font:800 22px/1 var(--disp)}.fl.h span{display:inline;margin-left:9px;font-size:13.5px}.fl.w{text-align:center;font-size:14.5px;line-height:1.45}
+.fl.c{text-align:center;transition:opacity .4s}.fl.c i{display:block;font:800 19px/1 var(--disp);color:var(--ink);font-variant-numeric:tabular-nums}.fl.c.dim{opacity:.4}.fl.c.won{background:var(--tint);border-radius:6px;box-shadow:0 0 0 4px var(--tint)}
+.fl.stamp{font:800 22px/1 var(--disp);letter-spacing:.05em;color:var(--stamp);opacity:0}.fl.stamp.on{opacity:1;border:2.5px solid;border-radius:5px;padding:5px 9px 3px}
+@media(max-width:1260px){.fl.q b{font-size:17px}.fl{font-size:12px}}
+@media(max-width:860px){.fl{font-size:11.5px;line-height:1.15}.fl b{font-size:12.5px}.fl.t{font-size:12.5px}.fl.t i{font-size:18px}.fl.q{text-align:left}.fl.q b{font-size:16.5px}.fl.p b{font-size:22px}.fl.p span{font-size:12.5px}.fl.h b{font-size:18px}.fl.h span{font-size:11.5px;margin-left:6px}.fl.c b{font-size:12px}.fl.c i{font-size:16px}.fl.stamp{font-size:18px}}
+#why{display:none}.d3 #why{display:block;padding:14px 0 2px}#why h2{font-size:27px}#why .hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 4px 10px}#why .hd p{margin:0;color:var(--mute);flex:1 1 220px}#why .hd button{border:0;border-radius:9px;min-height:44px;padding:0 15px;background:var(--card)}#why .hd button.go{background:var(--petrol);color:var(--onpetrol)}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px}.cd{background:var(--card);border-radius:12px;padding:14px 16px 15px;border-top:4px solid var(--c,var(--line))}.cd h3{font:600 15px/1.25 var(--body);color:var(--mute)}.cd .a{font:800 25px/1.05 var(--disp);color:var(--c,var(--ink));margin:4px 0 8px}.cd p{margin:6px 0 0;font-size:15px;line-height:1.4}.cd p.m{color:var(--mute)}.cd svg{display:block;width:100%;height:auto;overflow:visible;margin-top:4px}.cd svg text{font:500 12px var(--body);fill:var(--mute)}.cd svg .pk{cursor:pointer}.cd .lk{margin-top:10px}
+.life{display:block;width:100%;height:30px;cursor:pointer;touch-action:pan-y}.lg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13.5px;color:var(--mute);margin:4px 4px 12px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
+@media(max-width:620px){#cards{grid-template-columns:minmax(0,1fr)}}
+#v3w{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none}#v3w:empty{display:none}
+#wires,#dots{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#wires path{fill:none;stroke:light-dark(#c3cbd3,#37485e);stroke-width:1.5;transition:stroke .4s,opacity .4s;stroke-dasharray:1;animation:draw 1.2s var(--ease) .35s both}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+#wires path.lit{stroke:var(--petrol);stroke-width:2.5}#wires .case{stroke:var(--card);stroke-width:9;stroke-dasharray:none;animation:none}#wires polygon{fill:light-dark(#9aa6b2,#5d718c);transition:fill .4s,opacity .4s}#wires polygon.lit{fill:var(--petrol)}
+#wires text{font:600 13.5px var(--body);fill:var(--mute);stroke:var(--card);stroke-width:7px;paint-order:stroke;stroke-linejoin:round;transition:opacity .4s}#wires text.lit{fill:var(--petrol)}
+.slip.act::before{background:var(--petrol)}.slip.act::after{inset:2px;border-radius:7px}
+/* a slip: a mechanic's card with Vote Lab's folded corner */
+.slip{--c:var(--petrol);position:relative;border:0;padding:11px 13px;text-align:left;display:flex;flex-direction:column;filter:drop-shadow(0 1px 1px #16202e1f) drop-shadow(0 3px 8px #16202e12);transition:transform .48s var(--ease),opacity .4s;background:none;animation:up .6s var(--ease) backwards;animation-delay:calc(var(--i)*28ms);z-index:1}
+.slip::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:9px;background:linear-gradient(light-dark(#16202e1c,#ffffff24),light-dark(#16202e1c,#ffffff24)),var(--card);clip-path:polygon(0 0,calc(100% - var(--fd,17px)) 0,100% var(--fd,17px),100% 100%,0 100%)}
+.slip::after{content:"";position:absolute;inset:1px;z-index:-1;border-radius:8px;background:light-dark(#fff,#1a2636);clip-path:polygon(0 0,calc(100% - var(--fd,17px)) 0,100% var(--fd,17px),100% 100%,0 100%);box-shadow:inset 0 0 0 99px color-mix(in srgb,var(--c) calc(var(--h,0)*13%),transparent)}
+.slip .fold{position:absolute;top:0;right:0;width:var(--fd,17px);height:var(--fd,17px);background:var(--c);clip-path:polygon(0 0,100% 100%,0 100%);border-radius:0 0 0 4px}
+.slip:hover{transform:translateY(-3px)}
+.slip .nm{font:600 14.5px/1.2 var(--body);padding-right:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slip .rd{display:flex;align-items:baseline;gap:6px;margin-top:3px;white-space:nowrap}.slip .rd strong{font:800 29px/1 var(--disp)}.slip .rd span.un{color:var(--mute);font-size:13px;line-height:1;overflow:hidden;text-overflow:ellipsis}
+.slip svg{display:block;width:100%;flex:1;min-height:0;margin-top:6px;overflow:visible}
+.slip svg *{transition:fill .4s,opacity .4s,width .48s var(--ease),height .48s var(--ease),x .48s var(--ease),y .48s var(--ease),stroke-dashoffset .4s var(--ease),transform .48s var(--ease)}
+.slip .live,.slip .live *{transition:none}
+body.open .slip{opacity:.34}body.open .slip.rel{opacity:1}body.open .slip.me{opacity:1;transform:scale(1.03)}body.open #wires :is(path,polygon,text):not(.case){opacity:.25}body.open .pole header{opacity:.4}body.open #wires .lit.lit{opacity:1!important}
+.stp{position:absolute;right:9px;bottom:10px;font:800 17px/1 var(--disp);letter-spacing:.05em;color:var(--stamp);border:2px solid;border-radius:4px;padding:4px 7px 3px;background:light-dark(#fffffff0,#1a2636f0);transform:rotate(-7deg);opacity:0;pointer-events:none;transition:opacity .4s}
+.stp.on{opacity:1;animation:ink .36s var(--ease)}@keyframes ink{0%{transform:rotate(-7deg) scale(1.9);opacity:0}58%{transform:rotate(-7deg) scale(.92);opacity:1}}
+#w-legitimacy .rd{flex-direction:column;gap:5px}#w-legitimacy .rd strong{font-size:44px}#w-legitimacy svg{position:absolute;left:42%;top:16px;right:22px;bottom:14px;width:auto;width:calc(58% - 22px);height:calc(100% - 30px);margin:0}
+@media(min-width:861px){#w-legitimacy{padding:14px 18px}}
+@media(max-width:860px){.slip svg text{display:none}#env{padding:8px;border-radius:14px}}
+@media(max-width:1119px){#env{max-width:900px;margin:auto}#board{--gx:34px;--gy:34px;--px:18px;padding:18px 36px}#grid{grid-template-columns:minmax(0,1fr);row-gap:56px}.pole{--rh:clamp(104px,12.5vh,124px);grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#board{--gx:26px;--gy:32px;--px:11px;padding:14px 23px}#grid{row-gap:52px}.pole header{margin-bottom:-14px}.pole h3{font-size:23px}.pole header p{font-size:14px;flex-basis:100%}#phase{top:-79px!important}.keys{font-size:13.5px;gap:7px}.keys li{grid-template-columns:22px minmax(0,1fr);gap:7px}.keys svg{width:22px}
+ .slip{padding:9px 10px;--fd:14px}.slip .nm{font-size:14px;padding-right:4px}.slip .rd strong{font-size:25px}.stp{font-size:14px;right:5px;bottom:6px;padding:3px 5px 2px}
+ #phase{grid-template-columns:minmax(0,1fr);padding:2px 4px 4px}#phase h2{font-size:22px}#phase p{white-space:normal;height:2.7em;line-height:1.35;font-size:14.5px}#rail{gap:2px}#rail button{height:22px;padding:6px 0}#rail i{top:8px}}
+#phase{position:sticky;top:0;z-index:3;background:var(--env)}#env{padding-top:0!important}#phase{padding-top:12px!important}
+@media(max-width:1119px){body:not(.d3) #jump{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;grid-column:1/-1}#jump button{border:0;border-radius:8px;min-height:44px;padding:0 4px;background:color-mix(in srgb,var(--pc) calc(var(--on,0)*100%),var(--card));color:color-mix(in srgb,var(--onpetrol) calc(var(--on,0)*100%),var(--ink));transition:background .5s,color .5s;font-size:14px}}
+.d3 #jump{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;grid-column:1/-1;margin-top:4px}.d3 #jump button{border:0;border-radius:8px;min-height:44px;padding:0 4px;background:color-mix(in srgb,var(--pc) calc(var(--on,0)*100%),var(--card));color:color-mix(in srgb,var(--onpetrol) calc(var(--on,0)*100%),var(--ink));transition:background .5s,color .5s}
+@media(max-width:1119px){.d3 #env{max-width:none}.d3 #phase{top:auto!important;position:static}}
+@media(max-width:620px){#c-all,#c-in,#c-out{display:none}.d3 #v3c{left:8px;top:auto;bottom:8px;gap:6px}#v3c button{padding:0 11px;font-size:14px}}
+</style>
+<main class="w">
+<section id="env" aria-label="The engine">
+  <div id="phase"><h2 id="pt"></h2><p id="pd"></p><div id="rail" role="group" aria-label="The 17 phases of a quarter"></div><div id="jump" role="group" aria-label="Go to a pole"></div></div>
+  <div id="board"><div id="grid"></div><svg id="wires" aria-hidden="true"></svg><canvas id="dots" aria-hidden="true"></canvas><p id="v3w" role="status"></p><div id="v3c"><button id="c-all">Whole engine</button><button id="c-fol" aria-pressed="false">Follow</button><button id="c-in" aria-label="Zoom in">+</button><button id="c-out" aria-label="Zoom out">−</button></div></div>
+<div id="why" aria-live="off"><div class="hd"></div><div id="life"></div><div id="cards"></div></div>
+<style>
+#play{display:flex;gap:8px;align-items:center;padding-top:12px}
+#play button{min-width:44px;height:44px;border:0;border-radius:9px;background:var(--card);display:grid;place-items:center;padding:0 12px;transition:transform .2s var(--ease)}#play button:active{transform:scale(.95)}
+#play #go{background:var(--petrol);color:var(--onpetrol);width:58px}#play #pill{display:none}@media(max-width:860px){#play{flex-wrap:wrap}.d3 #play #pill:not([hidden]){display:block;flex:1 0 100%;text-align:left;background:var(--ink);color:var(--card);min-height:44px;height:auto;padding:8px 14px}#play #tl{flex:1 1 120px}}#play svg.ic{width:16px;height:16px;fill:currentColor}
+#tl{flex:1;height:56px;position:relative;touch-action:none;cursor:pointer;background:var(--card);border-radius:9px;overflow:hidden}#tl svg{position:absolute;inset:0;width:100%;height:100%}
+#cur{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--ink)}#cur::before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top-color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:2px 18px;color:var(--mute);font-size:14px;padding:8px 4px 0}.key i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;background:var(--c)}.key .d{border-radius:1px;transform:rotate(45deg) scale(.8)}.key .b{border-radius:2px;width:16px}
+#play{position:sticky;bottom:0;background:var(--env);z-index:3;padding-bottom:10px}@media(max-width:620px){#play{gap:6px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px));}#play #go{width:50px}#play button{padding:0 8px}}
+</style>
+  <div id="play">
+    <button id="pill" hidden></button>
+    <button id="go" aria-label="Play"></button>
+    <button id="step" aria-label="Play one phase, then stop"><svg class="ic" viewBox="0 0 16 16"><path d="M2 2l8 6-8 6zM12 2h2.6v12H12z"/></svg></button>
+    <button id="speed" aria-label="Speed">1×</button>
+    <div id="tl" role="slider" tabindex="0" aria-label="Quarter of the run" aria-valuemin="0" aria-valuemax="120"><svg preserveAspectRatio="none"></svg><div id="cur"></div></div>
+  </div>
+  <div class="key"><span><i class="b" style="--c:var(--tint);outline:1px solid var(--petrol);outline-offset:-1px"></i>legitimacy</span><span><i style="--c:var(--petrol)"></i>president elected</span><span><i class="d" style="--c:var(--orange)"></i>confidence vote</span><span><b style="color:var(--red)">✕</b> president recalled</span></div>
+</section>
+
+<style>
+#laws{padding-top:44px}#laws header{padding:0 0 14px;align-items:end}#laws h2{font-size:32px}#laws header p{margin:0;color:var(--mute);grid-column:1}
+#lf{display:flex;gap:6px;grid-row:1/3;grid-column:2;flex-wrap:wrap}#lf button{border:1px solid var(--line);background:var(--card);border-radius:8px;min-height:44px;padding:0 13px;transition:background .3s,color .3s}#lf button[aria-pressed=true]{background:var(--petrol);border-color:var(--petrol);color:var(--onpetrol)}
+#lg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.law{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px 16px 16px;text-align:left;display:grid;gap:10px;align-content:start;font-weight:400;transition:transform .4s var(--ease),border-color .3s,box-shadow .4s}.law.in{animation:up .6s var(--ease)}.law:hover{transform:translateY(-3px);border-color:var(--petrol);box-shadow:0 8px 24px #16202e14}
+.law .hd{display:flex;justify-content:space-between;gap:10px;color:var(--mute);font-size:14px;align-items:center}.law h3{font-size:23px}.dir{font-size:14.5px;line-height:1.3;color:var(--mute);display:grid;gap:5px}
+.tag{font:600 13.5px/1 var(--body);color:var(--t);display:inline-flex;gap:6px;align-items:center;white-space:nowrap}.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--t)}
+.sc{position:relative;height:16px;margin-inline:7px}.sc::before{content:"";position:absolute;left:-7px;right:-7px;top:6px;height:4px;border-radius:2px;background:var(--wash)}.sc::after{content:"";position:absolute;left:50%;top:3px;height:10px;width:1.5px;background:var(--line)}
+.sc i{position:absolute;top:6px;height:4px;background:var(--t);opacity:.45;left:calc(min(var(--a),var(--b))*100%);width:calc((max(var(--a),var(--b)) - min(var(--a),var(--b)))*100%)}.sc b,.sc u{position:absolute;top:1px;width:14px;height:14px;margin-left:-7px;border-radius:50%;z-index:1}.sc u{left:calc(var(--a)*100%);border:2px solid var(--t);background:var(--card)}.sc b{left:calc(var(--b)*100%);background:var(--t)}.sc.no b{background:var(--card);border:2px dashed var(--t)}
+.go .sc b{animation:glide 1.1s var(--ease) .25s backwards}@keyframes glide{from{left:calc(var(--a)*100%)}}
+#more{margin-top:16px;border:1px solid var(--line);background:none;border-radius:9px;min-height:44px;padding:0 18px}
+.none{color:var(--mute);margin:0;padding:22px 0;border-top:1px solid var(--line);grid-column:1/-1}
+/* a law, opened */
+#sheet .chg{padding:14px 0 12px;border-top:1px solid var(--line)}#sheet .chg h3{margin:0 0 8px;font:800 23px/1.1 var(--disp)}#sheet .chg .sc{margin-block:2px 4px}#sheet .pole{display:flex;justify-content:space-between;gap:20px;color:var(--mute);font-size:14.5px;line-height:1.3;margin-bottom:8px}#sheet .pole span:last-child{text-align:right}
+.hist{width:100%;height:52px;display:block;margin-top:10px;overflow:visible}
+#sheet ol{list-style:none;margin:6px 0 0;padding:0}#sheet ol li{position:relative;padding:0 0 20px 28px}#sheet ol li::before{content:"";position:absolute;left:4px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--t,var(--petrol))}#sheet ol li:not(:last-child)::after{content:"";position:absolute;left:9px;top:20px;bottom:-3px;width:2px;background:var(--line)}#sheet ol b{display:block}#sheet ol small{color:var(--mute);font-size:14px;float:right}#sheet ol p{color:var(--mute);margin:2px 0 0}
+.hemi{width:190px;display:block;margin:8px 0 2px}.sq{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}.sq i{width:14px;height:14px;border-radius:3px;background:var(--q)}
+.go .hemi circle,.go .sq i{animation:pop .4s var(--ease) backwards;animation-delay:calc(var(--n)*7ms + .3s)}.go .sq i{animation-delay:calc(var(--n)*45ms + .3s)}@keyframes pop{from{opacity:0}}
+#sheet .res{display:inline-block;font:800 21px/1 var(--disp);letter-spacing:.05em;color:var(--stamp);border:2px solid;border-radius:4px;padding:6px 10px 4px;transform:rotate(-5deg);margin:12px 0 18px 3px}.go .res{animation:ink2 .36s var(--ease) .2s backwards}@keyframes ink2{0%{transform:rotate(-5deg) scale(1.9);opacity:0}58%{transform:rotate(-5deg) scale(.92);opacity:1}}
+#log button{all:unset;cursor:pointer;color:var(--petrol);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}#log button:focus-visible{outline:2px solid var(--petrol)}
+@media(max-width:700px){#laws header{grid-template-columns:minmax(0,1fr)}#lf{grid-row:auto;grid-column:1;margin-top:8px}}@media(max-width:860px){#sheet.law-on{max-height:80vh}}
+</style>
+<section id="laws"><header><h2>The laws so far</h2><p id="lsum"></p><div id="lf" role="group" aria-label="Show"><button data-f="all">All</button><button data-f="law">Passed</button><button data-f="no">Stopped</button></div></header><div id="lg2"></div><button id="more" hidden></button></section>
+
+<style>
+.low{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 48px;padding-block:44px 64px}.low h2{font-size:32px;margin-bottom:4px}.low p{color:var(--mute);margin:0 0 12px}
+#log{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);height:330px;overflow:auto}#log li{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line);animation:up .48s var(--ease)}#log li b{font-weight:600}
+#rest{display:flex;flex-wrap:wrap;gap:8px}#rest button{border:1px solid var(--line);background:var(--card);border-radius:8px;min-height:44px;padding:0 14px;transition:border-color .3s}#rest button:hover{border-color:var(--petrol)}
+@media(max-width:860px){.low{grid-template-columns:minmax(0,1fr)}}@media(max-width:620px){#log li{grid-template-columns:7.4em minmax(0,1fr);font-size:15px}}
+</style>
+<div class="low">
+  <section><h2>This quarter's journal</h2><p>What the engine wrote, newest first.</p><ul id="log"></ul></section>
+  <section><h2>At rest in this run</h2><p>These wrote nothing: both societies were made by the rule engine, with no AI. Open one to read its rule.</p><div id="rest"></div></section>
+</div>
+</main>
+
+<style>
+#sheet{position:fixed;z-index:5;top:14px;right:14px;bottom:14px;width:min(440px,calc(100vw - 28px));background:var(--card);border-radius:16px;box-shadow:0 0 0 1px var(--line),0 24px 70px #0b142433;overflow:auto;overscroll-behavior:contain;padding:22px 24px 30px;visibility:hidden;opacity:0;transition:transform .5s var(--ease),opacity .28s,visibility 0s .5s;transform-origin:0 0}
+#sheet.on{visibility:visible;opacity:1;transform:none!important;transition:transform .5s var(--ease),opacity .2s}
+#sheet:focus{outline:none}#sheet h2{font-size:33px;margin-right:52px}#sheet h3{font:700 16px/1.3 var(--body);margin:20px 0 4px}#sheet p{margin:0 0 6px;overflow-wrap:anywhere}#sheet .q{color:var(--mute)}
+#sheet code,#sheet .set code{font:14px var(--mono);background:var(--wash);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+#shut{position:sticky;top:0;float:right;width:44px;height:44px;border:0;border-radius:9px;background:var(--wash);font-size:20px}
+.now{border-block:1px solid var(--line);padding:14px 0 12px;margin:14px 0}.now b{font:800 46px/1 var(--disp);display:block;color:var(--c)}
+.lk{display:flex;flex-wrap:wrap;gap:8px}.lk button{border:1px solid var(--line);background:none;border-radius:8px;min-height:44px;padding:0 13px}.lk button:hover{border-color:var(--petrol)}
+.set{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}#sheet ul{padding-left:18px;margin:0}#sheet a{color:var(--petrol)}
+@media(max-width:860px){#sheet{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:52vh}}
+</style>
+<aside id="sheet" tabindex="-1" aria-label="Mechanic" inert></aside>
+
+<script src="data.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),{M,types,mech,phases}=D,ids=Object.keys(M),T=Object.fromEntries(types.map((t,i)=>[t,i])),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const FAM={cit:'var(--petrol)',elec:'var(--blue)',acct:'var(--orange)',gov:'var(--green)',const:'var(--stamp)'},PARTY=['var(--blue)','var(--orange)','var(--green)','var(--red)','var(--stamp)'];
+const NAME={calendar:'Calendar',parties_init:'Parties',rupture:'Rupture',candidacy:'Candidacy',campaign:'Campaign',presidential:'President',legislative:'Assembly',coalition:'Coalition',chamber:'Chamber',president_turn:"President's turn",response:'Response',events:'Events',emotions:'Emotions',engagement:'Engagement',awakening:'Awakening',pressure:'Pressure',petitions:'Petitions',legitimacy:'Legitimacy',forum:'Forum',opinion:'Opinion',legislation:'Laws',amendments:'Amendments',stakes:'Stakes',referendum:'Referendum',regime:'Refusing to leave',ambition:'Ambition',leaders:'Party leaders',stakeholders:'Stakeholders'};
+/* four poles; each slip's [column, row] on a desk (d) and on a phone (t) */
+const POLES=[
+ {id:'race',s:'President',t:'The race for president',p:'Who stands, who wins, and when.',c:'var(--blue)',n:3,d:{parties_init:[1,1],candidacy:[2,1],presidential:[3,1],keys:[1,2],rupture:[2,2],calendar:[3,2]},t2:{parties_init:[1,1],candidacy:[2,1],rupture:[1,2],presidential:[2,2],keys:[1,3],calendar:[2,3]}},
+ {id:'law',s:'Law',t:'Assembly and law',p:'Seats, a coalition, then bills.',c:'var(--green)',n:2,d:{chamber:[1,1],legislation:[2,1],legislative:[1,2],coalition:[2,2]},t2:{chamber:[1,1],legislative:[2,1],legislation:[1,2],coalition:[2,2]}},
+ {id:'cit',s:'Citizens',t:'The citizens',p:'What they live and do.',c:'var(--petrol)',n:3,o:4,d:{events:[1,1],awakening:[2,1],pressure:[3,1],emotions:[1,2],engagement:[2,2],opinion:[3,2]},t2:{awakening:[1,1],pressure:[2,1],events:[1,2],opinion:[2,2],emotions:[1,3],engagement:[2,3]}},
+ {id:'acc',s:'Check',t:'The check on power',p:'Can the president stay?',c:'var(--orange)',n:2,o:3,d:{petitions:[1,1,2],legitimacy:[1,2,2]},t2:{petitions:[1,1,2],legitimacy:[1,2,2]}}];
+const G=Object.fromEntries(POLES.flatMap(p=>Object.keys(p.d).filter(k=>k!=='keys').map(k=>[k,p]))),isTall=()=>innerWidth<1120;
+/* links, all real "feeds" of the engine: [from, to, side it leaves, waypoints, side it reaches, label, label's segment and place on it] */
+const LD=[['parties_init','candidacy','R.5',[],'L.5'],['candidacy','presidential','R.3',[],'L.3'],['rupture','presidential','R.5',['c23'],'L.7'],['calendar','presidential','T.5',[],'B.5'],
+ ['calendar','legislative','R.5',[],'L.5','vote due',0,.83],['legislative','coalition','R.5',[],'L.5'],['coalition','legislation','T.6',[],'B.6'],['chamber','legislation','R.5',[],'L.5'],
+ ['legislation','presidential','B.2',['r12','h4'],'R.2','judged at the vote',1,.5],['petitions','presidential','L.2',['h2'],'R.5','recall',1,.3],['presidential','legitimacy','R.8',['h-1'],'L.3','mandate',1,.42],['petitions','legitimacy','B.5',[],'T.5'],
+ ['pressure','petitions','R.5',[],'L.5','signatures',0,.72],['pressure','legitimacy','R.8',['h-4'],'L.72','street pressure',2,.5],['awakening','pressure','R.5',[],'L.5'],['events','awakening','R.5',[],'L.5'],['events','emotions','B.5',[],'T.5'],['emotions','engagement','R.5',[],'L.5']];
+const LT=[['parties_init','candidacy','R.5',[],'L.5'],['candidacy','presidential','B.5',[],'T.5'],['rupture','presidential','R.5',[],'L.5'],['calendar','presidential','T.6',[],'B.6'],
+ ['calendar','legislative','B.6',[],'T.6','vote due',0,.4],['legislative','coalition','B.5',[],'T.5'],['coalition','legislation','L.5',[],'R.5'],['chamber','legislation','B.5',[],'T.5'],
+ ['legislation','presidential','L.5',['ml','r23'],'B.2'],['petitions','presidential','R.4',['mr2'],'R.35'],['presidential','legitimacy','R.7',['mr'],'R.5'],['petitions','legitimacy','B.5',[],'T.5'],
+ ['pressure','petitions','R.5',['mr2'],'R.75'],['pressure','legitimacy','T.6',[],'B.8','street pressure',0,.55],['awakening','pressure','R.5',[],'L.5'],['events','awakening','T.5',[],'B.5'],['events','emotions','B.5',[],'T.5'],['emotions','engagement','R.5',[],'L.5']];
+const LN=LD;
+
+/* ── the run and its state, replayed from the journal ── */
+let lawsNew=true;let run,byTick,totals,lastTick,legit,shifts,S,marks,terms;
+const home=e=>e[1]===T.candidacy_declared&&e[3]?'rupture':mech[e[1]];
+function load(i){run=D.runs[i];lastTick=run.ev.at(-1)[0];byTick=Array.from({length:lastTick+1},()=>[]);totals={};legit=[];shifts=[];marks=[];terms=[];
+ for(const e of run.ev){byTick[e[0]].push(e);totals[home(e)]=1;if(e[1]===T.legitimacy_updated)legit[e[0]]=e[3];if(e[1]===T.opinion_dynamics_step)shifts[e[0]]=e[3];
+  if([T.elected,T.confidence_vote_result,T.recalled,T.legislative_result].includes(e[1]))marks.push(e);if(e[1]===T.elected){if(terms.length)terms.at(-1)[1]??=e[0];terms.push([e[0]])}if(e[1]===T.recalled)terms.at(-1)[1]=e[0]}}
+const fresh=()=>({L:null,pres:-1,emo:[0,0,0],eng:[0,0],seats:[0,0,0,0,0],coal:[],chamber:[],laws:0,sig:0,open:false,vote:null,shift:0,cand:0,rup:0,scandals:[],acts:[0,0,0,0,0],woke:new Set(),reacted:new Set(),elected:false,recalled:false,done:false,passed:false,bl:{}});
+function newTick(){if(S.done){S.cand=S.rup=0;S.done=false}S.acts=[0,0,0,0,0];S.woke=new Set();S.reacted=new Set();S.vote=null;S.elected=S.recalled=S.passed=false;Object.keys(G).forEach(m=>dirty.add(m))}
+function apply(e){const[t,ty,c,x]=e;dirty.add(home(e));if(e[6]){S.bl[e[6]]=(S.bl[e[6]]||0)+1;lawsNew=true}switch(types[ty]){
+ case'elected':S.pres=c;S.elected=S.done=true;break;case'recalled':S.pres=-1;S.recalled=true;S.elected=false;dirty.add('presidential');break;
+ case'candidacy_declared':x?S.rup++:S.cand++;break;case'legitimacy_updated':S.L=x;break;case'emotions_updated':S.emo=x;break;case'engagement_updated':S.eng=x;break;
+ case'legislative_result':S.seats=x;S.coal=[];dirty.add('coalition');break;case'coalition_formed':S.coal=x;break;case'coalition_ruptured':S.coal=[];break;
+ case'sortition_rotation':S.chamber=x;break;case'bill_enacted':if(x){S.laws++;S.passed=true}break;
+ case'petition_launched':case'petition_signed':S.sig=x;S.open=true;break;case'petition_expired':S.sig=0;S.open=false;break;case'confidence_vote_result':S.vote=x;S.sig=0;S.open=false;break;
+ case'opinion_dynamics_step':S.shift=x;break;case'scandal_occurred':S.scandals.push(t);break;case'reaction_to_event':S.reacted.add(c);dirty.add('awakening');break;
+ case'pressure_action':S.acts[x]++;S.woke.add(c);dirty.add('awakening')}}
+
+/* ── slips ── */
+const dirty=new Set(),heat={};
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const tally=n=>rep(n,i=>{const g=i/5|0,k=i%5,x=g%5*27,y=(g/5|0)*24;return k<4?`<path pathLength="1" d="M${x+3+k*5} ${y+2}v17"/>`:`<path pathLength="1" d="M${x-1} ${y+15}L${x+22} ${y+5}"/>`});
+const HEMI=(()=>{const o=[];[13,17,20,23,27].forEach((n,r)=>{for(let i=0;i<n;i++)o.push([Math.PI-(i+.5)/n*Math.PI,27+r*7.6])});return o.sort((a,b)=>b[0]-a[0]).map(([a,r])=>[60+Math.cos(a)*r,60-Math.sin(a)*r])})();
+const VIEW={ // the drawing of each slip, built once; UP moves it
+ parties_init:['0 0 120 34',rep(5,i=>`<path d="M${i*24} 2h12l6 6v22h-18z" fill="${PARTY[i]}"/><path d="M${i*24+12} 2v6h6z" fill="var(--card)" opacity=".55"/>`)],
+ candidacy:['0 0 140 46',`<g class="t" stroke="var(--blue)"></g>`],rupture:['0 0 140 46',`<g class="t" stroke="var(--blue)"></g>`],
+ presidential:['0 0 120 30',`<circle class="r" cx="14" cy="15" r="13" fill="none" stroke="var(--blue)" stroke-width="2"/><circle class="p" cx="14" cy="15" r="8" fill="var(--blue)"/>`],
+ calendar:['0 0 120 60',rep(16,i=>{const a=i/16*Math.PI*2-Math.PI/2;return`<circle cx="${60+Math.cos(a)*25}" cy="${30+Math.sin(a)*25}" r="${i%8?1.7:3.6}" fill="${i?i===8?'var(--green)':'var(--mute)':'var(--blue)'}"/>`})+`<g class="live hand" style="transform-origin:60px 30px"><path d="M60 30V11" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="60" cy="30" r="3" fill="var(--ink)"/>`],
+ legislative:['0 0 120 64',HEMI.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="2.7" fill="var(--line)" style="transition-delay:${i*6}ms"/>`).join('')],
+ coalition:['0 0 120 30',`<rect width="120" height="13" rx="3" y="8" fill="var(--wash)"/>`+rep(5,i=>`<rect class="b" y="8" height="13" width="0" fill="${PARTY[i]}"/>`)+`<path d="M60 3v23" stroke="var(--ink)" stroke-width="1.6"/>`],
+ petitions:['0 0 120 30',`<rect width="120" height="11" y="5" rx="5.5" fill="var(--wash)"/><rect class="a" width="0" height="11" y="5" rx="5.5" fill="var(--orange)"/><rect class="z" width="0" x="120" height="11" y="5" rx="5.5" fill="var(--red)"/><path class="k" d="M66 0v21" stroke="var(--ink)" stroke-width="2" opacity="0"/>`],
+ chamber:['0 0 120 40',rep(14,i=>`<rect x="${i%7*17+2}" y="${(i/7|0)*18+2}" width="13" height="13" rx="3" fill="var(--wash)" style="transition-delay:${i*45}ms"/>`)],
+ legislation:['0 0 140 46',`<g class="t" stroke="var(--green)"></g>`],
+ opinion:['0 0 120 34',rep(20,i=>`<rect class="b" x="${i*6}" width="4" rx="1.5" y="34" height="0" fill="var(--petrol)"/>`)],
+ pressure:['0 0 120 40',['var(--orange)','var(--blue)','var(--mute)'].map((c,i)=>`<rect class="b" y="${i*13+2}" height="9" rx="2.5" width="0" fill="${c}"/><text x="0" y="${i*13+10}" font-size="10" fill="var(--mute)"></text>`).join('')],
+ awakening:['0 0 120 34',rep(100,i=>`<circle cx="${i%20*6+3}" cy="${(i/20|0)*6.6+4}" r="2.1" fill="var(--line)"/>`)],
+ events:['0 0 120 24',`<path d="M0 17H120" stroke="var(--line)" stroke-width="1.5"/>`+rep(8,()=>`<circle class="b" cy="17" r="0" fill="var(--red)"/>`)+`<path class="n live" d="M0 9v13" stroke="var(--ink)" stroke-width="1.6"/>`],
+ emotions:['0 0 120 40',['var(--red)','var(--stamp)','var(--green)'].map((c,i)=>`<rect y="${i*13+2}" height="9" rx="2.5" width="120" fill="var(--wash)"/><rect class="b" y="${i*13+2}" height="9" rx="2.5" width="0" fill="${c}"/>`).join('')],
+ engagement:['0 0 120 30',`<rect width="120" height="13" y="8" rx="3" fill="var(--line)"/><rect class="d" y="8" height="13" width="120" rx="3" fill="var(--petrol)" opacity=".38"/><rect class="a" y="8" height="13" width="120" rx="3" fill="var(--petrol)"/>`],
+ legitimacy:['0 0 1 1','']};
+function build(){const tall=isTall();let i=0;const KEY='<li><svg viewBox="0 0 30 12"><circle cx="15" cy="6" r="4" fill="var(--orange)"/></svg>one citizen</li><li><svg viewBox="0 0 30 12"><path d="M2 6h26" stroke="var(--green)" stroke-width="3.4" stroke-linecap="round"/></svg>the whole society</li><li><svg viewBox="0 0 30 12"><path d="M1 6h20" stroke="var(--mute)" stroke-width="1.8"/><path d="M20 1l9 5-9 5z" fill="var(--mute)"/></svg>leads to</li>';
+ const card=([m,[u,v,w=1]])=>m==='keys'?`<ul class="keys" style="grid-column:${u};grid-row:${v+1}">${KEY}</ul>`:(i++,`<button class="slip" id="w-${m}" data-m="${m}" style="--c:${FAM[M[m].fam]};--i:${i};grid-column:${u}/span ${w};grid-row:${v+1}"><span class="fold"></span><span class="nm">${NAME[m]}</span><span class="rd"><strong></strong><span class="un"></span></span>${m==='legitimacy'?`<svg class="live" id="lg"><path class="ar" fill="var(--orange)" opacity=".14"/><path class="fl" stroke="var(--red)" stroke-width="1.3" stroke-dasharray="4 4" fill="none"/><path class="ln" fill="none" stroke="var(--orange)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle class="pt" r="4.5" fill="var(--orange)" stroke="var(--card)" stroke-width="2"/></svg>`:`<svg viewBox="${VIEW[m][0]}" preserveAspectRatio="${m==='petitions'?'xMinYMin':'xMinYMid'} meet" aria-hidden="true">${VIEW[m][1]}</svg>`}${m==='presidential'||m==='petitions'?'<span class="stp"></span>':''}</button>`);
+ $('grid').innerHTML=(tall?[...POLES].sort((a,b)=>(a.o||0)-(b.o||0)):POLES).map(p=>`<section class="pole" id="p-${p.id}" style="--pc:${p.c};--n:${p.n}"><header><h3>${p.t}</h3><p>${p.p}</p></header>${Object.entries(tall?p.t2:p.d).map(card).join('')}</section>`).join('');
+ $('jump').innerHTML=[...POLES].sort((a,b)=>(a.o||0)-(b.o||0)).map(p=>`<button data-p="${p.id}" style="--pc:${p.c}">${p.s}</button>`).join('');
+ Object.keys(G).forEach(m=>dirty.add(m))}
+function roll(el,v){v=String(v);if(el.dataset.v===v)return;el.dataset.v=v;el.setAttribute('aria-label',v);
+ if(/[^\d.]/.test(v)){el.className='';el.textContent=v;return}
+ if(el.className!=='roll'||el.children.length!==v.length){el.className='roll';el.innerHTML=[...v].map(c=>c==='.'?'<b><u>.</u></b>':`<b>${rep(10,i=>`<u>${i}</u>`)}</b>`).join('')}
+ [...v].forEach((c,i)=>{if(c!=='.'){el.children[i].style.transform=`translateY(-${c}em)`;el.children[i].style.width=c==='1'?'.33em':''}})}
+function strokes(g,n,max=25){n=Math.min(n,max);if(g._n===n)return;if(n<(g._n||0)||!g._n)g._n=0,g.innerHTML='';const tmp=document.createElementNS('http://www.w3.org/2000/svg','g');tmp.innerHTML=tally(n);[...tmp.children].slice(g._n).forEach((p,i)=>{p.setAttribute('fill','none');p.setAttribute('stroke-width','2.3');p.setAttribute('stroke-linecap','round');if(!still)p.style.cssText=`stroke-dasharray:1;animation:draw .26s var(--ease) ${i*28}ms both`;g.append(p)});g._n=n}
+function stamp(el,t){if(!t){el.classList.remove('on');return}if(!el.classList.contains('on')||el.textContent!==t){el.textContent=t;el.classList.remove('on');el.offsetWidth;el.classList.add('on')}}
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const READ={parties_init:()=>[5,'at the start'],candidacy:()=>[S.cand,'declared'],rupture:()=>[S.rup,S.rup===1?'outsider':'outsiders'],presidential:()=>S.pres<0?['Vacant','']:[S.pres,'citizen no.'],calendar:()=>[16-tick%16,'to the vote'],legislative:()=>[sum(S.seats),'seats'],coalition:()=>[sum(S.coal.map(p=>S.seats[p])),'govern'],
+ petitions:()=>S.vote?[S.vote[0],`of ${S.vote[1]} keep`]:[S.sig,S.open?'of 25 signed':'no petition'],legitimacy:()=>[S.L===null?'0.00':S.L.toFixed(2),S.pres<0?'office vacant':'of the president'],chamber:()=>[S.chamber.length,'drawn by lot'],legislation:()=>[S.laws,'passed'],opinion:()=>[S.shift.toFixed(2),'shift'],
+ pressure:()=>[S.acts[3],'mobilise'],awakening:()=>[S.woke.size||S.reacted.size,S.woke.size||!S.reacted.size?'woken':'react'],events:()=>[S.scandals.length,S.scandals.length===1?'scandal':'scandals'],emotions:()=>[S.emo[0].toFixed(2),'anger'],engagement:()=>[100-S.eng[1]-S.eng[0],'take part']};
+const at=(e,o)=>{for(const k in o)e.setAttribute(k,o[k])};
+const UP={
+ candidacy:q=>strokes(q('.t'),S.cand,20),rupture:q=>strokes(q('.t'),S.rup,20),legislation:q=>strokes(q('.t'),S.laws,50),
+ presidential:(q,_,w)=>{at(q('.p'),{opacity:S.pres<0?0:1});at(q('.r'),{'stroke-dasharray':S.pres<0?'3 4':'none'});stamp(w.querySelector('.stp'),S.elected?'ELECTED':'')},
+ legislative:(q,a)=>{let k=0;const c=a('circle');S.seats.forEach((n,p)=>{for(let i=0;i<n&&k<100;i++)c[k++].setAttribute('fill',PARTY[p])});while(k<100)c[k++].setAttribute('fill','var(--line)')},
+ coalition:(q,a)=>{let x=0;a('.b').forEach((r,p)=>{const w=S.coal.includes(p)?S.seats[p]*1.2:0;at(r,{x});r.style.width=w+'px';r.style.x=x+'px';x+=w})},
+ petitions:(q,_,w)=>{const v=S.vote,k=v?v[0]/v[1]*120:Math.min(1,S.sig/25)*120;q('.a').style.width=(v?k-1:k)+'px';q('.a').setAttribute('fill',v?'var(--green)':'var(--orange)');q('.z').style.width=(v?119-k:0)+'px';q('.z').style.x=(v?k+1:120)+'px';at(q('.k'),{opacity:v?1:0});stamp(w.querySelector('.stp'),v?v[2]?'RETAINED':'RECALLED':'')},
+ chamber:(q,a,w)=>{const key=S.chamber.join();if(w._k===key)return;w._k=key;a('rect').forEach((r,i)=>{r.setAttribute('fill',S.chamber.length?'var(--green)':'var(--wash)');if(S.chamber.length&&!still)r.animate([{opacity:.12},{opacity:1}],{duration:420,delay:i*45,fill:'backwards',easing:'ease-out'})})},
+ opinion:(q,a)=>a('.b').forEach((r,i)=>{const t=tick-19+i,v=t===tick?S.shift:shifts[t]||0,h=clamp(v/.4)*32;r.style.height=h+'px';r.style.y=34-h+'px';r.setAttribute('opacity',t===tick?1:.4)}),
+ pressure:(q,a)=>{const n=[S.acts[3],S.acts[1]+S.acts[2],S.acts[0]],t=a('text');a('.b').forEach((r,i)=>{const w=Math.min(96,n[i]*2);r.style.width=w+'px';t[i].textContent=['mobilise','sign','nothing'][i]+' '+n[i];t[i].style.transform=`translateX(${w+4}px)`})},
+ awakening:(q,a)=>a('circle').forEach((c,i)=>c.setAttribute('fill',S.woke.has(i)?'var(--petrol)':S.reacted.has(i)?'var(--red)':'var(--line)')),
+ events:(q,a)=>{a('.b').forEach((c,i)=>{const t=S.scandals[i];at(c,{cx:(t||0)});c.style.r=t===undefined?0:'4.5px'})},
+ emotions:(q,a)=>a('.b').forEach((r,i)=>r.style.width=S.emo[i]*120+'px'),
+ engagement:q=>{q('.d').style.width=(100-S.eng[1])*1.2+'px';q('.a').style.width=(100-S.eng[1]-S.eng[0])*1.2+'px'}};
+function flush(){for(const m of dirty){const w=$('w-'+m);if(!w)continue;const r=READ[m]();roll(w.querySelector('strong').firstElementChild&&w.querySelector('strong').firstElementChild.dataset.w?w.querySelector('strong').firstElementChild:mk(w),r[0]);w.querySelector('.un').textContent=r[1];const s=w.querySelector('svg');UP[m]?.(x=>s.querySelector(x),x=>[...s.querySelectorAll(x)],w)}
+ if(v3)for(const m of dirty)v3.update(m);if(sel&&dirty.has(sel))reading();dirty.clear()}
+const mk=w=>{const s=document.createElement('span');s.dataset.w=1;w.querySelector('strong').replaceChildren(s);return s};
+
+/* ── wires: straight between neighbours, else out into the gutter and along it ── */
+let paths={},bw=0,bh=0,dpr=1;
+let v3=null;
+function wire(){if(document.body.classList.contains('d3')){v3?.size();strip();resolve();return}const tall=isTall(),B=$('board'),bb=B.getBoundingClientRect();bw=bb.width;bh=bb.height;dpr=Math.min(2,devicePixelRatio||1);const c=$('dots');c.width=bw*dpr;c.height=bh*dpr;
+ const R=e=>{let x=0,y=0;for(let n=e;n!==B;n=n.offsetParent){x+=n.offsetLeft;y+=n.offsetTop}return{l:x,t:y,r:x+e.offsetWidth,b:y+e.offsetHeight}},W=m=>R($('w-'+m)),Z=p=>R($('p-'+p)),mid=(a,b)=>(a+b)/2;paths={};let h='',top='';
+ const V=tall?{ml:['x',Z('race').l/2],mr:['x',bw-Z('race').l*.36],mr2:['x',bw-Z('race').l*.7],r23:['y',mid(W('presidential').b,W('calendar').t)]}:{c23:['x',mid(W('rupture').r,W('presidential').l)],r12:['y',mid(W('legislation').b,W('coalition').t)],mid:['y',mid(Z('race').b,Z('acc').t)]};
+ const way=k=>k[0]==='h'?['x',mid(Z('race').r,Z('law').l)+k.slice(1)*13]:V[k],side=(q,d)=>{const f=+d.slice(1);return d[0]==='R'?[q.r,q.t+(q.b-q.t)*f]:d[0]==='L'?[q.l,q.t+(q.b-q.t)*f]:d[0]==='T'?[q.l+(q.r-q.l)*f,q.t]:[q.l+(q.r-q.l)*f,q.b]};
+ for(const[a,b,o,via,e,lab,seg,at0]of tall?LT:LD){const A=side(W(a),o),E=side(W(b),e);let P=[A];for(const k of via){const[ax,v]=way(k),l=P.at(-1);P.push(ax==='x'?[v,l[1]]:[l[0],v])}
+  if(!via.length){if('LR'.includes(o[0]))E[1]=A[1];else E[0]=A[0]}else{const l=P.at(-1);P.push('LR'.includes(e[0])?[l[0],E[1]]:[E[0],l[1]])}P.push(E);P=P.filter((p,i)=>!i||Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1])>.5);
+  const n=P.at(-1),m=P.at(-2),L=Math.hypot(n[0]-m[0],n[1]-m[1]),ux=(n[0]-m[0])/L,uy=(n[1]-m[1])/L,T=[n[0]-ux*1.5,n[1]-uy*1.5],K=[T[0]-ux*9,T[1]-uy*9],lp=[...P.slice(0,-1),[T[0]-ux*6,T[1]-uy*6]];
+  let d=`M${lp[0]}`;for(let i=1;i<lp.length-1;i++){const[u,v,w]=[lp[i-1],lp[i],lp[i+1]],l=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),q=Math.min(12,l(u,v)*.5,l(v,w)*.5),k=z=>[v[0]+(z[0]-v[0])/l(z,v)*q,v[1]+(z[1]-v[1])/l(z,v)*q];d+=`L${k(u)}Q${v} ${k(w)}`}d+=`L${lp.at(-1)}`;
+  h+=`${!tall&&lab&&!via.length?`<path class="case" d="M${A[0]+24} ${A[1]}H${E[0]-24}"/>`:''}<path pathLength="1" id="l-${a}-${b}" d="${d}"/><polygon id="a-${a}-${b}" points="${T} ${K[0]-uy*5},${K[1]+ux*5} ${K[0]+uy*5},${K[1]-ux*5}"/>`;
+  if(lab){const sg=seg<0?0:seg,u=P[sg],v=P[sg+1],x=u[0]+(v[0]-u[0])*at0,y=u[1]+(v[1]-u[1])*at0,vert=Math.abs(u[0]-v[0])<1;top+=tall?`<text id="t-${a}-${b}" x="${x-10}" y="${y+4}" text-anchor="end">${lab}</text>`:`<text id="t-${a}-${b}" x="${x}" y="${vert?y+4:y-8}" text-anchor="middle">${lab}</text>`}}
+ $('wires').innerHTML=h+top;for(const[a,b]of LN){const e=$(`l-${a}-${b}`);e.removeAttribute('pathLength');const n=e.getTotalLength(),N=96,o=rep2(N,i=>{const p=e.getPointAtLength(n*i/(N-1));return[p.x,p.y]});o.len=n;e.setAttribute('pathLength',1);paths[a+'>'+b]=o;const r=[...o].reverse();r.len=n;paths[b+'>'+a]=r}
+ light();const s=$('lg'),w=s.clientWidth,hh=s.clientHeight;lgw=w;lgh=hh;s.setAttribute('viewBox',`0 0 ${w} ${hh}`);s.querySelector('.fl').setAttribute('d',`M0 ${ly(.2)}H${w}`);curve();strip();resolve()}
+const rep2=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+let lgw=1,lgh=1,Lv=0;const ly=v=>lgh-3-v*(lgh-8);
+function curve(){const n=lgw<260?40:lastTick,f=Math.max(0,tick-n),X=t=>(t-f)/n*(lgw-6);let d='',x0=null;for(let t=f;t<tick;t++)if(legit[t]!==undefined){const x=X(t);d+=(d?'L':'M')+x.toFixed(1)+' '+ly(legit[t]).toFixed(1);x0??=x}const x=X(tick),y=ly(Lv);d+=(d?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);const s=$('lg');s.querySelector('.ln').setAttribute('d',d);s.querySelector('.ar').setAttribute('d',d+`L${x} ${lgh}L${x0??x} ${lgh}Z`);at(s.querySelector('.pt'),{cx:x,cy:y})}
+
+/* ── what travels: a dot is one citizen's recorded event, a pulse is one about the whole society ── */
+let movers=[],C={};const cx=$('dots').getContext('2d');
+function resolve(){const e=document.createElement('i');document.body.append(e);const was=C.card;for(const k of['petrol','blue','orange','green','red','stamp','mute','card','ink']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove();if(v3&&was!==C.card){for(const k in cc)delete cc[k];v3.rebuild();mark();v3.select(sel)}}
+const send=(route,c,o={})=>{if(movers.length<360)movers.push({r:route,i:0,t:-(o.wait||0),c,off:(Math.random()-.5)*7,v:.9+Math.random()*.25,...o})};
+const warm=(m,a)=>heat[m]=Math.min(1,(heat[m]||0)+a);
+function act(e){const[,ty,c,x]=e;apply(e);const m=home(e),p={pulse:1};
+ switch(types[ty]){
+ case'candidacy_declared':x?send(['rupture','presidential'],'blue'):send(['parties_init','candidacy','presidential'],'blue');warm(m,.4);break;
+ case'elected':send(['calendar','presidential'],'blue',p);send(['presidential','legitimacy'],'stamp',{big:1,wait:.4});warm(m,1);break;
+ case'legislative_result':send(['calendar','legislative'],'blue',p);warm(m,1);break;
+ case'coalition_formed':send(['legislative','coalition'],'blue',p);send(['coalition','legislation'],'blue',{pulse:1,wait:1});warm(m,.8);break;
+ case'bill_proposed':send(['coalition','legislation'],'green',p);warm(m,.5);break;case'bill_reviewed':send(['chamber','legislation'],'green',p);warm('chamber',.4);break;
+ case'bill_enacted':send(['legislation','presidential'],'green',p);warm(m,.8);break;
+ case'reaction_to_event':send(['events','awakening'],'red');warm(m,.03);break;case'emotions_updated':send(['events','emotions'],'petrol',p);warm(m,.5);break;case'engagement_updated':send(['emotions','engagement'],'petrol',p);warm(m,.4);break;
+ case'pressure_action':warm('awakening',.05);warm(m,.04);x===3?send(['awakening','pressure','legitimacy'],'orange'):send(['awakening','pressure'],x===1||x===2?'blue':'mute');break;
+ case'petition_launched':case'petition_signed':send(['pressure','petitions'],'blue',{wait:.8});warm(m,.15);break;
+ case'confidence_vote_result':send(['petitions','legitimacy'],'orange',p);warm(m,1);break;case'recalled':send(['petitions','presidential'],'stamp',{big:1});warm(m,1);break;case'snap_election_triggered':send(['petitions','presidential'],'orange',{pulse:1,wait:.5});break;
+ case'legitimacy_updated':warm(m,.6);break;default:warm(m,.6)}
+ if(e[5]&&e[1]!==T.policy_status)log(e)}
+function log(e,quiet){const l=document.createElement('li');l.innerHTML=`<b>${esc(NAME[home(e)])}</b><span>${e[6]?`<button data-law="${e[6]}">${esc(cap(e[5]))}</button>`:esc(cap(e[5]))}</span>`;if(quiet)l.style.animation='none';$('log').prepend(l)}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1),pt=(a,t)=>{const x=clamp(t)*95,i=Math.min(94,x|0),f=x-i;return[a[i][0]+(a[i+1][0]-a[i][0])*f,a[i][1]+(a[i+1][1]-a[i][1])*f]},eio=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+function fly(dt){if(v3){movers=[];return}cx.setTransform(dpr,0,0,dpr,0,0);v3?v3.begin():cx.clearRect(0,0,bw,bh);const sp=Math.max(.5,playing?SP[sp0]:1);let k=0;cx.lineCap='round';
+ for(const a of movers){const P=v3?v3.path(a.r[a.i],a.r[a.i+1]):paths[a.r[a.i]+'>'+a.r[a.i+1]];if(!P)continue;a.t+=dt*a.v*sp*Math.min(2.4,250/(P.len+70))*(a.t<0?1:1);if(a.t>=1){warm(a.r[a.i+1],a.pulse?.35:.04);a.i++;a.t=0;if(a.i>=a.r.length-1)continue}movers[k++]=a;if(a.t<0)continue;
+  const e=eio(a.t);if(v3){v3.put(a,P,e);continue}cx.fillStyle=cx.strokeStyle=C[a.c];
+  if(a.pulse){const tail=Math.min(.6,64/P.len),s=e*(1+tail);cx.lineWidth=2.8;for(let j=0;j<9;j++){const u=s-tail*j/9,w=u-tail/9;if(u<=0||w>=1)continue;const p=pt(P,u),q=pt(P,w);cx.globalAlpha=1-j/9;cx.beginPath();cx.moveTo(...p);cx.lineTo(...q);cx.stroke()}}
+  else{const p=pt(P,e),q=pt(P,e+.03),o=pt(P,e-.03),l=Math.hypot(q[0]-o[0],q[1]-o[1])||1,x=p[0]-(q[1]-o[1])/l*a.off,y=p[1]+(q[0]-o[0])/l*a.off,z=Math.min(1,a.t*7,(1-a.t)*7);cx.globalAlpha=z*(a.big?1:.85);cx.beginPath();cx.arc(x,y,a.big?6.5:2.9,0,7);cx.fill();if(a.big){cx.lineWidth=2;cx.globalAlpha=z*.5;cx.beginPath();cx.arc(x,y,10,0,7);cx.stroke()}}}
+ movers.length=k;cx.globalAlpha=1}
+
+/* ── time ── */
+const SP=[.3,1,3,10];let tick=0,ph=0,phT=0,list=[],emitted=0,playing=false,one=false,sp0=1,shown='';
+const dur=n=>v3?v3.dur(ph,n):n?.85+Math.sqrt(n)*.27:.1,hn=(e,t)=>e[1]===T[t];
+function enter(){list=byTick[tick].filter(e=>e[4]===ph+1);emitted=0;phT=0;say();mark();$('rail').children[ph].append(bar)}
+function seek(t,p=0){tick=clamp(t,0,lastTick);ph=p;S=fresh();lawsNew=true;movers=[];$('log').replaceChildren();let cur=0;for(const e of run.ev){if(e[0]>tick||(e[0]===tick&&e[4]>p))break;if(e[0]!==cur){newTick();cur=e[0]}apply(e);if(e[0]===tick&&e[5]&&!hn(e,'policy_status'))log(e,1)}if(cur!==tick)newTick();Lv=S.L??0;Object.keys(G).forEach(m=>dirty.add(m));flush();clock();enter();curve()}
+function advance(dt){phT+=dt*SP[sp0];const d=dur(list.length),n=Math.min(list.length,Math.ceil(phT/(d*.7)*list.length)),was=emitted;while(emitted<n)act(list[emitted++]);if(emitted!==was)say();
+ if(phT>=d){while(emitted<list.length)act(list[emitted++]);if(one&&list.length){one=false;say();return pause()}next()}}
+function next(){if(++ph>=17){if(tick>=lastTick){ph=16;return pause()}ph=0;tick++;newTick();$('log').replaceChildren();clock()}enter()}
+const IP='<svg class="ic" viewBox="0 0 16 16"><path d="M3 1.5l11 6.5-11 6.5z"/></svg>',IS='<svg class="ic" viewBox="0 0 16 16"><path d="M3 2h3.6v12H3zM9.4 2H13v12H9.4z"/></svg>';
+function pause(){playing=false;$('go').innerHTML=IP;$('go').setAttribute('aria-label','Play')}
+function play(){if(tick>=lastTick&&ph>=16)seek(0);playing=true;$('go').innerHTML=IS;$('go').setAttribute('aria-label','Pause')}
+function clock(){roll($('yr'),tick/4|0);$('qr').textContent='quarter '+(tick%4+1);[...$('rail').children].forEach((b,i)=>b.classList.toggle('has',byTick[tick].some(e=>e[4]===i+1)));at($('tl'),{'aria-valuenow':tick,'aria-valuetext':`Year ${tick/4|0}, quarter ${tick%4+1}`})}
+/* the slips this phase works on, and the poles they belong to */
+let markOn=[];const act3=()=>v3?.act(markOn,[...new Set(markOn.map(m=>G[m].id))].sort((a,b)=>(P1[phases[ph].n]===b)-(P1[phases[ph].n]===a)));const P1={5:'race',14:'cit',15:'acc'};
+const RUNS={14:['events','awakening','pressure','petitions','legitimacy'],15:['petitions','presidential']};
+function mark(){const P=phases[ph];markOn=[];const on=markOn=list.length?(RUNS[P.n]||P.m).filter(m=>G[m]):[];document.querySelectorAll('.slip').forEach(e=>e.classList.toggle('act',on.includes(e.dataset.m)));for(const p of POLES){const v=on.some(m=>G[m]===p)?1:0;$('p-'+p.id).style.setProperty('--on',v);$('jump').querySelector(`[data-p=${p.id}]`).style.setProperty('--on',v)}act3()}
+const pl=(n,a)=>`${n} ${a}${n===1?'':'s'}`;
+const SAY={5:'Candidates stand, then everyone votes.',6:'A new assembly is elected, then a coalition forms.',7:'The citizen chamber is drawn by lot.',11:'A bill goes through the assembly, then the citizen chamber.',13:'Anger, anxiety and enthusiasm are updated.',14:'Each citizen compares the president with their own limits.',15:'The office is empty: a new election is set for next quarter.',16:'People move a little toward the views around them.'};
+function say(){const done=list.slice(0,emitted),n=t=>done.filter(e=>hn(e,t)).length,line=t=>done.findLast(e=>hn(e,t))?.[5],P=phases[ph];let s;
+ if(!list.length)s='Nothing written this quarter.';else if(!emitted)s=SAY[P.n]||P.does.replace(/<[^>]+>/g,'');else switch(P.n){
+ case 5:s=[n('candidacy_declared')&&pl(n('candidacy_declared'),'candidate')+' declared',line('elected')].filter(Boolean).join('; ');break;case 6:s=[line('legislative_result'),line('coalition_formed')].filter(Boolean).join('; ');break;
+ case 13:s=`Average anger ${S.emo[0].toFixed(2)}, anxiety ${S.emo[1].toFixed(2)}, enthusiasm ${S.emo[2].toFixed(2)}`;break;
+ case 14:s=S.vote?`${S.vote[2]?'Retained':'Recalled'}: ${S.vote[0]} of ${S.vote[1]} keep the president (${Math.round(S.vote[0]/S.vote[1]*100)}%, more than 55% needed)`:S.woke.size?`${pl(S.woke.size,'citizen')} woken: ${S.acts[3]} mobilise, ${S.acts[1]+S.acts[2]} sign or launch, ${S.acts[0]} do nothing`:`${pl(S.reacted.size,'citizen')} react to the scandal`;break;
+ case 16:s=`Views shift by ${S.shift.toFixed(2)} on average`+(n('citizen_replaced')?`; ${pl(n('citizen_replaced'),'newcomer')}`:'');break;default:s=done.filter(e=>e[5]&&!hn(e,'policy_status')).slice(-2).map(e=>e[5]).join('; ')||'Policy recorded'}
+ $('pd').textContent=cap(s);if(shown!==P.name){shown=P.name;const t=$('pt');t.textContent=P.name;if(SP[sp0]<=1){t.classList.remove('swap');t.offsetWidth;t.classList.add('swap')}}}
+const bar=document.createElement('i');$('rail').innerHTML=phases.map((p,i)=>`<button data-i="${i}" aria-label="Phase ${p.n}, ${p.name}" title="${p.n}. ${p.name}"></button>`).join('');
+
+/* ── the whole run in one strip ── */
+function strip(){const t=$('tl'),w=t.clientWidth,h=t.clientHeight,X=k=>(k+.5)/(lastTick+1)*w,s=t.firstElementChild;s.setAttribute('viewBox',`0 0 ${w} ${h}`);const b=h-13,Y=v=>b-v*(b-11);let d='';legit.forEach((v,k)=>d+=(d?'L':'M')+X(k).toFixed(1)+' '+Y(v).toFixed(1));
+ s.innerHTML=`<path d="${d}L${X(lastTick)} ${b}L${X(0)} ${b}Z" fill="var(--tint)"/><path d="${d}" fill="none" stroke="var(--petrol)" stroke-width="1.6"/>`+terms.map(([a,z],i)=>`<rect x="${X(a)}" y="${b+3}" width="${Math.max(1,X(z??lastTick)-X(a)-1.5)}" height="5" rx="1.5" fill="var(--petrol)" opacity="${i%2?.55:.28}"/>`).join('')+
+ marks.map(e=>{const x=X(e[0]);return hn(e,'elected')?`<circle cx="${x}" cy="${b+5.5}" r="4" fill="var(--petrol)"/>`:hn(e,'confidence_vote_result')?`<path d="M${x} 2l4 4-4 4-4-4z" fill="var(--orange)"/>`:''}).join('')+marks.filter(e=>hn(e,'recalled')).map(e=>{const x=X(e[0]);return`<path d="M${x-5} 13l10 10m0-10l-10 10" stroke="var(--red)" stroke-width="2.6"/>`}).join('')}
+
+/* ── the open slip ── */
+let sel=null,last=null;
+function light(){v3?.select(sel);document.querySelectorAll('.slip').forEach(e=>{const m=e.dataset.m;e.classList.toggle('me',m===sel);e.classList.toggle('rel',!!sel&&(M[sel].feeds.includes(m)||M[sel].fedBy.includes(m)))});for(const[a,b]of LN)for(const k of'lat')$(`${k}-${a}-${b}`)?.classList.toggle('lit',!!sel&&(a===sel||b===sel))}
+function full(m){const p=S.seats.map((n,i)=>`party ${i}: ${n}`).join(', ');return{legitimacy:[S.L===null?'0.00':S.L.toFixed(2),S.pres<0?'no president in office':`for citizen ${S.pres}, the president. Below 0.20, a confidence vote.`],petitions:S.vote?[`${S.vote[0]} of ${S.vote[1]}`,`keep the president: ${S.vote[2]?'retained':'recalled'}. This run needs more than 55%.`]:[S.sig,S.open?'signatures of the 25 needed':'signatures, no petition open'],pressure:[S.acts[3],`mobilise; ${S.acts[1]+S.acts[2]} sign or launch, ${S.acts[0]} do nothing`],emotions:[S.emo[0].toFixed(2),`anger; anxiety ${S.emo[1].toFixed(2)}, enthusiasm ${S.emo[2].toFixed(2)}`],engagement:[100-S.eng[0]-S.eng[1],`of 100 take part; ${S.eng[0]} disengaged, ${S.eng[1]} gone for good`],legislative:[sum(S.seats),p],coalition:[sum(S.coal.map(p=>S.seats[p])),S.coal.length?`seats, held by parties ${S.coal.join(', ')}`:'seats: no coalition'],presidential:S.pres<0?['Vacant','no president in office']:['Citizen '+S.pres,'holds the office'],calendar:[16-tick%16,'quarters to the next scheduled presidential vote'],candidacy:[S.cand,'candidates declared since the last vote'],rupture:[S.rup,'outsiders declared since the last vote'],awakening:[S.woke.size,'of 100 citizens woken this quarter'],opinion:[S.shift.toFixed(2),'average shift of views this quarter'],legislation:[S.laws,'laws passed since the start'],events:[S.scandals.length,'scandals since the start'],chamber:[S.chamber.length,'citizens seated by lot'],parties_init:[5,'parties at the start']}[m]}
+function reading(){const n=$('sheet').querySelector('.now'),r=G[sel]&&full(sel);if(n&&r){n.firstChild.textContent=r[0];n.lastChild.textContent=r[1]}}
+function open(m,from){const p=$('sheet');if(!m){sel=law=null;p.classList.remove('on');p.inert=true;document.body.classList.remove('open');light();(last?.isConnected?last:null)?.focus({preventScroll:true});return}
+ const was=sel;sel=m;law=null;p.classList.remove('law-on','go');const x=M[m],on=!!G[m],lk=a=>`<div class="lk">${a.map(k=>`<button data-m="${k}">${esc(NAME[k])}</button>`).join('')}</div>`,r=on&&full(m);p.style.setProperty('--c',FAM[x.fam]);
+ p.innerHTML=`<button id="shut" aria-label="Close">✕</button><h2>${x.name}</h2><p class="q">${D.fams[x.fam]}. ${D.kinds[x.kind]}${x.kind!=='rule'&&on?'; a rule decided in this run':''}.</p>${r?`<div class="now"><b>${r[0]}</b><span>${r[1]}</span></div>`:'<p class="now">It wrote nothing in this run.</p>'}${m==='legislation'?latest():''}<h3>The rule</h3><p>${x.decision}</p><h3>When</h3><p>${x.when}</p><h3>Who</h3><p>${x.who}</p><h3>What it reads</h3><p>${x.inputs}</p>${x.note?`<h3>Worth knowing</h3><p>${x.note}</p>`:''}${x.feeds.length?'<h3>Leads to</h3>'+lk(x.feeds):''}${x.fedBy.length?'<h3>Fed by</h3>'+lk(x.fedBy):''}${x.knobs?.length?`<h3>Settings, as shipped</h3><div class="set">${x.knobs.map(k=>`<code>${esc(k[0])}</code><b>${esc(k[1])}</b>`).join('')}</div>`:''}<h3>The code</h3><ul>${x.refs.map(([l,f,n])=>`<li><a target="_blank" rel="noopener" href="https://github.com/Burbanit0/Vote-App/blob/${D.sha}/fast_api_voter/${/^(scripts|api)\//.test(f)?f:'api/domain/polity/'+f}#L${n}">${esc(l||f)}</a></li>`).join('')}</ul>`;p.scrollTop=0;reveal(was,from);if(innerWidth<=860&&on)scrollTo({top:v3?scrollY+$('board').getBoundingClientRect().top-8:scrollY+$('w-'+m).getBoundingClientRect().top-$('phase').offsetHeight-14,behavior:still?'auto':'smooth'})}
+const latest=()=>{const L=run.bills.filter(b=>S.bl[b.id]).slice(-6).reverse();return L.length?`<h3>The latest bills</h3><div class="lk">${L.map(b=>`<button data-law="${b.id}">${b.id}. ${ttl(b)}: ${fate(b)[1].toLowerCase()}</button>`).join('')}</div>`:''};
+function reveal(was,from){const p=$('sheet');
+ if(!was&&from&&!still){const a=from.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight,L=innerWidth>860?innerWidth-14-w:8,t=innerWidth>860?14:innerHeight-8-h;p.style.transition='none';p.style.transform=`translate(${a.left-L}px,${a.top-t}px) scale(${a.width/w},${a.height/h})`;p.offsetWidth;p.style.transition=''}
+ if(from)last=from;p.inert=false;p.classList.add('on');document.body.classList.add('open');light();p.focus({preventScroll:true})}
+$('sheet').onclick=e=>{if(e.target.closest('#shut'))return open(null);const w=e.target.closest('[data-law]');if(w)return openLaw(+w.dataset.law);const b=e.target.closest('[data-m]');if(b)open(b.dataset.m)};
+$('grid').onclick=e=>{const b=e.target.closest('.slip');if(b){e.stopPropagation();open(sel===b.dataset.m&&!law?null:b.dataset.m,b)}};$('board').onclick=e=>{if(!v3&&sel&&!e.target.closest('.slip'))open(null)};
+
+/* ── laws: everything here is read from the run; the engine records values on named issues, not legal wording ── */
+let law=null,lf='all',all=false,lawSeen=new Set();const I=D.issues,two=v=>v.toFixed(2),yq=t=>`year ${t/4|0}, quarter ${t%4+1}`,and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+const steps=b=>b.st.slice(0,S.bl[b.id]||0),bill=i=>run.bills.find(b=>b.id===i),ttl=b=>cap(and(b.ch.map(c=>I[c[0]][0])));
+function fate(b){const s=steps(b),k=s.map(x=>x[1]);if(k.includes('enacted'))return['law','Passed','var(--green)','PASSED'];if(k.includes('blocked'))return['no','Blocked','var(--red)','BLOCKED'];const v=s.findLast(x=>x[1]==='voted');if(v&&!v[8])return['no','Rejected','var(--red)','REJECTED'];const r=s.find(x=>x[1]==='reviewed');if(r?.[4])return['wait','Sent back','var(--orange)','SENT BACK'];return['wait','In progress','var(--orange)','IN PROGRESS']}
+const scale=([d,a,b],f)=>`<div class="sc${f[0]==='law'?'':' no'}" style="--a:${a};--b:${b};--t:${f[2]}"><i></i><u></u><b></b></div>`;
+function drawLaws(){const L=run.bills.filter(b=>S.bl[b.id]).reverse(),F=L.map(b=>[b,fate(b)]),n=k=>F.filter(x=>x[1][0]===k).length;$('lsum').textContent=L.length?`${n('law')} passed, ${n('no')} stopped${n('wait')?`, ${n('wait')} waiting`:''}. Hollow dot: before. Full dot: after. Dashed: never applied.`:'';
+ $('lf').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===lf));const V=F.filter(x=>lf==='all'||x[1][0]===lf),show=all?V:V.slice(0,8),seen=new Set();
+ $('lg2').innerHTML=show.map(([b,f])=>{const k=run.seed+'-'+b.id;seen.add(k);return`<button class="law${playing&&!lawSeen.has(k)?' in':''}" data-law="${b.id}" style="--t:${f[2]}"><span class="hd"><span>Bill ${b.id}, year ${b.st[0][0]/4|0}</span><span class="tag">${f[1]}</span></span><h3>${ttl(b)}</h3>${b.ch.map(c=>`<span class="dir">Toward ${I[c[0]][c[2]>c[1]?2:1]}${scale(c,f)}</span>`).join('')}</button>`}).join('')||`<p class="none">${L.length?'None of these yet.':'No bill yet. The first ones come after the first assembly vote, in year 2.'}</p>`;lawSeen=seen;
+ $('more').hidden=V.length<=8;$('more').textContent=all?'Show the latest 8':`Show all ${V.length}`}
+function hemi(st){const[,,,,,yes,,seats]=st,o=[...[0,1,2,3,4].filter(p=>yes.includes(p)),...[0,1,2,3,4].filter(p=>!yes.includes(p))].flatMap(p=>Array(seats[p]).fill(yes.includes(p)));return`<svg class="hemi" viewBox="0 0 120 64" role="img" aria-label="${st[3]} seats for, ${st[4]} against">${HEMI.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="2.7" style="--n:${i}" fill="${o[i]?'var(--green)':'var(--red)'}"/>`).join('')}</svg>`}
+function past(d){ // the issue's value through every law so far
+ const p=[];for(const b of run.bills){const e=steps(b).find(x=>x[1]==='enacted'),c=b.ch.find(c=>c[0]===d);if(e&&c)p.push([e[0],c[1],c[2],b.id])}return p.sort((a,b)=>a[0]-b[0]||a[3]-b[3])}
+function history(d,id){const p=past(d);if(p.length<2)return'';const X=t=>t/lastTick*388,Y=v=>46-v*40;let q=`M0 ${Y(p[0][1])}`;for(const[t,,z]of p)q+=`H${X(t).toFixed(1)}V${Y(z).toFixed(1)}`;q+=`H${X(tick).toFixed(1)}`;return`<svg class="hist" viewBox="0 0 392 52" preserveAspectRatio="none" role="img" aria-label="${I[d][0]} after each law"><path d="M0 26H392" stroke="var(--line)" vector-effect="non-scaling-stroke"/><path d="${q}" fill="none" stroke="var(--petrol)" stroke-width="2" vector-effect="non-scaling-stroke"/>${p.map(([t,,z,i])=>`<path d="M${X(t)} ${Y(z)}h.01" stroke="${i===id?'var(--stamp)':'var(--petrol)'}" stroke-width="${i===id?13:7}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')}</svg><p class="q">${cap(I[d][0])} since the start: ${p.length} laws, from ${two(p[0][1])} to ${two(p.at(-1)[2])}.${p.some(x=>x[3]===id)?' The large dot is this law.':''}</p>`}
+function step(s,b){const[t,k]=s,w=`<small>${cap(yq(t))}</small>`,li=(c,h,p,x='')=>`<li style="--t:${c}">${w}<b>${h}</b>${p?`<p>${p}</p>`:''}${x}</li>`,pt=a=>`${a.length===1?'party':'parties'} ${and(a)}`;
+ if(k==='proposed')return li('var(--petrol)','Proposed',b.gov?`By the government, led by party ${b.by}. The president is from outside the coalition, so the government sets the agenda.`:`By citizen ${b.by}, the president.`);
+ if(k==='voted')return li(s[8]?'var(--green)':'var(--red)',`${s[2]===2?'Second vote':'Assembly vote'}: ${s[8]?'passed':'rejected'}`,`${s[3]} seats for, ${s[4]} against. For: ${pt(s[5])||'none'}.${s[6].length?` ${cap(pt(s[6]))} voted for it only because of the coalition agreement.`:''}`,hemi(s));
+ if(k==='reviewed')return li(s[4]?'var(--orange)':'var(--green)',`Citizen chamber: ${s[4]?'sent back':'accepted'}`,`${s[2]} for, ${s[3]} against.${s[4]?` The assembly must vote again in ${yq(s[5])}.`:''}`,`<div class="sq">${rep(s[2]+s[3],i=>`<i style="--n:${i};--q:${i<s[2]?'var(--green)':'var(--red)'}"></i>`)}</div>`);
+ if(k==='blocked')return li('var(--red)','Blocked by the president','It moved policy away from the president, and the assembly had too few votes to override.');
+ if(k==='enacted')return li('var(--green)','Became law',s[3]?'The president opposed it, but more than two thirds of the assembly had voted for it.':'The new values apply from this quarter.');
+ return li('var(--red)','The coalition broke',`${cap(pt(s[2]))} left the government over this law.`)}
+function lawPage(first){const b=bill(law),f=fate(b),p=$('sheet'),top=p.scrollTop,ok=f[0]==='law',i=run.bills.indexOf(b),prev=run.bills[i-1],nx=run.bills[i+1]&&S.bl[run.bills[i+1].id]?run.bills[i+1]:null;p.classList.toggle('go',first);
+ p.innerHTML=`<button id="shut" aria-label="Close">✕</button><h2>Bill ${b.id}</h2><p class="q">${ttl(b)}</p><span class="res">${f[3]}</span>${b.ch.map(c=>{const[d,a,z]=c,[n,lo,hi]=I[d];return`<div class="chg"><h3>${cap(n)}</h3><div class="pole"><span>${cap(lo)}</span><span>${cap(hi)}</span></div>${scale(c,f)}<p>${ok?'Moves':f[0]==='wait'?'Would move':'Would have moved'} from <b>${two(a)}</b> to <b>${two(z)}</b>, toward ${z>a?hi:lo}.</p>${history(d,b.id)}</div>`}).join('')}<h3>Its path</h3><ol>${steps(b).map(s=>step(s,b)).join('')}</ol><p class="q">Each issue runs from 0 to 1 between its two extremes. The engine records these values, not a legal text.</p><div class="lk" style="margin-top:14px">${prev?`<button data-law="${prev.id}">Bill ${prev.id}</button>`:''}${nx?`<button data-law="${nx.id}">Bill ${nx.id}</button>`:''}<button data-m="legislation">How laws are made</button></div>`;p.scrollTop=first?0:top}
+function openLaw(id,from){const was=sel;law=id;sel='legislation';$('sheet').style.setProperty('--c','var(--green)');$('sheet').classList.add('law-on');lawPage(true);reveal(was,from)}
+$('laws').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.law)openLaw(+b.dataset.law,b);else if(b.dataset.f){lf=b.dataset.f;all=false;drawLaws()}else if(b.id==='more'){all=!all;drawLaws()}};
+$('log').onclick=e=>{const b=e.target.closest('[data-law]');if(b)openLaw(+b.dataset.law,b)};
+
+/* ── the 3D view: scene.js, loaded when first shown ── */
+const cc={},probe=v=>{if(!cc[v]){const e=document.createElement('i');e.style.color=v;document.body.append(e);const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});c.fillStyle=getComputedStyle(e).color;c.fillRect(0,0,1,1);const[r,g,b]=c.getImageData(0,0,1,1).data;cc[v]=new THREE.Color().setRGB(r/255,g/255,b/255,THREE.SRGBColorSpace);e.remove()}return cc[v]};
+const js=u=>new Promise((y,n)=>{const e=document.createElement('script');e.src=u;e.onload=y;e.onerror=n;document.head.append(e)});let v3busy=false;
+async function show(three){document.body.classList.toggle('d3',three);$('view').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='3')===three));$('view').firstElementChild.style.transform=`translateX(${three?0:100}%)`;try{localStorage.setItem('atlas-view',three?3:2)}catch{}movers=[];
+ if(!three){v3?.destroy();v3=null;$('v3w').textContent='';wire();return}if(v3||v3busy)return;v3busy=true;$('v3w').textContent='Setting out the board…';
+ try{if(!window.THREE)await js('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js');if(!window.WHY)await js('why.js');if(!window.makeScene)await js('scene.js');await Promise.race([Promise.all(['800 80px "Big Shoulders"','600 40px "Atkinson Hyperlegible Next"','500 40px "Atkinson Hyperlegible Next"'].map(f=>document.fonts.load(f))),new Promise(y=>setTimeout(y,2500))]);
+  if(document.body.classList.contains('d3')){v3=makeScene({why:()=>whyRun(),bills:()=>run.bills,phase:()=>[ph,clamp(phT/dur(list.length))],pickCitizen:i=>choose(i===cit?null:i),phases,playing:()=>playing,POLES,G,M,NAME,FAM,PARTY,HEMI,LD,LT,READ,still,isTall,lastTick,S:()=>S,tick:()=>tick,shifts:()=>shifts,legit:()=>legit,now:()=>tick+(ph+clamp(phT/dur(list.length)))/17,speed:()=>SP[sp0],colour:k=>probe(`var(--${k})`),colourOf:probe,open:m=>m?open(sel===m&&!law?null:m):open(null),lawOpen:()=>!!law,onFollow:v=>$('c-fol').setAttribute('aria-pressed',v)},$('board'));$('v3w').textContent='';mark();v3.who(cit)}}
+ catch(e){console.error(e);v3=null;show(false);$('pd').textContent='The 3D view could not start here, so this is the flat one.'}v3busy=false}
+$('view').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v==='3')};
+$('c-all').onclick=()=>{open(null);v3?.go('all')};$('c-fol').onclick=()=>{v3?.setFollow(!v3.follow);act3()};$('c-in').onclick=()=>v3?.zoom(.78);$('c-out').onclick=()=>v3?.zoom(1.28);
+
+/* ── why: the inputs of every decision, from a replay of the same run ── */
+const wr={},A4=1e4;function whyRun(){const id=runI;if(wr[id])return wr[id];const r=WHY[id],b=atob(r.f),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const d=new DataView(u.buffer),n=r.t.length,E=Object.fromEntries(r.p.map(p=>[p.t,p])),ts=r.t.map(x=>({h:x[0],prox:x[1],s0:x[2],peak:x[3],street:x[4],L:x[5],app:x[6],cause:x[7],v:x[8]||null,L0:x[9],gone:!!(x[8]&&!x[8][2])}));
+ return wr[id]={id,n,b:r.b,t:t=>ts[t],e:t=>E[t],next:t=>{const k=r.p.map(p=>p.t).filter(x=>x>t);return k.length?k[0]:null},last:t=>r.p.filter(p=>p.t<t).at(-1),since:t=>{let k=t;while(k>0&&ts[k-1].h===ts[t].h)k--;return k},
+  c(t,i){const o=(t*100+i)*16,g=k=>d.getUint16(o+k*2,true),f=g(7);return{gap:g(0)/A4,thr:g(1)/A4,base:g(2)/A4,sal:g(3)/A4,nb:g(4)/A4,tol:g(5)/A4,anger:g(6)/A4,eng:f&3,asked:(f>>2&7)>0,act:(f>>2&7)-1,why:f>>5&3,nw:f>>7&1,party:f>>8&7,vote:f>>11&3,self:ts[t].h===i}}}}
+let cit=null,wkey='';const choose=i=>{cit=i;v3?.who(i);wkey='';};
+const n2=(a,b)=>Math.abs(a-b)<.006&&a!==b?a.toFixed(4):a.toFixed(2),card=(c,q,a,body)=>`<section class="cd" style="--c:${c}"><h3>${q}</h3><div class="a">${a}</div>${body}</section>`;
+/* one citizen's number against the line it is compared with */
+function gauge(v,line,c,lv,ll){const X=x=>8+clamp(x)*284,a=X(v),b=X(line),flip=a>b;const an=x=>x<60?'start':x>240?'end':'middle';return`<svg viewBox="0 0 300 62"><rect x="8" y="26" width="284" height="8" rx="4" fill="var(--wash)"/><rect x="${Math.min(a,b)}" y="26" width="${Math.abs(a-b)}" height="8" fill="${c}" opacity=".35"/><path d="M${b} 18v24" stroke="var(--ink)" stroke-width="2.5"/><circle cx="${a}" cy="30" r="7.5" fill="${c}"/><text x="${a}" y="13" text-anchor="${an(a)}" style="fill:var(--ink);font-weight:600">${lv} ${n2(v,line)}</text><text x="${b}" y="57" text-anchor="${an(b)}">${ll} ${n2(line,v)}</text></svg>`}
+/* everyone at one fork: how far each is from their own line, left or right of it */
+function swarm(L,cl,cr,tl,tr){const m=.5,W=300,b={},mid=W/2;let top=0;const p=L.map(([i,d])=>{let k=Math.round(clamp(d,-m,m)/m*34);if(k===0)k=d<0?-1:1;if(k*d<0)k=-k;const h=b[k]=(b[k]||0)+1;top=Math.max(top,h);return[i,k,h,d]}),s=Math.min(7,76/top),H=Math.max(34,top*s+8);return`<svg viewBox="0 0 ${W} ${H+20}"><path d="M4 ${H}H${W-4}" stroke="var(--line)"/><path d="M${mid} 0V${H+5}" stroke="var(--ink)" stroke-width="2"/>${p.map(([i,k,h,d])=>`<circle class="pk" data-c="${i}" cx="${mid+k*4.15}" cy="${H-h*s+s/2-1}" r="${Math.min(3.1,s*.46)}" fill="${d>=0?cr:cl}"><title>Citizen ${i}</title></circle>`).join('')}<text x="4" y="${H+16}">← ${tl}</text><text x="${W-4}" y="${H+16}" text-anchor="end">${tr} →</text></svg>`}
+const pctOf=(a,b)=>Math.round(a/b*100),S1=(n,a,b)=>`${n} ${n===1?a:b||a+'s'}`;
+function lawCards(t){return v3.plan().bills.map(([b,s])=>{const v=s.find(x=>x[1]==='voted'),r=s.find(x=>x[1]==='reviewed'),en=s.some(x=>x[1]==='enacted'),bk=s.some(x=>x[1]==='blocked'),w=whyRun().b[b.id],R=w[0][v[2]-1],c=en?'var(--green)':bk||!v[8]?'var(--red)':'var(--orange)',P=R[2].filter(p=>p[1]);const near=p=>p[3]<p[2];
+ return card(c,`Bill ${b.id}: ${ttl(b)}`,en?'Becomes law':bk?'Blocked by the president':!v[8]?'Rejected':'Sent back',`<p>${v[2]===2?'Second vote. ':''}${v[3]} seats for, ${v[4]} against; more than 50 were needed.</p><p class="m">${P.map(p=>`Party ${p[0]} (${p[1]}): ${p[4]?near(p)?'yes, it brings the law closer to them':p[5]?'yes, only because of the coalition deal':'yes, only out of loyalty to the government':'no, it moves the law away from them'}.`).join('<br>')}</p>${r?`<p>Citizen chamber: ${r[2]} for, ${r[3]} against. ${r[4]?'More against than for, so it waits 2 quarters and is voted on again.':'Not more against than for, so it goes through.'}</p>`:''}<div class="lk"><button data-law="${b.id}">What the bill changes</button></div>`)}).join('')}
+function whyPanel(){if(!v3)return;const k=[runI,tick,cit,ph>4].join();if(k===wkey)return;wkey=k;const w=whyRun(),q=w.t(tick),E=w.e(tick),hd=$('why').querySelector('.hd'),C=$('cards');let h='';
+ const c=cit===null?null:w.c(tick,cit),all=Array.from({length:100},(_,i)=>({i,...w.c(tick,i)})).filter(x=>!x.self&&q.h>=0);
+ if(c){hd.innerHTML=`<h2>Citizen ${cit}</h2><p>${c.self?'The president this quarter.':`${cap(yq(tick))}. ${c.party<5?`Closest to party ${c.party}. `:''}${['Takes part.','Has given up: too angry to sign or vote.','Has left politics for good.'][c.eng]}`}</p><button data-w="prev" aria-label="Previous citizen">←</button><button data-w="next" aria-label="Next citizen">→</button><button data-w="x">Show everyone</button>`;
+  $('life').innerHTML=`<svg class="life" viewBox="0 0 ${w.n} 10" preserveAspectRatio="none" role="img" aria-label="What this citizen did in each quarter">${Array.from({length:w.n},(_,t)=>{const x=w.c(t,cit);return`<rect x="${t}" y="${t===tick?0:2}" width=".86" height="${t===tick?10:6}" fill="${x.self?'var(--stamp)':!x.asked?'var(--line)':x.act===0?'var(--petrol)':x.act===3?'var(--orange)':'var(--blue)'}"/>${x.nw?`<rect x="${t-.25}" y="0" width=".4" height="10" fill="var(--ink)"/>`:''}`}).join('')}</svg><div class="lg"><span><i style="--c:var(--line)"></i>at rest</span><span><i style="--c:var(--petrol)"></i>bothered, accepts</span><span><i style="--c:var(--blue)"></i>signed</span><span><i style="--c:var(--orange)"></i>in the street</span><span><i style="--c:var(--stamp)"></i>president</span><span><i style="--c:var(--ink)"></i>replaced by a newcomer</span></div>`;
+  if(E){const v=E.v[cit],L=E.c.map((x,j)=>[x[0],v[3+j],x[1]]).sort((a,b)=>a[1]-b[1]),lim=v[2],b=L[0],ok=b[1]<=lim;h+=card(v[0]===-2?'var(--mute)':v[0]===-1?'var(--ink)':PARTY[L.find(x=>x[0]===v[0])[2]],'Who do they vote for?',v[0]===-2?'Stays home':v[0]===-1?'Votes blank':`Citizen ${v[0]}`,`<svg viewBox="0 0 300 ${L.length*19+20}"><path d="M${60+lim/A4*230} 0V${L.length*19+4}" stroke="var(--ink)" stroke-width="2"/>${L.map((x,j)=>`<text x="0" y="${j*19+14}" style="fill:var(--ink)">no. ${x[0]}</text><rect x="60" y="${j*19+4}" height="11" rx="3" width="${clamp(x[1]/A4)*230}" fill="${PARTY[x[2]]}" opacity="${x[1]<=lim?1:.3}"/>`).join('')}<text x="${60+lim/A4*230}" y="${L.length*19+17}" text-anchor="middle">their limit</text></svg><p>${v[0]===-2?v[1]?`Their best candidate sits almost exactly on their limit (${n2(b[1]/A4,lim/A4)} against ${n2(lim/A4,b[1]/A4)}), so voting changes too little for them.`:'They have given up on politics, so they do not vote.':v[0]===-1?(v[1]?'':'They had given up on politics, but came back to vote blank. ')+`Every candidate is past their limit of ${(lim/A4).toFixed(2)}. The closest, citizen ${b[0]}, is at ${(b[1]/A4).toFixed(2)}.`:`The shortest bar wins: citizen ${b[0]} is the closest to them, at ${(b[1]/A4).toFixed(2)}, inside their limit of ${(lim/A4).toFixed(2)}.`}</p><p class="m">The bar is the distance between their views, adjusted for the record of whoever governs.</p>`)}
+  if(c.self)h+=card('var(--stamp)','This quarter','Holds the office',`<p>The other 99 citizens are measured against this person's views.</p>`);
+  else if(q.h>=0){const mod=[];if(c.sal>.004)mod.push(`a scandal or shock still in mind: −${Math.round(c.sal*50)}%`);if(c.nb>.004)mod.push(`${Math.round(c.nb*100)}% of their contacts in the street: −${Math.round(c.nb*50)}%`);if(q.prox>.004)mod.push(`the next election is close: +${Math.round(q.prox*50)}%`);const fx=c.thr/c.base;
+   h+=card(c.asked?'var(--petrol)':'var(--mute)','1. Far enough from the president to wake?',c.asked?'Yes, they wake up':'No, they stay at rest',gauge(c.gap,c.thr,c.asked?'var(--petrol)':'var(--mute)','distance','alarm level')+`<p>${c.asked?`Under ${n2(c.thr,c.gap)} they would have stayed at rest.`:`Past ${n2(c.thr,c.gap)} they would have woken up.`}</p><p class="m">Usual alarm level: ${c.base.toFixed(2)}.${mod.length?` This quarter, ${mod.join('; ')}${Math.abs(fx-.5)<.002||Math.abs(fx-1.5)<.002?'. The change is capped at 50%':''}.`:' Nothing changes it this quarter.'}</p>`);
+   if(c.asked){h+=card(c.act?'var(--red)':'var(--petrol)','2. Too far to accept?',c.act?'Yes, they act':'No, they put up with it',gauge(c.gap,c.tol,c.act?'var(--red)':'var(--petrol)','distance','their limit')+`<p>${c.act?`Only ${(c.gap-c.tol).toFixed(c.gap-c.tol<.01?4:2)} past what they can accept.`:`They could accept up to ${n2(c.tol,c.gap)}.`}</p><p class="m">The limit is personal and fixed for life.</p>`);
+    if(c.act)h+=card(c.act===3?'var(--orange)':'var(--blue)','3. Can they sign?',c.act===3?'No, so they go to the street':c.act===2?'Yes: they start the petition':'Yes, they sign',`<p>${c.act===3?['','They have given up: anger took them out of votes and petitions, but not out of the street.','They had already signed this petition.','No petition is open to signatures, and a new one cannot start yet.'][c.why]:c.act===2?'No petition was open, and the pause since the last one was over.':'A petition is open, and they had not signed it yet.'}</p><p class="m">Signing always comes first, because a petition can force a vote.</p>`)}
+   if(q.v)h+=c.vote?card(c.vote===2?'var(--green)':'var(--red)','4. Keep the president?',c.vote===2?'Votes to keep':'Votes to remove',gauge(c.gap,c.tol,c.vote===2?'var(--green)':'var(--red)','distance','their limit')+`<p>The same two numbers as in step 2: inside the limit is a vote to keep.</p>`):card('var(--mute)','4. Keep the president?','Does not vote',`<p>They have given up on politics, so they cast no ballot.</p>`)}
+  else h+=card('var(--mute)','This quarter','No president',`<p>There is nobody to compare them with.</p>`)}
+ else{const wk=all.filter(x=>x.asked),ac=wk.filter(x=>x.act>0),st=ac.filter(x=>x.act===3),sg=ac.length-st.length,edge=[...ac,...wk.filter(x=>!x.act)].sort((a,b)=>Math.abs(a.gap-a.tol)-Math.abs(b.gap-b.tol))[0]||all.sort((a,b)=>Math.abs(a.gap-a.thr)-Math.abs(b.gap-b.thr))[0];
+  hd.innerHTML=`<h2>Why it went this way</h2><p>${cap(yq(tick))}. Tap a marble or a dot to follow that citizen.</p>${edge?`<button class="go" data-w="${edge.i}">Follow citizen ${edge.i}, the closest call</button>`:''}`;$('life').innerHTML='';
+  if(E){const ro=E.ro,a=ro&&(ro[1][0]>=ro[1][1]&&ro[0][0]===E.win||ro[0][0]===E.win?0:1),F=[...E.n].sort((x,y)=>y[1]-x[1]);h+=card(PARTY[E.c.find(x=>x[0]===E.win)[1]],'Who becomes president?',`Citizen ${E.win}`,`<p>First round: ${F.filter(x=>x[1]).map(x=>`${x[0]<0?'blank':'no. '+x[0]} ${x[1]}`).join(', ')}.</p>${ro?`<p>Nobody passed half, so the first two meet again: <b>${ro[1][a]} to ${ro[1][1-a]}</b> against citizen ${ro[0][1-a]}.</p>`:''}${E.lot?'<p>Second place was a tie, settled by drawing lots.</p>':''}<p class="m">${Object.entries(E.ab).filter(x=>x[1]).map(([k,n])=>`${n} ${({gave_up:'had given up on politics',indifferent:'saw too little difference to vote',away:'were kept away'})[k]||k}`).join('; ')}.</p>`)}
+  h+=lawCards(tick);
+  if(q.h>=0){h+=card('var(--petrol)','1. Who is far enough from the president to wake?',`${wk.length} of ${all.length} wake up`,swarm(all.map(x=>[x.i,x.gap-x.thr]),'var(--mute)','var(--petrol)','at rest','wake up')+'<p class="m">Each dot is a citizen. The line is their own alarm level.</p>');
+   if(wk.length)h+=card(ac.length?'var(--red)':'var(--petrol)','2. For whom is it too far to accept?',`${ac.length} of ${wk.length} act`,swarm(wk.map(x=>[x.i,x.act?Math.max(1e-6,x.gap-x.tol):Math.min(-1e-6,x.gap-x.tol)]),'var(--petrol)','var(--red)','put up with it','act')+'<p class="m">The line is the most each one can accept.</p>');
+   if(ac.length){const y=[0,1,2,3].map(k=>st.filter(x=>x.why===k).length);h+=card(sg?'var(--blue)':'var(--orange)','3. Do they sign, or go to the street?',`${sg} sign, ${st.length} in the street`,`<p>${st.length?`In the street: ${[y[1]&&`${y[1]} had given up on votes and petitions`,y[2]&&`${y[2]} had already signed`,y[3]&&`${y[3]} had no petition open to sign`].filter(Boolean).join('; ')}.`:'Everyone who acts can still sign.'}</p>`)}
+   const need=q.v?Math.floor(q.v[1]*.55)+1:0;h+=card(q.v?'var(--orange)':'var(--mute)','4. Is a confidence vote called?',q.v?q.cause===1?`Yes: ${q.peak} signatures`:`Yes: legitimacy at ${q.L.toFixed(2)}`:'No',`<p>${q.v?q.cause===1?'25 are enough to force a vote.':'Under 0.20, a vote is automatic.':`${S1(q.peak,'signature')} out of the 25 needed, and legitimacy at ${(q.L??0).toFixed(2)}, above the 0.20 line.`}</p><p class="m">Legitimacy ${q.L0!==null&&!E?`goes from ${q.L0.toFixed(2)} to ${q.L.toFixed(2)}`:`stands at ${(q.L??0).toFixed(2)}`}: ${Math.round((q.app||0)*100)}% approve of the president; signatures and street pressure pull it down.</p>`);
+   if(q.v){const V=Array.from({length:100},(_,i)=>({i,...w.c(tick,i)})).filter(x=>x.vote);h+=card(q.v[2]?'var(--green)':'var(--red)','5. Do they keep the president?',q.v[2]?`Kept, ${q.v[0]} of ${q.v[1]}`:`Recalled, ${q.v[0]} of ${q.v[1]}`,swarm(V.map(x=>[x.i,x.vote===1?Math.max(1e-6,x.gap-x.tol):Math.min(-1e-6,x.gap-x.tol)]),'var(--green)','var(--red)','keep','remove')+`<p>${pctOf(q.v[0],q.v[1])}% keep; more than 55% is needed, so ${need} votes. ${q.v[2]?`${S1(q.v[0]-need,'vote')} to spare.`:`${S1(need-q.v[0],'vote')} short.`}</p><p class="m">${100-q.v[1]} cast no ballot: they had given up on politics.</p>`)}}
+  else h+=card('var(--mute)','This quarter','No president',`<p>There is nobody to judge until the next election.</p>`)}
+ C.innerHTML=h;const P=$('pill');P.hidden=cit===null;if(c){const g=[c.self?'is the president':q.h<0?'has nobody to judge':!c.asked?'stays at rest':c.act===0?'puts up with the president':c.act===3?'goes to the street':'signs the petition'];if(c.vote&&!c.self)g.push(c.vote===2?'votes to keep':'votes to remove');P.textContent=`Citizen ${cit} ${g.join(', then ')}. See why ↓`}}
+$('pill').onclick=()=>$('why').scrollIntoView({block:'start',behavior:still?'auto':'smooth'});
+$('why').onclick=e=>{const b=e.target.closest('[data-w],[data-c],[data-law],.life');if(!b)return;if(b.dataset.law)return openLaw(+b.dataset.law,b);if(b.classList.contains('life')){const r=b.getBoundingClientRect();return seek(clamp((e.clientX-r.left)/r.width*whyRun().n|0,0,lastTick),16)}if(b.dataset.c)return choose(+b.dataset.c);const w=b.dataset.w;choose(w==='x'?null:w==='prev'?(cit+99)%100:w==='next'?(cit+1)%100:+w)};
+
+/* ── controls ── */
+$('go').onclick=()=>{one=false;playing?pause():play()};$('step').onclick=()=>{if(emitted>=list.length)next();one=true;play()};
+$('speed').onclick=()=>{sp0=(sp0+1)%4;$('speed').textContent=sp0?SP[sp0]+'×':'⅓×'};
+$('jump').onclick=e=>{const b=e.target.closest('button');if(b&&v3){v3.setFollow(false);v3.go(b.dataset.p)}else if(b)scrollTo({top:scrollY+$('p-'+b.dataset.p).getBoundingClientRect().top-$('phase').offsetHeight-12,behavior:still?'auto':'smooth'})};
+$('rail').onclick=e=>{const b=e.target.closest('button');if(!b)return;seek(tick,+b.dataset.i);if(list.length){one=true;play()}else pause()};
+const tl=$('tl'),scrub=e=>{const b=tl.getBoundingClientRect(),t=clamp((e.clientX-b.left)/b.width*(lastTick+1)|0,0,lastTick);if(t!==tick||e.type==='pointerdown')seek(t)};tl.onpointerdown=e=>{tl.setPointerCapture(e.pointerId);scrub(e)};tl.onpointermove=e=>{if(e.buttons)scrub(e)};
+addEventListener('keydown',e=>{if(e.key==='Escape')open(null);else if(e.target.closest('#sheet'))return;else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();$('go').click()}else if(e.key==='ArrowRight')seek(tick+1);else if(e.key==='ArrowLeft')seek(tick-1)});
+$('runs').insertAdjacentHTML('beforeend',D.runs.map((r,i)=>`<button data-i="${i}">${r.name}</button>`).join(''));
+let runI=1;function pick(i,t){runI=i;load(i);$('runs').querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('runs').firstElementChild.style.transform=`translateX(${i*100}%)`;$('facts').textContent=`100 citizens over 30 years, rule engine, ${run.note}`;seek(t);strip()}
+$('runs').onclick=e=>{const b=e.target.closest('button');if(b&&+b.dataset.i!==runI)pick(+b.dataset.i,0)};
+function start(d){d=d||{};build();load(1);$('rest').innerHTML=ids.filter(m=>!G[m]).map(m=>`<button data-m="${m}">${NAME[m]}</button>`).join('');$('rest').onclick=e=>{const b=e.target.closest('button');if(b)open(b.dataset.m,b)};
+ pick(d.run??1,d.tick??64);wire();let tall=isTall();const ro=new ResizeObserver(()=>{const n=isTall();if(n!==tall){tall=n;build();flush();mark()}wire()});ro.observe($('board'));document.fonts?.ready.then(wire);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',resolve);let v0='3';try{v0=localStorage.getItem('atlas-view')||'3'}catch{}show(v0==='3');const mo=new MutationObserver(resolve);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ let t0=performance.now(),hand=null;const loop=n=>{const dt=Math.min(.05,(n-t0)/1000);t0=n;if(playing)advance(dt);flush();if(lawsNew){lawsNew=false;drawLaws();if(law)S.bl[law]?lawPage(false):open(null)}fly(dt);v3?.frame(dt,playing);whyPanel();
+  if(S.L!==null&&Math.abs(S.L-Lv)>.0004){Lv+=(S.L-Lv)*Math.min(1,dt*4);curve()}const f=clamp(phT/dur(list.length)),now=tick+(ph+f)/17;bar.style.setProperty('--p',f);$('cur').style.transform=`translateX(${now/(lastTick+1)*tl.clientWidth}px)`;
+  const w=$('w-calendar');w.querySelector('.hand').style.transform=`rotate(${now%16*22.5}deg)`;const nn=$('w-events').querySelector('.n');nn.style.transform=`translateX(${now}px)`;
+  for(const m in heat){heat[m]*=Math.exp(-dt*1.7);$('w-'+m)?.style.setProperty('--h',heat[m]<.01?0:heat[m].toFixed(3))}requestAnimationFrame(loop)};requestAnimationFrame(loop);still?pause():play();
+ window.atlas={show,choose,get v3(){return v3},openLaw,laws:()=>run.bills.map(b=>[b.id,...fate(b)]),seek,open,pause,play,pick,advance,get s(){return S},get tick(){return tick}}}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({run:runI,tick}));hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
