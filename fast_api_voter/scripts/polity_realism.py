@@ -39,9 +39,11 @@ def with_settings(config: PolityConfig, settings: Sequence[str]) -> PolityConfig
     return config
 
 
-def read_events(events: Sequence[dict[str, Any]]) -> tuple[collections.Counter[str], list[float], list[tuple[int, int, bool, bool]]]:
-    """A journal's counts, its legislative turnouts in order, and each election an eligible president faced: (the tick
-    they were elected, the tick of that election, ran, won)."""
+def count_events(
+    events: Sequence[dict[str, Any]], contests: list[tuple[int, int, bool, bool]] | None = None,
+) -> tuple[collections.Counter[str], list[float]]:
+    """A journal's bills and re-elections, and the turnout of each legislative election. `contests`, when given, gets
+    each election an eligible president faced: (the tick they were elected, the tick of that election, ran, won)."""
     count: collections.Counter[str] = collections.Counter()
     bills: dict[int, bool] = {}
     holder: int | None = None
@@ -49,7 +51,6 @@ def read_events(events: Sequence[dict[str, Any]]) -> tuple[collections.Counter[s
     lame_duck = False  # the engine's own term-limit verdict on the holder
     declared: set[int] = set()
     turnout: list[float] = []
-    contests: list[tuple[int, int, bool, bool]] = []
     for event in events:
         kind, payload = event["event_type"], event["payload"]
         if kind == "bill_proposed":
@@ -69,14 +70,15 @@ def read_events(events: Sequence[dict[str, Any]]) -> tuple[collections.Counter[s
                 count["eligible"] += 1
                 count["ran"] += ran
                 count["won"] += won
-                contests.append((since, event["tick"], ran, won))
+                if contests is not None:
+                    contests.append((since, event["tick"], ran, won))
             holder, since, declared = winner, event["tick"], set()
         elif kind == "legislative_result":
             cast = sum(payload["votes"].values()) + payload["blank_count"]
             turnout.append(cast / (cast + payload.get("abstained", 0)))  # omitted when everyone votes
     count["bills"] = len(bills)
     count["enacted"] = sum(bills.values())
-    return count, turnout, contests
+    return count, turnout
 
 
 def turnout_change(turnout: Sequence[float]) -> float:
@@ -98,7 +100,8 @@ def read_run(settings: Sequence[str], seed: int) -> tuple[collections.Counter[st
         events = [json.loads(line) for line in journal.read_text().splitlines()]
         trajectory = build_digest(journal, config, run_id="realism", outcome="completed", resume=False)["trajectory"]
 
-    count, turnout, _ = read_events(events)
+    count, turnout = count_events(events)
+
     cut_short = any(e["event_type"] == "society_ended" and e["tick"] < config.run.total_ticks for e in events)
     presidential = statistics.mean(row["turnout"] for row in trajectory["elections"])
     return count, None if cut_short else turnout_change(turnout), trajectory["plausibility_failed"], presidential

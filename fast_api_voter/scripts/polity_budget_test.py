@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from polity_orient_read import BOOTSTRAP_SEED, OUTCOMES, RESAMPLES, Floats, Ints, Run, distance_reading, verdict  # noqa: E402
-from polity_realism import read_events, turnout_change, with_settings  # noqa: E402
+from polity_realism import count_events, turnout_change, with_settings  # noqa: E402
 from api.domain.polity.budget import SPENDING_LINES, TAXATION  # noqa: E402
 from api.domain.polity.config import validate_config  # noqa: E402
 from api.domain.polity.profiles import flagship_config  # noqa: E402
@@ -124,7 +124,8 @@ def read_run(settings: Sequence[str], seed: int) -> Run:
         journal = run_simulation(config, run_id="budget-test")
         events = [json.loads(line) for line in journal.read_text().splitlines()]
         trajectory = build_digest(journal, config, run_id="budget-test", outcome="completed", resume=False)["trajectory"]
-    count, turnout, contests = read_events(events)
+    contests: list[tuple[int, int, bool, bool]] = []
+    count, turnout = count_events(events, contests)
     ended = next((e["tick"] for e in events if e["event_type"] == "society_ended"), None)
     cut_short = ended is not None and ended < config.run.total_ticks
     per_year = config.run.ticks_per_year

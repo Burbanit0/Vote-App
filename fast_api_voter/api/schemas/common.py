@@ -159,9 +159,10 @@ class MethodResult(BaseModel):
                                                   description="Did the blank-vote rule fire?")
     lot_draws:            Optional[List[LotDraw]] = Field(
         None,
-        description="The draws by lot this method's count made. Filled by /simulate and "
-                    "/profile-simulate only. Null when there was no draw between names: ranked "
-                    "pairs and River report none where the lot only ordered equal duels.")
+        description="The draws by lot this method's count made. Filled by /simulate, "
+                    "/profile-simulate and /campaign-sensitivity. Null when there was no draw "
+                    "between names: ranked pairs and River report none where the lot only ordered "
+                    "equal duels.")
 
 
 class CandidateSnapshot(BaseModel):

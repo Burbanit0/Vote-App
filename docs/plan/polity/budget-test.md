@@ -51,7 +51,7 @@ arm moves (a tax rise weighs 0.3, a 2% rate with no debt, bankruptcy at 200% of 
   repository. The [press variety test](press-diversity-plan.md#stage-1-alikeness-cpu-about-11-minutes) ran seeds
   **601-1000** on 2026-12-26 (8 years, forum off, scripted leaders), which holds them. They are not used here.
 - **4001-4200:** no tracked file of a remote branch and no run under `/data/polity-runs/` was found to use one. 3001-3200
-  are set aside by the plan of the first rule-against-AI comparison (PR #1357).
+  are set aside by the [first rule-against-AI comparison](first-comparison.md).
 - **200 and not 30.** From the [last test](orient-issues-test.md#results)'s intervals, scaled to the number of seeds
   (95%, plus or minus). The budget changes more than that setting did, so these may be too hopeful.
 
@@ -79,8 +79,9 @@ bankrupt on the books of year 30 lived all its years: it counts as bankrupt and 
 | run labels | counted, over the years it lived |
 
 `polity_realism.py` now follows the same rule (R3 and the band) and says how many runs were cut short. Without a budget
-its output is unchanged. Elsewhere, a reading that compares runs year by year cuts every run to the shortest
-(`trajectory.py`): do not read such a figure on a set of runs that holds a bankrupt one.
+its output is unchanged. The other measurement scripts do not follow it (none turns the budget on): do not use them with
+one. A reading that compares runs year by year cuts every run to the shortest (`trajectory.py`): do not read such a
+figure on a set of runs that holds a bankrupt one.
 
 ## Readings and verdicts (fixed before the first run)
 

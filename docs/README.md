@@ -77,6 +77,7 @@ Every plan's first lines say its status: **live** (being executed or maintained)
 | [`polity/budget.md`](plan/polity/budget.md), the budget: what exists, the studies, the designs and the questions the owner must answer (written 2026-12-28; the money, the yearly vote and the reaction to a cut are built and off) | |
 | [`polity/budget-test.md`](plan/polity/budget-test.md), the seeds test of the budget (ADR-053): settings, seeds, guards and which setting would be proposed, written 2026-12-30; not run | |
 | [`polity/rule-ai-settings.md`](plan/polity/rule-ai-settings.md), the settings that differ between a rule run and a model run in the scenario profile, for the owner to judge (written 2026-12-29; no setting changed) | |
+| [`polity/first-comparison.md`](plan/polity/first-comparison.md), the plan of the first comparison of rule runs with AI runs: sizes, readings and verdict rules fixed before the first run (written 2026-12-30; nothing run, waits for the owner's go) | |
 | [`polity/failure-signs.md`](plan/polity/failure-signs.md), the four failure signs: measures, sources and the pass test (run 2026-12-26: the three measurable signs fail; press freedom later) | |
 | [`polity/plan-test-readiness.md`](plan/polity/plan-test-readiness.md), what the architecture must settle before the experiments | |
 | [`PLAN_AI_TOOLING_2026-12.md`](plan/PLAN_AI_TOOLING_2026-12.md), AI tooling, correctness oracles and the LLM stack, from six research documents of December 2026 | |
