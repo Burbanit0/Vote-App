@@ -37,6 +37,15 @@ export interface BlankVerdict {
   redo: boolean;
 }
 
+/** A Laboratoire method whose winner the backend's blank rule cancelled. `winner` then still holds
+ * the name the rule set aside: it is not to be shown. `/simulate` calls the result of the rule
+ * `winner_with_blank`, the other routes `winner_after_rule`. */
+export const isInvalidated = (md: {
+  winner_after_rule?: string | null;
+  winner_with_blank?: string | null;
+  blank_triggered?: boolean | null;
+}): boolean => !!md.blank_triggered && !md.winner_after_rule && !md.winner_with_blank;
+
 export const BLANK_LENSES: BlankLens[] = [
   'france_today',
   'in_exprimes',

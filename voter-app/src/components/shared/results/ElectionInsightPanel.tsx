@@ -107,9 +107,12 @@ const ElectionInsightPanel: React.FC<Props> = ({ result }) => {
       >
         <strong className="text-[0.88rem]">{t('insight.title')}</strong>
         <div className="flex items-center gap-2">
-          <Badge variant={variant} className="text-[0.72rem]">
-            {agreementLabel(result.inter_method_agreement, t)}
-          </Badge>
+          {/* Methods cannot agree on a winner when none elects one. */}
+          {insight.method_groups.length > 0 && (
+            <Badge variant={variant} className="text-[0.72rem]">
+              {agreementLabel(result.inter_method_agreement, t)}
+            </Badge>
+          )}
           <LiveBadge loading={loading && !!insight} />
         </div>
       </CardHeader>

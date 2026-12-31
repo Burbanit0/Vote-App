@@ -52,7 +52,7 @@ const MatrixCell: React.FC<{
   combo: CombinedEffectsCombination | undefined;
   baseWinner: string | null;
   t: (k: string, opts?: Record<string, unknown>) => string;
-}> = ({ combo }) => {
+}> = ({ combo, t }) => {
   if (!combo) return <td style={{ background: '#f8f9fa' }} />;
 
   const agreement = combo.inter_method_agreement;
@@ -69,7 +69,8 @@ const MatrixCell: React.FC<{
       }}
     >
       <div style={{ fontWeight: 700, fontSize: '0.85rem', color: changed ? '#B71C1C' : undefined }}>
-        {combo.plurality_winner ?? '—'}
+        {/* Plurality always has a winner, so a blank rule is what leaves this one empty. */}
+        {combo.plurality_winner ?? (combo.blank ? t('divergence.invalidated') : '—')}
         {changed && (
           <>
             {' '}

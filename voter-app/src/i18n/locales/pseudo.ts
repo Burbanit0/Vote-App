@@ -747,6 +747,7 @@ const pseudo: TranslationKeys = {
     prompt:
       '⟦Chóísísséz~~~~ úñé~~ règlé~~ ét~ çlíqúéz~~~ súr~~ "Áñálysér"~~~~ póúr~~ çómpárér~~~ l\'áççórd~~~ íñtér-méthódés~~~~~ ávéç~~ ét~ sáñs~~ vóté~~ bláñç.~~~⟧',
     withoutBlank: '⟦Sáñs~~ vóté~~ bláñç~~⟧',
+    invalidated: '⟦Éléçtíóñ~~~ áññúléé~~~⟧',
     withBlank: '⟦Ávéç~~ vóté~~ bláñç~~ (~{{rule}})~⟧',
     agreement: '⟦Áççórd~~~ íñtér-méthódés~~~~~⟧',
     blankRate: '⟦Táúx~~ dé~ vóté~~ bláñç~~⟧',
