@@ -189,3 +189,29 @@ changed after. A quick trial before this page gave 1 bankrupt run in 10 (its see
   no reading says who leaves a governing party.
 - With **none** covered, the committed share and the rate change the books and not the budgets: if a `none-*` setting is
   proposed, those variations say little about cuts, only about the debt.
+
+## The owner's go, and the run
+
+The owner answered on 2026-12-30, by question tool, relayed by the project manager. His selections:
+
+| asked about | his answer |
+|---|---|
+| how often a society may go bankrupt | "At most 1 run in 10 (Recommended)" |
+| a believable debt (savings of 50% to a debt of 150% of GDP) in two runs out of three | "Yes, keep this check (Recommended)" |
+| which setting first when several pass | "Half, weak reaction (Recommended)", then half with strong, all with weak, all with strong, none with weak, none with strong |
+| the rest of the rules and the run | "Approve and run (Recommended)" |
+
+So C1 to C7 stand as written. No rule or margin above was changed.
+
+**The run** started on 2026-12-30 at 21:35 (UTC-5) on commit `d20c4cd4` of `polity` (1362 merged; the rules and scripts
+are those of its head `b53a2b87`). Every block of both stages runs on that one commit. Outputs are in
+`/data/polity-runs/budget-test/`, with the commit in `commit.txt`. The commands are the block under [Commands](#commands),
+split after the first reading into `run-stage1.sh` and `run-stage2.sh`, to look at stage 1 before stage 2.
+
+**Check before the run:** the budget-off arm on seeds 1-30 gives the rows of the
+[version 22 realism reading](https://github.com/Burbanit0/Vote-App/pull/1365), run by run (741/1349 bills, 45/97
+re-elected): `check/`.
+
+**If the run is cut:** each block is saved as it ends (`ARM-FIRST.json`). Resume from a checkout of the commit in
+`commit.txt`, never a newer one: either run the two scripts again (the runs are seeded, so finished blocks come out the
+same), or run only the missing blocks with the script's `run` function.
