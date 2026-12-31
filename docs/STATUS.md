@@ -2,7 +2,8 @@
 
 > Where each part of the project stands and what comes next. One page, updated at
 > the end of each phase of [`PLAN_BEYOND_CI.md`](plan/PLAN_BEYOND_CI.md) and whenever
-> the next steps change. Last update: **2026-12-28** (the blank vote's first step is on in the scenario profile's rule runs). Before that,
+> the next steps change. Last update: **2026-12-30** (a two-round runoff counts some ballots as blank: Polity's rule runs
+change). Before that, 2026-12-28 (the blank vote's first step is on in the scenario profile's rule runs),
 > 2026-12-27 (Polity's step 3d is closed; the blank vote's first step built, its value picked and confirmed),
 > 2026-12-25 (the owner's plan up to 0.4.0, and the list of
 > what waits on them), and 2026-12-24 (Polity and the owner's list only): `polity` is
@@ -52,8 +53,15 @@ Its test on seeds found nothing worse, better, higher or lower, and four reading
 Candidates without a party's nomination are now polled and campaign like the nominees, in the scenario profile's model
 runs (version 20); the rule engine has no campaign, and no model run has tried it ([ADR-056](adr/ADR-056-outsiders-campaign.md)).
 To compare a rule run with a model run, `--compare` gives both the same voting settings, coalition rules (off), press
-sizes and oriented issues, and `scripts/polity_initiatives.py` lists what the model took on itself; no comparison has been run yet
+sizes and oriented issues (the shared settings confirmed by the owner, 2026-12-30), and `scripts/polity_initiatives.py`
+lists what the model took on itself; no comparison has been run yet, and how many model runs the first one has is not decided
 ([ADR-057](adr/ADR-057-rule-against-model-comparison.md)).
+**Since 2026-12-30 a two-round runoff counts a ballot that ranks the Blank above both finalists as blank** (#1354, both
+engines); before, it went to the finalist ranked higher. **Rule runs change**: over 30 years at 100 citizens, seeds 1-30,
+who is elected president differs at some election in 7 runs of the scenario profile, 18 of the flagship and 12 of the
+exploration one. Model runs use the same count. No setting moved, so only the profile numbers tell the two apart (flagship
+and exploration 13, scenario 22), and a run begun before does not resume. **Realism is to be read again**: no published
+realism figure was measured with this count.
 
 1. **Correctness** ([Phase 3](plan/vote-app/PLAN_GLOBAL_2026-11.md#phase-3-correctness)),
    what is left: one stated convention for truncated ballots per rule and one shared

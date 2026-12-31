@@ -4,6 +4,8 @@
 > **The figures here describe an older version.** They hold for rule runs at versions 19 and 20. Since version 21
 > (2026-12-30) those runs set which ends of the issues go together ([ADR-055](../../adr/ADR-055-oriented-issues.md)), and
 > the targets have not been read again; the nearest reading is the "on" arm of [that setting's seeds test](orient-issues-test.md#results).
+> Since version 22 (2026-12-30, #1354) a two-round runoff also counts a ballot with the Blank above both finalists as
+> blank, which changes who is elected in some rule runs. No figure here, nor in that test, was measured with this count.
 
 **Why.** Before the next release the owner wants a more realistic society. The plausibility band
 (`trajectory.PLAUSIBILITY_BAND`) checks effective parties, turnout level, volatility and how stable views are. It says

@@ -59,7 +59,7 @@ also add `--set citizens.orient_issues=false` ([ADR-055](../../adr/ADR-055-orien
 | **Runoff, as counted then** (of voters) | 8.3% | 0% | 0% | 0% |
 | **Runoff: neither finalist acceptable** (of voters) | 26.0% | 21.2% | 7.0% | 7.0% |
 
-The last line is what a runoff blank would be **if the ballot allowed one**. It does since 2026-12-30: the runoff counts those ballots as blank, and `polity_blank_count.py` now prints one runoff line. **Every figure in this note from a run with a runoff was measured before:** a runoff that now elects someone else changes the rest of its run, so first rounds, turnout and recalls can move too.
+The last line is what a runoff blank would be **if the ballot allowed one**. It does since 2026-12-30 (flagship and exploration version 13, scenario 22): the runoff counts those ballots as blank, and `polity_blank_count.py` now prints one runoff line. **Every figure in this note from a run with a runoff was measured before:** a runoff that now elects someone else changes the rest of its run, so first rounds, turnout and recalls can move too.
 
 ### How often each threshold is reached
 

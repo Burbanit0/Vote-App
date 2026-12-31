@@ -101,7 +101,8 @@ The two existing measurement scripts are used unmodified. One small script, comm
 
 `run.sh`, run with `sh` from `fast_api_voter/`, with the backend's Python. **From version 21 the profile has the setting
 on**, so at a later commit the "off" arm must say so (`SET="--set citizens.orient_issues=false"`), or run it at the commit
-under [Results](#results):
+under [Results](#results). From version 22 the two-round runoff counts some ballots as blank (#1354), so only that commit
+reproduces the results:
 
 ```bash
 set -eu

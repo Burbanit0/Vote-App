@@ -38,7 +38,7 @@ After the last one kept: rerun the three reference runs and publish them again (
 
 > Written before the tests of 2026-12-27. Their results, and what is on now, are in [their page](coalition-rules-tests.md#results).
 > The current readings (2026-12-28, version 19: bills 58% and 63%, re-election 49% and 56% on two blocks of seeds) are in
-> [the realism targets](realism-targets.md#results-at-version-19).
+> [the realism targets](realism-targets.md#results-at-version-19). Later versions have not been read again.
 
 Two groups of settings, both built and off when this was written:
 
