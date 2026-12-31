@@ -8,7 +8,7 @@
 - **À vous de jouer** asks "Guess first (optional)" in the booth, before any result, then says
   right or wrong against the engine's winner (PR #86). Nothing is saved. An anonymous
   `guess_made` event is sent when analytics are set up.
-- **Playground stories:** 11 about who wins, 3 about seats. Each scene changes something and
+- **Playground stories:** 11 about who wins, 3 about seats. Most scenes change something and
   the new result is on screen at once: nobody is asked first. Stories were left for later when
   the booth guess was built.
 - **Playground:** candidates can be dragged and added, and a scenario can be shared by link.
@@ -22,21 +22,23 @@ name opens the next scene and says whether the guess was right. "Next" still wor
 guess.
 
 - Six stories and 17 questions: spoiler, centre squeeze, "It depends who counts", lesser-evil
-  race, the five-winners election (8 candidates) and clones.
+  race, "One electorate, several presidents" (8 candidates) and clones.
 - It asks at every such scene, also when the winner stays the same: asking only when it
   changes would give the answer away.
-- The screen keeps showing the current scene while you guess the next one, so no result has
-  to be hidden anywhere. That is what keeps this small.
+- The map keeps showing the current scene and its winner while you guess the next one. Two
+  places also name what **other** methods elect, which would give away 14 of the 17 answers:
+  the line above the map and, in the eight-candidate story, the result panel's list. Both are
+  hidden while a question is open.
 
-**New:** the question and the verdict line in the story bar (the booth's buttons, reused) and
-their French and English text. No change to the voting engine or the server.
+**New:** the question and the verdict line in the story bar (the booth's buttons, reused),
+that hiding, and the French and English text. No change to the voting engine or the server.
 
 **Stored:** nothing. The guess is forgotten at the next scene. The `guess_made` event would
 also say which story it was.
 
 **Left out:** challenges (next step), scores and leaderboards, guessing while playing freely in
 the Playground, guessing real elections, and the other stories (seats, blank vote, and the four
-where the voters change rather than the rule or the candidates).
+where something else than the rule or the candidates changes).
 
 **Then, challenges:** a goal the app checks on your own electorate, such as "move one
 candidate so that plurality and Condorcet pick different winners". Three of them, ticked when
@@ -45,7 +47,8 @@ met, nothing saved.
 ## How it would be tested
 
 - Component tests on the story player: a question only before a scene with a new rule or new
-  candidates, "Next" skips it, the verdict matches the winner on screen, quitting clears it.
+  candidates, "Next" skips it, no other method's winner is shown while it is open, the verdict
+  matches the winner on screen, quitting clears it.
 - One browser test on a story, on a computer and on a phone: the 8 buttons must fit in the
   phone's story bar (at most 40% of the screen).
 - The buttons work with the keyboard and the verdict is read out by a screen reader.
