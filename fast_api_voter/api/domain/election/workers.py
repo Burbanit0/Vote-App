@@ -850,7 +850,8 @@ def _simulate_pipeline_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
                       f"{blank_count} voter(s) cast blank.",
             },
             "voters":  cont_snap,
-            "metrics": {"blank_rate": round(final_blank, 4), "blank_count": blank_count},
+            # The share that casts blank, as on the results step; not the model's spread.
+            "metrics": {"blank_rate": round(blank_count / len(voters), 4), "blank_count": blank_count},
         })
         prev_snap = cont_snap
 

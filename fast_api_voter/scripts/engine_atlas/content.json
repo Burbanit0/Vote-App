@@ -113,7 +113,7 @@
    }
   },
   {
-   "text": "Run the 16 phases in order (below)",
+   "text": "Run the {phases} phases in order (below)",
    "ref": {
     "file": "run_polity_simulation.py",
     "line": 2278,
@@ -278,7 +278,7 @@
    "modules": [
     {
      "name": "run_polity_simulation.py",
-     "role": "<code>run_simulation</code>, the 14 phases, and the glue between mechanics, journal and checkpoint.",
+     "role": "<code>run_simulation</code>, the {phases} phases, and the glue between mechanics, journal and checkpoint.",
      "calls": [
       "simple_rules.py",
       "llm_behavior_engine.py",
