@@ -1,10 +1,9 @@
 # Truncated ballots and equal ranks: what each engine does today
 
-> **status:** measured; the convention was decided on 2026-12-25 and is built for duels, Borda points, a voter's
-> own tie and the last place. Work order P3-5 of
+> **status:** measured; the convention was decided on 2026-12-25 and is built on both engines. Work order P3-5 of
 > [`WORK_ORDERS_2026-11.md`](../plan/vote-app/WORK_ORDERS_2026-11.md), Phase 3 of
 > [`PLAN_GLOBAL_2026-11.md`](../plan/vote-app/PLAN_GLOBAL_2026-11.md) (2026-11-15). The page says
-> what the two engines do now. The convention they are to follow (question D4) is at the end. **Every table cell is parsed and compared with a test's
+> what the two engines do now. The convention they follow (question D4) is at the end. **Every table cell is parsed and compared with a test's
 > measurement**: `voter-app/src/lib/truncatedBallots.test.ts` (the client's side, and this page) against
 > the fixture `voter-app/src/lib/__fixtures__/truncatedBallots.json`, which
 > `fast_api_voter/scripts/gen_truncated_ballots.py` generates from the backend's own rules and
@@ -30,6 +29,8 @@ other. The two engines treat them differently.
    into ballots by each engine's own way (the backend's `rankings_from_utilities`, the client's
    `computeRanks`), the candidates listed as given and reversed. One electorate only. *Follows the
    listing* says whether reversing the order changes the winner.
+   Then **60 profiles with an unranked candidate**: 3 to 9 ballots drawn from only two or three of
+   A, B, C, D, the four named to the backend as the candidates on offer.
 4. **The "field" probe**: `[[D, B], [C, D], [B, C]]`, a profile on which nobody ranks A.
 5. **A cut score ballot** (five score rules): the backend's `project_ballot` ("rank_truncated", the top
    2 scored 1.0 and 0.5, the rest 0) on seven voters, handed to both engines as the same matrix, a
@@ -44,38 +45,38 @@ other. The two engines treat them differently.
 
 ## The 21 ordinal rules
 
-| Rule | Family | Duel probe: backend elects | client elects | Same? | 60 profiles: engines disagree on | Equal ranks: backend follows the listing | client follows the listing | Same winners? |
-|---|---|---|---|---|---|---|---|---|
-| `plurality` | rank-reading | A | A | yes | 0/60 | no | no | yes |
-| `two_round` | rank-reading | A | A | yes | 0/60 | no | no | yes |
-| `irv` | rank-reading | A | A | yes | 0/60 | no | no | yes |
-| `bucklin` | rank-reading | A | A | yes | 0/60 | no | no | yes |
-| `dowdall` | rank-reading | A | A | yes | 0/60 | no | no | yes |
-| `coombs` | rank-reading | A | A | yes | 0/60 | no | no | yes |
-| `anti_plurality` | veto | A | A | yes | 0/60 | no | no | yes |
-| `borda` | positional | A | A | yes | 0/60 | no | no | yes |
-| `nanson` | positional | A | A | yes | 0/60 | no | no | yes |
-| `baldwin` | positional | A | A | yes | 0/60 | no | no | yes |
-| `condorcet` | pairwise | A | A | yes | 0/60 | no | no | yes |
-| `minimax` | pairwise | A | A | yes | 0/60 | no | no | yes |
-| `schulze` | pairwise | A | A | yes | 0/60 | no | no | yes |
-| `ranked_pairs` | pairwise | A | A | yes | 0/60 | no | no | yes |
-| `kemeny` | pairwise | A | A | yes | 0/60 | no | no | yes |
-| `black` | pairwise | A | A | yes | 0/60 | no | no | yes |
-| `raynaud` | pairwise | A | A | yes | 0/60 | no | no | yes |
-| `benham` | pairwise | A | A | yes | 0/60 | no | no | yes |
-| `river` | pairwise | A | A | yes | 0/60 | no | no | yes |
-| `smith_irv` | pairwise | A | A | yes | 0/60 | no | no | yes |
-| `split_cycle` | pairwise | A | A | yes | 0/60 | no | no | yes |
+| Rule | Family | Duel probe: backend elects | client elects | Same? | 60 profiles: engines disagree on | Unranked candidate, 60 profiles: engines disagree on | Equal ranks: backend follows the listing | client follows the listing | Same winners? |
+|---|---|---|---|---|---|---|---|---|---|
+| `plurality` | rank-reading | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `two_round` | rank-reading | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `irv` | rank-reading | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `bucklin` | rank-reading | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `dowdall` | rank-reading | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `coombs` | rank-reading | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `anti_plurality` | veto | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `borda` | positional | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `nanson` | positional | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `baldwin` | positional | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `condorcet` | pairwise | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `minimax` | pairwise | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `schulze` | pairwise | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `ranked_pairs` | pairwise | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `kemeny` | pairwise | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `black` | pairwise | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `raynaud` | pairwise | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `benham` | pairwise | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `river` | pairwise | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `smith_irv` | pairwise | A | A | yes | 0/60 | 0/60 | no | no | yes |
+| `split_cycle` | pairwise | A | A | yes | 0/60 | 0/60 | no | no | yes |
 
 (`condorcet` is the client's name for Copeland's method, `kemeny` for the backend's `kemeny_young`.)
 
 ## The field probe
 
-| Rule | Backend elects (across seeds) | Client elects | One of them? |
-|---|---|---|---|
-| `anti_plurality` | B, D | D | yes |
-| `coombs` | B, C, D | C | yes |
+| Rule | Backend elects (across seeds) | Backend, default seed | Client elects | Same? |
+|---|---|---|---|---|
+| `anti_plurality` | B, D | D | D | yes |
+| `coombs` | B, C, D | C | C | yes |
 
 ## The other seven rules
 
@@ -148,11 +149,16 @@ however many say nothing. On `[[A, B], [C]]`, A beats B once, A beats C once, an
 Minimax weighs a defeat by its margin on both sides. Black and Split Cycle fall back on Borda, counted
 as above.
 
-**The field.** By default the backend reads the candidates off the ballots: a candidate that no ballot
-ranks is not in the field, unless the caller names the candidates. The client counts all `m`. The
-measurements here name all four to the backend, so on the field probe A can be vetoed like any
-candidate a ballot leaves out, and neither engine elects it. The seeds move the backend's winner there:
-the lot also draws ties between candidates.
+**The field.** The candidates on offer, so one that no ballot ranks is in the count and can win. The
+client counts all `m`. A backend rule cannot know who was on offer unless its caller says so
+(`candidates=`): without that, it reads the field off the ballots. Naming the field matters to the
+seven rules that take it. Borda, Nanson, Baldwin, Black and Split Cycle count points over it.
+Anti-plurality and Coombs can elect a candidate nobody ranks, and are the only rules that can
+(Coombs only when every ranked candidate is eliminated before it). The other fourteen give such a
+candidate no first place and no duel won, so they take no field. Polity's election tally names its
+nominees; no other caller in the app hands one of the seven short ballots. On the field probe A can
+be vetoed like any candidate a ballot leaves out, and neither engine elects it. The seeds move the
+backend's winner there: the lot also draws ties between candidates.
 
 **Equal ranks.** Neither engine's rules ever see a tie: both turn equal utilities into a strict ranking
 first, and both order a voter's own tie by one lot, seeded with the voter's index (the backend since
@@ -166,9 +172,8 @@ These were the disagreements work order P3-6 (one convention) waited on. **Answe
 2, points by the field; 3, the candidates on offer; 4, a client twin of the backend's per-voter lot;
 5, no truncated ballots in the live playground for now. Asked separately the same day: in
 anti-plurality and Coombs, a short ballot's last place goes to one of the unranked candidates, drawn
-by the voter's lot. P3-6 lands this in steps: duels, points (1 and 2), voter ties (4) and the last
-place follow it, the field (3) does not yet. The tables above show
-the engines as they are. The questions below are as they were asked, before those answers.
+by the voter's lot. P3-6 landed this in steps and both engines now follow all of it. The tables above
+show the engines as they are. The questions below are as they were asked, before those answers.
 
 1. **A candidate a ballot leaves out, in a duel.** Below every ranked candidate and no duel between two
    unranked ones (the backend)? Or abstention for both? The client's reading depends on the listing,
