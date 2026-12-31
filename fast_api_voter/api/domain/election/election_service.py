@@ -36,14 +36,14 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from api.engine.constants import DEFAULT_ISSUES
-from api.domain.election._electorate import _apply_blank_contagion
+from api.domain.election._electorate import _apply_blank_contagion, _apply_rule_to_entry
 from api.domain.election._helpers import (
     SINGLE_WINNER_CAP,
     build_candidate_from_xy,
     inter_method_agreement,
     parse_optional_election_configs,
 )
-from api.engine.utils.blank_vote_rules import BlankVoteRule, apply_blank_rule
+from api.engine.utils.blank_vote_rules import BlankVoteRule
 from api.engine.utils.campaign_dynamics import simulate_campaign
 from api.engine.utils.demographic_data import _seeded_rng_pair
 from api.engine.utils.information_model import apply_information_asymmetry
@@ -201,20 +201,17 @@ def simulate(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
 
     methods_out: Dict[str, Any] = {}
     for method_name, md in methods_data.items():
-        winner = md.get("winner")
         entry: Dict[str, Any] = {
-            "winner":               winner,
+            "winner":               md.get("winner"),
             "bayesian_regret":      md.get("bayesian_regret"),
             "majority_satisfaction": md.get("majority_satisfaction"),
             "condorcet_consistent": md.get("condorcet_consistent"),
             "lot_draws":            md.get("lot_draws"),
         }
         if blank_enabled:
-            rule_result = apply_blank_rule(
-                winner=winner, blank_pct=blank_pct, rule=blank_rule
-            )
-            entry["winner_with_blank"]  = rule_result.get("winner")
-            entry["blank_triggered"]    = rule_result.get("blank_triggered", False)
+            _apply_rule_to_entry(entry, blank_pct, blank_rule)
+            # This route's name for it: its table shows both counts side by side.
+            entry["winner_with_blank"] = entry.pop("winner_after_rule")
         methods_out[method_name] = entry
 
     # ── 9. Build voter snapshot for ideology map ──────────────────────

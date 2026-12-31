@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { useElection } from '../../../stores/useElectionStore';
 import { ElectionResult } from '../../../services/electionApi';
 import { HISTORICAL_SCENARIOS } from '../../../data/historicalScenarios';
+import { isInvalidated } from '../../../lib/blankVote';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -147,7 +148,8 @@ const HistoricalReferencePanel: React.FC<Props> = ({ result }) => {
                 <tbody>
                   {CORE_METHODS.map((method) => {
                     const md = result.methods[method];
-                    const simWin = md?.winner ?? '—';
+                    const counted = md?.winner ?? '—';
+                    const simWin = md && isInvalidated(md) ? t('divergence.invalidated') : counted;
                     const sameAs = simWin === data.real_result.winner;
                     return (
                       <tr key={method} className="[&>td]:border [&>td]:border-border [&>td]:p-1.5">
