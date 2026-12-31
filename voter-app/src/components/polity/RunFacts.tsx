@@ -41,6 +41,9 @@ const RunFacts: React.FC = () => {
   };
   const engine = engines[run?.engine ?? ''] ?? '—';
   const progress = run ? unfinished(run) : null;
+  const ending = run?.ended
+    ? t('runFacts.bankrupt')
+    : progress && t('runFacts.unfinished', progress);
 
   return (
     <dl
@@ -59,13 +62,7 @@ const RunFacts: React.FC = () => {
           count: completedYears(overview.last_tick, overview.ticks_per_year),
         })} · ${t('runFacts.ticks', { count: overview.last_tick + 1 })}`}
       />
-      {progress && (
-        <Fact
-          testId="polity-fact-status"
-          label={t('runFacts.status')}
-          value={t('runFacts.unfinished', progress)}
-        />
-      )}
+      {ending && <Fact testId="polity-fact-status" label={t('runFacts.status')} value={ending} />}
       <Fact testId="polity-fact-engine" label={t('runFacts.engine')} value={engine} />
       <Fact testId="polity-fact-votes" label={t('runFacts.votes')} value={votes} />
       <Fact

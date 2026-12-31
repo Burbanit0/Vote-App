@@ -188,10 +188,18 @@ def _issues_named(run_dir: Path) -> bool:
         return False
 
 
+def _bankruptcy_debt(run_dir: Path) -> float | None:
+    try:
+        return float(json.loads((run_dir / "config.json").read_text(encoding="utf-8"))["budget"]["bankruptcy_debt"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def load_run(run_dir: Path) -> LoadedRun:
     view = RunView.load(run_dir)
     frames = frames_for(run_dir, view.events, view.snapshots)
-    return LoadedRun(view=view, frames=frames, macro=build_macro(view.events, frames.population, view.last_tick),
+    macro = build_macro(view.events, frames.population, view.last_tick, _bankruptcy_debt(run_dir))
+    return LoadedRun(view=view, frames=frames, macro=macro,
                      parties=_parties(run_dir, frames, view.events), issues_named=_issues_named(run_dir))
 
 

@@ -75,7 +75,7 @@ def list_polity_runs(context: ExplorerContext) -> Body:
         runs.append({
             "key": entry.key, "label": entry.label, "relative_path": entry.relative_path, "run_id": str(record["run_id"]),
             "generation": str(record["generation"]),
-            **{field: _as_str(record.get(field)) for field in ("engine", "outcome")},
+            **{field: _as_str(record.get(field)) for field in ("engine", "outcome", "ended")},
             **{field: _as_int(record.get(field)) for field in (
                 "population", "years", "seed", "ticks_reached", "ticks_planned")},
         })
@@ -166,6 +166,7 @@ def _story(loaded: LoadedRun) -> dict[str, Any]:
             {**_plain(p), "seats": [{"party_id": k, "seats": v} for k, v in sorted(p.seats.items())]}
             for p in macro.legislative
         ],
+        "budget": None if macro.budget is None else _plain(macro.budget),
     }
 
 

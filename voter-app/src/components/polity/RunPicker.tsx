@@ -21,6 +21,7 @@ const RunPicker: React.FC = () => {
       // A path's slashes would come out as &#x2F;. React escapes the option's text itself.
       interpolation: { escapeValue: false },
     });
+    if (run.ended) return `${text} · ⚠ ${t('runFacts.bankrupt')}`;
     const progress = unfinished(run);
     return progress ? `${text} · ⚠ ${t('runFacts.unfinished', progress)}` : text;
   };
