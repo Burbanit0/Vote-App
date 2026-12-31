@@ -43,7 +43,7 @@ interface Options {
  * reload does not apply the link over what they do next.
  *
  * `sharedLink` is null until a link has been opened, then what the notice needs; `opened` counts
- * the links opened, for what must end when one is (a story).
+ * the times it replaced the scenario on screen, for what must end then (a story).
  */
 export function useScenarioLink(options: Options) {
   const [previous, setPrevious] = React.useState<Previous | null>(null);
@@ -83,14 +83,12 @@ export function useScenarioLink(options: Options) {
       );
       track('scenario_link_opened');
       // A story playing now ends: what the link replaces is the visitor's own, not the story's.
-      releaseSettings();
+      const borrowed = releaseSettings();
       const { config, playground, scenarioMeta } = useElectionStore.getState();
       const { leaderRule, activeMoment, lens, setLeaderRule } = latest.current;
+      const view = borrowed ?? { rule: leaderRule, moment: activeMoment, lens };
       // The first link keeps what the visitor had; a second one must not replace it with the first.
-      setPrevious(
-        (p) =>
-          p ?? { config, scenarioMeta, playground, rule: leaderRule, moment: activeMoment, lens }
-      );
+      setPrevious((p) => p ?? { config, scenarioMeta, playground, ...view });
       put(link.config, link.playground);
       setLeaderRule(link.rule);
       go(link.moment, link.lens);
@@ -106,6 +104,9 @@ export function useScenarioLink(options: Options) {
       previous
         ? {
             restore: () => {
+              // A story playing now ends here too, or what is put back would not be saved.
+              releaseSettings();
+              setOpened((n) => n + 1);
               put(previous.config, previous.playground);
               // `setConfig` forgets the named scenario (its name and what it shows): put it back.
               useElectionStore.setState({ scenarioMeta: previous.scenarioMeta });

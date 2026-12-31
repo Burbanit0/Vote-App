@@ -32,8 +32,6 @@ import {
   releaseSettings,
   type PlaygroundMode,
 } from '../../stores/useElectionStore';
-import type { Rule } from '../../lib/playgroundVoting';
-import type { MomentId } from '../../lib/journeyTypes';
 
 // StoryPlayer — the "histoires" surface. A story is scripted data (lib/stories.ts);
 // this component is the thin player that applies each beat's patch through the SAME
@@ -59,11 +57,6 @@ const ICONS: Record<string, LucideIcon> = {
   ThumbsUp,
 };
 
-interface Snapshot {
-  rule: Rule;
-  moment: MomentId;
-}
-
 const StoryPlayer: React.FC = () => {
   // Only the store + journey slices: a story patches settings, the rule and
   // the moment, never live spatial data -- so it isn't re-rendered by every
@@ -75,7 +68,6 @@ const StoryPlayer: React.FC = () => {
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [active, setActive] = React.useState<Story | null>(null);
   const [stepIdx, setStepIdx] = React.useState(0);
-  const snapshot = React.useRef<Snapshot | null>(null);
   // One completion event per playthrough, however often the user scrubs the end.
   const completed = React.useRef(false);
 
@@ -85,7 +77,7 @@ const StoryPlayer: React.FC = () => {
   const applyStep = (story: Story, idx: number) => {
     const step: StoryStep = story.steps[idx];
     if (idx === 0) {
-      ctx.setConfig(DEFAULT_CONFIG);
+      ctx.setConfig({ description: undefined, phenomenon: undefined, ...DEFAULT_CONFIG });
       ctx.setPlayground({ ...DEFAULT_PLAYGROUND, mode: story.mode });
     }
     if (step.mode) ctx.setMode(step.mode);
@@ -96,11 +88,7 @@ const StoryPlayer: React.FC = () => {
   };
 
   const start = (story: Story) => {
-    holdSettings();
-    snapshot.current = {
-      rule: ctx.leaderRule,
-      moment: ctx.activeMoment,
-    };
+    holdSettings({ rule: ctx.leaderRule, moment: ctx.activeMoment, lens: ctx.lens });
     setActive(story);
     setStepIdx(0);
     setPickerOpen(false);
@@ -124,19 +112,23 @@ const StoryPlayer: React.FC = () => {
   // instrument too. `keepMode` overrides that for the one case where it would be
   // wrong: the user flipped the Dirigeant/Assemblée toggle themselves.
   const quit = (keepMode?: PlaygroundMode) => {
-    releaseSettings();
+    const view = releaseSettings();
     if (keepMode) ctx.setMode(keepMode);
-    const s = snapshot.current;
-    if (s) {
-      ctx.setLeaderRule(s.rule);
-      ctx.setActiveMoment(s.moment);
+    // Nothing held: a scenario link has taken the instrument, and its rule and moment stay.
+    if (view) {
+      ctx.setLeaderRule(view.rule);
+      ctx.setActiveMoment(view.moment);
     }
-    snapshot.current = null;
     setActive(null);
   };
 
   // Leaving the page ends the story without Quit. (A reload needs nothing: see holdSettings.)
-  React.useEffect(() => releaseSettings, []);
+  React.useEffect(
+    () => () => {
+      releaseSettings();
+    },
+    []
+  );
 
   // Switching instrument abandons the story it was narrating — its beats describe
   // the other mode. The sandbox comes back, but on the mode the user just picked.
@@ -144,8 +136,8 @@ const StoryPlayer: React.FC = () => {
     if (active && active.mode !== ctx.mode) quit(ctx.mode);
   }, [ctx.mode]);
 
-  // A scenario link opened mid-story replaces the sandbox the story narrates: the story ends and
-  // the link's scenario stays (`quit` is not called, so nothing is restored over it). The render in which a story itself
+  // A scenario link opened mid-story (or the way back from one) replaces the sandbox the story
+  // narrates: the story ends and that scenario stays (nothing is restored over it). The render in which a story itself
   // began does not count, whatever else changed in it, hence "was active before this render".
   const wasActive = React.useRef(false);
   React.useEffect(() => {

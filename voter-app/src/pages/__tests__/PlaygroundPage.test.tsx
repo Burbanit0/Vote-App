@@ -941,21 +941,46 @@ describe('PlaygroundPage — a story leaves the visitor’s own settings alone',
     expect(snapshot()).toEqual(mine);
   });
 
-  it('“Back to my scenario” after a link opened mid-story gives the visitor’s own', () => {
-    const mine = own();
-    renderPage();
-    start('paradox');
+  const openLink = (mode: 'leader' | 'parliament' = 'leader') =>
     act(() => {
       window.location.hash = scenarioHash({
         config: DEFAULT_CONFIG,
-        playground: DEFAULT_PLAYGROUND,
+        playground: { ...DEFAULT_PLAYGROUND, mode },
         rule: 'borda',
-        moment: 'method',
+        moment: 'strategy',
         lens: 'winner',
       });
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
+  const onMoment = (id: string) =>
+    expect(screen.getByTestId(`moment-${id}`)).toHaveAttribute('aria-checked', 'true');
+
+  it('“Back to my scenario” after a link opened mid-story gives the visitor’s own', () => {
+    const mine = own();
+    renderPage();
+    start('monotonie');
+    openLink();
     fireEvent.click(screen.getByTestId('shared-scenario-restore'));
     expect(snapshot()).toEqual(mine);
+    onMoment('electorate'); // not the story's moment
+  });
+
+  it('“Back to my scenario” during a story ends it, and what it puts back is saved', () => {
+    const mine = own();
+    renderPage();
+    openLink();
+    start('paradox');
+    fireEvent.click(screen.getByTestId('shared-scenario-restore'));
+    expect(screen.queryByTestId('story-bar')).not.toBeInTheDocument();
+    expect(snapshot()).toEqual(mine);
+    expect(stored()).toMatchObject(mine.playground);
+  });
+
+  it('a link to the other mode, opened mid-story, keeps its own moment', () => {
+    renderPage();
+    start('paradox');
+    openLink('parliament');
+    expect(screen.queryByTestId('story-bar')).not.toBeInTheDocument();
+    onMoment('strategy');
   });
 });

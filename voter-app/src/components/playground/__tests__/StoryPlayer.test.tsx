@@ -28,6 +28,7 @@ const ctxFixture = () => ({
   linkOpens: ctxState.linkOpens,
   leaderRule: 'borda',
   activeMoment: 'campaign',
+  lens: 'winner',
   setConfig,
   setPlayground,
   setMode,
