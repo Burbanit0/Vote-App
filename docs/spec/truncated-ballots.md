@@ -119,6 +119,11 @@ That step is not measured on this page.
 top (Coombs also from its last place, below), and a short ballot ends where it ends. The engines agree on the
 duel probe and on all 60 profiles.
 
+**The Blank in a two-round runoff.** A ballot that ranks the candidate named `Blank` above both finalists
+counts for neither of them, on both engines (backend `get_two_round_winner`, client `runoffCounts`);
+when the Blank is itself a finalist it is counted like one. The finalist with more votes wins, however
+many ballots counted as blank. A ballot that ranks no Blank is counted as before.
+
 **The last place** (anti-plurality, Coombs). A ballot that ranks every candidate has its last ranked
 one. A short ballot's last place goes to one of the candidates it leaves out, drawn by the voter's own
 lot: each engine reads the ballot as its ranked candidates, then the others in that voter's lot order

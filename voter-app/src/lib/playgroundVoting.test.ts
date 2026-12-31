@@ -3,6 +3,7 @@ import { drawName } from './tieLot';
 import {
   ruleWinner,
   ruleWinnerFromRanks,
+  runoffCounts,
   condorcetWinnerIdx,
   fieldWinnerName,
   winRegionGrid,
@@ -1240,5 +1241,25 @@ describe('computeRanks without names', () => {
     ]).map((r) => r[0]);
 
     expect(new Set(firsts)).toEqual(new Set([0, 1]));
+  });
+});
+
+describe('two-round: the Blank in the runoff (get_two_round_winner)', () => {
+  const names = ['A', 'B', 'Blank', 'C'];
+  const [A, B, X, C] = [0, 1, 2, 3];
+  const times = (n: number, r: number[]) => Array.from({ length: n }, () => r);
+  // A leads round one 4 to 3; C's two voters rank the Blank above A and B, and prefer B to A.
+  const ranks = [...times(4, [A, B, X, C]), ...times(3, [B, A, X, C]), ...times(2, [C, X, B, A])];
+
+  it('counts a ballot that ranks the Blank above both finalists for neither', () => {
+    // Counted for the finalist placed higher, the two C ballots would give B the runoff, 5 to 4.
+    expect(ruleWinnerFromRanks(ranks, 4, 'two_round', undefined, ['A', 'B', 'no', 'C'])).toBe(B);
+    expect(ruleWinnerFromRanks(ranks, 4, 'two_round', undefined, names)).toBe(A);
+    expect(runoffCounts(ranks, A, B, names)).toEqual([4, 3, 0, 0]);
+  });
+
+  it('counts the Blank like any finalist when it is one', () => {
+    const r = [...times(4, [X, A, B]), ...times(3, [A, X, B]), ...times(2, [B, X, A])];
+    expect(runoffCounts(r, 2, 0, ['A', 'B', 'Blank'])).toEqual([3, 0, 6]);
   });
 });

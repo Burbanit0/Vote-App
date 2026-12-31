@@ -169,6 +169,31 @@ function winPlurality(ranks: number[][], m: number, names: readonly string[]): n
   return bestIndex(pluralityCounts(ranks, new Array(m).fill(true), m), names);
 }
 
+/** The candidate that stands for the blank vote, as the backend names it. */
+export const BLANK_NAME = 'Blank';
+
+/** Second-round votes for finalists `a` and `b`, per candidate index. A ballot that ranks the Blank
+ * above both counts for neither, unless the Blank is one of them (get_two_round_winner). */
+export function runoffCounts(
+  ranks: number[][],
+  a: number,
+  b: number,
+  names: readonly string[]
+): number[] {
+  const blank = names.indexOf(BLANK_NAME);
+  const counts: number[] = new Array(names.length).fill(0);
+  for (const r of ranks) {
+    for (const i of r) {
+      if (i === a || i === b) {
+        counts[i]++;
+        break;
+      }
+      if (i === blank) break;
+    }
+  }
+  return counts;
+}
+
 function winTwoRound(ranks: number[][], m: number, names: readonly string[]): number {
   const counts = pluralityCounts(ranks, new Array(m).fill(true), m);
   const total = ranks.length;
@@ -180,20 +205,9 @@ function winTwoRound(ranks: number[][], m: number, names: readonly string[]): nu
     counts.map((v, i) => (i === a ? -Infinity : v)),
     names
   );
-  let av = 0;
-  let bv = 0;
-  for (const r of ranks) {
-    for (const i of r) {
-      if (i === a) {
-        av++;
-        break;
-      }
-      if (i === b) {
-        bv++;
-        break;
-      }
-    }
-  }
+  const counts2 = runoffCounts(ranks, a, b, names);
+  const av = counts2[a];
+  const bv = counts2[b];
   // A second-round tie goes to the lot over the two names, not to who led round one
   // (Lot 4.3: `av >= bv ? a : b` used to silently favour the round-one leader) nor to the
   // lowest index: it matches get_two_round_winner.

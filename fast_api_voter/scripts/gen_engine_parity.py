@@ -706,6 +706,21 @@ def generate_exhaustive_maximin_scenarios() -> list[dict]:
     return scenarios
 
 
+def generate_blank_runoff_scenarios() -> list[dict]:
+    """Two-round only, over a field that holds the Blank: in the runoff a ballot that ranks it above both
+    finalists counts for neither. No other block names a candidate "Blank". Raw winners, ties included (both
+    engines draw over the names), from its own stream, so no other block's ballots move."""
+    rng = random.Random(f"{SEED}:blank-runoff")
+    cands = ["Ann", "Bea", "Cat", "Blank"]
+    scenarios: list[dict[str, Any]] = []
+    for _ in range(300):
+        ballots = [rng.sample(cands, len(cands)) for _ in range(rng.randint(3, 25))]
+        scenarios.append({"candidates": cands, "ballots": ballots, "winners": {"two_round": get_two_round_winner(ballots)}})
+    moved = sum(sc["winners"]["two_round"] != get_two_round_winner(sc["ballots"], "") for sc in scenarios)
+    assert moved >= 20, f"only {moved} of these profiles depend on how the Blank is counted in the runoff"
+    return scenarios
+
+
 def main() -> None:
     rng = random.Random(SEED)
     scenarios = []
@@ -781,6 +796,7 @@ def main() -> None:
     exhaustive_approval_scenarios = generate_exhaustive_approval_scenarios()
     exhaustive_mj_scenarios = generate_exhaustive_majority_judgment_scenarios()
     exhaustive_maximin_scenarios = generate_exhaustive_maximin_scenarios()
+    blank_runoff_scenarios = generate_blank_runoff_scenarios()
 
     payload = {
         "_generatedBy": "fast_api_voter/scripts/gen_engine_parity.py",
@@ -800,6 +816,7 @@ def main() -> None:
         "exhaustiveApprovalScenarios": exhaustive_approval_scenarios,
         "exhaustiveMajorityJudgmentScenarios": exhaustive_mj_scenarios,
         "exhaustiveMaximinScenarios": exhaustive_maximin_scenarios,
+        "blankRunoffScenarios": blank_runoff_scenarios,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
