@@ -20,7 +20,7 @@ let sc,P,vw=1,vh=1,sc1=1,labs={},balls,held,ring,seats,cham,tok,flaps={},bars={}
 const V=(x,y,z)=>new T.Vector3(x,y,z),col=v=>api.colourOf(v),mix=(a,b,t)=>a.clone().lerp(b,t),W=()=>api.why(),std=(c,r=.7,m=0,o={})=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,...o});
 function slab(w,d,h,r=.2){const s=new T.Shape(),b=.04,x=w/2-b,z=d/2-b;r=Math.min(r,x,z);s.moveTo(-x+r,-z).lineTo(x-r,-z).quadraticCurveTo(x,-z,x,-z+r).lineTo(x,z-r).quadraticCurveTo(x,z,x-r,z).lineTo(-x+r,z).quadraticCurveTo(-x,z,-x,z-r).lineTo(-x,-z+r).quadraticCurveTo(-x,-z,-x+r,-z);return new T.ExtrudeGeometry(s,{depth:Math.max(.01,h-2*b),bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:2,curveSegments:8}).translate(0,0,b).rotateX(-PI/2)}
 const slot=(n,k)=>{const[x,z,c,r,s,f]=P[n],i=f?k/r|0:k%c,j=f?k%r:k/c|0;return[x+(i+.5)*s,z+(j+.5)*s]};
-const px=(x,y,z)=>[(x-P.W/2)*sc1+vw/2,((z-P.H/2)*SE-y*CE)*sc1+vh/2];
+const px=(x,y,z)=>[(x-atx)*sc1*zm+vw/2,((z-atz)*SE-y*CE)*sc1*zm+vh/2];
 const mesh=(g,m,x=0,y=0,z=0,sh=1)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=!!sh;o.receiveShadow=true;sc.add(o);return o};
 
 function build(){
@@ -111,7 +111,7 @@ function frame(dt,moving){if(moving)busy=3;if(busy<=0)return;busy--;getPlan();dr
  if(p.E){const B=raceSlots();B.ids.forEach((c,k)=>{let n=c===-2?B.n[k]:p.E.votes?B.n[k]:'';if(ph===RACE&&(f<.16||p.E.votes&&f<.4))n=p.E.votes?Array.from({length:N},(_,i)=>i).filter(i=>(p.E.votes[i]??-2)===c&&f>=.14+i*.26/N).length:c===-2?0:'';const l=labs['#'+k];if(l&&l.n!==n){l.n=n;l.e.querySelector('i').textContent=n}l?.e.classList.toggle('won',!!(el0&&c===p.E.win))})}
  law(ph,f);
  if(who!==null){const q0=pos[who];ring.visible=who!==p.q.h||ph===RACE;ring.position.set(q0[0],.13,q0[2])}else ring.visible=false;
- R.render(sc,cam);if(live)busy=Math.max(busy,2);fresh=false}
+ if(fol)aim(pos[who][0],pos[who][2]);R.render(sc,cam);if(live)busy=Math.max(busy,2);fresh=false}
 let seatKey='';
 function law(ph,f){const p=plan,b=P.bill,S=api.S(),B=p.bills,on=ph===LAW&&B.length,k=on?Math.min(B.length-1,f*B.length|0):ph>LAW?B.length-1:-1,u=on?clamp(f*B.length-k):1,cur=B[k],done=ph>LAW;
  const st=cur?cur[1]:[],vote=st.find(x=>x[1]==='voted'),rev=st.find(x=>x[1]==='reviewed'),en=st.find(x=>x[1]==='enacted'),bk=st.find(x=>x[1]==='blocked'),sv=vote&&u>.3,sr=rev&&u>.58,yes=sv?vote[5]:null,sz=P===LAY.wide?1:.95;
@@ -127,10 +127,15 @@ function law(ph,f){const p=plan,b=P.bill,S=api.S(),B=p.bills,on=ph===LAW&&B.leng
 /* ── following one citizen ── */
 function drawTrail(){for(const o of[...trail.children]){o.geometry.dispose();o.material.dispose();trail.remove(o)}if(who===null)return;const o=getPlan().b[who];if(o.end==='home')return;const p=[...o.p];const m=std(col('var(--petrol)'),.5,0);for(let i=1;i<p.length;i++){const[a,b]=[p[i-1],p[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.01)continue;const c=new T.Mesh(new T.BoxGeometry(.12,.05,l+.1),m);c.position.set((a[0]+b[0])/2,.055,(a[1]+b[1])/2);c.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);trail.add(c)}}
 let trailKey='';const follow=()=>{const k=who+planKey;if(k!==trailKey){trailKey=k;drawTrail()}};
-function size(){const b=host.getBoundingClientRect(),w=b.width;if(!w)return;const n=w>=820?LAY.wide:LAY.tall,ch=n!==P;vw=w;P=n;sc1=Math.min(w/(P.W+.3),P===LAY.tall?26:99);vh=Math.round(P.H*SE*sc1+(P===LAY.wide?14:18));el.style.height=vh+'px';tags.style.height=vh+'px';R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(vw,vh,false);if(ch||!sc){planKey='';build()}Object.assign(cam,{left:-vw/2/sc1,right:vw/2/sc1,top:vh/2/sc1,bottom:-vh/2/sc1});cam.position.set(P.W/2,SE*60,P.H/2+CE*60);cam.lookAt(P.W/2,0,P.H/2);cam.updateProjectionMatrix();placeAll();busy=4}
+/* ── the view: zm times the whole board, centred on (atx,atz) and held inside it ── */
+let zm=1,atx=0,atz=0,fol=false;const fit=(v,size)=>Math.max(size/2/zm,Math.min(size-size/2/zm,v));
+function aim(x=atx,z=atz,force){x=fit(x,P.W);z=fit(z,P.H);if(!force&&Math.abs(x-atx)+Math.abs(z-atz)<.005)return;atx=x;atz=z;const s=sc1*zm;Object.assign(cam,{left:-vw/2/s,right:vw/2/s,top:vh/2/s,bottom:-vh/2/s});cam.position.set(atx,SE*60,atz+CE*60);cam.lookAt(atx,0,atz);cam.updateProjectionMatrix();placeAll();busy=4}
+const tell=()=>api.onFollow(fol,who!==null);
+function view(k,f){zm=Math.max(1,Math.min(3,k));fol=f&&zm>1&&who!==null;aim(fol?pos[who][0]:atx,fol?pos[who][2]:atz,true);tell()}
+function size(){const b=host.getBoundingClientRect(),w=b.width;if(!w)return;const n=w>=820?LAY.wide:LAY.tall,ch=n!==P;vw=w;P=n;sc1=Math.min(w/(P.W+.3),P===LAY.tall?26:99);vh=Math.round(P.H*SE*sc1+(P===LAY.wide?14:18));el.style.height=vh+'px';tags.style.height=vh+'px';R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(vw,vh,false);if(ch||!sc){planKey='';build()}if(ch){zm=1;fol=false;tell()}aim(atx,atz,true)}
 let dn=null;el.onpointerdown=e=>dn=[e.clientX,e.clientY];el.onpointerup=e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>9)return;const b=el.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let m=e.pointerType==='mouse'?16:24,o=null;for(let i=0;i<N;i++){const q=pos[i],[a,c]=px(q[0],.2+q[1],q[2]),d=Math.hypot(a-x,c-y);if(d<m&&!(i===plan.q.h&&api.phase()[0]!==RACE)){m=d;o=i}}api.pickCitizen(o)};
-el.onpointermove=e=>{if(e.pointerType!=='mouse')return;const b=el.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let h=null;for(let i=0;i<N;i++){const q=pos[i],[a,c]=px(q[0],.2+q[1],q[2]);if(Math.hypot(a-x,c-y)<10){h=i;break}}el.style.cursor=h===null?'default':'pointer';el.title=h===null?'':'Citizen '+h};
+el.onpointermove=e=>{if(e.pointerType!=='mouse')return;if(e.buttons&&dn&&zm>1){if(fol){fol=false;tell()}aim(atx-e.movementX/(sc1*zm),atz-e.movementY/(sc1*zm*SE))}const b=el.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let h=null;for(let i=0;i<N;i++){const q=pos[i],[a,c]=px(q[0],.2+q[1],q[2]);if(Math.hypot(a-x,c-y)<10){h=i;break}}el.style.cursor=h===null?'default':'pointer';el.title=h===null?'':'Citizen '+h};
 size();
-return{update(){busy=3},frame(dt,m){follow();frame(dt,m)},size,act(){},select(){},begin(){},put(){},go(){},setFollow(){},path(){},zoom(){},get view(){return'all'},get follow(){return false},rebuild(){build();placeAll();trailKey=''},who(i){who=i;trailKey='';busy=4},
+return{update(){busy=3},frame(dt,m){follow();frame(dt,m)},size,act(){},select(){},begin(){},put(){},go(){view(1,false)},setFollow(v){view(v?Math.max(2,zm):1,v)},path(){},zoom(f){view(zm/f,fol)},get view(){return'all'},get follow(){return fol},rebuild(){build();placeAll();trailKey=''},who(i){who=i;trailKey='';busy=4;if(i===null&&fol)view(1,false);else tell()},
  dur(ph,n){const p=getPlan();if(ph===CHECK)return p.q.h<0?.4:p.q.v?14:10;if(ph===RACE&&p.E)return 8;if(ph===LAW&&p.bills.length)return 4.2*p.bills.length;return n?.55:.05},
  counts:()=>({...cnt}),plan:()=>getPlan(),info:()=>({calls:R.info.render.calls,tris:R.info.render.triangles}),destroy(){R.dispose();R.forceContextLoss();el.remove();tags.remove()}}};
