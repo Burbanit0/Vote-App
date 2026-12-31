@@ -48,6 +48,14 @@ const pgEn: PlaygroundKeys = {
     next: 'Next →',
     prev: '← Back',
     restart: '↻ Replay',
+    guess: {
+      askRule: 'Next scene: counted with {{rule}}. Who wins?',
+      askField: 'Next scene: the candidates change, counted with {{rule}}. Who wins?',
+      hit: 'Right: {{winner}} wins.',
+      miss: 'You said {{guess}}. {{winner}} wins.',
+      hidden:
+        'Hidden while a guess is open, so the answer does not show. Guess, or press “Next”, to move on.',
+    },
     spoiler: {
       title: 'The spoiler effect',
       tagline: 'A third candidate who cannot win can still decide who does.',

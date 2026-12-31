@@ -64,6 +64,15 @@ const pgPseudo: PlaygroundKeys = {
     next: '⟦Súíváñt~~~ →~⟧',
     prev: '⟦←~ Préçédéñt~~~~⟧',
     restart: '⟦↻~ Réjóúér~~~⟧',
+    guess: {
+      askRule: '⟦Sçèñé~~ súíváñté~~~ :~ déçómpté~~~ «~ {{rule}} ».~ Qúí~~ l’émpórté~~~~ ?~⟧',
+      askField:
+        '⟦Sçèñé~~ súíváñté~~~ :~ lés~~ çáñdídáts~~~~ çháñgéñt,~~~~ déçómpté~~~ «~ {{rule}} ».~ Qúí~~ l’émpórté~~~~ ?~⟧',
+      hit: '⟦Bíéñ~~ vú~ :~ {{winner}} l’émpórté.~~~~⟧',
+      miss: '⟦Vóús~~ ávíéz~~ dít~~ {{guess}}.~ C’ést~~ {{winner}} qúí~~ l’émpórté.~~~~⟧',
+      hidden:
+        '⟦Másqúé~~~ táñt~~ qú’úñé~~~ qúéstíóñ~~~ ést~~ óúvérté,~~~ póúr~~ ñé~ pás~~ dóññér~~~ lá~ répóñsé.~~~ Répóñdéz,~~~~ óú~ pásséz~~~ ávéç~~ «~ Súíváñt~~~ ».~⟧',
+    },
     spoiler: {
       title: '⟦L’éffét~~~ spóílér~~~⟧',
       tagline:

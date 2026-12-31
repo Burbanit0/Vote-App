@@ -91,7 +91,7 @@ const WinnerStrip: React.FC = () => {
   const { t } = useTranslation('playground');
   const { ruleLabels } = useVotingLabels();
   const { mode, behavior, prefSource } = useStoreCtx();
-  const { leaderRule } = useJourneyCtx();
+  const { leaderRule, guessOpen } = useJourneyCtx();
   const { expressedVoters, leaderCandidates } = useInstrumentCtx();
   const { strategicOutcome } = useScorecardCtx();
   const { enabledRules } = useMethodSelection();
@@ -212,7 +212,7 @@ const WinnerStrip: React.FC = () => {
           </span>
         </span>
       )}
-      {otherRules.length > 0 && (
+      {otherRules.length > 0 && !guessOpen && (
         <span
           data-testid="winner-strip-others"
           data-rules={otherRules.join(',')}
@@ -242,7 +242,7 @@ const WinnerStrip: React.FC = () => {
       <LotDraws draws={shownDraws} className="m-0 basis-full text-[0.8rem] font-bold" />
       {/* The draws behind the other methods' winners named above. */}
       <OtherLotDraws
-        rules={shownRules}
+        rules={guessOpen ? [] : shownRules}
         lots={lots}
         // Those winners are sincere counts: a strategic draw above does not tell theirs.
         told={strategic ? [] : draws}

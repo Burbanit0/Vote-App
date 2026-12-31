@@ -157,6 +157,9 @@ export interface LeaderCanvasProps {
    * with the Strategy moment's selector. Default: auto (any beneficial lie), 0.2. */
   manipTactic?: 'auto' | 'compromise' | 'burying';
   manipShare?: number;
+  /** A story's guess is open: drop what tells another method's winner (the Condorcet ring and
+   * the criteria table of the criteria lens). */
+  hideOtherResults?: boolean;
 }
 
 const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
@@ -179,6 +182,7 @@ const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
   strategicOutcome,
   manipTactic = 'auto',
   manipShare = MANIP_BLOC_SHARE,
+  hideOtherResults = false,
 }) => {
   const { t, i18n } = useTranslation('playground');
   const { ruleLabels } = useVotingLabels();
@@ -253,9 +257,9 @@ const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
   // two must not disagree through sampling noise alone. Ranking is O(n·m log m) —
   // cheap; the cap exists for the O(n²)/grid work.
   const cwIndex = useMemo(() => {
-    if (lens !== 'criteria' || candidates.length === 0) return -1;
+    if (lens !== 'criteria' || hideOtherResults || candidates.length === 0) return -1;
     return condorcetFromRanks(computeRanks(voters, candidates), candidates.length);
-  }, [lens, voters, candidates]);
+  }, [lens, hideOtherResults, voters, candidates]);
 
   // Current field's lottery (existing candidates' first-preference shares).
   const lotteryShares = useMemo(
@@ -874,7 +878,7 @@ const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
       )}
 
       {/* Criteria lens — the empirical methods × criteria matrix on this electorate. */}
-      {lens === 'criteria' && criteriaRows && (
+      {lens === 'criteria' && criteriaRows && !hideOtherResults && (
         <div
           data-testid="criteria-matrix"
           className="overflow-x-auto rounded-md border border-border p-2 text-[0.7rem]"

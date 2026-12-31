@@ -52,6 +52,14 @@ const pgFr = {
     next: 'Suivant →',
     prev: '← Précédent',
     restart: '↻ Rejouer',
+    guess: {
+      askRule: 'Scène suivante : décompte « {{rule}} ». Qui l’emporte ?',
+      askField: 'Scène suivante : les candidats changent, décompte « {{rule}} ». Qui l’emporte ?',
+      hit: 'Bien vu : {{winner}} l’emporte.',
+      miss: 'Vous aviez dit {{guess}}. C’est {{winner}} qui l’emporte.',
+      hidden:
+        'Masqué tant qu’une question est ouverte, pour ne pas donner la réponse. Répondez, ou passez avec « Suivant ».',
+    },
     spoiler: {
       title: 'L’effet spoiler',
       tagline: 'Un troisième candidat qui ne peut pas gagner peut quand même décider du vainqueur.',

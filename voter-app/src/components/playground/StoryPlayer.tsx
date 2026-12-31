@@ -23,8 +23,11 @@ import {
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useStoreCtx, useJourneyCtx } from './PlaygroundController';
+import { StoryQuestionBlock, StoryVerdict } from './StoryGuess';
+import { questionAt } from '../../lib/storyGuess';
 import { storiesForMode, storyById, type Story, type StoryStep } from '../../lib/stories';
 import { track } from '../../lib/analytics';
+import { isSpatialSource } from '../../stores/useElectionStore';
 import type {
   ElectionConfig,
   PlaygroundMode,
@@ -74,6 +77,8 @@ const StoryPlayer: React.FC = () => {
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [active, setActive] = React.useState<Story | null>(null);
   const [stepIdx, setStepIdx] = React.useState(0);
+  // The visitor's guess about the scene it opened; forgotten on leaving it. Never stored.
+  const [guess, setGuess] = React.useState<{ scene: number; name: string } | null>(null);
   const snapshot = React.useRef<Snapshot | null>(null);
   // One completion event per playthrough, however often the user scrubs the end.
   const completed = React.useRef(false);
@@ -97,6 +102,7 @@ const StoryPlayer: React.FC = () => {
     };
     setActive(story);
     setStepIdx(0);
+    setGuess(null);
     setPickerOpen(false);
     completed.current = false;
     track('story_started', { story: story.id });
@@ -111,6 +117,7 @@ const StoryPlayer: React.FC = () => {
       track('story_completed', { story: active.id });
     }
     setStepIdx(clamped);
+    setGuess(null);
     applyStep(active.steps[clamped]);
   };
 
@@ -146,6 +153,27 @@ const StoryPlayer: React.FC = () => {
   React.useEffect(() => {
     wasActive.current = active !== null;
   });
+
+  // The next scene's question, while this one is on screen as the story set it: under another
+  // rule the screen no longer shows it, and a tactical result trails its count.
+  const next = active ? questionAt(active, stepIdx) : null;
+  const question =
+    next &&
+    ctx.mode === 'leader' &&
+    ctx.behavior === 'sincere' &&
+    isSpatialSource(ctx.prefSource) &&
+    ctx.leaderRule === next.current
+      ? next
+      : null;
+  // Before paint: the other methods' winners must not show for a frame.
+  const open = question !== null;
+  React.useLayoutEffect(() => ctx.setGuessOpen(open), [open]);
+  React.useEffect(() => () => ctx.setGuessOpen(false), []);
+
+  const answer = (name: string) => {
+    goto(stepIdx + 1);
+    setGuess({ scene: stepIdx + 1, name });
+  };
 
   // Homepage hand-off: "/playground?story=<id>" auto-starts that story on mount.
   // Mount-only — `start` captures the pre-story sandbox as the restore point.
@@ -191,12 +219,18 @@ const StoryPlayer: React.FC = () => {
           </Button>
         </div>
 
-        <p data-testid="story-beat" className="mt-2 text-sm leading-relaxed text-foreground">
-          {t(step.beatKey)}
-        </p>
-        <p className="mt-1">
-          <ReportContentError where={`story:${active.id}/${step.id}`} />
-        </p>
+        {guess?.scene === stepIdx && ctx.behavior === 'sincere' && (
+          <StoryVerdict key={`${active.id}-${stepIdx}`} guess={guess.name} story={active.id} />
+        )}
+        <div className={cn(question && 'max-sm:hidden')}>
+          <p data-testid="story-beat" className="mt-2 text-sm leading-relaxed text-foreground">
+            {t(step.beatKey)}
+          </p>
+          <p className="mt-1">
+            <ReportContentError where={`story:${active.id}/${step.id}`} />
+          </p>
+        </div>
+        {question && <StoryQuestionBlock question={question} onGuess={answer} />}
 
         {/* On a phone the buttons are 44 px tall (W3.6); their negative margin keeps this row,
             and so the sticky bar, as high as before, so the map still fits under it (W3.4). */}
