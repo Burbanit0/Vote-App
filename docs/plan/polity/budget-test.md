@@ -257,9 +257,11 @@ assembly turnout and for the number of parties, which are not in the table.
   reads better (+4.2 [+0.2, +8.2]); one such verdict among some sixty could be chance.
 - **On seeds 1-30** (which decide nothing) most readings are "cannot tell", and the share of runs inside the band is 7 to
   10 points lower with the budget on, a sign the deciding seeds do not repeat (-1.5 to +1.5).
-- **No target is met** in any arm on both blocks. The assembly turnout change is inside its range in every budget arm on
-  both blocks' point figures (-0.070 to -0.103), where the budget off has -0.110 on seeds 1-30; no verdict tells the two
-  apart.
+- **Targets:** bills enacted and re-election are met in no arm. The assembly turnout change is inside its range on both
+  blocks' figures in four settings, a target the budget off does not meet (-0.110 on seeds 1-30, -0.070 on 4001-4200):
+  `half-weak` -0.085 and -0.070, `half-strong` -0.095 and -0.075, `all-weak` -0.085 and -0.075, `none-weak` -0.092 and
+  -0.070. `all-strong` and `none-strong` miss it by 0.003 on seeds 1-30 (-0.103). No verdict tells any of these apart
+  from the budget off, so this is not a gain the runs show.
 
 **The debt** at year 30, in years of the starting budget (10th percentile / median / 90th), and the share ending in debt:
 
