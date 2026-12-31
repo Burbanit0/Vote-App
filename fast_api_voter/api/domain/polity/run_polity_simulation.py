@@ -221,7 +221,7 @@ from api.domain.polity.news_journalist import Edition, run_news_journalist
 from api.domain.polity.newsroom import Newsroom
 from api.domain.polity.press_story import NewsStory
 from api.domain.polity.press_journalist import HEADLINE_LIMIT, run_journalist
-from api.domain.polity.budget import LINES, draft_budget, interest_on, year_budget
+from api.domain.polity.budget import CUT_WEIGHTS, LINES, SPENDING_LINES, draft_budget, interest_on, year_budget
 from api.domain.polity.legislation import (
     GOVERNMENT,
     PRESIDENT,
@@ -1461,18 +1461,28 @@ def _phase_legislative_election(context: TickContext, state: TickState) -> None:
             legislature.policy_at_assembly_start = legislature.policy
 
 
-def _term_policy_record(legislature: Legislature | None) -> PolicyRecord | None:
+def _policy_since(
+    then: tuple[float, ...], legislature: Legislature, config: PolityConfig | None, economy: float = 0.0,
+) -> PolicyRecord:
+    """The move from `then` to the policy in force, as citizens judge it. ADR-053: while a budget runs, budget.cut_reaction
+    says who judges a cut of its spending lines."""
+    weight = CUT_WEIGHTS.get(config.budget.cut_reaction) if config is not None and legislature.budget_start is not None else None
+    record = PolicyRecord(then=then, now=legislature.policy, economy=economy)
+    return record if weight is None else dataclasses.replace(record, cut_lines=SPENDING_LINES, cut_weight=weight)
+
+
+def _term_policy_record(legislature: Legislature | None, config: PolityConfig | None = None) -> PolicyRecord | None:
     """S4.2: the policy the sitting president's term presided over, for the vote judging it."""
     if legislature is None or legislature.policy_at_term_start is None:
         return None
-    return PolicyRecord(then=legislature.policy_at_term_start, now=legislature.policy)
+    return _policy_since(legislature.policy_at_term_start, legislature, config)
 
 
 def _term_record(state: TickState, config: PolityConfig) -> PolicyRecord | None:
     """What a vote or an approval judges the sitting president on: the policy their term presided over (S4.2,
     while legislation runs) and, with vote.economic_voting, the economy as it stands (ADR-034). None when
     neither is judged."""
-    record = _term_policy_record(state.legislature)
+    record = _term_policy_record(state.legislature, config)
     if not config.vote.economic_voting:
         return record
     if record is None:
@@ -1501,7 +1511,7 @@ def _governing_record(
     if not parties:
         return None
     return GoverningRecord(
-        parties=parties, policy=PolicyRecord(then=legislature.policy_at_assembly_start, now=legislature.policy, economy=economy),
+        parties=parties, policy=_policy_since(legislature.policy_at_assembly_start, legislature, config, economy),
         story=_standing_story(citizens, last_president),
         vote=None if config is None else config.vote, press_seed=0 if config is None else config.run.seed,
     )

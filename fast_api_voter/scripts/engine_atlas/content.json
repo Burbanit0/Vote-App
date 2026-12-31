@@ -96,7 +96,7 @@
    "text": "Open the journal; build and warm up the LLM client (one call with thinking, one without), wrapped in the call log",
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 2297,
+    "line": 2307,
     "label": null,
     "expect": "@contextmanager"
    }
@@ -116,7 +116,7 @@
    "text": "Run the 16 phases in order (below)",
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 2268,
+    "line": 2278,
     "label": null,
     "expect": "TICK_PHASES: tuple[Callable[[TickContext, TickState], None], ...] = ("
    }
@@ -193,7 +193,7 @@
      ],
      "ref": {
       "file": "config.py",
-      "line": 1554,
+      "line": 1559,
       "label": null,
       "expect": "# must hold for a config built in code with dataclasses.replace, which never passes"
      }
@@ -788,7 +788,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1510,
+    "line": 1520,
     "label": "_phase_sortition_chamber",
     "expect": "def _phase_sortition_chamber(context: TickContext, state: TickState) -> None:"
    }
@@ -806,7 +806,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1837,
+    "line": 1847,
     "label": "_phase_leaders",
     "expect": "def _phase_leaders(context: TickContext, state: TickState) -> None:"
    }
@@ -854,7 +854,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 1519,
+    "line": 1529,
     "label": "_phase_legislation",
     "expect": "def _phase_legislation(context: TickContext, state: TickState) -> None:"
    }
@@ -868,7 +868,7 @@
    "mechanics": [],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 2017,
+    "line": 2027,
     "label": "_phase_press",
     "expect": "def _phase_press(context: TickContext, state: TickState) -> None:"
    }
@@ -885,7 +885,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 2089,
+    "line": 2099,
     "label": "_phase_emotions",
     "expect": "def _phase_emotions(context: TickContext, state: TickState) -> None:"
    }
@@ -916,7 +916,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 2212,
+    "line": 2222,
     "label": "_phase_accountability",
     "expect": "def _phase_accountability("
    }
@@ -932,7 +932,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 2223,
+    "line": 2233,
     "label": "_phase_snap_election",
     "expect": "def _phase_snap_election(context: TickContext, state: TickState) -> None:"
    }
@@ -948,7 +948,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 2112,
+    "line": 2122,
     "label": "_phase_opinion_dynamics",
     "expect": "def _phase_opinion_dynamics(context: TickContext, state: TickState) -> None:"
    }
@@ -964,7 +964,7 @@
    ],
    "ref": {
     "file": "run_polity_simulation.py",
-    "line": 2148,
+    "line": 2158,
     "label": "_phase_party_positions",
     "expect": "def _phase_party_positions(context: TickContext, state: TickState) -> None:"
    }
@@ -1139,13 +1139,13 @@
    "refs": [
     {
      "file": "simple_rules.py",
-     "line": 654,
+     "line": 671,
      "label": "attempt_rupture_candidacy",
      "expect": "def attempt_rupture_candidacy("
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 2365,
+     "line": 2375,
      "label": "_attempt_rupture_candidacies",
      "expect": "def _attempt_rupture_candidacies("
     }
@@ -1196,7 +1196,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 2576,
+     "line": 2586,
      "label": "_consider_candidacies_llm",
      "expect": "def _consider_candidacies_llm("
     },
@@ -1208,13 +1208,13 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 2651,
+     "line": 2661,
      "label": "_nominate_llm",
      "expect": "def _nominate_llm("
     },
     {
      "file": "simple_rules.py",
-     "line": 600,
+     "line": 617,
      "label": "decide_candidacy",
      "expect": "def decide_candidacy(citizen: Citizen, config: CandidacyConfig) -> bool:"
     }
@@ -1282,13 +1282,13 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 2742,
+     "line": 2752,
      "label": "_position_nominees_llm",
      "expect": "def _position_nominees_llm("
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 2791,
+     "line": 2801,
      "label": "_campaign_turns",
      "expect": "def _campaign_turns("
     },
@@ -1390,7 +1390,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3170,
+     "line": 3180,
      "label": "_hold_presidential_election",
      "expect": "def _hold_presidential_election("
     },
@@ -1402,7 +1402,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 3023,
+     "line": 3033,
      "label": "audit_sample",
      "expect": "def audit_sample(citizens: list[Citizen], config: PolityConfig, tick: int) -> list[Citizen"
     },
@@ -1469,19 +1469,19 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3436,
+     "line": 3446,
      "label": "_hold_legislative_election",
      "expect": "def _hold_legislative_election("
     },
     {
      "file": "simple_rules.py",
-     "line": 517,
+     "line": 534,
      "label": "choose_party",
      "expect": "def choose_party("
     },
     {
      "file": "simple_rules.py",
-     "line": 586,
+     "line": 603,
      "label": "strategic_choices",
      "expect": "def strategic_choices("
     },
@@ -1548,7 +1548,7 @@
    "refs": [
     {
      "file": "simple_rules.py",
-     "line": 772,
+     "line": 789,
      "label": "form_coalition",
      "expect": "def form_coalition("
     },
@@ -1622,7 +1622,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3862,
+     "line": 3872,
      "label": "_run_sortition_rotation",
      "expect": "def _run_sortition_rotation("
     },
@@ -1692,7 +1692,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 1837,
+     "line": 1847,
      "label": "_phase_leaders",
      "expect": "def _phase_leaders(context: TickContext, state: TickState) -> None:"
     },
@@ -1764,7 +1764,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3773,
+     "line": 3783,
      "label": "_run_representative_responses",
      "expect": "def _run_representative_responses("
     },
@@ -2094,7 +2094,7 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 830,
+     "line": 847,
      "label": "deterministic_pressure_action",
      "expect": "def deterministic_pressure_action("
     },
@@ -2184,13 +2184,13 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 3058,
+     "line": 3068,
      "label": "_confidence_vote",
      "expect": "def _confidence_vote("
     },
     {
      "file": "simple_rules.py",
-     "line": 892,
+     "line": 909,
      "label": "build_confidence_ballot",
      "expect": "def build_confidence_ballot(voter: Citizen, holder: Citizen) -> bool:"
     },
@@ -2489,7 +2489,7 @@
    "when": "A bill every 2 ticks; a suspended bill's second reading when due.",
    "who": "The agenda setter (the government under cohabitation, otherwise the president), the assembly, the chamber.",
    "inputs": "Platforms, the president's position, seats, members' chamber positions.",
-   "decision": "Draft: the top 2 priority-weighted gaps, each moved ≤ 0.1 (or the president agent's own bill). Assembly: each seated party votes yes iff the bill brings policy closer to its platform; passes above half the seats. Under cohabitation the president can block a bill that moves policy away from them. First reading only: the chamber reviews, and a majority against suspends the bill for 2 ticks. Then enacted. With the budget on (off by default), ordinary bills leave its six lines alone and, at each year's opening, the assembly votes them in one budget the chamber does not review, which can be made to cover a share of the year's interest (budget.interest_covered). A debt above budget.bankruptcy_debt years of the starting budget, when the books close, ends the run.",
+   "decision": "Draft: the top 2 priority-weighted gaps, each moved ≤ 0.1 (or the president agent's own bill). Assembly: each seated party votes yes iff the bill brings policy closer to its platform; passes above half the seats. Under cohabitation the president can block a bill that moves policy away from them. First reading only: the chamber reviews, and a majority against suspends the bill for 2 ticks. Then enacted. With the budget on (off by default), ordinary bills leave its six lines alone and, at each year's opening, the assembly votes them in one budget the chamber does not review, which can be made to cover a share of the year's interest (budget.interest_covered). budget.cut_reaction says who judges a cut of a spending line. A debt above budget.bankruptcy_debt years of the starting budget, when the books close, ends the run.",
    "knobs": [
     [
      "legislation.enabled",
@@ -2544,6 +2544,12 @@
      "false",
      "",
      ""
+    ],
+    [
+     "budget.cut_reaction",
+     "none",
+     "",
+     ""
     ]
    ],
    "events": [
@@ -2572,13 +2578,13 @@
    "refs": [
     {
      "file": "budget.py",
-     "line": 67,
+     "line": 71,
      "label": "year_budget",
      "expect": "def year_budget("
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 1519,
+     "line": 1529,
      "label": "_phase_legislation",
      "expect": "def _phase_legislation(context: TickContext, state: TickState) -> None:"
     },
@@ -2729,7 +2735,7 @@
     },
     {
      "file": "run_polity_simulation.py",
-     "line": 2985,
+     "line": 2995,
      "label": "ballots_today",
      "expect": "def ballots_today("
     }
@@ -3228,7 +3234,7 @@
  "misc_refs": {
   "tick_order": {
    "file": "run_polity_simulation.py",
-   "line": 2287,
+   "line": 2297,
    "label": null,
    "expect": "\"\"\"One tick, in order (S3.4). Each phase reads and updates TickState and may leave a"
   },

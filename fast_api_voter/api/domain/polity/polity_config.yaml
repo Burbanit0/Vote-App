@@ -391,6 +391,10 @@ budget:
                                 #   5 = 200 % du PIB, budget à 40 % du PIB (choix du propriétaire)
   cohabitation_block: false     # true = en cohabitation, le président peut bloquer le budget
                                 #   (second bras du test ; la chambre ne l'examine jamais)
+  cut_reaction: none            # qui juge la baisse d'une ligne de dépense. none = tous les citoyens,
+                                #   comme toute politique ; weak = seuls ceux qui portent 0,10 ou plus de
+                                #   leur attention à cette ligne (les autres l'ignorent) ; strong = les
+                                #   mêmes, et la baisse compte trois fois. Hausses et fiscalité inchangées
 
 # =============================================================================
 # CITOYENS DYNAMIQUES (S4.3 — docs/adr/ADR-012-dynamic-citizens.md)
