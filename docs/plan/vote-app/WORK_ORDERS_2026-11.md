@@ -156,7 +156,7 @@ A session asks these; it does not settle them. Each is tied to the work order it
 | D6 | Phase 4 is "not urgent while only the static site is public". Is it still part of what 0.4.0 waits for? | the order of Phase 4 |
 | D7 | Which paths leave the human-review hold list? And "CI health check" is a required status: making it advisory means changing branch protection, which only the owner can do. | P6-1, P6-2 |
 | D8 | Polity's own CI job and requirements file touch Polity, which has its own plans and work in progress. When, and on which branch? | P6-5 |
-| D9 | Each Phase 7 feature starts with a one-page design note the owner agrees to. | P7-1, P7-2, P7-3 |
+| D9 | Each Phase 7 feature starts with a one-page design note the owner agrees to. **Answered 2026-12-31: predict-then-reveal first.** | P7-1, P7-3 |
 
 ## Status
 
@@ -196,7 +196,7 @@ promise: read the "Decide whether the PR is held for review" job on your own PR.
 | P6-5 | Polity's own CI job and requirements file | yes (workflows) | blocked: D8 |
 | P6-6 | A scheduled advisory check of the Playwright image digest | yes (workflows) | done: PR #1281 (merged); the daily run starts once `develop` has it |
 | P7-1 | Bring your own ballots (paste, CSV, PrefLib) and export | no | blocked: D9 |
-| P7-2 | Predict-then-reveal and challenges | no | blocked: D9 |
+| P7-2 | Predict-then-reveal and challenges | no | open: design note ([`PREDICT_THEN_REVEAL.md`](PREDICT_THEN_REVEAL.md)), branch `docs/predict-then-reveal`; no code before the owner agrees |
 | P7-3 | Class mode | no | blocked: D9 |
 | R-1 | Release 0.4.0 | n/a | after everything above |
 
