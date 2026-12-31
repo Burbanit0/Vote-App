@@ -45,7 +45,8 @@ Usage:
 
     # resume a sweep that was interrupted partway through (skips any seed whose
     # run_dir already has a digest.json; re-launches an incomplete one with
-    # --resume automatically)
+    # --resume automatically). Refused, before anything runs, when a run already in
+    # the folder was begun under other settings or another profile version.
     python fast_api_voter/scripts/run_polity_seed_sweep.py \\
         --population 100 --years 8 --seeds 1,2,3,4,5,6,7,8,9,10 \\
         --output-dir scripts/seed_sweep_runs --resume-sweep
@@ -64,6 +65,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from api.domain.polity.checkpoint import config_hash  # noqa: E402
 from api.domain.polity.config import ARTICLES  # noqa: E402
 from api.domain.polity.decision_audit import audit_run, render_audit  # noqa: E402
 from api.domain.polity.run_digest import read_journal_tolerant  # noqa: E402
@@ -82,6 +84,7 @@ from api.domain.polity.sweep_statistics import (  # noqa: E402
 )
 from llm_test_harness import registration, report, trial  # noqa: E402
 from api.domain.polity.profiles import PROFILES, WITHOUT  # noqa: E402
+from run_polity_flagship import config_from_argv  # noqa: E402
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
 _FAST_API_VOTER_DIR = _SCRIPTS_DIR.parent
@@ -123,6 +126,64 @@ def _claim_output_dir(output_dir: Path, run_flags: Sequence[str]) -> None:
         record.write_text(json.dumps(list(run_flags)), encoding="utf-8")
 
 
+def _flagship_args(
+    *, years: int, population: int, seed: int, repeat: int, seats: int, output_dir: Path, max_batch_replays: int,
+    run_flags: Sequence[str], model: str | None = None,
+) -> list[str]:
+    """The arguments run_polity_flagship.py gets for one run of the sweep."""
+    return [
+        *run_flags,
+        "--years", str(years),
+        "--population", str(population),
+        "--seats", str(seats),
+        "--seed", str(seed),
+        "--run-id", _run_id_for(years, population, seed, repeat),
+        "--output-dir", str(output_dir),
+        "--max-batch-replays", str(max_batch_replays),
+        *(["--model", model] if model is not None else []),
+    ]
+
+
+def _refuse_other_settings(
+    *, plan: Sequence[tuple[int, int]], years: int, population: int, seats: int, output_dir: Path,
+    max_batch_replays: int, run_flags: Sequence[str], model: str | None = None,
+) -> None:
+    """One batch is one way of counting. A run of the plan already in the folder, finished or not, must have been
+    begun under the config it would get now: the same `config_hash` a single run's checkpoint is refused on, which
+    holds the profile, its version and every setting. A run that recorded none cannot be told apart and is refused
+    too. Checked for the whole plan before anything runs; nothing is deleted or rerun."""
+    others = []
+    for seed, repeat in plan:
+        run_id = _run_id_for(years, population, seed, repeat)
+        metadata_path = _digest_path(output_dir, run_id).with_name("run_metadata.json")
+        if not any(metadata_path.with_name(name).exists() for name in (metadata_path.name, "checkpoint.json", "digest.json")):
+            continue  # nothing recorded: not started, or died before its first write
+        then = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.exists() else {}
+        now = config_from_argv(_flagship_args(
+            years=years, population=population, seed=seed, repeat=repeat, seats=seats, output_dir=output_dir,
+            max_batch_replays=max_batch_replays, run_flags=run_flags, model=model,
+        ))
+        if then.get("config_hash") == config_hash(now):
+            continue
+        ran = (
+            f"profile {then['profile']} version {then['profile_version']}"
+            if "profile_version" in then else "no profile version recorded"
+        )
+        same = (then.get("profile"), then.get("profile_version")) == (now.run.profile, now.run.profile_version)
+        others.append(
+            f"  {run_id}: {ran} (commit {str(then.get('git_sha') or 'not recorded')[:8]}); "
+            f"now profile {now.run.profile} version {now.run.profile_version}"
+            + (", other settings (see its run_metadata.json)" if same else "")
+        )
+    if others:
+        raise SystemExit(
+            f"{output_dir} holds runs that this batch would not repeat as they are, so they are not counted together:\n"
+            + "\n".join(others)
+            + "\nNothing was run or deleted. Use a new --output-dir for this batch, or finish the old one from the "
+            "commit it began on."
+        )
+
+
 def _run_one_seed(
     *, years: int, population: int, seed: int, repeat: int, seats: int, output_dir: Path, max_batch_replays: int,
     resume_sweep: bool, run_flags: Sequence[str], model: str | None = None,
@@ -138,15 +199,10 @@ def _run_one_seed(
 
     args = [
         sys.executable, str(_FLAGSHIP_SCRIPT),
-        *run_flags,
-        "--years", str(years),
-        "--population", str(population),
-        "--seats", str(seats),
-        "--seed", str(seed),
-        "--run-id", run_id,
-        "--output-dir", str(output_dir),
-        "--max-batch-replays", str(max_batch_replays),
-        *(["--model", model] if model is not None else []),
+        *_flagship_args(
+            years=years, population=population, seed=seed, repeat=repeat, seats=seats, output_dir=output_dir,
+            max_batch_replays=max_batch_replays, run_flags=run_flags, model=model,
+        ),
     ]
     checkpoint_path = run_dir / "run" / run_id / "checkpoint.json"
     if resume_sweep and run_dir.exists():
@@ -492,6 +548,11 @@ def main(argv: list[str] | None = None) -> int:
     if not seeds:
         parser.error("--seeds must name at least one seed")
     _claim_output_dir(args.output_dir, run_flags)
+    plan = sweep_run_plan(seeds)
+    _refuse_other_settings(
+        plan=plan, years=args.years, population=args.population, seats=args.seats or 75, output_dir=args.output_dir,
+        max_batch_replays=args.max_batch_replays, run_flags=run_flags, model=args.model,
+    )
 
     hypothesis = args.hypothesis or (
         f"office_occupancy and the per-type LLM fallback rate at population={args.population}, "
@@ -512,7 +573,6 @@ def main(argv: list[str] | None = None) -> int:
     print(f"registered experiment {experiment.experiment_id}: {experiment.hypothesis}")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    plan = sweep_run_plan(seeds)
     for i, (seed, repeat) in enumerate(plan, start=1):
         print(f"[{i}/{len(plan)}] seed={seed} repeat={repeat} ...", flush=True)
         result = trial.record_trial(
