@@ -1,0 +1,191 @@
+# Budget: the test on seeds
+
+> **status:** live, written 2026-12-30 (ENG-2): **the rules only, not run.** The owner reads them first. The design
+> tested is [budget.md](budget.md)'s B, as built ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)).
+
+**The question.** The budget is built and off. If it is turned on in the scenario profile's rule runs, with which
+interest to cover and which reaction to a cut; does the debt stay believable; how often does a society go bankrupt; are
+governments that cut punished; do the [realism targets](realism-targets.md) and the plausibility band hold; and are the
+runs still as varied?
+
+## For you to decide, before anything runs
+
+| # | choice made here | what else it could be |
+|---|---|---|
+| C1 | **A setting is proposed only if it passes [four guards](#which-setting-is-proposed)**: bankrupt in at most **1 run in 10**, a believable debt in two runs in three, nothing worse than with the budget off, no target lost | Another limit on bankruptcy. 1 in 10 is a choice: no published figure was read |
+| C2 | **A believable debt at year 30** is between savings of 50% of GDP and a debt of 150% of GDP (−1.25 to 3.75 years of budget). No published figure gives this range | Report the debt only, with no guard, as [budget.md](budget.md) planned ("no target for the debt level"). This guard departs from that because you asked whether the debt stays believable |
+| C3 | **The first setting that passes, in this order:** half the interest covered with the weak reaction, half with strong, all with weak, all with strong, none with weak, none with strong. Half: the debt is read, without forcing the whole bill. Weak: it adds no multiplier that no study gave | Another order, for example strong first if E6 holds |
+| C4 | **Confirmation on seeds 4001-4200**, not 701-730: those **were used** ([below](#seeds)) | Another unused block |
+| C5 | **Two stages, not every combination:** the six settings first, then five variations of the one proposed | All 108 combinations, about 10 times the runs |
+| C6 | **A society that goes bankrupt is left out of the whole-run readings** and counted apart ([below](#how-a-bankrupt-run-is-read)) | Read it as far as it went |
+| C7 | **Each setting is compared with the budget off.** The [current rule](polity-state-2026-11.md#4-the-plan) is that runs are compared with each other, never with a control arm: "do the targets still hold" and "as varied as before" need a "before". Your go on these rules grants the exception for this test, as for the [oriented issues](orient-issues-test.md) | No comparison with the budget off: only the guards read on a setting's own runs (bankruptcy, debt, targets) |
+
+## Settings compared
+
+**Stage 1**, 30 years, 100 citizens, 14 seats, the scenario profile's rule runs, no model: the budget **off**, and six
+settings with it on, on the same seeds.
+
+| interest the budget must cover | weak reaction | strong reaction (a cut counts three times) |
+|---|---|---|
+| none | `none-weak` | `none-strong` |
+| half | `half-weak` | `half-strong` |
+| all | `all-weak` | `all-strong` |
+
+All six have the **base** case for the rest: 70% of spending committed (your figure), a rate that rises 1.5 points per
+year of budget owed, no president's block on the budget.
+
+**Stage 2**, on the confirmation seeds only: the proposed setting (or `half-weak` if none passes) with one thing changed
+at a time: **50%** committed, **85%** committed, **0.5** points, **3** points, **the president's block**.
+
+**Left out:** the other combinations (so nothing says how, say, 85% and the block act together); a reaction where every
+citizen judges a cut (`cut_reaction: none`, not one of your two versions); 500 citizens; model runs; and the figures no
+arm moves (a tax rise weighs 0.3, a 2% rate with no debt, bankruptcy at 200% of GDP, "cares" from 0.10).
+
+## Seeds
+
+| seeds | role |
+|---|---|
+| 1-30 | working block. **Not new**: most tests read it, and example budget runs for the screen used 7-22. Decides nothing, except that a target is "met" only if met here too |
+| **4001-4200** | confirmation. **Decides** |
+
+- **701-730 are not unused.** The [budget page](budget.md) set them aside as named by no page or script of the
+  repository. The [press variety test](press-diversity-plan.md#stage-1-alikeness-cpu-about-11-minutes) ran seeds
+  **601-1000** on 2026-12-26 (8 years, forum off, scripted leaders), which holds them. They are not used here.
+- **4001-4200:** no tracked file of a remote branch and no run under `/data/polity-runs/` was found to use one. 3001-3200
+  are set aside by the [first rule-against-AI comparison](first-comparison.md).
+- **200 and not 30.** From the [last test](orient-issues-test.md#results)'s intervals, scaled to the number of seeds
+  (95%, plus or minus). The budget changes more than that setting did, so these may be too hopeful.
+
+| reading | margin | 30 seeds | 120 seeds | 200 seeds |
+|---|---:|---:|---:|---:|
+| bills enacted | 5 points | 8 | 4 | 3 |
+| re-elected when running | 5 points | 11 | 6 | 4 |
+| runs inside the band | 10 points | 15 | 8 | 6 |
+| share bankrupt, around 10% | (limit 10%) | 11 | 5 | 4 |
+
+## How a bankrupt run is read
+
+A debt above 200% of GDP ends the run (your rule). **Cut short** means it ended before year 30. A run that goes
+bankrupt on the books of year 30 lived all its years: it counts as bankrupt and is read whole.
+
+| reading | a run cut short |
+|---|---|
+| share bankrupt, year of the end | counted: this is its own reading |
+| bills, re-election, presidents who run, budgets passed, cuts punished, cuts per year, ruptures per year, gifts | everything up to the end counts |
+| runs inside the band | **not inside**, so that dying cannot improve the share |
+| debt believable at year 30 | **not believable** |
+| runs ending in debt (E3) | ends in debt |
+| turnout, parties, R3, turnout check, distance between runs | **left out**, and the same seed is left out of the arm it is compared with; the number of runs read is printed |
+| spread of the debt at year 30 (E9) | left out |
+| run labels | counted, over the years it lived |
+
+`polity_realism.py` now follows the same rule (R3 and the band) and says how many runs were cut short. Without a budget
+its output is unchanged. The other measurement scripts do not follow it (none turns the budget on): do not use them with
+one. A reading that compares runs year by year cuts every run to the shortest (`trajectory.py`): do not read such a
+figure on a set of runs that holds a bankrupt one.
+
+## Readings and verdicts (fixed before the first run)
+
+Differences are on minus off, seed by seed, with a 95% interval from 10,000 resamples of the seeds. **The rule and the
+margins are those of the [oriented-issues test](orient-issues-test.md#readings-and-the-rule-for-each-fixed-before-the-first-run)**,
+which you approved: inside the margin, "no visible change"; otherwise if the interval holds 0, "cannot tell"; otherwise
+**better** or **worse** (nearer or farther from a range), **higher** or **lower** where neither is better. As there, a
+**better** R2 does not count if the share of eligible presidents who run reads lower.
+
+| reading | margin | better |
+|---|---|---|
+| R1 bills enacted (budgets are not bills) | 5 points | nearer 60% to 85% |
+| R2 re-elected when running | 5 points | nearer 60% to 80% |
+| eligible presidents who run | 5 points | neither |
+| R3 legislative turnout change, median | 0.02 | nearer -0.10 to 0.00 |
+| runs inside the plausibility band | 10 points | more |
+| turnout, presidential and legislative | 2 points | neither |
+| effective parties by seats | 0.25 | neither |
+| distance between an arm's runs, against the budget off | 10% | more varied; **more alike is worse** |
+
+- **Turnout check:** worse if two runs in three or more are inside 0.5-0.85 with the budget off and fewer with it on.
+- **A target is met** in an arm only if in range on both blocks.
+- **Read on the arm itself** (no comparison): share bankrupt and the year; share of runs with a believable debt; the
+  spread of the debt at year 30; the run labels.
+
+### The expected effects (budget.md, section 5)
+
+They decide nothing, and a failed one is reported as failed. Read on 4001-4200.
+
+| # | reading | held if |
+|---|---|---|
+| E1 | setting off changes nothing | not part of this run: the golden journals and tests hold it |
+| E2 | budgets that move a line: share enacted when the president drafts, against when the government drafts under cohabitation; and against ordinary bills | the two differ by no more than 10 points (the whole interval), and the president's budgets pass less often than the president's bills (both read from the printed shares). With the block: the government's budgets pass less than half the time |
+| E3 | with none covered, share of runs ending in debt | between 20% and 80%. Outside: a drift built into the money |
+| E4 | size of the cuts and tax rises enacted, added up, per year lived | half above none and all above half, with both reactions |
+| E5 | the same, 50% and 85% committed against 70% | more at 85%, less at 50% |
+| E6 | presidents who ran again: re-elected after a term that cut more than the median term, against the others | weak: within 10 points (the whole interval). Strong: its gap is below weak's (interval wholly under 0). Not held if the two gaps' difference lies within 5 points; otherwise cannot tell |
+| E7 | coalitions broken per year | more with all covered than with none |
+| E8 | given away (spending up, less taxes up) by budgets a year before a presidential election, against the other years | an interval that holds 0. The last budget of a term can differ for another reason (it is the most settled), so a gap is reported, not called a gift |
+| E9 | the debt at year 30 differs between runs | its 10th and 90th percentiles are at least a quarter of a year of budget apart, and the distance between runs does not read "worse" |
+
+## Which setting is proposed
+
+A setting of stage 1 **passes** when, on seeds 4001-4200:
+
+1. it is bankrupt in **at most 10%** of runs;
+2. **two runs in three or more** end with a believable debt;
+3. **no reading is "worse"** than with the budget off (bills, re-election, R3, runs inside the band, distance between
+   runs, turnout check);
+4. it **loses no target** that the budget off meets in both blocks.
+
+**The first that passes, in the order of C3, is proposed. If none passes, the proposal is to leave the budget off**, with
+the guard each setting failed. "Cannot tell" blocks nothing and is listed. The test turns nothing on: that takes your
+word and a new profile version.
+
+**Stage 2 does not change the proposal.** Each variation is put to the same four guards, its targets read on 4001-4200
+alone (the only block it runs on). If the proposed setting fails a guard under a variation, the result says it
+depends on that figure (for example: "holds at 1.5 points, not at 3"). Stage 2 also never rescues a failed test.
+
+## Commands
+
+`run.sh`, run with `sh` from `fast_api_voter/`, with the backend's Python, on a commit that holds PR #1354
+(`9b482223`) and version 22 of the scenario profile (PR #1359) or later; `commit.txt` records it.
+
+```bash
+set -eu
+export PYTHONHASHSEED=0 PYTHON_CPU_COUNT=4
+git merge-base --is-ancestor 9b482223 HEAD
+python -c 'from api.domain.polity.profiles import PROFILE_VERSIONS as v; assert v["scenario"] >= 22, v'
+OUT=/data/polity-runs/budget-test; mkdir -p "$OUT"; git rev-parse HEAD > "$OUT/commit.txt"
+nice python scripts/polity_budget_test.py "$OUT" run
+python scripts/polity_budget_test.py "$OUT" read > "$OUT/reading-main.txt"
+nice python scripts/polity_budget_test.py "$OUT" run --sensitivity
+python scripts/polity_budget_test.py "$OUT" read > "$OUT/reading.txt"
+cat "$OUT/reading.txt"
+```
+
+- [`polity_budget_test.py`](../../../fast_api_voter/scripts/polity_budget_test.py) runs each arm and reads it. It reuses
+  the counts of `polity_realism.py` and the verdicts and distance of `polity_orient_read.py`, and holds the guards above.
+- **Runs:** 2,610 (7 arms × 230 seeds, then 5 × 200), 4 processes.
+- **Time:** about 1 h 15 min; 1 h to 1 h 50 depending on what else uses the processor. From timing runs on other seeds: 5
+  to 10 s a run.
+- **If a command or a check fails**, the fault is fixed and every arm is run again on the same seeds. No seed is
+  replaced. A margin or a guard changed after a result is a dated amendment here, with the reason.
+
+**Seen before these rules were final:** runs with the budget on, on seeds 9001-9016 and 9101-9108, to time them and to
+try the script's format, its figures masked. Verdict words on those few runs may have been seen. No margin or guard was
+changed after. A quick trial before this page gave 1 bankrupt run in 10 (its seeds are not recorded here): not a measurement.
+
+## Limits
+
+- Rule runs only. Nobody reads the debt or a tax rise: a debt acts only through the cuts and rises it forces.
+- The 200% of GDP and the slope of the rate rest on an assumed budget of 40% of GDP; the rate's slope is not sourced for
+  this use, and the 0.3 on taxation and the 2% are choices.
+- The budget changes which bills are drafted, so two arms of one seed soon differ: pairing removes little noise.
+- Six settings × about six readings that can be "worse": one could be by chance, and one is enough to fail a setting.
+  A "worse" whose sign differs on seeds 1-30 is said to be so; it still counts.
+- Leaving bankrupt runs out of the whole-run readings keeps the societies that stayed solvent. Guard 1 is what answers
+  for the others.
+- Turnout and parties have no better direction, and legislative turnout is in no guard.
+- Guard 4 reads a target on the figure itself, not on an interval: a target the budget off only just meets can be lost by
+  chance.
+- [budget.md](budget.md) expects those who care and lose to **move away**. Only presidents' re-election is read (E6);
+  no reading says who leaves a governing party.
+- With **none** covered, the committed share and the rate change the books and not the budgets: if a `none-*` setting is
+  proposed, those variations say little about cuts, only about the debt.

@@ -47,6 +47,7 @@ from ._electorate import (
     _run_methods_on_electorate,
     _snapshot_election_winners,
     _apply_blank_contagion,
+    elected_winner,
 )
 from api.engine.utils import tie_lot
 
@@ -111,8 +112,7 @@ def _divergence_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     for method in all_methods:
         winner_a = run_a["methods"].get(method, {}).get("winner")
         # For run B, compare effective winner (after rule) if available
-        md_b   = run_b["methods"].get(method, {})
-        winner_b = md_b.get("winner_after_rule", md_b.get("winner"))
+        winner_b = elected_winner(run_b["methods"].get(method, {}))
         if winner_a != winner_b:
             methods_changed.append(method)
 
@@ -245,7 +245,7 @@ def _campaign_sensitivity_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], 
 
     method_stability: Dict[str, Any] = {}
     for method in all_methods:
-        winners = [s["methods"].get(method, {}).get("winner") for s in snapshots]
+        winners = [elected_winner(s["methods"].get(method, {})) for s in snapshots]
         changes = sum(1 for i in range(1, len(winners)) if winners[i] != winners[i - 1])
         final_w = winners[-1] if winners else None
         score   = round(1.0 - (changes / (n_snaps - 1)), 4) if n_snaps > 1 else 1.0
@@ -402,8 +402,7 @@ def _combined_effects_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]
                 condorcet_w = get_condorcet_winner(rankings_c)
 
                 pl_md  = methods_out.get("plurality", {})
-                pl_win = (pl_md.get("winner_after_rule") or pl_md.get("winner")) \
-                         if blank_on else pl_md.get("winner")
+                pl_win = elected_winner(pl_md)
 
                 combinations.append({
                     "id":                     combo_id,
@@ -470,6 +469,7 @@ _T: Dict[str, Dict[str, str]] = {
         "fact_condorcet_n":  "Il n'existe pas de vainqueur de Condorcet (cycle de préférences).",
         "fact_best":         "Régret bayésien minimal : l'élection de {winner}, retenue par {n} méthode(s) sur {total}.",
         "team":              "Équipe {winner}",
+        "invalidated":       "Élection annulée",
     },
     "en": {
         "consensus":         "✓ Broad consensus: {pct}% of methods elect {winner}.",
@@ -487,8 +487,20 @@ _T: Dict[str, Dict[str, str]] = {
         "fact_condorcet_n":  "No Condorcet winner exists (preference cycle).",
         "fact_best":         "Lowest Bayesian Regret: electing {winner}, the outcome of {n} of {total} methods.",
         "team":              "Team {winner}",
+        "invalidated":       "Election invalidated",
     },
 }
+
+
+def _interpret_elected_only(methods_raw: Dict[str, Any]) -> tuple[Dict[str, Any], bool]:
+    """Step 0 — a method whose winner the blank rule cancelled elects nobody:
+    emptied here, it names no one in any later step. Also says whether one was."""
+    cancelled = {
+        name for name, md in methods_raw.items()
+        if isinstance(md, dict) and md.get("blank_triggered")
+        and not (md.get("winner_with_blank") or md.get("winner_after_rule"))
+    }
+    return {m: {} if m in cancelled else md for m, md in methods_raw.items()}, bool(cancelled)
 
 
 def _interpret_group_methods(
@@ -539,7 +551,9 @@ def _interpret_headline(
     top_group = method_groups[0] if method_groups else None
     top_winner = top_group["winner"] if top_group else "?"
 
-    if inter_agreement > 0.85:
+    # A single group under 85% (the others elect nobody) is not "1 different winners".
+    alone = len(method_groups) == 1 and inter_agreement >= 0.5
+    if inter_agreement > 0.85 or alone:
         headline = T["consensus"].format(pct=pct_int, winner=top_winner)
     elif inter_agreement >= 0.5:
         headline = T["moderate_diverg"].format(n_groups=len(method_groups), pct=pct_int)
@@ -654,7 +668,7 @@ def _interpret_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
     lang = str(data.get("lang", "fr")) if str(data.get("lang", "fr")) in ("fr", "en") else "fr"
     T    = _T[lang]
 
-    methods_raw        = data.get("methods") or {}
+    methods_raw, cancelled = _interpret_elected_only(data.get("methods") or {})
     condorcet_winner   = data.get("condorcet_winner")
     condorcet_exists   = bool(data.get("condorcet_exists", condorcet_winner is not None))
     inter_agreement    = float(data.get("inter_method_agreement", 0.0))
@@ -665,7 +679,12 @@ def _interpret_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         return {"error": "No methods data provided"}, 400
 
     method_groups, plurality_winner = _interpret_group_methods(methods_raw)
+    if cancelled:
+        # The request's agreement counts the cancelled names too: count the elected ones.
+        inter_agreement = method_groups[0]["pct"] if method_groups else 0.0
     headline, top_winner = _interpret_headline(T, inter_agreement, method_groups)
+    if cancelled and not method_groups:
+        headline = T["invalidated"]
     condorcet_analysis = _interpret_condorcet_analysis(
         T, condorcet_exists, condorcet_winner, plurality_winner, top_winner,
     )

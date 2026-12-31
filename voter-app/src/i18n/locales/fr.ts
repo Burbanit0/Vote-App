@@ -719,6 +719,7 @@ const fr = {
     prompt:
       'Choisissez une règle et cliquez sur "Analyser" pour comparer l\'accord inter-méthodes avec et sans vote blanc.',
     withoutBlank: 'Sans vote blanc',
+    invalidated: 'Élection annulée',
     withBlank: 'Avec vote blanc ({{rule}})',
     agreement: 'Accord inter-méthodes',
     blankRate: 'Taux de vote blanc',
