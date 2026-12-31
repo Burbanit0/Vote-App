@@ -13,11 +13,12 @@ runs still as varied?
 | # | choice made here | what else it could be |
 |---|---|---|
 | C1 | **A setting is proposed only if it passes [four guards](#which-setting-is-proposed)**: bankrupt in at most **1 run in 10**, a believable debt in two runs in three, nothing worse than with the budget off, no target lost | Another limit on bankruptcy. 1 in 10 is a choice: no published figure was read |
-| C2 | **A believable debt at year 30** is between savings of 50% of GDP and a debt of 150% of GDP (−1.25 to 3.75 years of budget). No published figure gives this range | Report the debt only, with no guard |
+| C2 | **A believable debt at year 30** is between savings of 50% of GDP and a debt of 150% of GDP (−1.25 to 3.75 years of budget). No published figure gives this range | Report the debt only, with no guard, as [budget.md](budget.md) planned ("no target for the debt level"). This guard departs from that because you asked whether the debt stays believable |
 | C3 | **The first setting that passes, in this order:** half the interest covered with the weak reaction, half with strong, all with weak, all with strong, none with weak, none with strong. Half: the debt is read, without forcing the whole bill. Weak: it adds no multiplier that no study gave | Another order, for example strong first if E6 holds |
 | C4 | **Confirmation on seeds 4001-4200**, not 701-730: those **were used** ([below](#seeds)) | Another unused block |
-| C5 | **Two stages, not every combination:** the six settings first, then five variations of the one proposed | All 108 combinations, about 20 times the runs |
+| C5 | **Two stages, not every combination:** the six settings first, then five variations of the one proposed | All 108 combinations, about 10 times the runs |
 | C6 | **A society that goes bankrupt is left out of the whole-run readings** and counted apart ([below](#how-a-bankrupt-run-is-read)) | Read it as far as it went |
+| C7 | **Each setting is compared with the budget off.** The [current rule](polity-state-2026-11.md#4-the-plan) is that runs are compared with each other, never with a control arm: "do the targets still hold" and "as varied as before" need a "before". Your go on these rules grants the exception for this test, as for the [oriented issues](orient-issues-test.md) | No comparison with the budget off: only the guards read on a setting's own runs (bankruptcy, debt, targets) |
 
 ## Settings compared
 
@@ -88,7 +89,8 @@ figure on a set of runs that holds a bankrupt one.
 Differences are on minus off, seed by seed, with a 95% interval from 10,000 resamples of the seeds. **The rule and the
 margins are those of the [oriented-issues test](orient-issues-test.md#readings-and-the-rule-for-each-fixed-before-the-first-run)**,
 which you approved: inside the margin, "no visible change"; otherwise if the interval holds 0, "cannot tell"; otherwise
-**better** or **worse** (nearer or farther from a range), **higher** or **lower** where neither is better.
+**better** or **worse** (nearer or farther from a range), **higher** or **lower** where neither is better. As there, a
+**better** R2 does not count if the share of eligible presidents who run reads lower.
 
 | reading | margin | better |
 |---|---|---|
@@ -113,11 +115,11 @@ They decide nothing, and a failed one is reported as failed. Read on 4001-4200.
 | # | reading | held if |
 |---|---|---|
 | E1 | setting off changes nothing | not part of this run: the golden journals and tests hold it |
-| E2 | budgets that move a line: share enacted when the president drafts, against when the government drafts under cohabitation; and against ordinary bills | the two differ by no more than 10 points, and the president's budgets pass less often than the president's bills (both read from the printed shares). With the block: the government's budgets pass less than half the time |
+| E2 | budgets that move a line: share enacted when the president drafts, against when the government drafts under cohabitation; and against ordinary bills | the two differ by no more than 10 points (the whole interval), and the president's budgets pass less often than the president's bills (both read from the printed shares). With the block: the government's budgets pass less than half the time |
 | E3 | with none covered, share of runs ending in debt | between 20% and 80%. Outside: a drift built into the money |
-| E4 | cuts and tax rises enacted, per year lived | half above none and all above half, with both reactions |
+| E4 | size of the cuts and tax rises enacted, added up, per year lived | half above none and all above half, with both reactions |
 | E5 | the same, 50% and 85% committed against 70% | more at 85%, less at 50% |
-| E6 | presidents who ran again: re-elected after a term that cut more than the median term, against the others | weak: within 10 points. Strong: its gap is below weak's (interval wholly under 0) |
+| E6 | presidents who ran again: re-elected after a term that cut more than the median term, against the others | weak: within 10 points (the whole interval). Strong: its gap is below weak's (interval wholly under 0). Not held if the two gaps' difference lies within 5 points; otherwise cannot tell |
 | E7 | coalitions broken per year | more with all covered than with none |
 | E8 | given away (spending up, less taxes up) by budgets a year before a presidential election, against the other years | an interval that holds 0. The last budget of a term can differ for another reason (it is the most settled), so a gap is reported, not called a gift |
 | E9 | the debt at year 30 differs between runs | its 10th and 90th percentiles are at least a quarter of a year of budget apart, and the distance between runs does not read "worse" |
@@ -136,7 +138,8 @@ A setting of stage 1 **passes** when, on seeds 4001-4200:
 the guard each setting failed. "Cannot tell" blocks nothing and is listed. The test turns nothing on: that takes your
 word and a new profile version.
 
-**Stage 2 does not change the proposal.** If the proposed setting fails a guard under a variation, the result says it
+**Stage 2 does not change the proposal.** Each variation is put to the same four guards, its targets read on 4001-4200
+alone (the only block it runs on). If the proposed setting fails a guard under a variation, the result says it
 depends on that figure (for example: "holds at 1.5 points, not at 3"). Stage 2 also never rescues a failed test.
 
 ## Commands
@@ -167,7 +170,7 @@ cat "$OUT/reading.txt"
 
 **Seen before these rules were final:** runs with the budget on, on seeds 9001-9016 and 9101-9108, to time them and to
 try the script's format, its figures masked. Verdict words on those few runs may have been seen. No margin or guard was
-changed after. A quick trial before this page gave 1 bankrupt run in 10: not a measurement.
+changed after. A quick trial before this page gave 1 bankrupt run in 10 (its seeds are not recorded here): not a measurement.
 
 ## Limits
 
@@ -180,3 +183,9 @@ changed after. A quick trial before this page gave 1 bankrupt run in 10: not a m
 - Leaving bankrupt runs out of the whole-run readings keeps the societies that stayed solvent. Guard 1 is what answers
   for the others.
 - Turnout and parties have no better direction, and legislative turnout is in no guard.
+- Guard 4 reads a target on the figure itself, not on an interval: a target the budget off only just meets can be lost by
+  chance.
+- [budget.md](budget.md) expects those who care and lose to **move away**. Only presidents' re-election is read (E6);
+  no reading says who leaves a governing party.
+- With **none** covered, the committed share and the rate change the books and not the budgets: if a `none-*` setting is
+  proposed, those variations say little about cuts, only about the debt.

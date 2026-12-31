@@ -185,6 +185,8 @@ def against_off(off: list[Run], on: list[Run]) -> dict[str, str]:
         low, high = interval(read(b_runs, picks) - read(a_runs, picks))
         away = [max(target[0] - v, v - target[1], 0.0) for v in (a, b)] if target else None
         said[name] = verdict(low, high, margin, away[0] - away[1] if away else None)
+        if name.startswith("R2") and said[name] == "better" and said.get("eligible presidents who run") == "lower":
+            said[name] = "does not count: fewer eligible presidents run"
         scale, unit = (100, "%") if percent else (1, "")
         print(f"  {name:32} {a * scale:8.3f}{unit} | {b * scale:8.3f}{unit} | {(b - a) * scale:+.3f} "
               f"[{low * scale:+.3f}, {high * scale:+.3f}] | {said[name]}" + (f" ({len(a_runs)} runs)" if len(a_runs) < len(off) else ""))
@@ -223,12 +225,12 @@ def met_in_every(blocks_rows: list[list[Run]]) -> set[str]:
     return met[0].intersection(*met[1:])
 
 
-def money(runs: list[Run]) -> tuple[float, float]:
+def money(runs: list[Run], nothing_covered: bool) -> tuple[float, float]:
     """Share bankrupt and share with a believable debt, printed with what else is read off the money."""
     n = len(runs)
     ended = [r["ended"] for r in runs if r["ended"] is not None]
     low, high = interval(np.array([r["ended"] is not None for r in runs], dtype=float)[picks_of(n)].mean(axis=1))
-    debts = [r["debt"] for r in runs if r["ended"] is None]
+    debts = [r["debt"] for r in runs if not r["cut_short"]]  # a year-30 bankruptcy lived all its years
     inside = sum(DEBT_RANGE[0] <= d <= DEBT_RANGE[1] for d in debts) / n
     print(f"  bankrupt within 30 years         {len(ended)}/{n} = {len(ended) / n:.1%} [{low:.1%}, {high:.1%}]"
           + (f"; year, median {statistics.median(ended):g} ({min(ended)} to {max(ended)})" if ended else ""))
@@ -236,9 +238,15 @@ def money(runs: list[Run]) -> tuple[float, float]:
     if len(debts) >= 2:
         p10, p50, p90 = np.percentile(debts, [10, 50, 90])
         print(f"  debt at year 30, p10/median/p90  {p10:+.2f} / {p50:+.2f} / {p90:+.2f} (E9: width {p90 - p10:.2f}, held from 0.25)")
-    up = (sum(d > 0 for d in debts) + len(ended)) / n
-    print(f"  runs ending in debt (E3)         {up:.0%}" + (" (a drift: outside 20% to 80%)" if not 0.2 <= up <= 0.8 else ""))
+    up = (sum(d > 0 for d in debts) + n - len(debts)) / n  # a run cut short ends in debt
+    drift = " (E3, a drift: outside 20% to 80%)" if nothing_covered and not 0.2 <= up <= 0.8 else ""
+    print(f"  runs ending in debt              {up:.0%}{drift}")
     return len(ended) / n, inside
+
+
+def said_of(low: float, high: float) -> str:
+    """The verdict of a difference of two shares, margin 10 points; none when one side holds nothing."""
+    return verdict(low, high, 0.10) if np.isfinite([low, high]).all() else "n/a"
 
 
 def budgets(runs: list[Run]) -> None:
@@ -251,11 +259,11 @@ def budgets(runs: list[Run]) -> None:
         ratio(runs, picks, lambda r: r["passed"]["budget-president"][0], lambda r: r["passed"]["budget-president"][1])[1]
         - ratio(runs, picks, lambda r: r["passed"]["budget-government"][0], lambda r: r["passed"]["budget-government"][1])[1])
     print(f"  E2 budgets, president less government: [{low * 100:+.1f}, {high * 100:+.1f}] points "
-          f"({verdict(low, high, 0.10)})")
+          f"({said_of(low, high)})")
     gap, gaps = cut_gap(runs, picks)
     low, high = interval(gaps)
     print(f"  E6 re-elected, deeper cuts less the others: {gap * 100:+.1f} [{low * 100:+.1f}, {high * 100:+.1f}] points "
-          f"({verdict(low, high, 0.10)})")
+          f"({said_of(low, high)})")
     gift = np.array([r["gift"] for r in runs])
     low, high = interval(gift[picks].mean(axis=1))
     print(f"  E8 given away before an election, less other years: {gift.mean():+.3f} [{low:+.3f}, {high:+.3f}] (reported)")
@@ -292,6 +300,18 @@ def load(folder: Path, arm: str, first: int, seeds: int) -> list[Run]:
     return rows
 
 
+def guards(verdicts: dict[str, str], bankrupt: float, inside: float, lost: set[str]) -> list[str]:
+    """The guards of the page that a setting fails on the deciding block."""
+    return [
+        reason for reason, fails in (
+            (f"bankrupt in {bankrupt:.1%} of runs", bankrupt > MAX_BANKRUPT),
+            (f"debt believable in {inside:.1%} of runs", 3 * inside < 2),
+            ("worse: " + ", ".join(k for k, v in verdicts.items() if v == "worse"), "worse" in verdicts.values()),
+            ("loses a target: " + ", ".join(sorted(lost)), bool(lost)),
+        ) if fails
+    ]
+
+
 def read(folder: Path, blocks: Sequence[tuple[int, int]]) -> None:
     arms: dict[str, list[list[Run]]] = {arm: [load(folder, arm, *block) for block in blocks] for arm in ARMS}
     off_met = met_in_every(arms["off"])
@@ -302,17 +322,10 @@ def read(folder: Path, blocks: Sequence[tuple[int, int]]) -> None:
         for (first, seeds), off, on in zip(blocks, arms["off"], arms[arm]):
             print(f"== {arm}, seeds {first}-{first + seeds - 1}: off | on | on - off [95%] | verdict")
             assert any(a["yearly"] != b["yearly"] for a, b in zip(off, on)), "the budget changed nothing"
-            verdicts, (bankrupt, inside) = against_off(off, on), money(on)  # the last block is the one that stays
+            verdicts, (bankrupt, inside) = against_off(off, on), money(on, arm.startswith("none"))  # the last block stays
             budgets(on)
         lost = off_met - met_in_every(arms[arm])
-        failed = [
-            reason for reason, fails in (
-                (f"bankrupt in {bankrupt:.1%} of runs", bankrupt > MAX_BANKRUPT),
-                (f"debt believable in {inside:.1%} of runs", 3 * inside < 2),
-                ("worse: " + ", ".join(k for k, v in verdicts.items() if v == "worse"), "worse" in verdicts.values()),
-                ("loses a target: " + ", ".join(sorted(lost)), bool(lost)),
-            ) if fails
-        ]
+        failed = guards(verdicts, bankrupt, inside, lost)
         print(f"  {arm}: " + ("passes every guard" if not failed else "fails: " + "; ".join(failed)))
         passes += [] if failed else [arm]
 
@@ -328,6 +341,7 @@ def read(folder: Path, blocks: Sequence[tuple[int, int]]) -> None:
         weak, strong = (cut_gap(deciding[f"{covered}-{r}"], picks) for r in ("weak", "strong"))
         low, high = interval(strong[1] - weak[1])
         said = "strong punishes cuts more" if high < 0 else "no visible difference" if -0.05 <= low and high <= 0.05 else "cannot tell"
+        said = said if np.isfinite([low, high]).all() else "n/a"
         print(f"  E6 {covered}: strong gap less weak gap {(strong[0] - weak[0]) * 100:+.1f} [{low * 100:+.1f}, {high * 100:+.1f}] | {said}")
 
     base = passes[0] if passes else ORDER[0]
@@ -340,11 +354,13 @@ def read(folder: Path, blocks: Sequence[tuple[int, int]]) -> None:
     first, seeds = blocks[-1]
     for arm in varied:
         runs = load(folder, arm, first, seeds)
-        print(f"== {arm}: off | on | on - off [95%] | verdict (decides nothing)")
-        against_off(deciding["off"], runs)
-        money(runs)
+        print(f"== {arm}: off | on | on - off [95%] | verdict (changes nothing about the proposal)")
+        verdicts, (bankrupt, inside) = against_off(deciding["off"], runs), money(runs, base.startswith("none"))
         budgets(runs)
-        more("E5 cuts and tax rises, this less the base", deciding[base], runs, "taken")
+        label = "E5 " if "+share" in arm else ""
+        more(label + "cuts and tax rises, this less the base", deciding[base], runs, "taken")
+        failed = guards(verdicts, bankrupt, inside, off_met - targets_met(runs))  # this block alone
+        print(f"  {arm}: " + ("passes every guard" if not failed else "fails: " + "; ".join(failed)))
 
 
 def main() -> None:
