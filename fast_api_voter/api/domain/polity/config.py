@@ -713,6 +713,8 @@ class JournalConfig:
     output_dir: str
     index_after_run: bool
     decode_codebook_on_index: bool
+    reasons: bool = False
+    """ADR-058: journal what each choice was made from (the `wake_check` event and the `why` keys). It records only."""
 
 
 @dataclass(frozen=True)
@@ -1467,6 +1469,7 @@ def _parse_journal(raw: dict[str, Any]) -> JournalConfig:
         output_dir=_get(s, "journal", "output_dir", str),
         index_after_run=_get(s, "journal", "index_after_run", bool),
         decode_codebook_on_index=_get(s, "journal", "decode_codebook_on_index", bool),
+        reasons=_get(s, "journal", "reasons", bool),
     )
 
 

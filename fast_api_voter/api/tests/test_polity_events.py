@@ -63,6 +63,7 @@ def test_the_registry_reproduces_the_sets_three_modules_kept_by_hand() -> None:
         "press_story",  # ADR-046
         "press_chosen",  # ADR-046 step 5c
         "press_news",  # ADR-046, the scripted editors
+        "wake_check",  # ADR-058
     }
     assert INSTITUTIONAL_EVENT_TYPES == {
         "elected", "election_no_winner", "election_invalidated", "snap_election_triggered", "legislative_result",
