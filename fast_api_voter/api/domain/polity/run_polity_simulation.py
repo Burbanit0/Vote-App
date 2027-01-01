@@ -53,7 +53,8 @@ from typing import Any, Iterator, Literal
 
 import numpy as np
 
-from api.domain.polity import run_provenance
+from api.domain.polity import choice_reasons, run_provenance
+from api.engine.utils import tie_lot
 from api.domain.polity.amendments import constitution_text, proposal_closed, ratified, referendum_count, stakes_text
 from api.domain.polity.agents import (
     NOMINEE_TURN,
@@ -101,6 +102,7 @@ from api.domain.polity.accountability import (
     petition_accepts_signatures,
     petition_has_expired,
     petition_is_launchable,
+    launch_block,
     petition_pressure,
     reset_petition_state,
     resolve_petition,
@@ -118,6 +120,8 @@ from api.domain.polity.ballot_and_aggregation import (
     confidence_keep_ratio,
     get_presidential_winner,
     resolve_confidence_vote,
+    runoff_choice,
+    runoff_finalists,
     seat_lot,
 )
 from api.domain.polity.checkpoint import config_hash, load_checkpoint, save_checkpoint
@@ -153,6 +157,7 @@ from api.domain.polity.events import (
     PartyRepositioned,
     PresidentRepositioned,
     VoteIntentionPoll,
+    WakeChecked,
     CampaignPositioning,
     CandidacyConsidered,
     CandidacyDeclared,
@@ -285,8 +290,10 @@ from api.domain.polity.shock import economic_shock_step, scandal_arrival
 from api.domain.polity.sortition_chamber import select_sortition_chamber
 from api.domain.polity.simple_rules import (
     BLANK_LABEL,
+    CANDIDATE_LABEL_PREFIX,
     reads_press,
     returns_to_vote_blank,
+    scored_candidates,
     candidate_utility,
     candidate_label,
     apply_party_move,
@@ -1612,7 +1619,9 @@ def _vote_budget(context: TickContext, state: TickState, legislature: Legislatur
     vote = _assembly_reading(state, legislature, president, bill, rules)
     blocked, overridden = _block_outcome(president, legislature, bill, vote, rules) if vote.passed else (False, False)
     context.journal.write_event(
-        tick=context.tick, citizen_id=None, event=_budget_voted(legislature, bill, vote, blocked=blocked, overridden=overridden),
+        tick=context.tick, citizen_id=None, event=_budget_voted(
+            legislature, bill, vote, blocked=blocked, overridden=overridden, reasons=context.config.journal.reasons,
+        ),
     )
     if vote.passed and not blocked:
         before = legislature.policy
@@ -1620,12 +1629,15 @@ def _vote_budget(context: TickContext, state: TickState, legislature: Legislatur
         _rupture(context, state, legislature, bill, before, vote.yes_parties)
 
 
-def _budget_voted(legislature: Legislature, bill: Bill, vote: AssemblyVote, *, blocked: bool, overridden: bool) -> BudgetVoted:
+def _budget_voted(
+    legislature: Legislature, bill: Bill, vote: AssemblyVote, *, blocked: bool, overridden: bool, reasons: bool = False,
+) -> BudgetVoted:
     """The budget's one reading as journaled; ADR-042: under an agreement, the partners that conceded."""
     return BudgetVoted(
         bill_id=bill.bill_id, yes_seats=vote.yes_seats, no_seats=vote.no_seats, yes_parties=list(vote.yes_parties),
         passed=int(vote.passed), conceded=list(vote.conceded) if legislature.agreement else OMIT,
         blocked=1 if blocked else OMIT, overridden=1 if overridden else OMIT,
+        why=choice_reasons.party_votes(vote) if reasons else OMIT,
     )
 
 
@@ -1725,7 +1737,9 @@ def _read_bill(
     assert legislature.seats is not None and president.revealed_position is not None
     rules = config.legislation
     vote = _assembly_reading(state, legislature, president, bill, rules)
-    journal.write_event(tick=tick, citizen_id=None, event=_bill_voted(bill, reading, vote, bound=bool(legislature.agreement)))
+    journal.write_event(tick=tick, citizen_id=None, event=_bill_voted(
+        bill, reading, vote, bound=bool(legislature.agreement), reasons=config.journal.reasons,
+    ))
     if not vote.passed:
         return
     blocked, overridden = _block_outcome(president, legislature, bill, vote, rules)
@@ -1773,11 +1787,12 @@ def _block_outcome(
     return blocked, opposed and not blocked
 
 
-def _bill_voted(bill: Bill, reading: int, vote: AssemblyVote, *, bound: bool) -> BillVoted:
+def _bill_voted(bill: Bill, reading: int, vote: AssemblyVote, *, bound: bool, reasons: bool = False) -> BillVoted:
     """The reading's journal entry; ADR-042: under an agreement, the partners that conceded."""
     return BillVoted(
         bill_id=bill.bill_id, reading=reading, yes_seats=vote.yes_seats, no_seats=vote.no_seats,
-        yes_parties=list(vote.yes_parties), passed=int(vote.passed), **({"conceded": list(vote.conceded)} if bound else {}),
+        yes_parties=list(vote.yes_parties), passed=int(vote.passed), conceded=list(vote.conceded) if bound else OMIT,
+        why=choice_reasons.party_votes(vote) if reasons else OMIT,
     )
 
 
@@ -1838,6 +1853,7 @@ def _chamber_suspends(context: TickContext, state: TickState, legislature: Legis
     returns_at_tick = context.tick + chamber.veto_delay_ticks
     context.journal.write_event(tick=context.tick, citizen_id=None, event=BillReviewed(
         bill_id=bill.bill_id, yes=review.yes, no=review.no, veto=int(veto), returns_at_tick=returns_at_tick if veto else OMIT,
+        why=choice_reasons.chamber_votes(review) if context.config.journal.reasons else OMIT,
     ))
     if veto:
         legislature.suspended = dataclasses.replace(bill, returns_at_tick=returns_at_tick)
@@ -3084,6 +3100,7 @@ def _confidence_vote(
         event=ConfidenceVoteResult(
             office=Office.PRESIDENT.value, bf=BallotFormat.BINARY, ballots=len(ballots), keep=sum(ballots),
             keep_ratio=keep_ratio, retained=retained, averted_recall=retained and floor_fires,
+            why=choice_reasons.confidence_ballots(voters, ballots) if config.journal.reasons else OMIT,
         ),
         citizen_id=holder.citizen_id,
     )
@@ -3099,7 +3116,15 @@ def _voters(citizens: list[Citizen], config: PolityConfig, tick: int) -> list[Ci
     """ADR-021: who casts a ballot -- a disengaged or exited citizen stays home, at every vote (but see `blank_returners`,
     ADR-051, at a presidential election); and ADR-045,
     so does one whom life keeps away this tick (`stays_home`)."""
-    return [citizen for citizen in citizens if citizen.engaged and not stays_home(citizen, config, tick)]
+    return [citizen for citizen in citizens if _home_reason(citizen, config, tick) is None]
+
+
+def _home_reason(citizen: Citizen, config: PolityConfig, tick: int) -> str | None:
+    """Why this citizen casts no ballot at this tick's votes: "disengaged" or "exited" (ADR-021), "away" (ADR-045), or
+    None when they vote."""
+    if not citizen.engaged:
+        return citizen.engagement
+    return "away" if stays_home(citizen, config, tick) else None
 
 
 def stays_home(citizen: Citizen, config: PolityConfig, tick: int) -> bool:
@@ -3144,19 +3169,56 @@ def _abstention_causes(
     return {cause: count for cause, count in causes.items() if count} or OMIT
 
 
+def _record_ballots(
+    why: dict[str, Any] | None, citizens: list[Citizen], nominees: list[Citizen], config: PolityConfig, tick: int,
+    voter_ids: Sequence[int], cast: Sequence[list[str] | None], traces: dict[int, dict[str, list[float]]],
+    returners: Sequence[Citizen],
+) -> None:
+    """ADR-058, when `why` is wanted: who voted what and who stayed home why; those who came back (ADR-051) voted the
+    Blank."""
+    if why is None:
+        return
+    cast_by = {cid: ballot for cid, ballot in zip(voter_ids, cast) if ballot is not None}
+    returned = {c.citizen_id for c in returners}
+    why.update(choice_reasons.election(
+        citizens, nominees, {c.citizen_id: _home_reason(c, config, tick) for c in citizens}, traces,
+        cast_by | {cid: [BLANK_LABEL] for cid in returned}, returned,
+    ))
+
+
 def _llm_ballots(
     citizens: list[Citizen], nominees: list[Citizen], config: PolityConfig, journal: Journal, tick: int,
-    llm_client: LlmClientProtocol,
+    llm_client: LlmClientProtocol, why: dict[str, Any] | None = None,
 ) -> tuple[list[list[str]], int]:
     voters = _voters(citizens, config, tick)
     outcome = cast_votes(voters, nominees, config, llm_client)
     _journal_vote_decisions(journal, tick, outcome, nominees, config, audit=False)
+    _record_ballots(why, citizens, nominees, config, tick, [d.cid for d in outcome.decisions], outcome.ballots, {}, [])
     return outcome.ballots, len(citizens) - len(voters)
+
+
+def _utility_ballots(
+    voters: list[Citizen], returners: list[Citizen], nominees: list[Citizen], config: PolityConfig,
+    incumbent: IncumbentRecord | None, *, traced: bool,
+) -> tuple[list[list[str] | None], dict[int, dict[str, list[float]]]]:
+    """Each voter's utility_ballot and, when `traced` (ADR-058), the distances and scores it was made from, with those
+    of the returners (ADR-051), whose coming back was decided on them."""
+    traces: dict[int, dict[str, list[float]]] = {}
+    cast = [
+        utility_ballot(
+            voter, nominees, config.vote, incumbent=incumbent,
+            trace=traces.setdefault(voter.citizen_id, {}) if traced else None,
+        )
+        for voter in voters
+    ]
+    for citizen in returners if traced else []:
+        scored_candidates(citizen, nominees, config.vote, incumbent, None, traces.setdefault(citizen.citizen_id, {}))
+    return cast, traces
 
 
 def _presidential_ballots(
     citizens: list[Citizen], nominees: list[Citizen], config: PolityConfig, journal: Journal, tick: int,
-    llm_client: LlmClientProtocol | None, incumbent: IncumbentRecord | None,
+    llm_client: LlmClientProtocol | None, incumbent: IncumbentRecord | None, why: dict[str, Any] | None = None,
 ) -> tuple[list[list[str]], int]:
     """Every ballot the election counts, and how many voters abstained (S4.1, D2). Those who come back to vote blank
     (ADR-051, `blank_returners`) are counted with a ballot that holds the Blank alone, so a runoff counts them for no candidate (for the Blank, when it is a finalist).
@@ -3166,14 +3228,17 @@ def _presidential_ballots(
     (build_ranking's ballot while every weight is zero), and a run with a model also asks
     vote_cast for an audit sample, journaled with `audit` and not counted."""
     if llm_client is not None and config.vote.mode == "llm":
-        return _llm_ballots(citizens, nominees, config, journal, tick, llm_client)
-    cast = [utility_ballot(voter, nominees, config.vote, incumbent=incumbent) for voter in _voters(citizens, config, tick)]
+        return _llm_ballots(citizens, nominees, config, journal, tick, llm_client, why)
+    voters = _voters(citizens, config, tick)
+    returners = blank_returners(citizens, nominees, config, tick, incumbent)
+    cast, traces = _utility_ballots(voters, returners, nominees, config, incumbent, traced=why is not None)
     sample = audit_sample(citizens, config, tick) if llm_client is not None else []
     if sample:
         assert llm_client is not None
         _journal_vote_decisions(journal, tick, cast_votes(sample, nominees, config, llm_client), nominees, config, audit=True)
     ballots = [ballot for ballot in cast if ballot is not None]
-    ballots += [[BLANK_LABEL] for _ in blank_returners(citizens, nominees, config, tick, incumbent)]
+    ballots += [[BLANK_LABEL] for _ in returners]
+    _record_ballots(why, citizens, nominees, config, tick, [v.citizen_id for v in voters], cast, traces, returners)
     return ballots, len(citizens) - len(ballots)
 
 
@@ -3264,10 +3329,11 @@ def _hold_presidential_election(
     blank_share_value: float | None = None
     all_candidate_ids: set[int] = set()
     abstained = indifferent = blank_only = returned = 0
+    why: dict[str, Any] | None = {} if config.journal.reasons and nominees else None
     if nominees:
         all_candidate_ids = {c.citizen_id for c in nominees}
         judged = _judged_incumbent(citizens, incumbent_id, config, policy)
-        ballots, abstained = _presidential_ballots(citizens, nominees, config, journal, tick, llm_client, judged)
+        ballots, abstained = _presidential_ballots(citizens, nominees, config, journal, tick, llm_client, judged, why)
         returned = len(blank_returners(citizens, nominees, config, tick, judged))
         indifferent = len(_voters(citizens, config, tick)) - (len(ballots) - returned)
         if ballots_out is not None:
@@ -3292,7 +3358,10 @@ def _hold_presidential_election(
             counted = _counted(ballots, config)
             blank_only = len(ballots) - len(counted)  # a ballot that held only the Blank counts for no one
             abstained += blank_only
-            winner_label = get_presidential_winner(counted, config.institutions.presidential_method, candidates=offered)
+            with tie_lot.recording() as draws:
+                winner_label = get_presidential_winner(counted, config.institutions.presidential_method, candidates=offered)
+            if why is not None:
+                _record_count(why, citizens, counted, draws, config)
             if winner_label is not None and winner_label != BLANK_LABEL:
                 winner_id = citizen_id_from_label(winner_label)
                 winner = next(c for c in nominees if c.citizen_id == winner_id)
@@ -3371,6 +3440,7 @@ def _hold_presidential_election(
                 next_attempt_tick=new_pending_rerun.next_tick,
                 abstained_by=_abstention_causes(citizens, config, tick, indifferent=indifferent, returned=returned),
                 returned_blank=returned or OMIT,
+                why=why or OMIT,
             ),
             citizen_id=None,
         )
@@ -3409,13 +3479,13 @@ def _hold_presidential_election(
     outcome_event: Event = (
         Elected(
             office=Office.PRESIDENT.value, attempt=attempt, forced=forced, abstained=turnout_abstained,
-            abstained_by=abstained_by, returned_blank=returned_blank,
+            abstained_by=abstained_by, returned_blank=returned_blank, why=why or OMIT,
         )
         if winner is not None
         else ElectionNoWinner(
             office=Office.PRESIDENT.value, attempt=attempt, forced=forced,
             reason="no_candidates" if not nominees else OMIT, abstained=turnout_abstained, abstained_by=abstained_by,
-            returned_blank=returned_blank,
+            returned_blank=returned_blank, why=why or OMIT,
         )
     )
     journal.write_event(
@@ -3441,6 +3511,23 @@ def _hold_presidential_election(
             citizen_id=winner.citizen_id,
         )
     return None
+
+
+def _record_count(
+    why: dict[str, Any], citizens: list[Citizen], counted: list[list[str]], draws: list[dict[str, Any]], config: PolityConfig,
+) -> None:
+    """ADR-058: the second round, when a two-round count held one, and the tie lots the count drew."""
+    finalists = runoff_finalists(counted) if config.institutions.presidential_method == "two_round" else None
+    if finalists is not None:
+        choices: dict[int, str | None] = {}
+        for citizen, ballot in zip(citizens, why["ballot"]):
+            if ballot is not None:
+                labels = [BLANK_LABEL if cid < 0 else f"{CANDIDATE_LABEL_PREFIX}{cid}" for cid in ballot]
+                counted_ballot = _counted([labels], config)
+                choices[citizen.citizen_id] = runoff_choice(counted_ballot[0], finalists) if counted_ballot else None
+        why["runoff"] = choice_reasons.runoff(finalists, choices, len(citizens))
+    if draws:
+        why["lot"] = choice_reasons.lot(draws)
 
 
 def _hold_legislative_election(
@@ -3627,11 +3714,36 @@ def _can_sign(holder: Citizen, citizen: Citizen, tick: int, config: PolityConfig
     (_pressure_context) and the live per-citizen read inside the loop are
     provably the same expression rather than two copies that can drift --
     behavior-preserving, pinned by the existing Lot 5 tests."""
-    return (
-        citizen.engaged
-        and petition_accepts_signatures(holder, tick, config.petition)
-        and citizen.citizen_id not in holder.petition_signers
-    )
+    return _sign_block(holder, citizen, tick, config) is None
+
+
+def _sign_block(holder: Citizen, citizen: Citizen, tick: int, config: PolityConfig) -> str | None:
+    """Why `citizen` cannot sign against `holder` now: "disengaged" or "exited" (ADR-021), "no_petition", "closed" (its
+    window has run out), "already_signed", or None when they can."""
+    if not citizen.engaged:
+        return citizen.engagement
+    if not petition_accepts_signatures(holder, tick, config.petition):
+        return "no_petition" if holder.petition_open_since_tick is None else "closed"
+    return "already_signed" if citizen.citizen_id in holder.petition_signers else None
+
+
+def _note_blocks(
+    notes: choice_reasons.WakeNotes, holder: Citizen, citizen: Citizen, tick: int, config: PolityConfig, *, barred: bool,
+) -> None:
+    """ADR-058: what stood between a woken citizen and the petition, signing or launching, as read just before they act."""
+    if config.pressure_menu.petition_enabled:
+        notes.no_sign[citizen.citizen_id] = _sign_block(holder, citizen, tick, config)
+        notes.no_launch[citizen.citizen_id] = launch_block(holder, tick) or ("barred" if barred else None)
+
+
+def _journal_wake(
+    notes: choice_reasons.WakeNotes | None, holder: Citizen, population: int, woken: set[int], journal: Journal, tick: int,
+) -> None:
+    """ADR-058: the tick's wake_check. No citizen_id: the gate is the population's, not an act in the president's record."""
+    if notes is not None and notes.checks:
+        journal.write_event(tick=tick, citizen_id=None, event=WakeChecked(
+            holder=holder.citizen_id, **notes.payload(population, sorted(woken)),
+        ))
 
 
 def _pressure_context(
@@ -4188,6 +4300,7 @@ def _run_accountability_phase(
                 if graph is not None
                 else {}
             )
+            notes = choice_reasons.WakeNotes() if config.journal.reasons else None
             consulted = select_consulted(
                 citizens,
                 holder,
@@ -4197,6 +4310,7 @@ def _run_accountability_phase(
                 awakening=config.awakening,
                 neighbors_acting=neighbors_acting_by_cid,
                 emotions=config.emotions,
+                checks=None if notes is None else notes.checks,
             )
             decisions: dict[int, PressureDecision] | None = None
             pressure_fallback: dict[int, bool] = {}
@@ -4237,6 +4351,8 @@ def _run_accountability_phase(
                 can_sign = _can_sign(holder, citizen, tick, config)  # LIVE, re-read per citizen
                 can_launch = petition_is_launchable(holder, tick)  # LIVE, re-read per citizen
                 motif: str | None = None
+                if notes is not None and citizen.citizen_id in consulted_ids:
+                    _note_blocks(notes, holder, citizen, tick, config, barred=citizen.citizen_id in launch_barred)
                 if citizen.citizen_id in chosen_acts:  # ADR-047: the stakeholder's own choice
                     decided = chosen_acts[citizen.citizen_id]
                     menu = config.pressure_menu
@@ -4246,10 +4362,13 @@ def _run_accountability_phase(
                     ) if offered else PressureAct.NOTHING
                     pressure_ctx, pressure_provenance = OMIT, OMIT
                 elif decisions is None:
+                    scale = tolerance_scale(citizen, config.emotions)
                     decided = deterministic_pressure_action(
                         citizen, gap, config.pressure_menu, can_sign=can_sign, can_launch=can_launch,
-                        tolerance_scale=tolerance_scale(citizen, config.emotions),
+                        tolerance_scale=scale,
                     )
+                    if notes is not None:
+                        notes.limits[citizen.citizen_id] = (citizen.blank_threshold, scale)
                     act = decided
                     pressure_ctx, pressure_provenance = OMIT, OMIT
                 else:
@@ -4305,6 +4424,7 @@ def _run_accountability_phase(
                         ),
                         citizen_id=citizen.citizen_id,
                     )
+            _journal_wake(notes, holder, len(citizens), consulted_ids, journal, tick)
             if config.street_pressure.enabled:
                 holder.street_pressure = update_street_pressure(
                     holder.street_pressure,
