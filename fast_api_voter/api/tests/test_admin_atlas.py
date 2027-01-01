@@ -13,7 +13,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.core.config import get_settings
-from api.domain.polity.atlas_flow import PHASE_EVENTS, flow_run, page_content, summary
+from api.domain.polity import atlas_flow_fr
+from api.domain.polity.atlas_flow import _QUIET, PHASE_EVENTS, flow_run, page_content, summary
 from api.domain.polity.events import EVENT_TYPES
 from api.domain.polity.run_polity_simulation import TICK_PHASES
 from api.routes import admin
@@ -44,6 +45,37 @@ def test_the_page_s_content_is_the_atlas_s_with_the_engine_s_own_phases() -> Non
     assert page["at"]["accountability"] == PHASE["_phase_accountability"]
     assert set(page["M"]) == set(content["mechanics"])
     assert all(len(ref) == 3 for mechanic in page["M"].values() for ref in mechanic["refs"])
+
+
+def test_every_string_the_page_shows_of_the_content_has_its_french() -> None:
+    # A changed or new English string in content.json (or a new issue) fails here until content.fr.json follows.
+    class Asked(dict[str, str]):
+        def __init__(self) -> None:
+            super().__init__()
+            self.asked: set[str] = set()
+
+        def get(self, key: str, default: Any = None) -> Any:
+            self.asked.add(key)
+            return default
+
+    asked, content = Asked(), admin._tool().load_content()
+    page_content(content, "x", asked)
+    # A single word that a reference or a setting gives is a name in the code: it stays.
+    code = {text for m in content["mechanics"].values()
+            for text in [r.get("label") for r in m.get("refs", [])] + [k[1] for k in m.get("knobs", [])]
+            if text and " " not in text}
+    french = admin._french()
+    assert asked.asked - code - set(french) == set()
+    assert set(french) - asked.asked == set()
+
+
+def test_every_journal_sentence_has_a_french_one() -> None:
+    # The quiet types get no sentence on the page.
+    kinds = {name.split(":")[0] for names in PHASE_EVENTS.values() for name in names} - _QUIET
+    # These are written outside the two tables.
+    own = {kind for kind in kinds if kind.startswith("petition_")} | {"bill_proposed", "bill_reviewed", "bill_enacted", "coalition_ruptured"}
+    assert kinds - own - set(atlas_flow_fr.SENTENCES) - set(atlas_flow_fr.NAMES) == set()
+    assert set(atlas_flow_fr.NAMES) <= kinds
 
 
 def test_the_fixture_run_is_read_whole_and_nothing_is_added() -> None:
@@ -305,6 +337,7 @@ def test_the_page_and_everything_it_loads_come_from_this_server(client: TestClie
     page = client.get("/atlas")
     assert page.status_code == 200 and "<title>Engine atlas</title>" in page.text
     assert "makeFlow" in client.get("/atlas/flow.js").text
+    assert "votelab_lang" in client.get("/atlas/i18n.js").text
     faces = client.get("/atlas/fonts.css")
     fonts = re.findall(r"url\([\"']?([^\"')]+)", faces.text)
     assert fonts and all(client.get(f"/atlas/{font}").status_code == 200 for font in fonts)
@@ -324,6 +357,21 @@ def test_the_data_the_runs_and_one_run(client: TestClient) -> None:
     assert run["key"] == listed["key"] and run["n"] == 40 and run["path"] == "explorer-fixture"
     assert client.get(f"/atlas/old/run?k={listed['key']}").json()["meta"]["ticks"] == 12
     assert client.get("/atlas/old/runs").json()[0]["key"] == listed["key"]
+
+
+def test_the_data_and_a_run_in_french_when_the_page_asks(client: TestClient) -> None:
+    english, french = (client.get(f"/atlas/data?lang={lang}").json() for lang in ("en", "fr"))
+    assert english["phases"][4]["name"] == "Presidential election" and french["phases"][4]["name"] == "Élection présidentielle"
+    assert french["issues"][0] == ["fiscalité", "impôts bas", "impôts élevés"]
+    assert french["M"]["petitions"]["name"] == "Pétitions, votes de confiance et rappel"
+
+    [listed] = client.get("/atlas/runs").json()
+    runs = {lang: client.get(f"/atlas/run/{listed['key']}?lang={lang}").json() for lang in ("en", "fr")}
+    sentences = {lang: [row[5] for row in run["ev"] if len(row) > 5] for lang, run in runs.items()}
+    assert len(sentences["fr"]) == len(sentences["en"]) > 0
+    assert any(s.startswith("le citoyen ") and " est élu président" in s for s in sentences["fr"])
+    assert not [s for s in sentences["fr"] if re.search(r"\b(the|citizen|party|bill)\b", s)]
+    assert client.get("/atlas/data?lang=de").status_code == 422
 
 
 @pytest.mark.parametrize("path", [
@@ -357,5 +405,5 @@ def test_a_run_that_reaches_outside_its_root_is_not_served(tmp_path: Path, monke
 
 def test_the_data_is_behind_the_lock_too() -> None:
     with TestClient(admin.admin_app, base_url="http://localhost:4434", client=("192.168.1.18", 5000)) as remote:
-        for path in ("/atlas/data", "/atlas/runs", "/atlas/fonts.css", "/atlas/old/", "/atlas/flow.js"):
+        for path in ("/atlas/data", "/atlas/runs", "/atlas/fonts.css", "/atlas/old/", "/atlas/flow.js", "/atlas/i18n.js"):
             assert remote.get(path).status_code == 404

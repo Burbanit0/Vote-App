@@ -10,6 +10,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, expect, test, type Page } from '@playwright/test';
 
+// The page takes the app's language, else the browser's: English here.
+test.use({ locale: 'en-US' });
+
 const N = 500;
 let server: ChildProcess;
 let root: string;
@@ -225,11 +228,76 @@ test.describe('in motion', () => {
   });
 });
 
+// The app keeps its language and theme in localStorage, which this page shares when one server serves both.
+test.describe('the app’s settings', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' }, colorScheme: 'dark' });
+
+  const save = (page: Page, lang: string, theme: string) =>
+    page.evaluate(
+      ([l, t]) => {
+        localStorage.setItem('votelab_lang', l);
+        localStorage.setItem('votelab_theme', t);
+      },
+      [lang, theme]
+    );
+  const background = (page: Page) =>
+    page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+  test('French and dark when the app is, from the next load', async ({ page }) => {
+    const errors = await open(page, 0);
+    const html = page.locator('html');
+    // Nothing saved: the browser's language, and the app's light theme whatever the system's.
+    await expect(html).toHaveAttribute('lang', 'en');
+    await expect(html).toHaveAttribute('data-theme', 'light');
+    expect(await background(page)).toBe('rgb(246, 247, 244)');
+
+    await save(page, 'fr', 'dark');
+    await page.goto(`${atlas}?run=${run}&tick=0`);
+    await expect(page.getByTestId('flow')).toBeVisible();
+    await expect(html).toHaveAttribute('lang', 'fr');
+    expect(await background(page)).toBe('rgb(15, 23, 34)');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Atlas du moteur');
+    await expect(page.getByTestId('flow-q').first()).toContainText('Assez loin pour réagir');
+    await expect(page.getByTestId('why-cards')).toContainText('Qui devient président');
+    // The journal's sentences come from the server, a mechanic's text from content.json.
+    await page.evaluate('window.atlas.seek(0, 16); window.atlas.show(false)');
+    await expect(page.locator('#log')).toContainText('est élu président');
+    await page.evaluate("window.atlas.open('petitions')");
+    await expect(page.locator('#sheet')).toContainText('Pétitions, votes de confiance et rappel');
+    await expect(page.locator('#sheet')).toContainText('La règle');
+    const [en, fr] = await page.evaluate(() => {
+      const keys = (node: object, path = ''): string[] =>
+        Object.entries(node).flatMap(([k, v]) =>
+          v && typeof v === 'object' && !Array.isArray(v) ? keys(v, `${path}${k}.`) : [path + k]
+        );
+      const { STR } = (window as unknown as { atlasI18n: { STR: Record<'en' | 'fr', object> } })
+        .atlasI18n;
+      // Run statuses are the engine's words, which English shows as they are.
+      return [STR.en, STR.fr].map((table) =>
+        keys(table)
+          .filter((k) => !k.startsWith('statuses.'))
+          .sort()
+      );
+    });
+    expect(fr).toEqual(en);
+    expect(errors).toEqual([]);
+  });
+
+  test('a saved value the app does not know gives its default', async ({ page }) => {
+    await open(page, 0);
+    await save(page, 'de', 'sepia');
+    await page.reload();
+    await expect(page.getByTestId('flow')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+});
+
 // Its own Chromium, whatever the project: the switches that turn WebGL off are Chromium's.
 test('Flow opens in a browser that cannot start WebGL', async () => {
   const browser = await chromium.launch({ args: ['--disable-webgl', '--disable-3d-apis'] });
   try {
-    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    const page = await browser.newPage({ reducedMotion: 'reduce', locale: 'en-US' });
     const errors = await open(page, 0);
     expect(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl'))).toBe(
       false
