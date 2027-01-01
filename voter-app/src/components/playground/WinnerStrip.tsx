@@ -91,15 +91,19 @@ const WinnerStrip: React.FC = () => {
   const { t } = useTranslation('playground');
   const { ruleLabels } = useVotingLabels();
   const { mode, behavior, prefSource } = useStoreCtx();
-  const { leaderRule } = useJourneyCtx();
+  const { leaderRule, guessOpen } = useJourneyCtx();
   const { expressedVoters, leaderCandidates } = useInstrumentCtx();
   const { strategicOutcome } = useScorecardCtx();
   const { enabledRules } = useMethodSelection();
   const shown = mode === 'leader' && isSpatialSource(prefSource);
 
+  // None while a story's question is open: what other methods elect would answer it.
   const otherRules = React.useMemo(
-    () => LEADER_RULES.filter((r) => r !== leaderRule && hasFixedWinner(r) && enabledRules.has(r)),
-    [leaderRule, enabledRules]
+    () =>
+      LEADER_RULES.filter(
+        (r) => !guessOpen && r !== leaderRule && hasFixedWinner(r) && enabledRules.has(r)
+      ),
+    [leaderRule, enabledRules, guessOpen]
   );
   // The expressed ballots, ranked and scored once: the winners and the reason below read the same.
   const ballots = React.useMemo(

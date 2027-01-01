@@ -1,0 +1,33 @@
+name: Dev Image
+
+# The development image (fast_api_voter/Dockerfile) installs the whole dev lock, and
+# nothing built it: on Python 3.15 it could not install atheris, unseen from #1067 to
+# #1387. This builds it when a file that decides that changes. Not a required check: it
+# runs only on those files, so a required status would never report on other PRs.
+
+on:
+  pull_request:
+    branches: [polity, develop]
+    paths:
+      - 'fast_api_voter/Dockerfile'
+      - 'fast_api_voter/requirements-dev.lock.txt'
+      - '.github/workflows/dev-image.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the development image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build fast_api_voter
