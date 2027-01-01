@@ -72,5 +72,3 @@ the lock should not depend on that.
   excluded from it (`navigateFallbackDenylist` in `vite.config.ts`).
 - The page's fonts (OFL) are committed beside it, with their licences, outside the app's dependencies: Dependabot does
   not watch them.
-- The Flow view is drawn flat (`flow.js`: HTML, SVG and a canvas, no library). It replaced a 3D board built on three.js
-  (the owner, 2027-01-01), which the owner's browser could not start.

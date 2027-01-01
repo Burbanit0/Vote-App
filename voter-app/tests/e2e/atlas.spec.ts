@@ -141,6 +141,11 @@ test.describe('reduced motion', () => {
     await expect(page.getByTestId('flow-dots')).toHaveAttribute('data-dots', String(N - 1));
     // Under the drawing: the election's card, and none of the five questions again.
     await expect(page.getByTestId('why-cards').getByRole('heading')).toHaveCount(1);
+    // Play walks nobody either.
+    await page.evaluate('window.atlas.seek(0); window.atlas.play()');
+    await page.waitForTimeout(600);
+    await expect(page.getByTestId('flow-count')).toHaveText(ELECTION);
+    await page.evaluate('window.atlas.pause()');
     // A tap on the first dot at rest follows that citizen.
     const canvas = (await page.getByTestId('flow-dots').boundingBox())!;
     const rest = (await page.getByTestId('flow-rest').boundingBox())!;
@@ -170,6 +175,8 @@ test.describe('reduced motion', () => {
       .getByTestId('flow-q')
       .evaluateAll((cards) => cards.map((card) => Math.round(card.getBoundingClientRect().left)));
     expect(new Set(lefts).size).toBe(1);
+    // With no vote, the column ends on the fifth question: no empty box under it.
+    await expect(page.getByTestId('flow-box').nth(4)).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390
     );

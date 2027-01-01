@@ -18,7 +18,7 @@ const STR = {
     sub2: 'past their own limit',
     sub3: 'petition open, not yet signed',
     q3model: 'Do they sign?', sub3model: 'the petition, or the street instead',
-    sub4: (need, floor) => `${need} signatures needed${floor ? `, or legitimacy under ${floor}` : ''}`,
+    sub4: (need, floor) => `${need} needed${floor ? `, or legitimacy under ${floor}` : ''}`,
     sub5: (pc) => `more than ${pc}% must say keep`,
     miss1: 'alarm levels: not recorded',
     miss2: 'limits: not recorded',
@@ -35,10 +35,11 @@ const STR = {
     vain: (n) => `${n} chose a petition they could not sign`,
     held: (n) => `${n} signed earlier`,
     signs: (n) => `${n} ${n === 1 ? 'signs' : 'sign'} this quarter`,
-    short: (k, L, floor) => `No vote: ${many(k, 'signature', 'signatures')} short${L === null || !floor ? '' : `, and legitimacy ${L} is not under ${floor}`}.`,
+    short: (k, L, floor) => `No vote: ${many(k, 'signature', 'signatures')} short${L === null || !floor ? '' : `, and legitimacy ${L} is above ${floor}`}.`,
     byFloor: (L, floor) => `Vote called: legitimacy ${L} is under ${floor}.`,
     byPetition: (total, need) => `Vote called: ${total} signatures, ${need} needed.`,
     noVote: 'No vote was called this quarter.',
+    noResult: 'No vote was called this quarter, so there is no result.',
     ofBallots: (cast, pc) => `of ${cast} ballots, ${pc}%`,
     silent: (n) => `${n} cast no ballot.`,
     stays: 'STAYS', recalled: 'RECALLED',
@@ -58,7 +59,7 @@ const STR = {
     sub2: 'au-delà de leur propre limite',
     sub3: 'pétition ouverte, pas encore signée',
     q3model: 'Signent-ils\u00a0?', sub3model: 'la pétition, ou plutôt la rue',
-    sub4: (need, floor) => `${need} signatures nécessaires${floor ? `, ou légitimité sous ${floor}` : ''}`,
+    sub4: (need, floor) => `${need} nécessaires${floor ? `, ou légitimité sous ${floor}` : ''}`,
     sub5: (pc) => `plus de ${pc}\u00a0% doivent voter pour le garder`,
     miss1: 'seuils d’alerte\u00a0: non enregistrés',
     miss2: 'limites\u00a0: non enregistrées',
@@ -75,10 +76,11 @@ const STR = {
     vain: (n) => `${many(n, 'a choisi une pétition qu’il ne pouvait pas', 'ont choisi une pétition qu’ils ne pouvaient pas')} signer`,
     held: (n) => `${many(n, 'avait', 'avaient')} signé auparavant`,
     signs: (n) => `${many(n, 'signe', 'signent')} ce trimestre`,
-    short: (k, L, floor) => `Pas de vote\u00a0: il manque ${many(k, 'signature', 'signatures')}${L === null || !floor ? '' : `, et la légitimité, ${L}, n’est pas sous ${floor}`}.`,
+    short: (k, L, floor) => `Pas de vote\u00a0: il manque ${many(k, 'signature', 'signatures')}${L === null || !floor ? '' : `, et la légitimité, ${L}, est au-dessus de ${floor}`}.`,
     byFloor: (L, floor) => `Vote déclenché\u00a0: la légitimité, ${L}, est sous ${floor}.`,
     byPetition: (total, need) => `Vote déclenché\u00a0: ${total} signatures, ${need} nécessaires.`,
     noVote: 'Aucun vote n’a été déclenché ce trimestre.',
+    noResult: 'Aucun vote n’a été déclenché ce trimestre\u00a0: il n’y a pas de résultat.',
     ofBallots: (cast, pc) => `sur ${cast} bulletins, ${pc}\u00a0%`,
     silent: (n) => `${many(n, 'n’a pas', 'n’ont pas')} voté.`,
     stays: 'MAINTENU', recalled: 'RAPPELÉ',
@@ -144,10 +146,10 @@ window.makeFlow = (api, host) => {
     let vote;
     if (v) {
       const [keep, cast, kept] = v;
-      vote = `<h3>${T.keep}</h3>${count('keep', keep, T.ofBallots(cast, Math.round((keep / cast) * 100)))}${area('keep')}<h3>${T.remove}</h3>${count('remove', cast - keep)}${area('remove')}${note(T.silent(N - cast))}${note(gone ? T.anyway : '')}<span class="stp on" data-testid="flow-stamp">${kept && !gone ? T.stays : T.recalled}</span>`;
+      vote = `<h3>${T.keep}</h3>${count('keep', keep, T.ofBallots(cast, Math.round((keep / cast) * 100)))}${area('keep')}<h3>${T.remove}</h3>${count('remove', cast - keep)}${area('remove')}${note(N > cast ? T.silent(N - cast) : '')}${note(gone ? T.anyway : '')}<span class="stp on" data-testid="flow-stamp">${kept && !gone ? T.stays : T.recalled}</span>`;
     } else if (gone) {
       vote = `<h3>${T.vote}</h3><span class="stp on in" data-testid="flow-stamp">${T.recalled}</span>${note(T.goneNote)}`;
-    } else vote = `<h3>${T.vote}</h3>${count('', off ? '–' : T.none)}`;
+    } else vote = `<h3>${T.vote}</h3>${count('', off ? '–' : T.none)}${note(off ? '' : T.noResult)}`;
 
     const dot = (r, fill) => `<svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="${r}" ${fill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2"'}/></svg>`;
     return `<p class="fx-top"><span>${off ? `<b>${T.nobody}</b>` : `<b>${T.judges(q.judges)}</b> ${T.who(h, N)}`}</span><span class="fx-key"><span>${dot(5, true)} ${T.one}</span><span>${dot(4)} ${T.counted}</span></span></p>
@@ -156,7 +158,7 @@ ${card(1, T.sub1, T.miss1, off)}${exit(1, 'rest', 'var(--mute)', q.rest, area('r
 ${card(2, T.sub2, T.miss2, off)}${exit(2, 'calm', 'var(--petrol)', q.calm, area('calm') + note([q.waits && T.waits(q.waits), q.vain && T.vain(q.vain)].filter(Boolean).join('<br>')))}
 ${card(3, model ? T.sub3model : T.sub3, '', off, model && T.q3model)}${exit(3, 'street', 'var(--orange)', q.street, street)}
 ${card(4, T.sub4(need, floor), '', off)}${box(4, 'signatures', 'var(--blue)', `<h3>${T.signatures}</h3>${off ? count('sign', '–') : `${count('sign', held + signed.length, T.ofNeeded(need))}${area('sign')}<p class="g">${T.held(held)}<br>${T.signs(signed.length)}</p>${note(reason)}`}`, off)}
-${card(5, v ? T.sub5(Math.round(R.retain * 100)) : gone ? '' : off ? '' : T.noVote, v ? T.miss5 : '', !v && !gone)}${box(5, 'vote', (v && !v[2]) || gone ? 'var(--red)' : 'var(--green)', vote, !v && !gone)}
+${card(5, v || (!col && !gone && !off) ? T.sub5(Math.round(R.retain * 100)) : gone || off ? '' : T.noVote, v ? T.miss5 : '', !v && !gone)}${box(5, 'vote', (v && !v[2]) || gone ? 'var(--red)' : 'var(--green)', vote, !v && !gone)}
 </div>`;
   }
 
