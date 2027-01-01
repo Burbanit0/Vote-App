@@ -59,6 +59,7 @@ def flagship_config(
     stakeholders: int = 0,
     told: bool = False,
     compare: bool = False,
+    reasons: bool = False,
 ) -> PolityConfig:
     config = load_config()
     config = dataclasses.replace(
@@ -177,6 +178,8 @@ def flagship_config(
     config = experiment_overrides(
         config, threshold=threshold, freeze_amendments=freeze_amendments, without=without, stakeholders=stakeholders, told=told,
     )
+    if reasons:  # ADR-058: no profile turns it on
+        config = dataclasses.replace(config, journal=dataclasses.replace(config.journal, reasons=True))
     return comparison_config(config) if compare else config
 
 

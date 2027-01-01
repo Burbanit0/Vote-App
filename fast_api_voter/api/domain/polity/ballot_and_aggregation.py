@@ -40,6 +40,8 @@ from api.engine.utils.simulation_ranked_utils import (
     get_plurality_winner,
     get_schulze_winner,
     get_two_round_winner,
+    _first_choice_tally,
+    _runoff_finalists,
 )
 from api.engine.utils.simulation_score_utils import (
     get_majority_judgment_winner,
@@ -117,6 +119,21 @@ def get_presidential_winner(
         winner = score_fn(ballots).get("winner")
         return str(winner) if winner is not None else None
     raise ValueError(f"unknown presidential_method: {method!r}")
+
+
+def runoff_finalists(ballots: list[list[str]]) -> list[str] | None:
+    """The two get_two_round_winner sends to a second round, None when the first round decides: its own tally and
+    finalists (and its default lot seed), for the journal only (ADR-058)."""
+    tally = _first_choice_tally(ballots, False)
+    if not tally or max(tally.values()) > len(ballots) // 2:
+        return None
+    return [str(label) for label in _runoff_finalists(tally, 0)]
+
+
+def runoff_choice(ballot: list[str], finalists: Sequence[str], blank_label: str = "Blank") -> str | None:
+    """Whom `ballot` counts for in the second round, as get_two_round_winner's own loop reads it: the first finalist
+    or the Blank it ranks, None when it ranks neither. test_polity_choice_reasons holds the two together."""
+    return next((label for label in ballot if label in finalists or label == blank_label), None)
 
 
 def seat_lot(seed: int, tick: int) -> random.Random:
