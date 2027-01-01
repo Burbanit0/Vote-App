@@ -1156,6 +1156,10 @@ describe('PlaygroundPage — guessing the winner inside a story (P7-2a)', () => 
     expect(screen.queryByTestId('winner-strip-others')).not.toBeInTheDocument();
     click('story-quit');
     expect(screen.getByTestId('winner-strip-others')).toBeInTheDocument();
+    // The replay is back with them, and opens.
+    click('moment-method');
+    click('replay-open');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('asks nothing once the visitor changes the counting rule', () => {
