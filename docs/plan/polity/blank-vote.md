@@ -36,7 +36,8 @@ PYTHONHASHSEED=0 python scripts/polity_blank_count.py --population 500 --seats 7
 
 From scenario version 19 [the profile brings some citizens back to vote blank](#turned-on-in-the-scenario-profiles-rule-runs): add
 `--set vote.blank_return_gave_up=0 --set vote.blank_return_left=0` to leave it out, as in this count. From version 21
-also add `--set citizens.orient_issues=false` ([ADR-055](../../adr/ADR-055-oriented-issues.md)), here and in the commands below.
+also add `--set citizens.orient_issues=false` ([ADR-055](../../adr/ADR-055-oriented-issues.md)), here and in the commands below,
+and from version 23 `--set budget.enabled=false` ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)).
 
 **Words used.** *Voters* cast a ballot, blank included. *Registered* is every citizen of the run, including those who stay home. *Candidate votes* are voters minus blanks. "Inside" is blank / voters; "outside" is blank / candidate votes (French practice: blanks are counted apart from the valid votes).
 

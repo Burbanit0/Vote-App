@@ -39,6 +39,9 @@ WANTED = {
     "campaign.salience_step": "only a model nominee campaigns",
     "campaign.max_reached": "only a model nominee campaigns",
     "campaign.outsiders": "only a model nominee campaigns (ADR-056)",
+    # not agreed by the owner: an open question (ADR-057, "The budget")
+    **dict.fromkeys(("budget.enabled", "budget.interest_covered", "budget.cut_reaction", "budget.cohabitation_block"),
+                    "the config refuses a budget with a model; the owner has not decided what a comparison does"),
 }
 """Every setting that may differ between the two sides, and why. A setting that starts to differ fails the test below
 until it is made equal in `profiles.comparison_config` or listed here."""
