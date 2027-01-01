@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from api.domain.polity.accountability import weighted_euclidean
 from api.domain.polity.citizen import Citizen
@@ -106,6 +106,8 @@ class AssemblyVote:
     passed: bool
     conceded: tuple[int, ...] = ()
     """ADR-042: the partners that vote yes only because the agreement binds them."""
+    stands: tuple[tuple[int, float, float, str], ...] = field(default=(), compare=False)
+    """Per seated party: (party, its platform's distance to the policy in force, to the bill's, why it voted so)."""
 
 
 def draw_agreement(
@@ -169,10 +171,11 @@ def assembly_vote(
     ADR-042: under an `agreement`, a partner also votes yes when the agreement's rule says so (it only ever concedes).
     ADR-048: under `discipline`, every partner also votes yes unless the bill moves an issue it owns away from its platform."""
     enacted = bill.enacted(policy)
-    yes = [
-        p.party_id for p in parties
-        if seats.get(p.party_id, 0) > 0 and math.dist(p.platform, enacted) < math.dist(p.platform, policy)
-    ]
+    distances = {
+        p.party_id: (math.dist(p.platform, policy), math.dist(p.platform, enacted))
+        for p in parties if seats.get(p.party_id, 0) > 0
+    }
+    yes = [party for party, (quo, new) in distances.items() if new < quo]
     conceded, backed = _by_coalition(parties, seats, policy, bill, agreement, partners, yes, discipline)
     voted = set(yes) | set(conceded) | set(backed)
     in_order = tuple(p.party_id for p in parties if p.party_id in voted)
@@ -181,6 +184,11 @@ def assembly_vote(
     return AssemblyVote(
         yes_seats=yes_seats, no_seats=total - yes_seats, yes_parties=in_order, passed=yes_seats > majority_ratio * total,
         conceded=tuple(pid for pid in in_order if pid in conceded),
+        stands=tuple(
+            (pid, quo, new,
+             "closer" if pid in yes else "agreement" if pid in conceded else "discipline" if pid in backed else "not_closer")
+            for pid, (quo, new) in distances.items()
+        ),
     )
 
 
@@ -205,6 +213,8 @@ def moves_away(position: Sequence[float], priorities: Sequence[float], policy: S
 class ChamberReview:
     yes: int
     no: int
+    votes: tuple[tuple[int, bool, float, float], ...] = field(default=(), compare=False)
+    """Per member: (citizen_id, voted yes, distance from their position to the policy in force, to the bill's)."""
 
     @property
     def rejects(self) -> bool:
@@ -215,11 +225,14 @@ def chamber_review(members: Sequence[Citizen], policy: Sequence[float], bill: Bi
     """Each seated member votes for the bill iff it brings policy strictly closer to their
     chamber_position, weighted by their priorities."""
     enacted = bill.enacted(policy)
-    yes = 0
+    votes = []
     for member in members:
         position = member.chamber_position if member.chamber_position is not None else member.issue_positions
-        yes += weighted_euclidean(position, enacted, member.issue_priorities) < weighted_euclidean(position, policy, member.issue_priorities)
-    return ChamberReview(yes=yes, no=len(members) - yes)
+        quo = weighted_euclidean(position, policy, member.issue_priorities)
+        new = weighted_euclidean(position, enacted, member.issue_priorities)
+        votes.append((member.citizen_id, new < quo, quo, new))
+    yes = sum(vote[1] for vote in votes)
+    return ChamberReview(yes=yes, no=len(members) - yes, votes=tuple(votes))
 
 
 @dataclass(frozen=True)

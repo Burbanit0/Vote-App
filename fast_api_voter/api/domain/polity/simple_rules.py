@@ -231,16 +231,25 @@ def candidate_utility(
     `platform` replaces the pledge as what the distance judges (approval judges conduct).
     ADR-049: voters are unsure where a candidate who never held the office stands; with a
     quadratic loss their distance to that candidate is hypot(distance, that uncertainty)."""
+    return _judged(voter, candidate, vote, incumbent, valence, platform)[0]
+
+
+def _judged(
+    voter: Citizen, candidate: Citizen, vote: VoteConfig,
+    incumbent: IncumbentRecord | None, valence: Mapping[int, float] | None, platform: tuple[float, ...] | None,
+) -> tuple[float, float]:
+    """(candidate_utility, the distance it counted)."""
     valence_term = vote.valence * valence.get(candidate.citizen_id, 0.0) if valence else 0.0
     distance = weighted_distance(voter, platform if platform is not None else _candidate_platform(candidate))
     if vote.newcomer_uncertainty and candidate.mandates_served == 0:
         distance = math.hypot(distance, vote.newcomer_uncertainty)
-    return (
+    utility = (
         -distance
         + _partisan_term(voter, candidate, vote)
         + _retrospective_term(voter, candidate, vote, incumbent)
         + valence_term
     )
+    return utility, distance
 
 
 def abstains(voter: Citizen, utilities: Sequence[float], turnout_cost: float) -> bool:
@@ -257,17 +266,20 @@ def abstains(voter: Citizen, utilities: Sequence[float], turnout_cost: float) ->
 def utility_ballot(
     voter: Citizen, candidates: list[Citizen], vote: VoteConfig, *,
     incumbent: IncumbentRecord | None = None, valence: Mapping[int, float] | None = None, blank_label: str = BLANK_LABEL,
+    trace: dict[str, list[float]] | None = None,
 ) -> list[str] | None:
     """S4.1: build_ranking with utility in place of distance, or None for a voter who
     abstains. Candidates whose utility reaches minus the voter's blank threshold rank above
     blank, highest utility first, ties to the lowest citizen_id. With every weight in
-    `vote` at zero this returns exactly build_ranking's ballot (property-tested)."""
+    `vote` at zero this returns exactly build_ranking's ballot (property-tested).
+    `trace`, when given, receives the "distance" and "score" of each candidate, in the candidates' order."""
     if not voter.engaged:
         return None
-    scored = sorted(
-        ((candidate_utility(voter, c, vote, incumbent, valence), c) for c in candidates),
-        key=lambda item: (-item[0], item[1].citizen_id),
-    )
+    judged = [(_judged(voter, c, vote, incumbent, valence, None), c) for c in candidates]
+    if trace is not None:
+        trace["score"] = [utility for (utility, _), _ in judged]
+        trace["distance"] = [distance for (_, distance), _ in judged]
+    scored = sorted(((utility, c) for (utility, _), c in judged), key=lambda item: (-item[0], item[1].citizen_id))
     if abstains(voter, [utility for utility, _ in scored], vote.turnout_cost):
         return None
     names = [candidate_label(c) for _, c in scored]

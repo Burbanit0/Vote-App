@@ -762,6 +762,8 @@ journal:
   decode_codebook_on_index: true   # [v2] le journal brut reste EN CODES ;
                                    #      décodage uniquement à l'indexation
                                    #      post-run (§3.7.4)
+  reasons: false              # [ADR-058] true = le journal dit aussi de quoi chaque choix a été fait
+                              #   (distances, seuils, bulletins) ; ne change rien à la simulation
 
 # =============================================================================
 # MÉTRIQUES (§10)
