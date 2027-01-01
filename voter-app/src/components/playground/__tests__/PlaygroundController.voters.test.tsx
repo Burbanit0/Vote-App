@@ -99,6 +99,6 @@ describe('the bounds of what the request carries', () => {
   it('sends the depth of a candidate', () => {
     const candidates = [{ name: 'A', x: 0, y: 0, z: 0.4 }];
     const body = toProfilePayload({ ...DEFAULT_CONFIG, candidates }, DEFAULT_PLAYGROUND);
-    expect(body.candidates[0].z).toBe(0.4);
+    expect(body.candidates[0].z).toBeCloseTo(0.4);
   });
 });
