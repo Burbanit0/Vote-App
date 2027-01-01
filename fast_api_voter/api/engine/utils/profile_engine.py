@@ -49,6 +49,11 @@ def _utils_from_rankings(rankings: List[List[str]], names: List[str]) -> Utility
 # ── Generators ──────────────────────────────────────────────────────────────
 
 
+def _valences(candidates: List[Dict[str, Any]], enabled: bool) -> np.ndarray:
+    """Each candidate's off-ideology bonus, all zero when valence is off."""
+    return np.array([float(c.get("valence", 0.0)) for c in candidates], dtype=float) * enabled
+
+
 def spatial_profile(
     candidates: List[Dict[str, Any]],
     num_voters: int,
@@ -93,11 +98,7 @@ def spatial_profile(
         voter_pts = np.clip(rng.normal(0.0, 0.4, size=(num_voters, dims)), -1.0, 1.0)
     if not voters:
         voter_pts = voter_pts[turnout_mask(voter_pts, cand_pts, turnout_model, turnout_intensity)]
-    valences = (
-        np.array([float(c.get("valence", 0.0)) for c in candidates], dtype=float)
-        if valence
-        else np.zeros(len(names), dtype=float)
-    )
+    valences = _valences(candidates, valence)
     matrix: UtilityMatrix = {}
     for i in range(voter_pts.shape[0]):
         dist = np.linalg.norm(cand_pts - voter_pts[i], axis=1)
@@ -639,9 +640,7 @@ def spatial_cycle_rate(
     cand_pts = np.array(
         [[float(c.get(ax, 0.0)) for ax in axes] for c in candidates], dtype=float
     )
-    valences = np.array(
-        [float(c.get("valence", 0.0)) if valence else 0.0 for c in candidates], dtype=float
-    )
+    valences = _valences(candidates, valence)
     rho = float(electorate.get("correlation", 0.0))
     noise = float(electorate.get("noise", 0.0))
     cycles = 0
