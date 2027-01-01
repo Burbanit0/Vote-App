@@ -346,8 +346,7 @@ change.
   generator is not the client's, so a scorecard can disagree with the hemicycle beside it.
   Computing them in the browser would close that.
 - Still differs in Assembly mode, as before this change: the map and its text summary count every
-  voter, the assembly only those who turned out; on one axis, turnout places the parties on the
-  line while the vote and the map keep their hidden second coordinate.
+  voter, the assembly only those who turned out.
 - Not decided: `/election/simulate` (the Playground's full results). It builds voters from issue
   positions, not map points, so sending the map changes its utility model.
 - No client electorate to send: the Lab fiches and the Socket.IO Monte-Carlo.

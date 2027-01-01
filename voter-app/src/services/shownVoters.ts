@@ -17,3 +17,12 @@ export function shownVoters(config: ElectionConfig, pg: PlaygroundState) {
   );
   return voters.length >= 2 ? voters.map(({ x, y, z = 0 }) => ({ x, y, z })) : null;
 }
+
+/** The parties where the map draws them: on one axis they sit on it, like the voters. */
+export function shownParties(config: ElectionConfig, pg?: PlaygroundState) {
+  return projectCandidates(config.candidates, pg?.space.dims ?? 2).map(({ name, x, y }) => ({
+    name,
+    x,
+    y,
+  }));
+}

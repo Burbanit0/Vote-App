@@ -1,7 +1,7 @@
 import { apiPost } from '../api/client';
 import { ElectionConfig, PlaygroundState } from '../stores/useElectionStore';
 import { electoratePayload } from './assemblyApi';
-import { shownVoters } from './shownVoters';
+import { shownParties, shownVoters } from './shownVoters';
 
 // Frontier FC-2 — structural (un)fairness: malapportionment, efficiency gap,
 // Penrose square-root council, cumulative vs bloc at-large voting.
@@ -47,7 +47,7 @@ export async function runStructuralFairness(
   pg?: PlaygroundState
 ): Promise<StructuralFairnessResult> {
   return apiPost<StructuralFairnessResult>('/api/v2/election/structural-fairness', {
-    parties: config.candidates.map((c) => ({ name: c.name, x: c.x, y: c.y })),
+    parties: shownParties(config, pg),
     voters: pg ? shownVoters(config, pg) : null,
     num_voters: config.num_voters,
     ideology: config.ideology,

@@ -34,6 +34,7 @@ describe('the parliament requests carry the voters on screen', () => {
     expect(apiPostMock).toHaveBeenCalledTimes(3);
     for (const [, body] of apiPostMock.mock.calls) {
       expect(body.voters).toEqual(voters);
+      expect(body.parties.every((p: { y: number }) => p.y === 0)).toBe(true);
     }
   });
 

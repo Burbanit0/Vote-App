@@ -276,7 +276,7 @@ const InstrumentPanel: React.FC<InstrumentPanelProps> = ({ forceShowRuleUi = fal
           ) : (
             <div className="flex flex-col gap-3">
               <ParliamentCanvas
-                parties={config.candidates}
+                parties={leaderCandidates}
                 voters={voters}
                 result={assemblyResult}
                 loading={assemblyLoading}
