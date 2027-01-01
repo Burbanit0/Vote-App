@@ -200,6 +200,13 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    # Python stays on 3.14, the version CI tests, in both images: atheris (the dev
+    # lock's fuzzing engine) has no 3.15 wheel and no sdist, so the dev image cannot
+    # install it. Lift both entries once atheris publishes a cp315 wheel. A version
+    # range, not a semver type: 3.14 digest and patch bumps keep coming.
+    ignore:
+      - dependency-name: "python"
+        versions: [">=3.15"]
 
   - package-ecosystem: "docker"
     directory: "/fast_api_voter"
@@ -218,6 +225,10 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    # Held on 3.14: see the entry for "/" above.
+    ignore:
+      - dependency-name: "python"
+        versions: [">=3.15"]
 
   # The CI tools' hash-locked installs (issue #692): each `<name>.in` compiles to
   # `<name>.txt`, which the workflows install with --require-hashes.
