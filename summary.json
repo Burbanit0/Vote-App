@@ -1535,7 +1535,7 @@
   "code": 163,
   "test-flaky": 44
  },
- "generated_at": "2027-01-01T00:08:55Z",
+ "generated_at": "2027-01-01T00:30:56Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1803,7 +1803,7 @@
     "success": 53
    },
    "2027-01-01": {
-    "success": 1
+    "success": 2
    }
   },
   "CI Health Watchdog": {
@@ -2681,7 +2681,7 @@
   "polity red alert": {
    "2026-12-02": {
     "skipped": 6,
-    "success": 2
+    "success": 1
    },
    "2026-12-03": {
     "skipped": 6,
@@ -2816,9 +2816,6 @@
    }
   },
   "zizmor online": {
-   "2026-12-02": {
-    "success": 1
-   },
    "2026-12-08": {
     "success": 1
    },
@@ -2866,9 +2863,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2027-01-01T00:04:06Z",
+   "created_at": "2027-01-01T00:05:53Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53059432740"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53059644402"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2990,7 +2987,7 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/52535517326"
   }
  },
- "runs": 14484,
+ "runs": 14483,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
@@ -3129,12 +3126,12 @@
     "2026-12-29": 268,
     "2026-12-30": 293.5,
     "2026-12-31": 288,
-    "2027-01-01": 279
+    "2027-01-01": 344.5
    },
    "p50_s": 209,
-   "p95_s": 365,
+   "p95_s": 369,
    "queue_p50_s": 0,
-   "runs": 932
+   "runs": 933
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
@@ -3633,7 +3630,7 @@
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-12-02": 31.5,
+    "2026-12-02": 27,
     "2026-12-03": 30,
     "2026-12-04": 29.5,
     "2026-12-05": 23,
@@ -3668,11 +3665,10 @@
    "p50_s": 29,
    "p95_s": 64,
    "queue_p50_s": 0,
-   "runs": 1507
+   "runs": 1506
   },
   "zizmor online": {
    "daily_p50_s": {
-    "2026-12-02": 15,
     "2026-12-08": 23,
     "2026-12-11": 19.0,
     "2026-12-16": 22,
@@ -3686,7 +3682,7 @@
    "p50_s": 23,
    "p95_s": 46,
    "queue_p50_s": 0,
-   "runs": 20
+   "runs": 19
   }
  },
  "tips": {
