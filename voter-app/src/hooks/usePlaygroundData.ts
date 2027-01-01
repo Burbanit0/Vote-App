@@ -19,7 +19,11 @@ export function useProfileDiagnostics(
   // refetch: a hand-picked list went stale twice (turnout, the composed electorate and a
   // candidate's depth were all sent but not watched). Unrelated state leaves the body
   // unchanged, so it still does not refetch.
-  const key = JSON.stringify(toProfilePayload(config, playground));
+  // Memoised: the body samples and serialises the whole electorate.
+  const key = React.useMemo(
+    () => JSON.stringify(toProfilePayload(config, playground)),
+    [config, playground]
+  );
 
   React.useEffect(() => {
     let alive = true;

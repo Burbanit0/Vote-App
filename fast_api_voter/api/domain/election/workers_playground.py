@@ -119,6 +119,10 @@ def _profile_simulate_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]
     turnout_model = str(turnout_cfg.get("model", "full"))
     turnout_int   = float(turnout_cfg.get("intensity", 0.0))
 
+    # The client's own voters, after its turnout: the profile is built on them, and
+    # only the spatial sources have positions to send.
+    sent = data.get("voters") if source in ("spatial", "single_peaked") else None
+
     names_in = [str(c.get("name", f"C{i}")) for i, c in enumerate(cand_specs)]
     if len(names_in) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -141,6 +145,7 @@ def _profile_simulate_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]
             source_params, seed, handcrafted_matrix=handcrafted,
             turnout_model=turnout_model, turnout_intensity=turnout_int,
             electorate=electorate if composed else None,
+            voters=sent[:voter_cap] if sent else None,
         )
     except ValueError as exc:
         return {"error": str(exc)}, 400
@@ -219,7 +224,8 @@ def _profile_simulate_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]
     # genuine majority cycles); otherwise the statistical-culture estimator (0 for
     # the single-Gaussian spatial source).
     if source == "spatial" and composed:
-        paradox_rate = spatial_cycle_rate(cand_specs, electorate or {}, min(num_voters, 200), seed)
+        paradox_rate = spatial_cycle_rate(
+            cand_specs, electorate or {}, min(num_voters, 200), seed, valence=valence)
     else:
         paradox_rate = cycle_rate(source, names, min(num_voters, 200), source_params, seed)
 
@@ -232,7 +238,10 @@ def _profile_simulate_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]
         "display_points":         built["display_points"],
         "candidate_points":       built["candidate_points"],
         "num_voters":             len(matrix),
-        "turnout_rate":           round(len(matrix) / max(1, num_voters), 4),
+        # Of the sent voters, the strategic cap may keep fewer than turned out.
+        "turnout_rate":           round(
+            len(sent) / int(data.get("num_voters", 300)) if sent
+            else len(matrix) / max(1, num_voters), 4),
         "ballot_type":            ballot_type,
         "ballot_expressiveness":  metrics["expressiveness"],
         "ballot_cognitive_load":  metrics["cognitive_load"],

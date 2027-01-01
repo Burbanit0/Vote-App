@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Literal, Optional, Union, cast
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .common import (
     BlankVoteConfig,
@@ -93,6 +93,15 @@ class ElectorateConfig(BaseModel):
     communities: List[CommunitySpec] = Field(default_factory=list, max_length=12)
 
 
+class VoterPoint(BaseModel):
+    """One voter's position, sent by the client that sampled it."""
+    model_config = ConfigDict(extra="forbid")
+
+    x: float = Field(..., ge=-1.0, le=1.0)
+    y: float = Field(0.0, ge=-1.0, le=1.0)
+    z: float = Field(0.0, ge=-1.0, le=1.0)
+
+
 class ProfileSimulateRequest(BaseModel):
     """POST /api/v2/election/profile-simulate — the profile-as-interface core.
 
@@ -131,6 +140,13 @@ class ProfileSimulateRequest(BaseModel):
         None, description="Composed electorate (community mixture); shapes the spatial "
                           "voter cloud and the paradox rate when mode='composed'.",
     )
+    voters: Optional[List[VoterPoint]] = Field(
+        None, min_length=2, max_length=1000,
+        description="The client's voters, after its turnout: at most num_voters of them. "
+                    "For the spatial sources they are the electorate (nothing is sampled, "
+                    "`turnout` is ignored, `electorate` only shapes the paradox rate); "
+                    "ignored for the other sources. Absent: sampled here.",
+    )
     compute_strategic: bool = Field(
         False,
         description="Compute the per-method Gibbard–Satterthwaite individual "
@@ -138,6 +154,12 @@ class ProfileSimulateRequest(BaseModel):
                     "Caps num_voters at 500 (the response's num_voters says how many ran).",
     )
     seed: int = Field(42, ge=0)
+
+    @model_validator(mode="after")
+    def _voters_within_num_voters(self) -> "ProfileSimulateRequest":
+        if self.voters is not None and len(self.voters) > self.num_voters:
+            raise ValueError("more voters than num_voters")
+        return self
 
 
 class ProfileSimulateResponse(BaseModel):
