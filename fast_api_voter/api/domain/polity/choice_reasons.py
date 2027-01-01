@@ -58,20 +58,23 @@ class WakeNotes:
         self.no_sign: dict[int, str | None] = {}
         self.no_launch: dict[int, str | None] = {}
 
+    def _moved(self, population: int) -> dict[str, Any]:
+        """The terms that moved somebody's threshold this tick."""
+        terms = sorted({name for check in self.checks for name, value in check.moved.items() if value})
+        return {
+            name: _shared(_column(population, {c.citizen_id: _short(c.moved.get(name, 0.0)) for c in self.checks}))
+            for name in terms
+        }
+
     def payload(self, population: int, woken: Sequence[int]) -> dict[str, Any]:
         """The fields of the tick's WakeChecked event."""
-        terms = sorted({name for check in self.checks for name in check.moved})
-        moved = {
-            name: _shared(_column(population, {c.citizen_id: _short(c.moved.get(name, 0.0)) for c in self.checks}))
-            for name in terms if any(c.moved.get(name) for c in self.checks)
-        }
         limits = {cid: _short(limit) for cid, (limit, _) in self.limits.items()}
         scales = {cid: _short(scale) for cid, (_, scale) in self.limits.items()}
         return dict(
             distance=_column(population, {c.citizen_id: _short(c.distance) for c in self.checks}),
             base=_column(population, {c.citizen_id: _short(c.base) for c in self.checks}),
             threshold=_column(population, {c.citizen_id: _short(c.threshold) for c in self.checks}),
-            moved=moved,
+            moved=self._moved(population),
             woken=list(woken),
             limit=_column(population, limits) if limits else OMIT,
             scale=_shared(_column(population, scales)) if scales else OMIT,
@@ -91,6 +94,17 @@ def confidence_ballots(voters: Sequence[Citizen], ballots: Sequence[bool]) -> di
     }
 
 
+def _home(home: Mapping[int, str | None], ballots: Mapping[int, list[str]], returned: Collection[int]) -> dict[str, list[int]]:
+    return _grouped({
+        cid: reason or ("indifferent" if cid not in ballots else None)
+        for cid, reason in home.items() if cid not in returned
+    })
+
+
+def _per_candidate(population: int, traces: Mapping[int, Mapping[str, Sequence[float]]], key: str) -> list[Any]:
+    return _column(population, {cid: [_short(x) for x in trace[key]] for cid, trace in traces.items() if trace})
+
+
 def election(
     citizens: Sequence[Citizen], nominees: Sequence[Citizen], home: Mapping[int, str | None],
     traces: Mapping[int, Mapping[str, Sequence[float]]], ballots: Mapping[int, list[str]], returned: Collection[int],
@@ -98,19 +112,14 @@ def election(
     """A presidential election, citizen by citizen. `traces` are utility_ballot's own distances and scores, in the
     nominees' order; none for a ballot a model cast. `home` holds why those kept home were; who voted nothing despite
     not being kept home was indifferent."""
-    why_home = {
-        cid: reason or ("indifferent" if cid not in ballots else None)
-        for cid, reason in home.items() if cid not in returned
-    }
     why: dict[str, Any] = {
         "candidates": [c.citizen_id for c in nominees],
         "limit": [_short(c.blank_threshold) for c in citizens],
         "ballot": [[_id(label) for label in ballots[c.citizen_id]] if c.citizen_id in ballots else None for c in citizens],
-        "home": _grouped(why_home),
+        "home": _home(home, ballots, returned),
     }
     if traces:
-        for key in ("distance", "score"):
-            why[key] = _column(len(citizens), {cid: [_short(x) for x in trace[key]] for cid, trace in traces.items() if trace})
+        why.update({key: _per_candidate(len(citizens), traces, key) for key in ("distance", "score")})
     if returned:
         why["returned"] = sorted(returned)
     return why

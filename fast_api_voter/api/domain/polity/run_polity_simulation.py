@@ -3168,6 +3168,23 @@ def _abstention_causes(
     return {cause: count for cause, count in causes.items() if count} or OMIT
 
 
+def _record_ballots(
+    why: dict[str, Any] | None, citizens: list[Citizen], nominees: list[Citizen], config: PolityConfig, tick: int,
+    voter_ids: Sequence[int], cast: Sequence[list[str] | None], traces: dict[int, dict[str, list[float]]],
+    returners: Sequence[Citizen],
+) -> None:
+    """ADR-058, when `why` is wanted: who voted what and who stayed home why; those who came back (ADR-051) voted the
+    Blank."""
+    if why is None:
+        return
+    cast_by = {cid: ballot for cid, ballot in zip(voter_ids, cast) if ballot is not None}
+    returned = {c.citizen_id for c in returners}
+    why.update(choice_reasons.election(
+        citizens, nominees, {c.citizen_id: _home_reason(c, config, tick) for c in citizens}, traces,
+        cast_by | {cid: [BLANK_LABEL] for cid in returned}, returned,
+    ))
+
+
 def _llm_ballots(
     citizens: list[Citizen], nominees: list[Citizen], config: PolityConfig, journal: Journal, tick: int,
     llm_client: LlmClientProtocol, why: dict[str, Any] | None = None,
@@ -3175,12 +3192,23 @@ def _llm_ballots(
     voters = _voters(citizens, config, tick)
     outcome = cast_votes(voters, nominees, config, llm_client)
     _journal_vote_decisions(journal, tick, outcome, nominees, config, audit=False)
-    if why is not None:
-        why.update(choice_reasons.election(
-            citizens, nominees, {c.citizen_id: _home_reason(c, config, tick) for c in citizens}, {},
-            {decision.cid: ballot for decision, ballot in zip(outcome.decisions, outcome.ballots)}, (),
-        ))
+    _record_ballots(why, citizens, nominees, config, tick, [d.cid for d in outcome.decisions], outcome.ballots, {}, [])
     return outcome.ballots, len(citizens) - len(voters)
+
+
+def _utility_ballots(
+    voters: list[Citizen], nominees: list[Citizen], config: PolityConfig, incumbent: IncumbentRecord | None, *, traced: bool,
+) -> tuple[list[list[str] | None], dict[int, dict[str, list[float]]]]:
+    """Each voter's utility_ballot and, when `traced` (ADR-058), the distances and scores it was made from."""
+    traces: dict[int, dict[str, list[float]]] = {}
+    cast = [
+        utility_ballot(
+            voter, nominees, config.vote, incumbent=incumbent,
+            trace=traces.setdefault(voter.citizen_id, {}) if traced else None,
+        )
+        for voter in voters
+    ]
+    return cast, traces
 
 
 def _presidential_ballots(
@@ -3197,11 +3225,7 @@ def _presidential_ballots(
     if llm_client is not None and config.vote.mode == "llm":
         return _llm_ballots(citizens, nominees, config, journal, tick, llm_client, why)
     voters = _voters(citizens, config, tick)
-    traces: dict[int, dict[str, list[float]]] = {v.citizen_id: {} for v in voters} if why is not None else {}
-    cast = [
-        utility_ballot(voter, nominees, config.vote, incumbent=incumbent, trace=traces.get(voter.citizen_id))
-        for voter in voters
-    ]
+    cast, traces = _utility_ballots(voters, nominees, config, incumbent, traced=why is not None)
     sample = audit_sample(citizens, config, tick) if llm_client is not None else []
     if sample:
         assert llm_client is not None
@@ -3209,13 +3233,7 @@ def _presidential_ballots(
     ballots = [ballot for ballot in cast if ballot is not None]
     returners = blank_returners(citizens, nominees, config, tick, incumbent)
     ballots += [[BLANK_LABEL] for _ in returners]
-    if why is not None:
-        cast_by = {voter.citizen_id: ballot for voter, ballot in zip(voters, cast) if ballot is not None}
-        returned = {c.citizen_id for c in returners}
-        why.update(choice_reasons.election(
-            citizens, nominees, {c.citizen_id: _home_reason(c, config, tick) for c in citizens}, traces,
-            cast_by | {cid: [BLANK_LABEL] for cid in returned}, returned,
-        ))
+    _record_ballots(why, citizens, nominees, config, tick, [v.citizen_id for v in voters], cast, traces, returners)
     return ballots, len(citizens) - len(ballots)
 
 
@@ -3702,6 +3720,25 @@ def _sign_block(holder: Citizen, citizen: Citizen, tick: int, config: PolityConf
     if not petition_accepts_signatures(holder, tick, config.petition):
         return "no_petition" if holder.petition_open_since_tick is None else "closed"
     return "already_signed" if citizen.citizen_id in holder.petition_signers else None
+
+
+def _note_blocks(
+    notes: choice_reasons.WakeNotes, holder: Citizen, citizen: Citizen, tick: int, config: PolityConfig, *, barred: bool,
+) -> None:
+    """ADR-058: what stood between a woken citizen and the petition, signing or launching, as read just before they act."""
+    if config.pressure_menu.petition_enabled:
+        notes.no_sign[citizen.citizen_id] = _sign_block(holder, citizen, tick, config)
+        notes.no_launch[citizen.citizen_id] = launch_block(holder, tick) or ("barred" if barred else None)
+
+
+def _journal_wake(
+    notes: choice_reasons.WakeNotes | None, holder: Citizen, population: int, woken: set[int], journal: Journal, tick: int,
+) -> None:
+    """ADR-058: the tick's wake_check. No citizen_id: the gate is the population's, not an act in the president's record."""
+    if notes is not None and notes.checks:
+        journal.write_event(tick=tick, citizen_id=None, event=WakeChecked(
+            holder=holder.citizen_id, **notes.payload(population, sorted(woken)),
+        ))
 
 
 def _pressure_context(
@@ -4309,11 +4346,8 @@ def _run_accountability_phase(
                 can_sign = _can_sign(holder, citizen, tick, config)  # LIVE, re-read per citizen
                 can_launch = petition_is_launchable(holder, tick)  # LIVE, re-read per citizen
                 motif: str | None = None
-                if notes is not None and config.pressure_menu.petition_enabled and citizen.citizen_id in consulted_ids:
-                    notes.no_sign[citizen.citizen_id] = _sign_block(holder, citizen, tick, config)
-                    notes.no_launch[citizen.citizen_id] = launch_block(holder, tick) or (
-                        "barred" if citizen.citizen_id in launch_barred else None
-                    )
+                if notes is not None and citizen.citizen_id in consulted_ids:
+                    _note_blocks(notes, holder, citizen, tick, config, barred=citizen.citizen_id in launch_barred)
                 if citizen.citizen_id in chosen_acts:  # ADR-047: the stakeholder's own choice
                     decided = chosen_acts[citizen.citizen_id]
                     menu = config.pressure_menu
@@ -4385,11 +4419,7 @@ def _run_accountability_phase(
                         ),
                         citizen_id=citizen.citizen_id,
                     )
-            if notes is not None and notes.checks:
-                # no citizen_id: the gate is the population's, not an act in the president's record
-                journal.write_event(tick=tick, citizen_id=None, event=WakeChecked(
-                    holder=holder.citizen_id, **notes.payload(len(citizens), sorted(consulted_ids)),
-                ))
+            _journal_wake(notes, holder, len(citizens), consulted_ids, journal, tick)
             if config.street_pressure.enabled:
                 holder.street_pressure = update_street_pressure(
                     holder.street_pressure,

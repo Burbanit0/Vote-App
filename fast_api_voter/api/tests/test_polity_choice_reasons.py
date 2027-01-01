@@ -70,6 +70,25 @@ def test_off_by_default_and_on_only_adds_to_the_journal(rule_runs: tuple[Path, P
     assert snapshots[0] == snapshots[1]
 
 
+def test_the_runner_flag_turns_it_on(tmp_path: Path) -> None:
+    config = flagship_config(
+        engine="deterministic", years=8, population=100, seats=15, seed=1, output_dir=tmp_path, max_batch_replays=1,
+        provider=None, workers=1, profile="scenario", reasons=True,
+    )
+    assert config.journal.reasons
+
+
+def test_without_petitions_nobody_is_told_why_they_could_not_sign(tmp_path: Path) -> None:
+    config = golden_config(tmp_path, llm=False)
+    config = dataclasses.replace(
+        config, petition=dataclasses.replace(config.petition, enabled=False),
+        pressure_menu=dataclasses.replace(config.pressure_menu, petition_enabled=False),
+    )
+    checks = _by_type(_events(run_simulation(_reasons(config), run_id="run")), "wake_check")
+    assert any(e["payload"]["woken"] for e in checks)
+    assert not [e for e in checks if "no_sign" in e["payload"] or "no_launch" in e["payload"]]
+
+
 def test_the_setting_moves_the_config_hash_only_when_on(tmp_path: Path) -> None:
     config = _rule_config(tmp_path)
     assert not config.journal.reasons

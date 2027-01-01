@@ -423,7 +423,7 @@
      "calls": [],
      "ref": {
       "file": "simple_rules.py",
-      "line": 266,
+      "line": 278,
       "label": null,
       "expect": "def utility_ballot("
      }
@@ -1084,7 +1084,7 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 388,
+     "line": 396,
      "label": "assign_party_affiliation",
      "expect": "def assign_party_affiliation(citizen: Citizen, parties: list[Party]) -> int:"
     }
@@ -1139,7 +1139,7 @@
    "refs": [
     {
      "file": "simple_rules.py",
-     "line": 683,
+     "line": 691,
      "label": "attempt_rupture_candidacy",
      "expect": "def attempt_rupture_candidacy("
     },
@@ -1214,7 +1214,7 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 629,
+     "line": 637,
      "label": "decide_candidacy",
      "expect": "def decide_candidacy(citizen: Citizen, config: CandidacyConfig) -> bool:"
     }
@@ -1390,13 +1390,13 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3222,
+     "line": 3240,
      "label": "_hold_presidential_election",
      "expect": "def _hold_presidential_election("
     },
     {
      "file": "simple_rules.py",
-     "line": 266,
+     "line": 278,
      "label": "utility_ballot",
      "expect": "def utility_ballot("
     },
@@ -1469,19 +1469,19 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3510,
+     "line": 3528,
      "label": "_hold_legislative_election",
      "expect": "def _hold_legislative_election("
     },
     {
      "file": "simple_rules.py",
-     "line": 546,
+     "line": 554,
      "label": "choose_party",
      "expect": "def choose_party("
     },
     {
      "file": "simple_rules.py",
-     "line": 615,
+     "line": 623,
      "label": "strategic_choices",
      "expect": "def strategic_choices("
     },
@@ -1548,7 +1548,7 @@
    "refs": [
     {
      "file": "simple_rules.py",
-     "line": 801,
+     "line": 809,
      "label": "form_coalition",
      "expect": "def form_coalition("
     },
@@ -1622,7 +1622,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3942,
+     "line": 3979,
      "label": "_run_sortition_rotation",
      "expect": "def _run_sortition_rotation("
     },
@@ -1764,7 +1764,7 @@
    "refs": [
     {
      "file": "run_polity_simulation.py",
-     "line": 3853,
+     "line": 3890,
      "label": "_run_representative_responses",
      "expect": "def _run_representative_responses("
     },
@@ -2094,7 +2094,7 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 859,
+     "line": 867,
      "label": "deterministic_pressure_action",
      "expect": "def deterministic_pressure_action("
     },
@@ -2190,7 +2190,7 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 921,
+     "line": 929,
      "label": "build_confidence_ballot",
      "expect": "def build_confidence_ballot(voter: Citizen, holder: Citizen) -> bool:"
     },
@@ -2366,13 +2366,13 @@
     },
     {
      "file": "simple_rules.py",
-     "line": 456,
+     "line": 464,
      "label": "apply_party_move",
      "expect": "def apply_party_move("
     },
     {
      "file": "simple_rules.py",
-     "line": 480,
+     "line": 488,
      "label": "dissolve_small_parties",
      "expect": "def dissolve_small_parties("
     }
@@ -2602,7 +2602,7 @@
     },
     {
      "file": "legislation.py",
-     "line": 224,
+     "line": 228,
      "label": "chamber_review",
      "expect": "def chamber_review(members: Sequence[Citizen], policy: Sequence[float], bill: Bill) -> Cha"
     }

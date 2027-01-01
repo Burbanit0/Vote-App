@@ -184,12 +184,16 @@ def assembly_vote(
     return AssemblyVote(
         yes_seats=yes_seats, no_seats=total - yes_seats, yes_parties=in_order, passed=yes_seats > majority_ratio * total,
         conceded=tuple(pid for pid in in_order if pid in conceded),
-        stands=tuple(
-            (pid, quo, new,
-             "closer" if pid in yes else "agreement" if pid in conceded else "discipline" if pid in backed else "not_closer")
-            for pid, (quo, new) in distances.items()
-        ),
+        stands=_stands(distances, yes, conceded, backed),
     )
+
+
+def _stands(
+    distances: Mapping[int, tuple[float, float]], yes: Collection[int], conceded: Collection[int], backed: Collection[int],
+) -> tuple[tuple[int, float, float, str], ...]:
+    """AssemblyVote.stands: each seated party's two distances and why it voted so."""
+    why = {**dict.fromkeys(backed, "discipline"), **dict.fromkeys(conceded, "agreement"), **dict.fromkeys(yes, "closer")}
+    return tuple((pid, quo, new, why.get(pid, "not_closer")) for pid, (quo, new) in distances.items())
 
 
 def broken_by(
