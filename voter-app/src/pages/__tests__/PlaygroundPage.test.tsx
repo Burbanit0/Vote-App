@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 vi.mock('../../hooks/useMetaTags', () => ({ useMetaTags: () => {} }));
@@ -73,6 +73,9 @@ vi.mock('../../services/profileApi', () => ({
 import { MemoryRouter, Routes, Route } from 'react-router';
 import PlaygroundPage from '../PlaygroundPage';
 import { useUIStore } from '../../stores/useUIStore';
+import { STORIES } from '../../lib/stories';
+import { questionAt } from '../../lib/storyGuess';
+import { fakeMedia } from '../../test/frames';
 import {
   useElectionStore,
   DEFAULT_PLAYGROUND,
@@ -982,5 +985,200 @@ describe('PlaygroundPage — a story leaves the visitor’s own settings alone',
     openLink('parliament');
     expect(screen.queryByTestId('story-bar')).not.toBeInTheDocument();
     onMoment('strategy');
+  });
+});
+
+describe('PlaygroundPage — guessing the winner inside a story (P7-2a)', () => {
+  const realMatchMedia = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = realMatchMedia;
+    window.history.replaceState({}, '', '/');
+  });
+
+  const open = (story: string) => {
+    window.history.replaceState({}, '', `/playground?story=${story}`);
+    return renderPage();
+  };
+  const click = (testId: string) => fireEvent.click(screen.getByTestId(testId));
+  const scene = () => Number(screen.getByTestId('story-bar').dataset.scene);
+  const winnerOnMap = () =>
+    [...screen.getByTestId('field-winner').querySelectorAll('strong')].pop()?.textContent;
+
+  /** Where a candidate may be named while a question is open: the story itself, and what shows
+   * the scene on screen (its winner, why, its map). None of these says anything about the next. */
+  const MAY_NAME = [
+    'story-bar',
+    'winner-strip-current',
+    'winner-why',
+    'field-winner',
+    'winner-robustness',
+    'winner-robustness-pending',
+    'lottery-bars',
+    'instrument-status',
+    'leader-map-summary',
+    'map-legend',
+  ];
+  /** Every text on the page, tooltips and screen-reader labels included. */
+  const texts = () => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const all: [Element, string][] = [];
+    while (walker.nextNode())
+      all.push([walker.currentNode.parentElement!, walker.currentNode.textContent!]);
+    for (const el of document.body.querySelectorAll('[title], [aria-label]'))
+      all.push([el, `${el.getAttribute('title') ?? ''} ${el.getAttribute('aria-label') ?? ''}`]);
+    return all;
+  };
+  const namedElsewhere = (names: string[]) => {
+    // Whole words: the clones story names its candidates "A" and "B".
+    const aName = new RegExp(`(?<![\\p{L}])(${names.join('|')})(?![\\p{L}])`, 'u');
+    return texts()
+      .filter(
+        ([el, text]) =>
+          // Two sentences open with the article, not with the clone named A.
+          aName.test(text.replace('A “strategic”', '').replace('A mixture', '')) &&
+          // The map's own marks and words (the candidates of this scene).
+          !el.closest('[data-testid="leader-canvas"] svg') &&
+          // The list to edit them.
+          !el.closest('[data-testid^="candidate-"]') &&
+          !MAY_NAME.some((id) => el.closest(`[data-testid="${id}"]`))
+      )
+      .map(([el, text]) => `${el.closest('[data-testid]')?.getAttribute('data-testid')}: ${text}`);
+  };
+  /** Nothing that counts the electorate by another method than the scene's. */
+  const nothingGivesItAway = (names: string[]) => {
+    for (const moment of ['electorate', 'method', 'strategy', 'campaign', 'bilan']) {
+      click(`moment-${moment}`);
+      for (const testId of [
+        'winner-strip-others',
+        'other-lot-draws',
+        'replay-open',
+        'criteria-matrix',
+        'condorcet-marker',
+        'module-sincerity',
+        'bilan-verdict',
+      ])
+        expect(screen.queryByTestId(testId), `${testId} on ${moment}`).not.toBeInTheDocument();
+      expect(namedElsewhere(names), `names on ${moment}`).toEqual([]);
+      // Whatever opens: the collapsed panels and the info popovers.
+      for (const opener of document.querySelectorAll('[aria-expanded="false"]')) {
+        fireEvent.click(opener);
+        expect(namedElsewhere(names), `names opened on ${moment}`).toEqual([]);
+        fireEvent.click(opener);
+      }
+    }
+    // And every view of the map.
+    click('moment-method');
+    for (const lens of within(screen.getByTestId('lens-switch')).getAllByRole('radio')) {
+      fireEvent.click(lens);
+      expect(screen.queryByTestId('criteria-matrix')).not.toBeInTheDocument();
+      expect(namedElsewhere(names), `names under ${lens.dataset.testid}`).toEqual([]);
+    }
+  };
+
+  const asked = STORIES.flatMap((s) =>
+    s.steps.flatMap((_, i) => (questionAt(s, i) ? [{ story: s, i, q: questionAt(s, i)! }] : []))
+  );
+
+  it('asks 17 questions, in six stories', () => {
+    expect(asked).toHaveLength(17);
+    expect([...new Set(asked.map((a) => a.story.id))]).toEqual([
+      'spoiler',
+      'squeeze',
+      'paradox',
+      'utile',
+      'five',
+      'clones',
+    ]);
+  });
+
+  it.each([...new Set(asked.map((a) => a.story.id))])(
+    '%s: nothing on screen gives an answer away while its question is open',
+    (id) => {
+      open(id);
+      for (const { story, i, q } of asked.filter((a) => a.story.id === id)) {
+        while (scene() < i + 1) click('story-next');
+        expect(screen.getByTestId('story-question'), `${story.id} ${i}`).toBeInTheDocument();
+        nothingGivesItAway(q.names);
+      }
+    }
+  );
+
+  it('every one of the 17 answers is judged against the winner the next scene shows', () => {
+    for (const id of new Set(asked.map((a) => a.story.id))) {
+      const view = open(id);
+      for (const { i, q } of asked.filter((a) => a.story.id === id)) {
+        while (scene() < i + 1) click('story-next');
+        click('story-guess-0');
+        const winner = winnerOnMap()!;
+        expect(screen.getByTestId('story-verdict'), `${id} ${i}`).toHaveTextContent(
+          winner === q.names[0] ? `Right: ${winner} wins.` : `${winner} wins.`
+        );
+        click('story-prev');
+      }
+      click('story-quit');
+      view.unmount();
+    }
+  });
+
+  it('a guess opens the next scene, is judged against the map, and takes the focus', () => {
+    open('five');
+    click('story-guess-0'); // Chirac, under instant-runoff: Jospin wins
+    expect(scene()).toBe(2);
+    expect(winnerOnMap()).toBe('Jospin');
+    const verdict = screen.getByTestId('story-verdict');
+    expect(verdict).toHaveTextContent('You said Chirac. Jospin wins.');
+    expect(verdict).toHaveFocus();
+    // The next question is open, under it.
+    expect(screen.getByTestId('story-question')).toHaveAccessibleName(/^Next scene/);
+    click('story-guess-3'); // Bayrou, under Borda
+    expect(screen.getByTestId('story-verdict')).toHaveTextContent('Right: Bayrou wins.');
+  });
+
+  it('skipping with Next asks the next question and judges nothing', () => {
+    open('five');
+    click('story-next');
+    expect(screen.queryByTestId('story-verdict')).not.toBeInTheDocument();
+    expect(screen.getByTestId('story-question')).toBeInTheDocument();
+    click('story-prev');
+    expect(scene()).toBe(1);
+  });
+
+  it('a verdict put away by tactical voting does not come back', () => {
+    open('five');
+    click('story-guess-0');
+    act(() => useElectionStore.getState().setPlayground({ behavior: 'strategic' }));
+    act(() => useElectionStore.getState().setPlayground({ behavior: 'sincere' }));
+    expect(screen.queryByTestId('story-verdict')).not.toBeInTheDocument();
+  });
+
+  it('the answers come back when the story ends', () => {
+    open('spoiler');
+    expect(screen.queryByTestId('winner-strip-others')).not.toBeInTheDocument();
+    click('story-quit');
+    expect(screen.getByTestId('winner-strip-others')).toBeInTheDocument();
+    // The replay is back with them, and opens.
+    click('moment-method');
+    click('replay-open');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('asks nothing once the visitor changes the counting rule', () => {
+    open('spoiler');
+    click('moment-method');
+    fireEvent.change(screen.getByTestId('rule-select'), { target: { value: 'borda' } });
+    expect(screen.queryByTestId('story-question')).not.toBeInTheDocument();
+    expect(screen.getByTestId('winner-strip-others')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['on a phone', 'max-width: 639'],
+    ['in a short window', 'max-height: 799'],
+  ])('asks nothing %s, where the stories stay as they were', (_, clause) => {
+    fakeMedia({ [clause]: true });
+    open('five');
+    expect(screen.queryByTestId('story-question')).not.toBeInTheDocument();
+    expect(screen.getByTestId('winner-strip-others')).toBeInTheDocument();
+    click('story-next');
+    expect(screen.queryByTestId('story-question')).not.toBeInTheDocument();
   });
 });

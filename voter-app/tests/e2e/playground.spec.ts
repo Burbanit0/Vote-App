@@ -209,6 +209,17 @@ test.describe('Playground — the instrument', () => {
     expect(crashes).toEqual([]);
   });
 
+  test('a story asks who wins the next scene, and judges the guess', async ({ page }) => {
+    await page.goto('/playground?story=spoiler');
+    // Spoiler: the next scene adds a candidate, and no other method's winner is on screen.
+    await expect(page.getByTestId('story-question')).toBeVisible();
+    await expect(page.getByTestId('winner-strip-others')).toHaveCount(0);
+
+    await page.getByTestId('story-guess-0').click();
+    await expect(page.getByTestId('story-verdict')).toBeFocused();
+    await expect(page.getByTestId('story-verdict')).toContainText('Bush');
+  });
+
   test('a story can be deep-linked from the URL', async ({ page }) => {
     await page.goto('/playground?story=squeeze');
     await expect(page.locator('[data-testid="story-bar"]')).toBeVisible();
