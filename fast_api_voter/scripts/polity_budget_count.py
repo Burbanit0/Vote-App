@@ -13,12 +13,15 @@ first legislature.
 Added after the first run, to read how often a budget might be stopped: the share of bills enacted under each
 government, the government being the one in office when the bill was first read, and how many of those not enacted
 the president blocked. Then, after a second review: how many of the bills the sortition chamber reviewed it suspended.
+
+These are counts of a society without a budget: the script turns it off, which the profile has on since version 23.
 """
 from __future__ import annotations
 
 import argparse
 import collections
 import concurrent.futures
+import dataclasses
 import json
 import statistics
 import sys
@@ -96,6 +99,7 @@ def read_run(seed: int) -> dict[str, Any]:
                 engine="deterministic", years=30, population=100, seats=14, seed=seed, output_dir=Path(out),
                 max_batch_replays=0, provider=None, workers=1, profile="scenario",
             )
+            config = dataclasses.replace(config, budget=dataclasses.replace(config.budget, enabled=False))
             validate_config(config)
             journal = engine.run_simulation(config, run_id="budget")
             for event in map(json.loads, journal.read_text().splitlines()):

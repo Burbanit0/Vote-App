@@ -2,6 +2,9 @@
 
 > **status:** written 2026-12-24, before any change made to reach them. The owner accepted the ranges on 2026-12-24. Last read on 2026-12-30, at version 22 of the scenario profile ([results](#results-at-version-22)).
 > At version 22 **no target is met**. The figures of older versions are kept below as records.
+> **Version 22 is not the current one.** Since version 23 (2026-12-31) rule runs have a yearly budget
+> ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md#turned-on-the-owners-2026-12-31)) and the targets have not been
+> read again. To draw the societies of an older version with a command below, add `--set budget.enabled=false`.
 
 **Why.** Before the next release the owner wants a more realistic society. The plausibility band
 (`trajectory.PLAUSIBILITY_BAND`) checks effective parties, turnout level, volatility and how stable views are. It says

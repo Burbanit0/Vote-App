@@ -186,7 +186,8 @@ def comparison_config(config: PolityConfig) -> PolityConfig:
     coalition rules are off (a model president's briefing does not tell them), and the press has the same sizes on both
     sides, with the model journalist on one and the watchdog script on the other (the only script that runs scandals, so
     `press_scandal` acts). Both societies are drawn with the oriented issues (ADR-055), which the profile turns on for the
-    rule engine only. Everything else stays as each side has it. An overlay for comparisons only: the profile and
+    rule engine only. Everything else stays as each side has it,
+    the budget included: the rule side has ADR-053's (version 23) and the model side cannot, which ADR-057 leaves to the owner. An overlay for comparisons only: the profile and
     its version do not move, and the run records it as `run.run_label` "compare-..."."""
     if config.run.profile != "scenario":
         raise ValueError(f"--compare needs --profile scenario (ADR-057), not {config.run.profile!r}")
@@ -309,8 +310,10 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     ADR-056's outsiders in the campaign: a candidate without a party's nomination is polled and campaigns like a nominee
     (the owner's call, 2026-12-30; the rule engine has no poll and no campaign), and, on the deterministic engine,
     ADR-055's oriented issues: the ends the owner grouped, economy and society, go together in every run (the owner's call,
-    2026-12-30, after the seeds test; model runs keep the drawn directions, except under --compare). On the deterministic engine it is the
-    exploration profile plus those."""
+    2026-12-30, after the seeds test; model runs keep the drawn directions, except under --compare), and, on the deterministic engine,
+    ADR-053's yearly budget: half the interest covered, the weak reaction to a cut, and a president who may block it under
+    cohabitation (the owner's call, 2026-12-31, after budget-test.md: that setting passed its guards, no gain in realism was shown;
+    model runs have no budget, --compare's included). On the deterministic engine it is the exploration profile plus those."""
     explored = exploration_config(config)
     return dataclasses.replace(
         explored,
@@ -338,6 +341,10 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
         citizens=dataclasses.replace(
             explored.citizens, static_population=False, replacement_per_year=0.03, newcomer_spread=0.35,
             orient_issues=not explored.llm.enabled,  # ADR-055: the rule engine only
+        ),
+        # ADR-053: the rule engine only, no model is told about a budget (the config refuses one)
+        budget=explored.budget if explored.llm.enabled else dataclasses.replace(
+            explored.budget, enabled=True, interest_covered=0.5, cut_reaction="weak", cohabitation_block=True,
         ),
     )
 
@@ -399,7 +406,7 @@ PROFILES: dict[str, Callable[[PolityConfig], PolityConfig]] = {
 }
 """--profile: what each profile does to the flagship config. run_polity_seed_sweep.py reads the keys."""
 
-PROFILE_VERSIONS: dict[str, int] = {"flagship": 13, "exploration": 13, "scenario": 22}
+PROFILE_VERSIONS: dict[str, int] = {"flagship": 13, "exploration": 13, "scenario": 23}
 """Bump a profile's number whenever its resolved config changes, the flagship base in `flagship_config` included
 (the flagship profile IS that base). A profile changed after it shipped (the scenario profile took ADR-038's
 economic-voting weight and ADR-039's turnout cost days after its first sweep), and the earlier sweeps can be

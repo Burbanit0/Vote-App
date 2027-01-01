@@ -5,7 +5,8 @@ coalition rules off and the oriented issues are the owner's choices. How many mo
 decided, and none has been run
 **Date**: 2026-12-30
 **Context**: the scenario profile builds a different society on each engine: 27 settings differ at version 20 (28 at
-versions 21 and 22: 21 turns ADR-055's oriented issues on for rule runs only, 22 changes no setting)
+versions 21 and 22: 21 turns ADR-055's oriented issues on for rule runs only, 22 changes no setting; 32 at version 23,
+which turns [the budget](#the-budget-version-23-the-two-sides-differ-not-decided) on for rule runs)
 ([DATA-8's page](../plan/polity/rule-ai-settings.md) counted 26 at version 19; ADR-056 added `campaign.outsiders`).
 Some of those differences are the point (the model plays the leaders and may change the rules). Others are two
 calibrations or an untried side (turnout, the blank return, the coalition rules, the press), and a gap between two runs
@@ -64,6 +65,26 @@ campaigns (not `--freeze-amendments`). A comparison run keeps the forum on (the 
 join, leave or found a party. It is on by default with `--profile scenario --engine llm`, so nothing has to be passed; a
 launcher script that adds `--without forum` of its own must drop it. `--without forum` and `--stakeholders` can only go
 on the model side: a rule run has no forum to turn off and no amendments for stakeholders, and refuses both.
+
+## The budget (version 23): the two sides differ, not decided
+
+Version 23 turns [ADR-053's budget](ADR-053-budget-money-and-journal.md#turned-on-the-owners-2026-12-31) on in the
+scenario profile's rule runs, and the config refuses it with a model. `--compare` was not changed, so **its rule side now
+has a budget and its model side has none**. That is not one of the differences the owner agreed, and no choice is made
+here:
+
+- On the rule side the six lines (taxation and five areas of spending) move only through one yearly budget, and ordinary
+  bills draft on the other 14 issues. On the model side they move through ordinary bills, the president's included. So
+  "bills passed", the reading [the first comparison](../plan/polity/first-comparison.md) expects most of, no longer counts
+  the same bills.
+- A rule society can go bankrupt and end; a model one cannot. `polity_compare_read.py` does not read that ending.
+
+| the ways out | cost |
+|---|---|
+| run the comparison on a commit at version 22 (before the budget), as its plan names | no code; nothing built since is in it |
+| `--compare` turns the budget off on the rule side | one line in `comparison_config`; the rule side is then not the scenario profile's |
+| keep it, as a difference stated beside the readings | no code; bills and the six lines are then not comparable |
+| tell the model about a budget | a new mechanism, prompts and a test on the model |
 
 ## Expected effect
 

@@ -113,17 +113,22 @@ def _config(
         engine=engine, years=years, population=60, seats=10, seed=seed, output_dir=tmp_path, max_batch_replays=0,
         provider=None, workers=1, profile="scenario",
     )
-    return dataclasses.replace(config, budget=dataclasses.replace(config.budget, enabled=budget, **settings))
+    # the config file's settings, not the profile's: a test names what it turns on
+    return dataclasses.replace(config, budget=dataclasses.replace(load_config().budget, enabled=budget, **settings))
 
 
 @pytest.mark.parametrize("profile", sorted(PROFILE_VERSIONS))
 @pytest.mark.parametrize("engine", ["deterministic", "llm"])
-def test_no_profile_turns_it_on(profile: str, engine: str, tmp_path: Path) -> None:
+def test_only_the_scenario_profiles_rule_runs_turn_it_on(profile: str, engine: str, tmp_path: Path) -> None:
     config = flagship_config(
         engine=engine, years=2, population=50, seats=8, seed=1, output_dir=tmp_path, max_batch_replays=0,
         provider=None, workers=1, profile=profile,
     )
-    assert (config.budget.enabled, config.budget.cut_reaction) == (False, "none")
+    budget = config.budget
+    on = (profile, engine) == ("scenario", "deterministic")  # half-weak with the president's block (budget-test.md)
+    assert (budget.enabled, budget.interest_covered, budget.cut_reaction, budget.cohabitation_block) == (
+        (True, 0.5, "weak", True) if on else (False, 0.0, "none", False))
+    validate_config(config)
 
 
 def test_it_is_refused_with_a_model_engine_without_legislation_and_without_the_named_issues(tmp_path: Path) -> None:

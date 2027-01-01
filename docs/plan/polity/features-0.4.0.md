@@ -1,6 +1,6 @@
 # Polity features for 0.4.0
 
-> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Of the five, items 1 to 3 are done, except the re-election settings, which failed their test and stay off; of item 4 only the first step is built, and item 5 is built and off, its screen and its test done ([page](budget.md), [results](budget-test.md#results)).
+> **status:** decided 2026-12-27 by the owner: **the five suggested features are kept, with the full budget in 0.4.0**, and the two tests of item 2 are run. The four others are for later. Of the five, items 1 to 3 are done, except the re-election settings, which failed their test and stay off; of item 4 only the first step is built, and item 5 is built, tested and on in the scenario profile's rule runs, with its screen ([page](budget.md), [results](budget-test.md#results)).
 
 0.4.0 waits for the new Polity features and the screens that go with them (the owner's call, 2026-12-25). This page proposes which ones.
 
@@ -20,7 +20,7 @@ Size is in pull requests, a rough guess.
 | 2 | Coalition and re-election rules | Coalition rules on in rule runs since 2026-12-27; re-election off | A law that passed over the president's block is marked in the record view and on the public page | 3-4 | **Keep**, rule runs only |
 | 3 | The journalist's stories | Shown in the explorer's record view since 2026-12-27 | The story of each quarter in the record view | 1-2 | **Keep** |
 | 4 | Blank vote with consequences | First step on in the scenario profile's rule runs ([page](blank-vote.md)); the rest waits for the list of reasons | Blank share, reasons, what it triggered | 4-5 | **Keep** |
-| 5 | Budget | The money, its journal, the yearly vote and the reaction to a cut built, off ([page](budget.md)) | Spending by area, debt, who reacts to a cut | 6-8 | **Keep**, in full |
+| 5 | Budget | On in the scenario profile's rule runs since 2026-12-31 ([page](budget.md)) | Spending by area, debt, who reacts to a cut | 6-8 | **Keep**, in full |
 | 6 | Citizens with a stake | Built, off, read on one seed | Mostly there: the record view shows their turns and messages | 1 | Later |
 | 7 | Petitions told more often | [Plan written](press-petitions-plan.md) | None | 1-2 | Later (decided 2026-12-26) |
 | 8 | Press freedom, and a way to censor the press | Not designed | A sign on the public page | 3-4 | Later |
@@ -37,7 +37,7 @@ After the last one kept: rerun the three reference runs and publish them again (
 ### 2. Coalition and re-election rules
 
 > Written before the tests of 2026-12-27. Their results, and what is on now, are in [their page](coalition-rules-tests.md#results).
-> The current readings (2026-12-30, version 22: bills 55% and 56%, re-election 46% and 59% on two blocks of seeds) are in
+> The latest readings (2026-12-30, version 22, without the budget: bills 55% and 56%, re-election 46% and 59% on two blocks of seeds) are in
 > [the realism targets](realism-targets.md#results-at-version-22).
 
 Two groups of settings, both built and off when this was written:
@@ -91,7 +91,7 @@ Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for 
 
 ### 5. Budget
 
-**Decided on 2026-12-25:** 70% of spending is already committed (50% and 85% are tested too). Debt has no fixed limit but costs more and more (the limit was replaced on 2026-12-28: above 200% of GDP the state is bankrupt and the run ends, [ADR-053](../../adr/ADR-053-budget-money-and-journal.md)). Only citizens who care about an area react when it is cut, in a weak and a strong version. Drifts, such as gifts before an election, are watched and not programmed. The studies, the design chosen and the pull requests: [budget.md](budget.md); the money and its journal, the yearly vote, the bankruptcy ending, who reacts to a cut and the screen are built, the budget off ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)), and the [test on seeds](budget-test.md#results) has run.
+**Decided on 2026-12-25:** 70% of spending is already committed (50% and 85% are tested too). Debt has no fixed limit but costs more and more (the limit was replaced on 2026-12-28: above 200% of GDP the state is bankrupt and the run ends, [ADR-053](../../adr/ADR-053-budget-money-and-journal.md)). Only citizens who care about an area react when it is cut, in a weak and a strong version. Drifts, such as gifts before an election, are watched and not programmed. The studies, the design chosen and the pull requests: [budget.md](budget.md); the money and its journal, the yearly vote, the bankruptcy ending, who reacts to a cut and the screen are built, and after its [test on seeds](budget-test.md#results) the budget is on in the scenario profile's rule runs since 2026-12-31 ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)).
 
 **Already there:** the society has positions on taxes, public spending, welfare, healthcare, education, defence and more, and laws move them. No money is behind them: a law costs nothing.
 

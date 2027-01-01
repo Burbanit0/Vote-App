@@ -2,7 +2,7 @@
 
 > **status:** rules written 2026-12-30 and approved by the owner; **run, both stages** ([results](#results), 2026-12-31):
 > all six settings pass, `half-weak` is proposed by the order agreed beforehand, and it passes under each of the five
-> variations. The budget stays off until the owner decides. The design tested is [budget.md](budget.md)'s B, as built
+> variations. **The owner turned it on the same day, with the president's block** ([below](#after-the-results-the-owners-choice-and-the-block-on-seeds-1-30)). The design tested is [budget.md](budget.md)'s B, as built
 > ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)).
 
 **The question.** The budget is built and off. If it is turned on in the scenario profile's rule runs, with which
@@ -82,9 +82,12 @@ bankrupt on the books of year 30 lived all its years: it counts as bankrupt and 
 | run labels | counted, over the years it lived |
 
 `polity_realism.py` now follows the same rule (R3 and the band) and says how many runs were cut short. Without a budget
-its output is unchanged. The other measurement scripts do not follow it (none turns the budget on): do not use them with
-one. A reading that compares runs year by year cuts every run to the shortest (`trajectory.py`): do not read such a
+its output is unchanged. The other measurement scripts do not follow it: none turned the budget on when this was
+written. A reading that compares runs year by year cuts every run to the shortest (`trajectory.py`): do not read such a
 figure on a set of runs that holds a bankrupt one.
+
+Since version 23 the scenario profile has the budget on, so those scripts do run with one (`polity_budget_count.py`
+excepted, which turns it off). The setting turned on went bankrupt in none of 230 runs.
 
 ## Readings and verdicts (fixed before the first run)
 
@@ -386,3 +389,38 @@ many and could be chance. Bankrupt runs are left out of turnout, R3 and distance
 |---|---|
 | E5 | **not held: cannot tell.** The signs are the expected ones (less at 50%, more at 85%), but both intervals hold 0 |
 | E2, with the block | held: the government's budgets pass less than half the time (34.2%). E2 as a whole stays **not held**, by its first half (stage 1) |
+
+## After the results: the owner's choice, and the block on seeds 1-30
+
+**His choice** (2026-12-31, by question tool): **"On, with the block"**, described to him as: "Same setting, but the
+president can block budgets. It also passed; the government's budgets then pass 34% of the time instead of 80%, with fewer
+cuts and tax rises." It is on in the scenario profile's rule runs since that day (version 23).
+
+**Stage 2 ran that arm on seeds 4001-4200 only.** It was then run on seeds 1-30, with the budget off beside it, on the
+test's commit (`d20c4cd4`), before the setting was turned on. As any run of this page's working block, it decides nothing
+except whether a target is met. Outputs: `/data/polity-runs/budget-block-seeds-1-30/`. The budget-off rows are stage 1's,
+30 of 30.
+
+| reading, seeds 1-30 | off | with the block | on less off (95%) | verdict |
+|---|---:|---:|---:|---|
+| bills enacted | 54.9% | 52.4% | -2.5 [-7.7, +2.6] | cannot tell |
+| re-elected when running | 46.4% | 47.3% | +0.9 [-5.8, +7.7] | cannot tell |
+| eligible presidents who run | 66.4% | 61.6% | -4.8 [-8.8, -1.1] | lower |
+| assembly turnout change, median | -0.110 | -0.085 | +0.025 [+0.000, +0.045] | cannot tell |
+| runs inside the band | 43.3% | 33.3% | -10.0 [-23.3, +0.0] | cannot tell |
+| turnout, presidential | 80.4% | 80.9% | +0.5 [+0.0, +1.0] | no visible change |
+| turnout, assembly | 77.1% | 77.7% | +0.6 [+0.1, +1.2] | no visible change |
+| parties (effective, by seats) | 4.26 | 4.18 | -0.08 [-0.13, -0.03] | no visible change |
+| distance between runs | 3.25 | 3.19 | -2.0% [-6.7%, +2.3%] | no visible change |
+
+- **Nothing reads "worse", and no run goes bankrupt** (0 of 30; 0 of 200 on seeds 4001-4200). The turnout check counts 25
+  runs of 30 inside in both arms. 90% of runs end with a believable debt (10th percentile / median / 90th: -1.01 / -0.05 /
+  +1.28), 43% in debt.
+- **Two readings point down here and not on the deciding seeds:** the share of runs inside the band (there +1.0) and of
+  eligible presidents who run (there +0.9).
+- **The government's budgets pass 32.4%** of the time (n=339), the president's 73.8%. Cuts and tax rises enacted are
+  0.025 a year lower than in `half-weak` on the same seeds [-0.034, -0.017].
+- **Targets:** bills and re-election are met in neither arm. The assembly turnout change is inside its range on both blocks
+  with the block (-0.085, -0.075) and not on seeds 1-30 without a budget (-0.110). No verdict tells the two arms apart, so
+  this is not a gain the runs show.
+

@@ -15,6 +15,10 @@
 **Before any run:** your go, with the number of AI runs; and a commit, the same for both sides, that holds PR #1354 and
 scenario profile version 22, the number that follows it.
 
+**Since version 23 (2026-12-31)** the rule side has a budget and the AI side cannot, a difference you have not agreed to
+([ADR-057](../../adr/ADR-057-rule-against-model-comparison.md#the-budget-version-23-the-two-sides-differ-not-decided)).
+This plan is unchanged: it still says version 22, and what to do about it is yours to decide before any run.
+
 **1. Still to choose: how many AI runs?** Each is one society over 30 years, 100 citizens, forum on. Rule runs cost
 minutes of processor, so the rule side always has 200 societies.
 

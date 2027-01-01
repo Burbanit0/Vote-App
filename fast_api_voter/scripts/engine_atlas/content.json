@@ -2489,7 +2489,7 @@
    "when": "A bill every 2 ticks; a suspended bill's second reading when due.",
    "who": "The agenda setter (the government under cohabitation, otherwise the president), the assembly, the chamber.",
    "inputs": "Platforms, the president's position, seats, members' chamber positions.",
-   "decision": "Draft: the top 2 priority-weighted gaps, each moved ≤ 0.1 (or the president agent's own bill). Assembly: each seated party votes yes iff the bill brings policy closer to its platform; passes above half the seats. Under cohabitation the president can block a bill that moves policy away from them. First reading only: the chamber reviews, and a majority against suspends the bill for 2 ticks. Then enacted. With the budget on (off by default), ordinary bills leave its six lines alone and, at each year's opening, the assembly votes them in one budget the chamber does not review, which can be made to cover a share of the year's interest (budget.interest_covered). budget.cut_reaction says who judges a cut of a spending line. A debt above budget.bankruptcy_debt years of the starting budget, when the books close, ends the run.",
+   "decision": "Draft: the top 2 priority-weighted gaps, each moved ≤ 0.1 (or the president agent's own bill). Assembly: each seated party votes yes iff the bill brings policy closer to its platform; passes above half the seats. Under cohabitation the president can block a bill that moves policy away from them. First reading only: the chamber reviews, and a majority against suspends the bill for 2 ticks. Then enacted. With the budget on (off by default; on in the scenario profile's rule runs, where the president may block it under cohabitation), ordinary bills leave its six lines alone and, at each year's opening, the assembly votes them in one budget the chamber does not review, which can be made to cover a share of the year's interest (budget.interest_covered). budget.cut_reaction says who judges a cut of a spending line. A debt above budget.bankruptcy_debt years of the starting budget, when the books close, ends the run.",
    "knobs": [
     [
      "legislation.enabled",
@@ -3252,7 +3252,7 @@
   },
   "exploration": {
    "file": "api/domain/polity/profiles.py",
-   "line": 345,
+   "line": 352,
    "label": "exploration",
    "expect": "def exploration_config(config: PolityConfig) -> PolityConfig:"
   }
