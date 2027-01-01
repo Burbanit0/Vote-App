@@ -293,6 +293,7 @@ from api.domain.polity.simple_rules import (
     CANDIDATE_LABEL_PREFIX,
     reads_press,
     returns_to_vote_blank,
+    scored_candidates,
     candidate_utility,
     candidate_label,
     apply_party_move,
@@ -3197,9 +3198,11 @@ def _llm_ballots(
 
 
 def _utility_ballots(
-    voters: list[Citizen], nominees: list[Citizen], config: PolityConfig, incumbent: IncumbentRecord | None, *, traced: bool,
+    voters: list[Citizen], returners: list[Citizen], nominees: list[Citizen], config: PolityConfig,
+    incumbent: IncumbentRecord | None, *, traced: bool,
 ) -> tuple[list[list[str] | None], dict[int, dict[str, list[float]]]]:
-    """Each voter's utility_ballot and, when `traced` (ADR-058), the distances and scores it was made from."""
+    """Each voter's utility_ballot and, when `traced` (ADR-058), the distances and scores it was made from, with those
+    of the returners (ADR-051), whose coming back was decided on them."""
     traces: dict[int, dict[str, list[float]]] = {}
     cast = [
         utility_ballot(
@@ -3208,6 +3211,8 @@ def _utility_ballots(
         )
         for voter in voters
     ]
+    for citizen in returners if traced else []:
+        scored_candidates(citizen, nominees, config.vote, incumbent, None, traces.setdefault(citizen.citizen_id, {}))
     return cast, traces
 
 
@@ -3225,13 +3230,13 @@ def _presidential_ballots(
     if llm_client is not None and config.vote.mode == "llm":
         return _llm_ballots(citizens, nominees, config, journal, tick, llm_client, why)
     voters = _voters(citizens, config, tick)
-    cast, traces = _utility_ballots(voters, nominees, config, incumbent, traced=why is not None)
+    returners = blank_returners(citizens, nominees, config, tick, incumbent)
+    cast, traces = _utility_ballots(voters, returners, nominees, config, incumbent, traced=why is not None)
     sample = audit_sample(citizens, config, tick) if llm_client is not None else []
     if sample:
         assert llm_client is not None
         _journal_vote_decisions(journal, tick, cast_votes(sample, nominees, config, llm_client), nominees, config, audit=True)
     ballots = [ballot for ballot in cast if ballot is not None]
-    returners = blank_returners(citizens, nominees, config, tick, incumbent)
     ballots += [[BLANK_LABEL] for _ in returners]
     _record_ballots(why, citizens, nominees, config, tick, [v.citizen_id for v in voters], cast, traces, returners)
     return ballots, len(citizens) - len(ballots)

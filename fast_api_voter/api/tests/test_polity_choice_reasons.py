@@ -18,6 +18,7 @@ from api.domain.polity.profiles import flagship_config
 from api.domain.polity.run_digest import institutional_timeline
 from api.domain.polity.run_explorer import _role_in
 from api.domain.polity.run_polity_simulation import run_simulation
+from api.domain.polity.viz_export import export_institutional
 from api.tests.polity_golden import RecordingClient, golden_config
 from api.tests.test_polity_agents import _AgentFakeClient, _agent_run_config
 from api.tests.test_polity_run_simulation import _ElectingFakeLlmClient
@@ -148,7 +149,7 @@ def test_every_wake_check_agrees_with_who_acted(rule_runs: tuple[Path, Path]) ->
 
 
 def test_every_election_can_be_recounted_from_its_notes(rule_runs: tuple[Path, Path]) -> None:
-    runoffs = 0
+    runoffs = returned = 0
     for e in _by_type(_events(rule_runs[1]), "elected"):
         p, why = e["payload"], e["payload"]["why"]
         ballots = [[("Blank" if c < 0 else f"Cand_{c}") for c in b] for b in why["ballot"] if b is not None]
@@ -161,14 +162,15 @@ def test_every_election_can_be_recounted_from_its_notes(rule_runs: tuple[Path, P
         assert len(why["limit"]) == len(why["distance"]) == 100
         assert all(len(row) == len(why["candidates"]) for row in why["distance"] if row is not None)
         # every ballot has its distances, and so has who found nobody worth the trip
-        assert all(why["distance"][cid] for cid, b in enumerate(why["ballot"]) if b is not None and cid not in why.get("returned", []))
+        assert all(why["distance"][cid] for cid, b in enumerate(why["ballot"]) if b is not None)
         assert all(why["distance"][cid] for cid in why["home"].get("indifferent", []))
+        returned += len(why.get("returned", []))
         if "runoff" in why:
             runoffs += 1
             counted = Counter(c for c in why["runoff"]["choice"] if c is not None and c >= 0)
             assert set(counted) <= set(why["runoff"]["finalists"])
             assert counted[e["citizen_id"]] == max(counted.values())
-    assert runoffs
+    assert runoffs and returned
 
 
 def test_every_vote_in_office_adds_up(rule_runs: tuple[Path, Path]) -> None:
@@ -185,8 +187,9 @@ def test_every_vote_in_office_adds_up(rule_runs: tuple[Path, Path]) -> None:
         assert (sum(yes for _, yes, _, _ in members), len(members)) == (e["payload"]["yes"], e["payload"]["yes"] + e["payload"]["no"])
 
 
-def test_the_digest_leaves_the_per_citizen_notes_out(rule_runs: tuple[Path, Path]) -> None:
-    off, on = (institutional_timeline(_events(journal)) for journal in rule_runs)
+@pytest.mark.parametrize("timeline", [institutional_timeline, export_institutional])
+def test_the_digest_and_the_export_leave_the_per_citizen_notes_out(rule_runs: tuple[Path, Path], timeline: Any) -> None:
+    off, on = (timeline(_events(journal)) for journal in rule_runs)
     assert [e["payload"] for e in on] == [e["payload"] for e in off]
 
 

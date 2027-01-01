@@ -263,7 +263,7 @@ def abstains(voter: Citizen, utilities: Sequence[float], turnout_cost: float) ->
     return abs(max(utilities) + voter.blank_threshold) < turnout_cost
 
 
-def _scored(
+def scored_candidates(
     voter: Citizen, candidates: list[Citizen], vote: VoteConfig, incumbent: IncumbentRecord | None,
     valence: Mapping[int, float] | None, trace: dict[str, list[float]] | None,
 ) -> list[tuple[float, Citizen]]:
@@ -287,7 +287,7 @@ def utility_ballot(
     `trace`, when given, receives the "distance" and "score" of each candidate, in the candidates' order."""
     if not voter.engaged:
         return None
-    scored = sorted(_scored(voter, candidates, vote, incumbent, valence, trace), key=lambda item: (-item[0], item[1].citizen_id))
+    scored = sorted(scored_candidates(voter, candidates, vote, incumbent, valence, trace), key=lambda item: (-item[0], item[1].citizen_id))
     if abstains(voter, [utility for utility, _ in scored], vote.turnout_cost):
         return None
     names = [candidate_label(c) for _, c in scored]

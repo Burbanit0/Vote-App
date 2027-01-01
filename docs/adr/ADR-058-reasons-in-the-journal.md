@@ -24,7 +24,9 @@ only. The numbers come from the code that decided with them, not from a second c
 | Party votes on bills | `why` on `bill_voted`, `budget_voted` | each seated party's distance to the policy in force and to the bill's, and why it voted so (`closer`, `agreement`, `discipline`, `not_closer`) |
 | Chamber review | `why` on `bill_reviewed` | each member's vote and two distances |
 
-Columns are indexed by `citizen_id`. Floats are rounded to 4 places, so a reader takes an outcome from its own key
+Columns are indexed by `citizen_id`, with `null` for who has no value (the president; `limit` and `scale` for who was
+not woken). To save room, each term of `moved`, and `scale`, is a single number instead of a column when every citizen
+who has one shares it: a reader takes both shapes. Floats are rounded to 4 places, so a reader takes an outcome from its own key
 (`woken`, `ballot`, `yes_parties`) and not by comparing two rounded numbers.
 
 `score` is not in PR #1368's list: a rule voter ranks by score, which is distance plus the partisan, retrospective and
@@ -38,6 +40,10 @@ event's short fields only.
 
 - A ballot a model cast has no `distance` or `score`, and a pressure act a model chose has no `limit`: neither was
   computed from them. Their reason is the model's own `motif`.
+- Who stays home for having given up or being away has no `distance`: the candidates were not weighed.
+- A recorded model run cannot be replayed (`--replay-calls-from`) with `--reasons` added or removed: the replay asks
+  for the same config hash. The setting changes no request, so this could be lifted.
+- The atlas's Flow page still says these are not recorded, on a run that holds them.
 - The polls, legislative elections, amendment votes and referendums are not among the seven.
 - A `--resume` of a run started with `--reasons` needs the flag again (the setting is in the config hash while it is on,
   and absent from it while it is off).
@@ -54,11 +60,11 @@ Size, measured on those runs (`events.jsonl`):
 | Run | Off | On | Added |
 |---|---|---|---|
 | `scenario`, 100 citizens, seeds 42, 1, 2, 3 | 1.16 to 1.71 MB | 1.89 to 2.53 MB | 0.73 to 0.82 MB (+48 to +65%) |
-| `exploration`, `flagship`, 100 citizens | 0.83, 0.85 MB | 1.48, 1.66 MB | 0.65, 0.80 MB (+79, +95%) |
-| `scenario`, 500 citizens, seed 42 | 4.38 MB | 8.53 MB | 4.14 MB (+95%) |
+| `exploration`, `flagship`, 100 citizens | 0.83, 0.85 MB | 1.49, 1.66 MB | 0.65, 0.81 MB (+79, +95%) |
+| `scenario`, 500 citizens, seed 42 | 4.38 MB | 8.54 MB | 4.15 MB (+95%) |
 
-The estimate was about 500 KB at 100 citizens and 2.5 MB at 500. The seed 42 run adds 758 KB: 613 KB of `wake_check`
-(estimated 395), 119 KB of elections (55, and `score` was not counted), 27 KB for bills, budgets, the chamber and the
+The estimate was about 500 KB at 100 citizens and 2.5 MB at 500. The seed 42 run adds 759 KB: 613 KB of `wake_check`
+(estimated 395), 120 KB of elections (55, and `score` was not counted), 27 KB for bills, budgets, the chamber and the
 confidence vote (25).
 
 ## Alternatives set aside

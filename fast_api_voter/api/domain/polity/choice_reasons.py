@@ -2,7 +2,8 @@
 
 Every number here is handed over by the code that decided with it; this module only lays it out for the journal.
 Floats are rounded to DIGITS places, so a reader takes the outcome (who woke, who voted how) from its own key and
-never by comparing two rounded numbers. Columns are indexed by citizen_id.
+never by comparing two rounded numbers. Columns are indexed by citizen_id; `moved`'s terms and `scale` are one number
+instead when every citizen who has one shares it.
 """
 from __future__ import annotations
 
