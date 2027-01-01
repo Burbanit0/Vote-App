@@ -181,10 +181,7 @@ def test_every_wake_check_agrees_with_who_acted(rule_runs: tuple[Path, Path]) ->
         signed = {s["citizen_id"] for s in events if s["event_type"] == "petition_signed" and s["tick"] == e["tick"]}
         assert not signed & {cid for group in p.get("no_sign", {}).values() for cid in group}
     assert {"election", "events", "disengaged", "no_petition", "already_signed", "open"} <= seen
-    _check_wake_values(events, flagship_config(
-        engine="deterministic", years=30, population=100, seats=15, seed=42, output_dir=rule_runs[1].parent,
-        max_batch_replays=1, provider=None, workers=1, profile="scenario",
-    ).awakening.modulation_amplitude)
+    _check_wake_values(events, _rule_config(rule_runs[1].parent).awakening.modulation_amplitude)
 
 
 def test_every_election_can_be_recounted_from_its_notes(rule_runs: tuple[Path, Path]) -> None:
@@ -257,7 +254,9 @@ def test_why_a_woken_citizen_could_not_sign_or_launch(
     notes = choice_reasons.WakeNotes()
     _note_blocks(notes, holder, citizen, 5, config, barred=False)
     assert (notes.no_sign[1], notes.no_launch[1]) == (cannot_sign, cannot_launch)
-    _note_blocks(notes, holder, citizen, 9, config, barred=True)  # a bar shows only when nothing else stands in the way
+    _note_blocks(notes, holder, citizen, 5, config, barred=True)  # a bar shows only when nothing else stands in the way
+    assert notes.no_launch[1] == (cannot_launch or "barred")
+    _note_blocks(notes, holder, citizen, 9, config, barred=True)  # the cooldown is over by then
     assert notes.no_launch[1] == (cannot_launch if cannot_launch == "open" else "barred")
 
 
