@@ -34,6 +34,7 @@ const ctxFixture = () => ({
   setMode,
   setLeaderRule,
   setActiveMoment,
+  setGuessOpen: vi.fn(),
 });
 
 vi.mock('../PlaygroundController', () => ({

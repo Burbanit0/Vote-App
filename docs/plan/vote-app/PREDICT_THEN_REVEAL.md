@@ -1,7 +1,8 @@
 # Predict-then-reveal and challenges (P7-2): design note
 
 > **status:** live. Written 2026-12-31 (D9: this is the first Phase 7 feature). **The owner
-> agreed to it on 2026-12-31** ("Yes, build it"): the first version, P7-2a, is being built.
+> agreed to it on 2026-12-31** ("Yes, build it"): the first version, P7-2a, is being built, for
+> computer screens only (see [Phones](#phones-left-out-for-now)).
 
 ## What the app has already
 
@@ -25,10 +26,11 @@ guess.
   race, "One electorate, several presidents" (8 candidates) and clones.
 - It asks at every such scene, also when the winner stays the same: asking only when it
   changes would give the answer away.
-- The map keeps showing the current scene and its winner while you guess the next one. Two
-  places also name what **other** methods elect, which would give away 14 of the 17 answers:
-  the line above the map and, in the eight-candidate story, the result panel's list. Both are
-  hidden while a question is open.
+- The map keeps showing the current scene and its winner while you guess the next one. What
+  counts the same electorate by **other** methods is hidden while a question is open: the line
+  above the map, the campaign and result panels, the map's criteria table and Condorcet ring,
+  its "Replay" button and the "You" panel. Changing the counting rule closes the question, and
+  everything comes back.
 
 **New:** the question and the verdict line in the story bar (the booth's buttons, reused),
 that hiding, and the French and English text. No change to the voting engine or the server.
@@ -49,23 +51,30 @@ ticked when met, nothing saved.
 - Component tests on the story player: a question only before a scene with a new rule or new
   candidates, "Next" skips it, no other method's winner is shown while it is open, the verdict
   matches the winner on screen, quitting clears it.
+- One page test walks all 17 questions, every moment and every view of the map.
 - One browser test on a story, on a computer.
 - The buttons work with the keyboard and the verdict is read out by a screen reader.
 
-## The phone check
+## Phones: left out for now
 
-Whether 8 buttons fit is not known yet, so the first version measures it before it is called
-done. A browser test on the phone the suite already uses (360 x 780, in French) opens a
-question in the eight-candidate story and checks that:
+The owner, 2026-12-31: "CAN ignore the phone constraint for now". Read as: no question on a
+phone, where the stories stay as they were. No question either in a window under 1024 px wide and
+800 px high: the story bar is capped there too, and at 960 x 600 "Next" was pushed out of it on
+11 of the 17 questions. So: under 640 px wide, or under 1024 px wide and 800 px high, nothing is
+asked. Larger windows and computer screens ask.
 
-- the story bar (at most 40% of the screen, 312 px there) does not scroll: the question, the 8
-  names and "Next" are all visible at once;
-- each button is at least 44 px tall, as the bar's other buttons are on a phone;
-- the map is still fully visible under the bar.
+For later, what was measured on the eight-candidate story at 360 x 780 in French. The story bar
+may take 40% of the screen, 312 px there.
 
-First thing to try: on a phone, the question takes the place of the scene's text while it is
-open. If the test still fails, the work stops and comes back to the owner with another layout;
-the buttons are not shrunk. On a phone held sideways the bar already scrolls, and stays so.
+| Layout | Bar needed | Result |
+|---|---|---|
+| Scene text, then the question | 442 px | "Next" is scrolled out of view |
+| The question replaces the text | 360 px, 408 px with a verdict | "Next" is scrolled out of view |
+| Names in three columns, 44 px buttons | 304 px, 352 px with a verdict | fails after a guess |
+| Bar up to 55% (429 px) while a question is open | 360 to 408 px | passes, map fully visible |
+
+With the text replaced, the other five stories fit. The last layout would still scroll on a
+375 x 667 screen (by arithmetic, not measured).
 
 ## Decided (the owner, 2026-12-31)
 
@@ -75,12 +84,13 @@ the buttons are not shrunk. On a phone held sideways the bar already scrolls, an
 | Challenges in the first version | No, as a second step |
 | Must the visitor guess to go on | No, it stays optional |
 | A score at the end of a story | Not at first |
+| Phones | Left out for now |
 
 ## Work orders
 
 Listed in the status table of [`WORK_ORDERS_2026-11.md`](WORK_ORDERS_2026-11.md).
 
 - **P7-2a. A guess inside the stories.** Branch `feat/story-guess`. The first version above:
-  the six stories, the hidden other winners, the phone check.
+  the six stories and the hidden other winners, on computer screens.
 - **P7-2b. Three challenges.** Branch `feat/playground-challenges`. After P7-2a. Which three
   goals is settled when it starts.

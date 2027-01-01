@@ -213,10 +213,10 @@ describe('stories — load-bearing outcomes hold on the seeded electorate', () =
     expect(winnerAt('valence', 'quality')).toBe('Réformateur');
   });
 
-  it('five: the same electorate yields at least three different winners across rules', () => {
+  it('five: one electorate, five methods, three winners (the tagline says so)', () => {
     const rules = ['plurality', 'irv', 'borda', 'condorcet', 'approval'];
     const winners = new Set(rules.map((r) => winnerWithRule('five', 'plurality', r)));
-    expect(winners.size).toBeGreaterThanOrEqual(3);
+    expect(winners.size).toBe(3);
   });
 
   it('clones: B wins the duel; a clone of A flips Borda to A; Condorcet and IRV resist the trick', () => {

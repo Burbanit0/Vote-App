@@ -67,10 +67,13 @@ const ModeSwitch: React.FC = () => {
 };
 
 const PlaygroundShell: React.FC = () => {
-  const { activeMoment, setActiveMoment } = useJourneyCtx();
+  const { activeMoment, setActiveMoment, guessOpen } = useJourneyCtx();
   const { t } = useTranslation('playground');
   const meta = MOMENTS.find((m) => m.id === activeMoment) ?? MOMENTS[0];
   const Panel = activeMoment !== 'campaign' ? MOMENT_PANELS[activeMoment] : null;
+  // The results and the campaign name winners under other methods: not while a story's guess
+  // is open, whichever moment the visitor is on.
+  const hidden = guessOpen && (activeMoment === 'bilan' || activeMoment === 'campaign');
 
   return (
     <div
@@ -109,7 +112,7 @@ const PlaygroundShell: React.FC = () => {
       <WinnerStrip />
 
       <div className="mt-4">
-        {activeMoment === 'campaign' ? (
+        {activeMoment === 'campaign' && !hidden ? (
           <CampaignMoment />
         ) : (
           <div
@@ -144,7 +147,15 @@ const PlaygroundShell: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <CardContent className="flex flex-col gap-4 p-4">{Panel && <Panel />}</CardContent>
+              <CardContent className="flex flex-col gap-4 p-4">
+                {hidden ? (
+                  <p data-testid="guess-hidden" className="text-sm text-muted-foreground">
+                    {t('stories.guess.hidden')}
+                  </p>
+                ) : (
+                  Panel && <Panel />
+                )}
+              </CardContent>
             </div>
             <InstrumentPanel />
           </div>
