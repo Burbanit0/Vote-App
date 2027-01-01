@@ -170,6 +170,14 @@ test.describe('reduced motion', () => {
     // The rules in force at the quarter on screen, not the ones the run started with.
     await page.goto(`${atlas}?run=${run}&tick=1`);
     await expect(force).toContainText('75 needed, or legitimacy under 0.30');
+    // The floor line of Parts' legitimacy chart moves when playing crosses the amendment.
+    await page.evaluate('window.atlas.show(false); window.atlas.seek(0, 16)');
+    const line = page.getByTestId('floor-line');
+    const founding = (await line.getAttribute('d'))!;
+    await page.evaluate('window.atlas.play()');
+    await expect(line).not.toHaveAttribute('d', founding);
+    await page.evaluate('window.atlas.pause(); window.atlas.show(true)');
+    await page.goto(`${atlas}?run=${run}&tick=1`);
     // The signatures the petition held when it expired are still shown.
     await expect(page.getByTestId('flow-count')).toHaveText(['499', '0', '0', '3', 'None']);
     await page.goto(`${atlas}?run=${run}&tick=2`);
