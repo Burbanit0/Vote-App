@@ -66,6 +66,7 @@ Area: **app** (Vote Lab), **polity** (the simulator's model), **LLM** (serving a
 | [055](ADR-055-oriented-issues.md) | The ends of the issues the owner grouped (economy, society) go together in every run; the drawn strengths stay | polity | 2026-12-30 | Accepted (on in the scenario profile's rule runs, version 21) |
 | [056](ADR-056-outsiders-campaign.md) | Candidates without a party's nomination are in the vote-intention poll and take a campaign turn like a nominee, with no party | polity | 2026-12-30 | Accepted (on in the scenario profile's model runs, never run with a model) |
 | [057](ADR-057-rule-against-model-comparison.md) | A rule run and a model run are compared under a separate setup (`--compare`): same voting settings, coalition rules and press sizes; the model stays free to change rules and parties | polity | 2026-12-30 | Accepted (built; no comparison run yet) |
+| [058](ADR-058-reasons-in-the-journal.md) | With `journal.reasons`, the journal says what each choice was made from (seven decision points); it records only | polity | 2027-01-01 | Accepted (built, off) |
 
 Also in this folder, not ADRs:
 

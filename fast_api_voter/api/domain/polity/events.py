@@ -392,6 +392,7 @@ class WakeChecked(Event):
     on the way to their act (choice_reasons.WakeNotes). Columns are indexed by citizen_id."""
 
     EVENT_TYPE = "wake_check"
+    holder: int
     distance: list[float | None]
     base: list[float | None]
     threshold: list[float | None]

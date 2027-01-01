@@ -2,7 +2,8 @@
 
 Everything here is what the run recorded: its journal, its config and its yearly census. Nothing is recomputed
 with the engine's rules. In particular the journal holds none of a rule decision's inputs (distances, limits,
-how each citizen voted), so the page says they are not recorded rather than working them out again.
+how each citizen voted), so the page says they are not recorded rather than working them out again. A run with
+`journal.reasons` (ADR-058) does hold them; the page does not read them yet.
 """
 from __future__ import annotations
 

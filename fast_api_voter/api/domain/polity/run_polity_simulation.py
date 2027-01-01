@@ -4386,9 +4386,10 @@ def _run_accountability_phase(
                         citizen_id=citizen.citizen_id,
                     )
             if notes is not None and notes.checks:
-                journal.write_event(
-                    tick=tick, event=WakeChecked(**notes.payload(len(citizens), sorted(consulted_ids))), citizen_id=holder.citizen_id,
-                )
+                # no citizen_id: the gate is the population's, not an act in the president's record
+                journal.write_event(tick=tick, citizen_id=None, event=WakeChecked(
+                    holder=holder.citizen_id, **notes.payload(len(citizens), sorted(consulted_ids)),
+                ))
             if config.street_pressure.enabled:
                 holder.street_pressure = update_street_pressure(
                     holder.street_pressure,

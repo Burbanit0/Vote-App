@@ -1,0 +1,68 @@
+# ADR-058: the journal can say what each choice was made from
+
+**Status**: Accepted (built, off by default)
+**Date**: 2027-01-01
+**Context**: the atlas's Flow page (ADR-054) shows what a run journaled and recomputes nothing with the engine's
+rules. A rule run journals outcomes only, so the page cannot say why a citizen woke, stayed home or voted as they did.
+PR #1368 listed the seven decision points whose inputs are missing.
+
+## Decision
+
+The owner's line, go given 2026-12-31 and confirmed 2027-01-01: "Record in the journal why each choice was made, for
+the Atlas page, off by default: all seven decision points listed in PR 1368."
+
+A setting, `journal.reasons` (`run_polity_flagship.py --reasons`), off in the base file and in every profile. It records
+only. The numbers come from the code that decided with them, not from a second computation in the journal's layer.
+
+| Fork | Where | What |
+|---|---|---|
+| Wake up? | new event `wake_check`, one per president per tick | every citizen's `distance`, `base`, `threshold`; `moved`, what each term (`mandate`, `election`, `events`, `contacts`, `emotions`) added to the factor on `base`; `woken` |
+| Too far to accept? | `wake_check` | `limit` (the citizen's blank threshold) and anger's `scale` on it, for those the rule decided for |
+| Can they sign? | `wake_check` | `no_sign` and `no_launch`: the woken citizens, grouped by reason (`disengaged`, `exited`, `no_petition`, `closed`, `already_signed`; `open`, `cooldown`, `barred`) |
+| Keep the president? | `confidence_vote_result.why` | who voted `keep` and `remove`; in neither, no ballot |
+| Election | `why` on `elected`, `election_no_winner`, `election_invalidated` | `candidates`; each citizen's `ballot` (-1 is the Blank), `limit`, `distance` and `score` per candidate; `home` by reason (`disengaged`, `exited`, `away`, `indifferent`); `returned` (ADR-051); `runoff` finalists and choices; tie `lot` |
+| Party votes on bills | `why` on `bill_voted`, `budget_voted` | each seated party's distance to the policy in force and to the bill's, and why it voted so (`closer`, `agreement`, `discipline`, `not_closer`) |
+| Chamber review | `why` on `bill_reviewed` | each member's vote and two distances |
+
+Columns are indexed by `citizen_id`. Floats are rounded to 4 places, so a reader takes an outcome from its own key
+(`woken`, `ballot`, `yes_parties`) and not by comparing two rounded numbers.
+
+`score` is not in PR #1368's list: a rule voter ranks by score, which is distance plus the partisan, retrospective and
+newcomer terms, so distance alone would not say why.
+
+`wake_check` carries `holder` and no `citizen_id`: the gate is the whole population's, not an act in the president's
+record. The per-citizen `why` is left out of the run digest. Agents are not shown it: their memory lists a public
+event's short fields only.
+
+## Not recorded
+
+- A ballot a model cast has no `distance` or `score`, and a pressure act a model chose has no `limit`: neither was
+  computed from them. Their reason is the model's own `motif`.
+- The polls, legislative elections, amendment votes and referendums are not among the seven.
+- A `--resume` of a run started with `--reasons` needs the flag again (the setting is in the config hash while it is on,
+  and absent from it while it is off).
+
+## Effect
+
+With the setting off, a run is what it was: on seven 30-year rule runs of 100 citizens (`scenario` seeds 42, 1, 2, 3,
+`exploration`, `flagship`, `scenario --compare`), `events.jsonl` and `snapshots.jsonl` are byte for byte those of the
+code before. With it on, the journal is the same once the `wake_check` lines and the `why` keys are removed and the
+event ids closed up; snapshots and checkpoint state are the same.
+
+Size, measured on those runs (`events.jsonl`):
+
+| Run | Off | On | Added |
+|---|---|---|---|
+| `scenario`, 100 citizens, seeds 42, 1, 2, 3 | 1.16 to 1.71 MB | 1.89 to 2.53 MB | 0.73 to 0.82 MB (+48 to +65%) |
+| `exploration`, `flagship`, 100 citizens | 0.83, 0.85 MB | 1.48, 1.66 MB | 0.65, 0.80 MB (+79, +95%) |
+| `scenario`, 500 citizens, seed 42 | 4.38 MB | 8.53 MB | 4.14 MB (+95%) |
+
+The estimate was about 500 KB at 100 citizens and 2.5 MB at 500. The seed 42 run adds 756 KB: 611 KB of `wake_check`
+(estimated 395), 119 KB of elections (55, and `score` was not counted), 27 KB for bills, budgets, the chamber and the
+confidence vote (25).
+
+## Alternatives set aside
+
+- **Recomputing in the page**: a second copy of the engine's rules, which would drift.
+- **A smaller file** (`base` and `limit` once per citizen, not once per tick; or a side file): about a quarter smaller at
+  most for the first, and a reader would have to join. To do if the size matters.
