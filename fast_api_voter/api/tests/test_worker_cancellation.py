@@ -206,6 +206,32 @@ async def test_a_worker_that_outlives_its_loop_still_gives_the_slot_back():
     assert not sem.locked()
 
 
+@pytest.mark.parametrize("worker", [lambda: "done", lambda: 1 / 0], ids=["returns", "raises"])
+def test_the_slot_is_free_once_the_request_has_its_answer(monkeypatch, worker):
+    """One loop per request, closed straight after: scripts/browser_engine_answers.py. A release
+    still on its way when the loop closed was dropped, and after four the script's requests waited
+    180 s, then failed with "bound to a different event loop". The slow release below makes that
+    order certain, not a matter of timing."""
+    sem = asyncio.Semaphore(1)
+    monkeypatch.setattr(wd, "_semaphore", sem)
+    release = wd._release_slot
+
+    def slow_release(loop, slot):
+        time.sleep(0.1)
+        release(loop, slot)
+
+    monkeypatch.setattr(wd, "_release_slot", slow_release)
+
+    async def request():
+        try:
+            await wd.run_bounded(worker)
+        except ZeroDivisionError:
+            pass
+        return sem.locked()
+
+    assert not asyncio.run(request()), "answered before the slot was given back"
+
+
 @pytest.mark.asyncio
 async def test_a_thread_that_cannot_start_gives_the_slot_back(monkeypatch):
     sem = asyncio.Semaphore(1)
