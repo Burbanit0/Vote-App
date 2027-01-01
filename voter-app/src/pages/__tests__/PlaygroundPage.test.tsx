@@ -1004,34 +1004,45 @@ describe('PlaygroundPage — guessing the winner inside a story (P7-2a)', () => 
   const winnerOnMap = () =>
     [...screen.getByTestId('field-winner').querySelectorAll('strong')].pop()?.textContent;
 
-  /** Where a candidate may be named while a question is open: the story itself, the map and
-   * the winner of the scene on screen. None of these says anything about the next scene. */
+  /** Where a candidate may be named while a question is open: the story itself, and what shows
+   * the scene on screen (its winner, why, its map). None of these says anything about the next. */
   const MAY_NAME = [
     'story-bar',
     'winner-strip-current',
     'winner-why',
     'field-winner',
     'winner-robustness',
-    'leader-canvas',
+    'winner-robustness-pending',
+    'lottery-bars',
     'instrument-status',
+    'leader-map-summary',
+    'map-legend',
   ];
+  /** Every text on the page, tooltips and screen-reader labels included. */
+  const texts = () => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const all: [Element, string][] = [];
+    while (walker.nextNode())
+      all.push([walker.currentNode.parentElement!, walker.currentNode.textContent!]);
+    for (const el of document.body.querySelectorAll('[title], [aria-label]'))
+      all.push([el, `${el.getAttribute('title') ?? ''} ${el.getAttribute('aria-label') ?? ''}`]);
+    return all;
+  };
   const namedElsewhere = (names: string[]) => {
     // Whole words: the clones story names its candidates "A" and "B".
     const aName = new RegExp(`(?<![\\p{L}])(${names.join('|')})(?![\\p{L}])`, 'u');
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    const texts: Node[] = [];
-    while (walker.nextNode()) texts.push(walker.currentNode);
-    return texts
+    return texts()
       .filter(
-        (node) =>
-          // “A “strategic” voter…” is the article, not the clone named A.
-          aName.test(node.textContent!.replace('A “strategic”', '')) &&
-          !MAY_NAME.some((id) => node.parentElement!.closest(`[data-testid="${id}"]`))
+        ([el, text]) =>
+          // Two sentences open with the article, not with the clone named A.
+          aName.test(text.replace('A “strategic”', '').replace('A mixture', '')) &&
+          // The map's own marks and words (the candidates of this scene).
+          !el.closest('svg') &&
+          // The list to edit them.
+          !el.closest('[data-testid^="candidate-"]') &&
+          !MAY_NAME.some((id) => el.closest(`[data-testid="${id}"]`))
       )
-      .map(
-        (node) =>
-          `${node.parentElement!.closest('[data-testid]')?.getAttribute('data-testid')}: ${node.textContent}`
-      );
+      .map(([el, text]) => `${el.closest('[data-testid]')?.getAttribute('data-testid')}: ${text}`);
   };
   /** Nothing that counts the electorate by another method than the scene's. */
   const nothingGivesItAway = (names: string[]) => {
@@ -1048,6 +1059,12 @@ describe('PlaygroundPage — guessing the winner inside a story (P7-2a)', () => 
       ])
         expect(screen.queryByTestId(testId), `${testId} on ${moment}`).not.toBeInTheDocument();
       expect(namedElsewhere(names), `names on ${moment}`).toEqual([]);
+      // Whatever opens: the collapsed panels and the info popovers.
+      for (const opener of document.querySelectorAll('[aria-expanded="false"]')) {
+        fireEvent.click(opener);
+        expect(namedElsewhere(names), `names opened on ${moment}`).toEqual([]);
+        fireEvent.click(opener);
+      }
     }
     // And every view of the map.
     click('moment-method');
@@ -1149,8 +1166,11 @@ describe('PlaygroundPage — guessing the winner inside a story (P7-2a)', () => 
     expect(screen.getByTestId('winner-strip-others')).toBeInTheDocument();
   });
 
-  it('asks nothing on a phone or a short window, where the stories stay as they were', () => {
-    fakeMedia({ 'max-width: 639': true });
+  it.each([
+    ['on a phone', 'max-width: 639'],
+    ['in a short window', 'max-height: 799'],
+  ])('asks nothing %s, where the stories stay as they were', (_, clause) => {
+    fakeMedia({ [clause]: true });
     open('five');
     expect(screen.queryByTestId('story-question')).not.toBeInTheDocument();
     expect(screen.getByTestId('winner-strip-others')).toBeInTheDocument();

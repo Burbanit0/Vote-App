@@ -998,7 +998,10 @@ const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
       )}
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+      <div
+        data-testid="map-legend"
+        className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground"
+      >
         {candidates.map((c, i) => (
           <span key={i} className="flex items-center gap-1">
             <span
