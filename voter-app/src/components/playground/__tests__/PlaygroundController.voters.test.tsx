@@ -6,7 +6,12 @@ vi.mock('../../../services/profileApi', () => ({
 }));
 
 import { PlaygroundProvider, useInstrumentCtx } from '../PlaygroundController';
-import { useElection, usePlayground } from '../../../stores/useElectionStore';
+import {
+  DEFAULT_CONFIG,
+  DEFAULT_PLAYGROUND,
+  useElection,
+  usePlayground,
+} from '../../../stores/useElectionStore';
 import { toProfilePayload } from '../../../services/profilePayload';
 
 let seen: {
@@ -76,5 +81,24 @@ describe('the profile request carries the voters the playground shows', () => {
     );
     act(() => set('prefSource', 'impartial'));
     expect(seen.body.voters).toBeNull();
+  });
+});
+
+describe('the bounds of what the request carries', () => {
+  const sent = (num_voters: number) =>
+    toProfilePayload({ ...DEFAULT_CONFIG, num_voters }, DEFAULT_PLAYGROUND).voters;
+
+  // The backend takes 2 to 1000 voters: outside that, the points are not sent.
+  it('sends from 2 to 1000 voters, and none beyond', () => {
+    expect(sent(1)).toBeNull();
+    expect(sent(2)).toHaveLength(2);
+    expect(sent(1000)).toHaveLength(1000);
+    expect(sent(1001)).toBeNull();
+  });
+
+  it('sends the depth of a candidate', () => {
+    const candidates = [{ name: 'A', x: 0, y: 0, z: 0.4 }];
+    const body = toProfilePayload({ ...DEFAULT_CONFIG, candidates }, DEFAULT_PLAYGROUND);
+    expect(body.candidates[0].z).toBe(0.4);
   });
 });
