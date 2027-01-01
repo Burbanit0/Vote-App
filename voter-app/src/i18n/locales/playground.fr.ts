@@ -121,7 +121,7 @@ const pgFr = {
     },
     five: {
       title: 'Un électorat, plusieurs présidents',
-      tagline: 'France 2002 : les mêmes bulletins, un vainqueur différent selon la méthode.',
+      tagline: 'France 2002 : les mêmes bulletins, trois vainqueurs différents pour cinq méthodes.',
       steps: {
         plurality:
           'Huit candidats, électorat polarisé. En scrutin majoritaire à un tour, Chirac arrive en tête.',

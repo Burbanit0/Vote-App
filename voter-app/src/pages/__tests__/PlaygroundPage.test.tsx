@@ -1037,7 +1037,7 @@ describe('PlaygroundPage — guessing the winner inside a story (P7-2a)', () => 
           // Two sentences open with the article, not with the clone named A.
           aName.test(text.replace('A “strategic”', '').replace('A mixture', '')) &&
           // The map's own marks and words (the candidates of this scene).
-          !el.closest('svg') &&
+          !el.closest('[data-testid="leader-canvas"] svg') &&
           // The list to edit them.
           !el.closest('[data-testid^="candidate-"]') &&
           !MAY_NAME.some((id) => el.closest(`[data-testid="${id}"]`))

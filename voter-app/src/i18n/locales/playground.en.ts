@@ -116,7 +116,7 @@ const pgEn: PlaygroundKeys = {
     },
     five: {
       title: 'One electorate, several presidents',
-      tagline: 'France 2002: the same ballots, a different winner under each method.',
+      tagline: 'France 2002: the same ballots, three different winners across five methods.',
       steps: {
         plurality:
           'Eight candidates, a polarised electorate. Under single-round plurality, Chirac comes first.',

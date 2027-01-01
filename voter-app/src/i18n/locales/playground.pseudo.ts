@@ -139,7 +139,7 @@ const pgPseudo: PlaygroundKeys = {
     five: {
       title: '⟦Úñ~ éléçtórát,~~~~ plúsíéúrs~~~~ présídéñts~~~~⟧',
       tagline:
-        '⟦Fráñçé~~~ 2002~~ :~ lés~~ mêmés~~ búllétíñs,~~~~ úñ~ váíñqúéúr~~~~ dífféréñt~~~~ sélóñ~~ lá~ méthódé.~~~⟧',
+        '⟦Fráñçé~~~ 2002~~ :~ lés~~ mêmés~~ búllétíñs,~~~~ tróís~~ váíñqúéúrs~~~~ dífféréñts~~~~ póúr~~ çíñq~~ méthódés.~~~~⟧',
       steps: {
         plurality:
           '⟦Húít~~ çáñdídáts,~~~~ éléçtórát~~~~ pólárísé.~~~~ Éñ~ sçrútíñ~~~ májórítáíré~~~~ à~ úñ~ tóúr,~~ Chíráç~~~ árrívé~~~ éñ~ têté.~~⟧',
