@@ -159,7 +159,8 @@ ${card(2, T.sub2, T.miss2, off)}${exit(2, 'calm', 'var(--petrol)', q.calm, area(
 ${card(3, model ? T.sub3model : T.sub3, '', off, model && T.q3model)}${exit(3, 'street', 'var(--orange)', q.street, street)}
 ${card(4, T.sub4(need, floor), '', off)}${box(4, 'signatures', 'var(--blue)', `<h3>${T.signatures}</h3>${off ? count('sign', '–') : `${count('sign', held + signed.length, T.ofNeeded(need))}${area('sign')}<p class="g">${T.held(held)}<br>${T.signs(signed.length)}</p>${note(reason)}`}`, off)}
 ${card(5, v || (!col && !gone && !off) ? T.sub5(Math.round(R.retain * 100)) : gone || off ? '' : T.noVote, v ? T.miss5 : '', !v && !gone)}${box(5, 'vote', (v && !v[2]) || gone ? 'var(--red)' : 'var(--green)', vote, !v && !gone)}
-</div>`;
+</div>
+<svg class="fx-wires" aria-hidden="true"><path/><path class="dash"/><path class="heads"/></svg><canvas data-testid="flow-dots" aria-hidden="true"></canvas>`;
   }
 
   function build() {
@@ -192,14 +193,21 @@ ${card(5, v || (!col && !gone && !off) ? T.sub5(Math.round(R.retain * 100)) : go
     const rail = Q[0].l + 14, mid = Q[0].cy, off = q.h < 0, voted = !!q.v || q.gone;
 
     /* the lines and the count at each split */
-    let lines = '', labels = '';
+    const lines = ['', '', ''], labels = []; // solid, dashed, arrow heads
     const line = (pts, arrow, dashed) => {
-      lines += `<path d="M${pts.map((p) => p.join(' ')).join('L')}"${dashed ? ' class="dash"' : ''}/>`;
+      lines[dashed ? 1 : 0] += `M${pts.map((p) => p.join(' ')).join('L')}`;
       if (!arrow) return;
       const [x, y] = pts.at(-1), [px, py] = pts.at(-2), n = Math.hypot(x - px, y - py) || 1, ux = (x - px) / n, uy = (y - py) / n;
-      lines += `<polygon points="${x},${y} ${x - ux * 9 - uy * 5},${y - uy * 9 + ux * 5} ${x - ux * 9 + uy * 5},${y - uy * 9 - ux * 5}"/>`;
+      lines[2] += `M${x} ${y}L${x - ux * 9 - uy * 5} ${y - uy * 9 + ux * 5}L${x - ux * 9 + uy * 5} ${y - uy * 9 - ux * 5}Z`;
     };
-    const label = (x, y, n, word, cls = '') => (labels += `<span class="fx-l ${cls}" style="left:${x}px;top:${y}px"><b>${n}</b> ${word}</span>`);
+    const label = (x, y, n, word, cls = '') => {
+      const span = document.createElement('span'), count = document.createElement('b');
+      span.className = `fx-l ${cls}`;
+      Object.assign(span.style, { left: `${x}px`, top: `${y}px` });
+      count.textContent = n;
+      span.append(count, ` ${word}`);
+      labels.push(span);
+    };
     const yes = [q.judges - q.rest.length, q.judges - q.rest.length - q.calm.length, q.signed.length];
     const no = [q.rest.length, q.calm.length, q.street.length];
     for (let i = 0; i < 4; i++) {
@@ -253,8 +261,12 @@ ${card(5, v || (!col && !gone && !off) ? T.sub5(Math.round(R.retain * 100)) : go
     dots.filter((d) => d.path).sort((a, b) => a.i - b.i).forEach((d, k, all) => { d.wait = .02 + (k / all.length) * .56; d.nth = k; });
 
     const FW = root.offsetWidth, H = root.offsetHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
-    root.insertAdjacentHTML('beforeend', `<svg class="fx-wires" width="${FW}" height="${H}" aria-hidden="true">${lines}</svg><canvas data-testid="flow-dots" width="${FW * dpr}" height="${H * dpr}" aria-hidden="true"></canvas>${labels}`);
-    const canvas = root.querySelector('canvas');
+    const svg = root.querySelector('.fx-wires'), canvas = root.querySelector('canvas');
+    svg.setAttribute('width', FW);
+    svg.setAttribute('height', H);
+    [...svg.children].forEach((path, i) => path.setAttribute('d', lines[i]));
+    root.append(...labels);
+    Object.assign(canvas, { width: FW * dpr, height: H * dpr });
     canvas.style.height = `${H}px`;
     const near = (e) => {
       const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;

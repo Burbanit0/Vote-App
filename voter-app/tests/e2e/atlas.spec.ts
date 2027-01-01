@@ -118,6 +118,12 @@ test.afterAll(() => {
   if (root) rmSync(root, { recursive: true, force: true });
 });
 
+/** Wait for the page to have drawn what it was last asked for. */
+const drawn = (page: Page) =>
+  page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+  );
+
 /** Flow at one quarter, with every error the page raises. */
 async function open(page: Page, tick: number) {
   const errors: string[] = [];
@@ -126,11 +132,8 @@ async function open(page: Page, tick: number) {
   await page.goto(`${atlas}?run=${run}&tick=${tick}`);
   await expect(page.getByTestId('flow')).toBeVisible();
   // The page lays Flow out again once its fonts are in: wait for that before measuring.
-  await page.evaluate(() =>
-    document.fonts.ready.then(
-      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
-    )
-  );
+  await page.evaluate(() => document.fonts.ready.then(() => null));
+  await drawn(page);
   return errors;
 }
 
@@ -151,7 +154,7 @@ test.describe('reduced motion', () => {
     await expect(page.getByTestId('why-cards').getByRole('heading')).toHaveCount(1);
     // Play walks nobody either.
     await page.evaluate('window.atlas.seek(0); window.atlas.play()');
-    await page.waitForTimeout(600);
+    await drawn(page);
     await expect(page.getByTestId('flow-count')).toHaveText(ELECTION);
     await page.evaluate('window.atlas.pause()');
     // A tap on the first dot at rest follows that citizen.
@@ -214,7 +217,7 @@ test.describe('in motion', () => {
     await expect(counts.first()).toHaveText('0');
     // A pause before the citizens' turn holds the walk: it does not jump to the outcome.
     await page.evaluate('window.atlas.pause()');
-    await page.waitForTimeout(300);
+    await drawn(page);
     await expect(counts.first()).toHaveText('0');
     await page.evaluate('window.atlas.play()');
     await expect(counts).toHaveText(ELECTION, { timeout: 30_000 });
@@ -222,8 +225,8 @@ test.describe('in motion', () => {
   });
 });
 
-test('Flow opens in a browser that cannot start WebGL', async ({ browserName }) => {
-  test.skip(browserName !== 'chromium', 'the switches that turn WebGL off are Chromium’s');
+// Its own Chromium, whatever the project: the switches that turn WebGL off are Chromium's.
+test('Flow opens in a browser that cannot start WebGL', async () => {
   const browser = await chromium.launch({ args: ['--disable-webgl', '--disable-3d-apis'] });
   try {
     const page = await browser.newPage({ reducedMotion: 'reduce' });
