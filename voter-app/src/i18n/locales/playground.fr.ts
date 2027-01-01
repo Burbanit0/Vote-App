@@ -209,7 +209,7 @@ const pgFr = {
       tagline: 'Mêmes bulletins, mêmes partis : proportionnelle, uninominal ou mixte ?',
       steps: {
         pr: 'Proportionnelle nationale : chaque parti reçoit à peu près sa part de voix. L’indice de Gallagher (la distorsion voix→sièges) est très bas.',
-        fptp: 'Passez au scrutin uninominal par circonscription : le Centre, 36 % des voix, rafle 42 % des sièges, tandis que les Verts — pourtant à 18 % — tombent à 8 %, faute d’être majoritaires quelque part. Près d’un tiers des voix ne pèse plus rien.',
+        fptp: 'Passez au scrutin uninominal par circonscription : le Centre, 36 % des voix, rafle 42 % des sièges, tandis que les Verts — pourtant à 18,5 % — tombent à 8 %, faute d’être majoritaires quelque part. Près d’un tiers des voix ne pèse plus rien.',
         mmp: 'En scrutin mixte compensatoire, les élus locaux sont conservés mais des sièges de compensation rétablissent les proportions : on retrouve la fidélité de la proportionnelle sans perdre l’ancrage territorial.',
       },
     },

@@ -53,8 +53,8 @@ def test_structures_one_vote_three_parliaments(client: Any) -> None:
     mmp = _assembly(client, structure="mmp")
     # "The Gallagher index ... is very low" under PR
     assert pr["gallagher_index"] < 0.05
-    # "the Centre, on 36 % of the vote, takes 42 % of the seats, while the Greens -- on 18 % -- fall
-    # to 8 %" (35.5 % and 18.5 % on screen)
+    # "the Centre, on 36 % of the vote, takes 42 % of the seats, while the Greens -- on 18.5 % -- fall
+    # to 8 %" (35.5 % on screen for the Centre)
     assert fptp["by_name"]["Centre"]["vote_share"] == 0.355
     assert _pct(fptp["by_name"]["Centre"]["seat_share"]) == 42
     assert fptp["by_name"]["Verts"]["vote_share"] == 0.185

@@ -822,7 +822,7 @@ export const STORIES: Story[] = [
 
   // ── Parliament 2 — one vote, three parliaments ─────────────────────────────
   // PR: Gallagher .033, 4.1 % wasted · FPTP: Centre 36 % of votes → 42 % of
-  // seats, Verts 18 % → 8 %, 30.0 % wasted, Gallagher .101 · MMP: top-up seats
+  // seats, Verts 18.5 % → 8 %, 30.0 % wasted, Gallagher .101 · MMP: top-up seats
   // restore proportionality (Gallagher .033) while keeping local members.
   {
     id: 'structures',
