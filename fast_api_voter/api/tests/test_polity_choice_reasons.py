@@ -11,15 +11,19 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from api.domain.polity import choice_reasons
 from api.domain.polity.ballot_and_aggregation import get_presidential_winner, runoff_choice, runoff_finalists
 from api.domain.polity.checkpoint import config_hash
 from api.domain.polity.config import PolityConfig
 from api.domain.polity.profiles import flagship_config
 from api.domain.polity.run_digest import institutional_timeline
 from api.domain.polity.run_explorer import _role_in
-from api.domain.polity.run_polity_simulation import run_simulation
+from api.domain.polity.run_polity_simulation import _note_blocks, _record_count, run_simulation
+from api.domain.polity.simple_rules import BLANK_LABEL, CANDIDATE_LABEL_PREFIX, citizen_id_from_label
 from api.domain.polity.viz_export import export_institutional
+from api.engine.utils import tie_lot
 from api.tests.polity_golden import RecordingClient, golden_config
+from api.tests.test_polity_accountability import _citizen
 from api.tests.test_polity_agents import _AgentFakeClient, _agent_run_config
 from api.tests.test_polity_run_simulation import _ElectingFakeLlmClient
 
@@ -128,6 +132,37 @@ def _by_type(events: Events, event_type: str) -> Events:
     return found
 
 
+def _check_wake_values(events: Events, amp: float) -> set[float]:
+    """Each recorded number against the outcome it decided; returns anger's scales. 2e-4 is the rounding to 4 places."""
+    acts = {(e["tick"], e["citizen_id"]): e["payload"]["act"] for e in _by_type(events, "pressure_action")}
+    scales: set[float] = set()
+    for e in _by_type(events, "wake_check"):
+        p = e["payload"]
+        for cid, distance in enumerate(p["distance"]):
+            if distance is None:
+                continue
+            threshold = p["threshold"][cid]
+            moved = [term[cid] if isinstance(term, list) else term for term in p["moved"].values()]
+            factor = max(1 - amp, min(1 + amp, 1 + sum(moved)))
+            assert threshold == pytest.approx(p["base"][cid] * factor, abs=2e-4)
+            if cid not in p["woken"]:
+                assert distance <= threshold + 2e-4
+                continue
+            assert distance >= threshold - 2e-4
+            scale = p["scale"][cid] if isinstance(p["scale"], list) else p["scale"]
+            scales.add(scale)
+            bar = p["limit"][cid] * scale
+            assert distance <= bar + 2e-4 if acts[e["tick"], cid] == 0 else distance >= bar - 2e-4
+    return scales
+
+
+def test_an_angry_citizen_is_recorded_with_the_scale_that_decided(tmp_path: Path) -> None:
+    config = golden_config(tmp_path, llm=False)
+    config = dataclasses.replace(config, emotions=dataclasses.replace(config.emotions, enabled=True, mobilization_anger=1.0))
+    events = _events(run_simulation(_reasons(config), run_id="run"))
+    assert min(_check_wake_values(events, config.awakening.modulation_amplitude)) < 1
+
+
 def test_every_wake_check_agrees_with_who_acted(rule_runs: tuple[Path, Path]) -> None:
     events = _events(rule_runs[1])
     acted: dict[int, list[int]] = {}
@@ -146,6 +181,10 @@ def test_every_wake_check_agrees_with_who_acted(rule_runs: tuple[Path, Path]) ->
         signed = {s["citizen_id"] for s in events if s["event_type"] == "petition_signed" and s["tick"] == e["tick"]}
         assert not signed & {cid for group in p.get("no_sign", {}).values() for cid in group}
     assert {"election", "events", "disengaged", "no_petition", "already_signed", "open"} <= seen
+    _check_wake_values(events, flagship_config(
+        engine="deterministic", years=30, population=100, seats=15, seed=42, output_dir=rule_runs[1].parent,
+        max_batch_replays=1, provider=None, workers=1, profile="scenario",
+    ).awakening.modulation_amplitude)
 
 
 def test_every_election_can_be_recounted_from_its_notes(rule_runs: tuple[Path, Path]) -> None:
@@ -164,6 +203,11 @@ def test_every_election_can_be_recounted_from_its_notes(rule_runs: tuple[Path, P
         # every ballot has its distances, and so has who found nobody worth the trip
         assert all(why["distance"][cid] for cid, b in enumerate(why["ballot"]) if b is not None)
         assert all(why["distance"][cid] for cid in why["home"].get("indifferent", []))
+        for cid, ballot in enumerate(why["ballot"]):
+            if ballot is not None and cid not in why.get("returned", []):  # the Blank stands at -limit among the scores
+                blank, scores = ballot.index(-1), dict(zip(why["candidates"], why["score"][cid]))
+                assert all(scores[c] >= -why["limit"][cid] - 2e-4 for c in ballot[:blank])
+                assert all(scores[c] <= -why["limit"][cid] + 2e-4 for c in ballot[blank + 1:])
         returned += len(why.get("returned", []))
         if "runoff" in why:
             runoffs += 1
@@ -185,6 +229,47 @@ def test_every_vote_in_office_adds_up(rule_runs: tuple[Path, Path]) -> None:
     for e in _by_type(events, "bill_reviewed"):
         members = e["payload"]["why"]["members"]
         assert (sum(yes for _, yes, _, _ in members), len(members)) == (e["payload"]["yes"], e["payload"]["yes"] + e["payload"]["no"])
+        assert all(new <= quo if yes else new >= quo for _, yes, quo, new in members)
+
+
+def test_an_annulled_election_keeps_its_notes(tmp_path: Path) -> None:
+    config = golden_config(tmp_path, llm=False)
+    config = dataclasses.replace(
+        config, institutions=dataclasses.replace(config.institutions, blank_invalidation_threshold=0.0),
+    )
+    annulled = _by_type(_events(run_simulation(_reasons(config), run_id="run")), "election_invalidated")
+    assert all(e["payload"]["why"]["ballot"] for e in annulled)
+
+
+@pytest.mark.parametrize("changes, cannot_sign, cannot_launch", [
+    ({}, "no_petition", None),
+    ({"petition_cooldown_until_tick": 9}, "no_petition", "cooldown"),
+    ({"petition_open_since_tick": 0}, "closed", "open"),
+    ({"petition_open_since_tick": 5}, None, "open"),
+    ({"petition_open_since_tick": 5, "petition_signers": frozenset({1})}, "already_signed", "open"),
+])
+def test_why_a_woken_citizen_could_not_sign_or_launch(
+    tmp_path: Path, changes: dict[str, Any], cannot_sign: str | None, cannot_launch: str | None,
+) -> None:
+    config = golden_config(tmp_path, llm=False)
+    config = dataclasses.replace(config, petition=dataclasses.replace(config.petition, petition_lifespan_ticks=4))
+    holder, citizen = _citizen(0, [0.5], **changes), _citizen(1, [0.5])
+    notes = choice_reasons.WakeNotes()
+    _note_blocks(notes, holder, citizen, 5, config, barred=False)
+    assert (notes.no_sign[1], notes.no_launch[1]) == (cannot_sign, cannot_launch)
+    _note_blocks(notes, holder, citizen, 9, config, barred=True)  # a bar shows only when nothing else stands in the way
+    assert notes.no_launch[1] == (cannot_launch if cannot_launch == "open" else "barred")
+
+
+def test_a_tie_lot_and_its_runoff_are_noted_by_citizen_id(tmp_path: Path) -> None:
+    one, two = f"{CANDIDATE_LABEL_PREFIX}1", f"{CANDIDATE_LABEL_PREFIX}2"
+    ballots = [[one, BLANK_LABEL, two], [two, BLANK_LABEL, one]]
+    with tie_lot.recording() as draws:
+        winner = get_presidential_winner(ballots, "two_round")
+    why: dict[str, Any] = {"ballot": [[1, -1, 2], [2, -1, 1]]}
+    _record_count(why, [_citizen(0, [0.5]), _citizen(1, [0.5])], ballots, draws, golden_config(tmp_path, llm=False))
+    assert draws and why["lot"][-1]["picked"] == citizen_id_from_label(str(winner))
+    assert sorted(why["runoff"]["finalists"]) == [1, 2] and why["runoff"]["choice"] == [1, 2]
 
 
 @pytest.mark.parametrize("timeline", [institutional_timeline, export_institutional])

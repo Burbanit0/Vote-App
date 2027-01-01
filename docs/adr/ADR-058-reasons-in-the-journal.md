@@ -50,22 +50,24 @@ event's short fields only.
 
 ## Effect
 
-With the setting off, a run is what it was: on seven 30-year rule runs of 100 citizens (`scenario` seeds 42, 1, 2, 3,
-`exploration`, `flagship`, `scenario --compare`), `events.jsonl` and `snapshots.jsonl` are byte for byte those of the
-code before. With it on, the journal is the same once the `wake_check` lines and the `why` keys are removed and the
-event ids closed up; snapshots and checkpoint state are the same.
+With the setting off, a run is what it was: on eight 30-year rule runs (`scenario` seeds 42, 1, 2, 3, `exploration`,
+`flagship` and `scenario --compare` at 100 citizens, `scenario` at 500), `events.jsonl` and `snapshots.jsonl` are byte
+for byte those of the code before. With it on, the journal is the same once the `wake_check` lines and the `why` keys
+are removed and the event ids closed up; snapshots are the same.
 
-Size, measured on those runs (`events.jsonl`):
+Size of `events.jsonl` with the runner's default run id (every line carries the id, so it moves the "Off" column):
 
 | Run | Off | On | Added |
 |---|---|---|---|
-| `scenario`, 100 citizens, seeds 42, 1, 2, 3 | 1.16 to 1.71 MB | 1.89 to 2.53 MB | 0.73 to 0.82 MB (+48 to +65%) |
-| `exploration`, `flagship`, 100 citizens | 0.83, 0.85 MB | 1.49, 1.66 MB | 0.65, 0.81 MB (+79, +95%) |
-| `scenario`, 500 citizens, seed 42 | 4.38 MB | 8.54 MB | 4.15 MB (+95%) |
+| `scenario`, 100 citizens, seeds 42, 1, 2, 3 | 1.29 to 2.11 MB | 2.11 to 2.97 MB | 0.79 to 0.86 MB (+41 to +64%) |
+| `exploration`, `flagship`, 100 citizens | 0.92, 0.96 MB | 1.58, 1.77 MB | 0.66, 0.81 MB (+71, +84%) |
+| `scenario --compare`, 100 citizens, seed 42 | 1.16 MB | 1.91 MB | 0.75 MB (+64%) |
+| `scenario`, 500 citizens, seed 42 | 4.98 MB | 9.14 MB | 4.16 MB (+83%) |
 
-The estimate was about 500 KB at 100 citizens and 2.5 MB at 500. The seed 42 run adds 759 KB: 613 KB of `wake_check`
-(estimated 395), 120 KB of elections (55, and `score` was not counted), 27 KB for bills, budgets, the chamber and the
-confidence vote (25).
+The estimate was about 500 KB at 100 citizens and 2.5 MB at 500. The seed 42 run adds 820 KB: 614 KB of `wake_check`
+(estimated 395), 121 KB of elections (55, and `score` was not counted), 85 KB for bills, budgets, the chamber and the
+confidence vote (25, of which the chamber's review is the most). The owner accepted the overrun on 2027-01-01 on a
+figure of 760 KB, which left the chamber's review out.
 
 ## Alternatives set aside
 
