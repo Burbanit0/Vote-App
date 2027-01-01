@@ -49,6 +49,7 @@ WATCHED = {
     "dast.yml": True,
     "workflow-lint.yml": False,
     "zizmor-online.yml": True,  # weekly, audits polity
+    "playwright-image-watch.yml": True,  # daily, reads polity's pin
 }
 RED = {"failure", "timed_out", "startup_failure"}
 NO_VERDICT = {"cancelled", "skipped", "neutral", "stale", "action_required", None}

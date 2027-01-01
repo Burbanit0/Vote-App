@@ -1597,6 +1597,11 @@ export interface components {
         AbstentionRound: {
             /** Abstention Map */
             abstention_map: components["schemas"]["AbstentionVoter"][];
+            /**
+             * Lot Draws
+             * @description The draws by lot behind winner_fptp; empty when there was none.
+             */
+            lot_draws?: components["schemas"]["LotDraw"][] | null;
             /** Round */
             round: number;
             /** Turnout */
@@ -1789,6 +1794,13 @@ export interface components {
             }[];
             /** Affective Cw */
             affective_cw?: string | null;
+            /**
+             * Affective Lot Draws
+             * @description Per method, the draws by lot behind affective_results.
+             */
+            affective_lot_draws?: {
+                [key: string]: components["schemas"]["LotDraw"][];
+            } | null;
             /** Affective Results */
             affective_results: {
                 [key: string]: unknown;
@@ -1811,6 +1823,13 @@ export interface components {
             pedagogical_note: string;
             /** Sincere Cw */
             sincere_cw?: string | null;
+            /**
+             * Sincere Lot Draws
+             * @description Per method, the draws by lot behind sincere_results.
+             */
+            sincere_lot_draws?: {
+                [key: string]: components["schemas"]["LotDraw"][];
+            } | null;
             /** Sincere Results */
             sincere_results: {
                 [key: string]: unknown;
@@ -2973,6 +2992,11 @@ export interface components {
             information_model: boolean;
             /** Inter Method Agreement */
             inter_method_agreement: number;
+            /**
+             * Lot Draws
+             * @description The draws by lot behind plurality_winner; null when there was none.
+             */
+            lot_draws?: components["schemas"]["LotDraw"][] | null;
             /** Plurality Winner */
             plurality_winner: string | null;
             /** Winner Differs From Base */
@@ -4814,6 +4838,28 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * LotDraw
+         * @description One exact tie a count settled by the seeded lot (engine/utils/tie_lot.py).
+         */
+        LotDraw: {
+            /**
+             * Picked
+             * @description The name the lot drew.
+             */
+            picked: string;
+            /**
+             * Place
+             * @description What the draw gave: the election, or a place in the runoff.
+             * @enum {string}
+             */
+            place: "winner" | "runoff";
+            /**
+             * Tied
+             * @description The names that tied.
+             */
+            tied: string[];
+        };
+        /**
          * MajorityTyrannyRequest
          * @description Tocqueville's tyranny of the majority across decision rules.
          */
@@ -5004,6 +5050,11 @@ export interface components {
              * @description Did the method elect the Condorcet winner?
              */
             condorcet_consistent?: boolean | null;
+            /**
+             * Lot Draws
+             * @description The draws by lot this method's count made. Filled by /simulate, /profile-simulate and /campaign-sensitivity. Null when there was no draw between names: ranked pairs and River report none where the lot only ordered equal duels.
+             */
+            lot_draws?: components["schemas"]["LotDraw"][] | null;
             /**
              * Majority Satisfaction
              * @description Share of voters satisfied (0..1).
@@ -5509,6 +5560,103 @@ export interface components {
             /** Votes */
             votes: components["schemas"]["PolityBiographyEntry"][];
         };
+        /** PolityBudget */
+        PolityBudget: {
+            /** Books */
+            books: components["schemas"]["PolityBudgetBooks"][];
+            /**
+             * Ceiling
+             * @description The debt above which the state is bankrupt, in years of the starting budget.
+             */
+            ceiling?: number | null;
+            ended?: components["schemas"]["PolityEnding"] | null;
+            /**
+             * Lines
+             * @description The budget's issues, taxation first.
+             */
+            lines: number[];
+            /** Votes */
+            votes: components["schemas"]["PolityBudgetVote"][];
+        };
+        /** PolityBudgetBooks */
+        PolityBudgetBooks: {
+            /**
+             * Debt
+             * @description Owed after this year; below 0, savings.
+             */
+            debt: number;
+            /** Interest */
+            interest: number;
+            /**
+             * Levels
+             * @description Each budget line's level (0-1) as the year closed, in the order of `lines`.
+             */
+            levels: number[];
+            /** Revenue */
+            revenue: number;
+            /**
+             * Spending
+             * @description In years of the run's starting budget, as revenue, interest and debt.
+             */
+            spending: number;
+            /** Tick */
+            tick: number;
+            /**
+             * Year
+             * @description The year these books close; 0 for the opening.
+             */
+            year: number;
+        };
+        /** PolityBudgetMove */
+        PolityBudgetMove: {
+            /** After */
+            after: number;
+            /** Before */
+            before: number;
+            /**
+             * Issue
+             * @description 0-indexed issue dimension.
+             */
+            issue: number;
+        };
+        /** PolityBudgetVote */
+        PolityBudgetVote: {
+            /**
+             * Agenda Setter
+             * @enum {string}
+             */
+            agenda_setter: "president" | "government";
+            /**
+             * Blocked
+             * @description The president blocked it: last year's lines carry on.
+             */
+            blocked: boolean;
+            /**
+             * Moves
+             * @description What was proposed; applied only if passed and not blocked.
+             */
+            moves: components["schemas"]["PolityBudgetMove"][];
+            /** No Seats */
+            no_seats: number;
+            /** Overridden */
+            overridden: boolean;
+            /** Passed */
+            passed: boolean;
+            /** Tick */
+            tick: number;
+            /**
+             * Unmet
+             * @description Money of the interest to cover that the lines could not find.
+             */
+            unmet?: number | null;
+            /**
+             * Year
+             * @description The year the budget is for.
+             */
+            year: number;
+            /** Yes Seats */
+            yes_seats: number;
+        };
         /** PolityCensusParties */
         PolityCensusParties: {
             /**
@@ -5554,6 +5702,13 @@ export interface components {
         };
         /** PolityElection */
         PolityElection: {
+            /**
+             * Abstained By
+             * @description Why people stayed home, as shares of the population, by cause: gave_up, away, indifferent, blank_only. Null when nobody did, or when the run's journal predates the reasons.
+             */
+            abstained_by?: {
+                [key: string]: number;
+            } | null;
             /** Blank Share */
             blank_share?: number | null;
             /**
@@ -5577,6 +5732,19 @@ export interface components {
             turnout?: number | null;
             /** Winner */
             winner?: number | null;
+        };
+        /** PolityEnding */
+        PolityEnding: {
+            /** Cause */
+            cause: string;
+            /** Ceiling */
+            ceiling: number;
+            /** Debt */
+            debt: number;
+            /** Tick */
+            tick: number;
+            /** Year */
+            year: number;
         };
         /** PolityFrame */
         PolityFrame: {
@@ -5665,12 +5833,24 @@ export interface components {
         };
         /** PolityLegislative */
         PolityLegislative: {
+            /**
+             * Abstained By
+             * @description Why people stayed home, as shares of the population, by cause: gave_up, away, indifferent, blank_only. Null when nobody did, or when the run's journal predates the reasons.
+             */
+            abstained_by?: {
+                [key: string]: number;
+            } | null;
             /** Blank Rate */
             blank_rate?: number | null;
             /** Seats */
             seats: components["schemas"]["PolitySeats"][];
             /** Tick */
             tick: number;
+            /**
+             * Turnout
+             * @description Share of the population casting a ballot.
+             */
+            turnout?: number | null;
         };
         /** PolityMotif */
         PolityMotif: {
@@ -5805,7 +5985,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "pledge" | "campaign" | "speech" | "law" | "coalition" | "amendment" | "petition" | "confidence_vote" | "recall" | "extra_legal" | "post" | "turn" | "message" | "election" | "assembly" | "scandal" | "shock";
+            kind: "pledge" | "campaign" | "speech" | "law" | "coalition" | "amendment" | "petition" | "confidence_vote" | "recall" | "extra_legal" | "post" | "turn" | "message" | "election" | "assembly" | "scandal" | "shock" | "story";
             /**
              * Magnitude
              * @description An economic shock's size.
@@ -5826,6 +6006,11 @@ export interface components {
             other_initiative?: string | null;
             /** Outcome */
             outcome?: ("enacted" | "rejected" | "blocked" | "suspended" | "pending" | "formed" | "failed" | "ruptured" | "ratified" | "expired" | "lapsed" | "confidence_vote" | "kept" | "lost" | "stayed" | "removed" | "elected" | "no_winner" | "invalidated") | null;
+            /**
+             * Overridden
+             * @description A law the president would have blocked, carried past them by the assembly.
+             */
+            overridden: boolean;
             /**
              * Party Id
              * @description The party that proposed a government bill.
@@ -5859,6 +6044,8 @@ export interface components {
             signatures?: number | null;
             /** Signed Ratio */
             signed_ratio?: number | null;
+            /** @description A newspaper story (ADR-046); its headline, when a model wrote one, is `words`. */
+            story?: components["schemas"]["PolityStory"] | null;
             /** @description The chamber's vote on an amendment, or the citizens' to keep the president. */
             tally?: components["schemas"]["PolityTally"] | null;
             /**
@@ -5888,7 +6075,7 @@ export interface components {
              * @description What ties the two entries in the journal. Never a claim that one caused the other.
              * @enum {string}
              */
-            reason: "same_turn" | "pledged_issue" | "same_issue" | "coalition_vote" | "broke_coalition" | "petition_vote" | "removed" | "vacancy" | "conversation" | "elected" | "seated";
+            reason: "same_turn" | "pledged_issue" | "same_issue" | "coalition_vote" | "broke_coalition" | "petition_vote" | "removed" | "vacancy" | "conversation" | "elected" | "seated" | "told";
             /** Source */
             source: number;
             /** Target */
@@ -5901,6 +6088,8 @@ export interface components {
         };
         /** PolityRunOverview */
         PolityRunOverview: {
+            /** @description The yearly budget (ADR-053); null for a run without one. */
+            budget?: components["schemas"]["PolityBudget"] | null;
             /**
              * Citizen Parties
              * @description Each census year's party of every citizen.
@@ -5971,6 +6160,11 @@ export interface components {
         };
         /** PolityRunSummary */
         PolityRunSummary: {
+            /**
+             * Ended
+             * @description Why the simulated society ended (bankruptcy); null when it did not.
+             */
+            ended?: string | null;
             /**
              * Engine
              * @description llm or deterministic.
@@ -6043,6 +6237,39 @@ export interface components {
             president?: number | null;
             /** Tick */
             tick: number;
+        };
+        /** PolityStory */
+        PolityStory: {
+            /**
+             * Issues
+             * @description The issues it names; empty for a story about none.
+             */
+            issues: number[];
+            /**
+             * Moved
+             * @description Readers whose views it moved toward its bill; journaled the first time a bill runs.
+             */
+            moved?: number | null;
+            /**
+             * Note
+             * @description Why the model journalist's story has no headline of its own.
+             */
+            note?: ("one_story" | "no_answer" | "no_news") | null;
+            /**
+             * Readers
+             * @description Citizens who read the newspaper that quarter.
+             */
+            readers?: number | null;
+            /**
+             * Story Tick
+             * @description When what it tells happened.
+             */
+            story_tick: number;
+            /**
+             * Topic
+             * @enum {string}
+             */
+            topic: "bill" | "pledge" | "scandal" | "petition" | "rupture" | "confidence_vote";
         };
         /** PolityTally */
         PolityTally: {

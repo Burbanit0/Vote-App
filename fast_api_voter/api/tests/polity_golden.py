@@ -148,6 +148,22 @@ def golden_config(output_dir: Path, *, llm: bool) -> PolityConfig:
     return config
 
 
+GOLDEN_LEGISLATION_YEARS = 8  # the first bills come in the third year
+GOLDEN_LEGISLATION_SEED = 4  # on it laws pass, are blocked, carried over the block, reviewed, and one breaks the coalition
+
+
+def golden_legislation_config(output_dir: Path) -> PolityConfig:
+    """The rule engine with legislation and the coalition rules, which the two scenarios above leave off. The budget is off
+    (ADR-053): this pins the journal, checkpoint and snapshots a run without one writes."""
+    config = golden_config(output_dir, llm=False)
+    return dataclasses.replace(
+        config,
+        run=dataclasses.replace(config.run, seed=GOLDEN_LEGISLATION_SEED, duration_years=GOLDEN_LEGISLATION_YEARS),
+        legislation=dataclasses.replace(config.legislation, enabled=True, coalition_discipline=True, block_override_ratio=2 / 3),
+        parties=dataclasses.replace(config.parties, agreement_issues=2),
+    )
+
+
 FLOAT_SIGNIFICANT_DIGITS = 9
 
 
@@ -197,10 +213,23 @@ def _request_summary(requests: list[tuple[str, str]]) -> dict[str, Any]:
     }
 
 
+def _state_summary(journal_path: Path) -> dict[str, str]:
+    """The checkpoint and the snapshots beside a journal, floats rounded as above. `config_hash` is left out: it moves with
+    any new setting, which is not a change of what the run wrote."""
+    checkpoint = json.loads(journal_path.with_name("checkpoint.json").read_text(encoding="utf-8"))
+    del checkpoint["config_hash"]
+    snapshots = journal_path.with_name("snapshots.jsonl").read_text(encoding="utf-8").splitlines()
+    return {
+        "checkpoint_sha256": _sha256(_canonical(_round_floats(checkpoint))),
+        "snapshots_sha256": _sha256("\n".join(_canonical(_round_floats(json.loads(line))) for line in snapshots)),
+    }
+
+
 def compute_manifest(work_dir: Path) -> dict[str, Any]:
     deterministic_journal = run_simulation(golden_config(work_dir / "deterministic", llm=False), run_id="golden")
     client = RecordingClient(_ElectingFakeLlmClient())
     llm_journal = run_simulation(golden_config(work_dir / "fake_llm", llm=True), run_id="golden", llm_client=client)
+    legislation_journal = run_simulation(golden_legislation_config(work_dir / "legislation"), run_id="golden")
     return {
         "_generated_by": "scripts/gen_polity_golden.py -- regenerate on purpose, never hand-edit",
         "scenario": {
@@ -209,6 +238,7 @@ def compute_manifest(work_dir: Path) -> dict[str, Any]:
         },
         "deterministic": _journal_summary(deterministic_journal),
         "fake_llm": {**_journal_summary(llm_journal), "requests": _request_summary(client.requests)},
+        "legislation": {**_journal_summary(legislation_journal), **_state_summary(legislation_journal)},
     }
 
 
@@ -216,8 +246,11 @@ def describe_drift(expected: dict[str, Any], actual: dict[str, Any]) -> str:
     """Name what changed -- which scenario, which event types, which decision
     types' requests -- so a failure points at the cause instead of a bare hash."""
     lines: list[str] = []
-    for scenario in ("deterministic", "fake_llm"):
+    for scenario in ("deterministic", "fake_llm", "legislation"):
         exp, act = expected.get(scenario, {}), actual.get(scenario, {})
+        lines += [
+            f"  {scenario} {name} changed" for name in ("checkpoint_sha256", "snapshots_sha256") if exp.get(name) != act.get(name)
+        ]
         exp_events, act_events = exp.get("by_event_type", {}), act.get("by_event_type", {})
         for event_type in sorted(set(exp_events) | set(act_events)):
             if exp_events.get(event_type) != act_events.get(event_type):

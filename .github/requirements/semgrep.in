@@ -1,0 +1,2 @@
+# Required "Semgrep SAST" check (audit.yml) and ci-local/audit.Dockerfile.
+semgrep==1.179.0

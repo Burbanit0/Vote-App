@@ -164,3 +164,60 @@ describe('CombinedEffectsMatrix', () => {
     });
   });
 });
+
+// ── Winners drawn by lot ──
+
+const LOT = [{ tied: ['Alice', 'Bob'], picked: 'Alice', place: 'winner' as const }];
+const SENTENCE = 'Alice and Bob tied; Alice was drawn by lot.';
+
+it('says a draw inside the cell of the combination it decided', async () => {
+  const [first, ...rest] = MOCK_RESULT.combinations;
+  fetchCombinedEffects.mockResolvedValue({
+    ...MOCK_RESULT,
+    combinations: [{ ...first, lot_draws: LOT }, ...rest],
+  });
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  const said = await screen.findByTestId('lot-draw');
+  expect(said).toHaveTextContent(SENTENCE);
+  expect(said.closest('td')).not.toBeNull();
+  expect(screen.getAllByTestId('lot-draw')).toHaveLength(1);
+});
+
+it('says no draw when no combination had one', async () => {
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  await screen.findByRole('table');
+  expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+});
+
+describe('CombinedEffectsMatrix and a cancelled winner', () => {
+  const analyse = async () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+    await screen.findByTestId('bar-chart');
+  };
+
+  it('says the election was invalidated where the blank rule left no winner', async () => {
+    fetchCombinedEffects.mockResolvedValue({
+      ...MOCK_RESULT,
+      combinations: MOCK_RESULT.combinations.map((c) =>
+        c.blank && c.campaign
+          ? {
+              ...c,
+              plurality_winner: null,
+              condorcet_winner: null,
+              winner_differs_from_base: true,
+            }
+          : c
+      ),
+    });
+    await analyse();
+    expect(screen.getAllByText('Election invalidated')).toHaveLength(2);
+  });
+
+  it('says nothing was invalidated when every combination has a winner', async () => {
+    await analyse();
+    expect(screen.queryByText('Election invalidated')).not.toBeInTheDocument();
+  });
+});

@@ -9,6 +9,7 @@
 // graph-driving scenario is just one more entry here.
 
 import { driftCandidates } from './playgroundDynamics';
+import { voterLotOrder } from './tieLot';
 import { makeBestResponseDrift, type BestResponseCtx } from './candidateDynamics';
 import type { DriftFn } from './campaignTimeline';
 import type { NamedPt, Pt } from './playgroundVoting';
@@ -30,14 +31,23 @@ const harden: DriftFn = (base, target, t, s) =>
 // by election day. Deterministic per-candidate offset (golden-angle), so the
 // motion is reproducible — not random noise that flickers on every render.
 const GOLDEN = 2.399963229728653;
+// Which wobble a candidate gets: drawn by lot over the names, never their place in the list.
 const polls: DriftFn = (base, target, t, s) => {
   const wobble = Math.sin(t * Math.PI) * 0.12 * s; // 0 at J0 and J-end, max at mid
-  return hotelling(base, target, t, s).map((c, i) => ({
-    name: c.name,
-    x: c.x + Math.cos(i * GOLDEN) * wobble,
-    y: (c.y ?? 0) + Math.sin(i * GOLDEN) * wobble,
-    z: c.z,
-  }));
+  const slots = voterLotOrder(
+    base.map((_, i) => i),
+    base.map((c) => c.name),
+    0
+  );
+  return hotelling(base, target, t, s).map((c, i) => {
+    const slot = slots.indexOf(i);
+    return {
+      name: c.name,
+      x: c.x + Math.cos(slot * GOLDEN) * wobble,
+      y: (c.y ?? 0) + Math.sin(slot * GOLDEN) * wobble,
+      z: c.z,
+    };
+  });
 };
 
 export interface CampaignScenario {

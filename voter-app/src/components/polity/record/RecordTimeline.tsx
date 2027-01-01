@@ -6,6 +6,7 @@ import {
   MIN_TICK_WIDTH,
   PRESS_HEIGHT,
   RECORD_LANES,
+  lanesOf,
   layoutRecord,
   linkPath,
   openedBy,
@@ -77,7 +78,8 @@ const RecordTimeline: React.FC<{
     [links, markOf]
   );
   const current = markOf.get(selected);
-  const lanesHeight = RECORD_LANES.length * LANE_HEIGHT;
+  const lanes = lanesOf(entries);
+  const lanesHeight = lanes.length * LANE_HEIGHT;
   const height = lanesHeight + (press.length > 0 ? PRESS_HEIGHT : 0);
   const years = Array.from({ length: Math.floor(lastTick / ticksPerYear) + 1 }, (_, i) => i);
 
@@ -114,7 +116,7 @@ const RecordTimeline: React.FC<{
         aria-hidden="true"
         className="w-[4.75rem] shrink-0 text-[13px] leading-tight font-bold sm:w-32 sm:text-sm"
       >
-        {RECORD_LANES.map((lane) => (
+        {lanes.map((lane) => (
           <div key={lane} className="flex items-center" style={{ height: LANE_HEIGHT }}>
             {t(`record.lanes.${lane}`)}
           </div>

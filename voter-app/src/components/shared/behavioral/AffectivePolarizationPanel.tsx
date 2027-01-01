@@ -28,6 +28,8 @@ import { $api } from '../../../api/hooks';
 import { numericTooltipFormatter, numericTickFormatter } from '@/lib/rechartsFormatters';
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
 import { colorByName, LAB_PALETTE } from '@/lib/palette';
+import { MethodLotDraws } from '../../playground/LotDraws';
+import type { LotDraw } from '../../../lib/lotDraws';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -43,6 +45,8 @@ interface VoterSnap {
 interface AffectData {
   sincere_results: Record<string, string | null>;
   affective_results: Record<string, string | null>;
+  sincere_lot_draws?: Record<string, LotDraw[]> | null;
+  affective_lot_draws?: Record<string, LotDraw[]> | null;
   winner_changed: boolean;
   condorcet_violation: boolean;
   sincere_cw: string | null;
@@ -457,6 +461,22 @@ const AffectivePolarizationPanel: React.FC = () => {
             <div className="font-semibold mb-1" style={{ fontSize: '0.85rem' }}>
               {t('affect.methodTableTitle')}
             </div>
+            {/* The table's winners drawn by lot, each election under its column's name. */}
+            {(
+              [
+                ['affect.sincereWinner', data.sincere_lot_draws],
+                ['affect.affectiveWinner', data.affective_lot_draws],
+              ] as const
+            ).map(
+              ([column, lots]) =>
+                lots &&
+                Object.keys(lots).length > 0 && (
+                  <div key={column} className="mb-2 text-xs" data-testid={`lot-${column}`}>
+                    <strong>{t(column)}</strong>
+                    <MethodLotDraws lots={lots} />
+                  </div>
+                )
+            )}
             <Table
               className="[&_th]:p-1 [&_td]:p-1 [&_th]:text-left [&_td]:border-t [&_th]:border-b [&_td]:border-border [&_th]:border-border [&_*]:align-middle [&_th]:border [&_td]:border"
               style={{ fontSize: '0.78rem' }}

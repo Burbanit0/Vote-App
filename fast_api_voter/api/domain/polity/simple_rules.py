@@ -47,6 +47,7 @@ from api.domain.polity.citizen import Citizen, Office, Role
 from api.domain.polity.codebook import EventType, PressureAct
 from api.domain.polity.config import CandidacyConfig, EventsConfig, PartiesConfig, PressureMenuConfig, VoteConfig
 from api.domain.polity.parties import Party
+from api.domain.polity.press_story import SCANDAL, NewsStory
 
 CANDIDATE_LABEL_PREFIX = "citizen_"
 BLANK_LABEL = "Blank"
@@ -62,7 +63,7 @@ def citizen_id_from_label(label: str) -> int:
 
 # ── 1. Vote rule ──────────────────────────────────────────────────────────
 
-def weighted_distance(voter: Citizen, platform: tuple[float, ...]) -> float:
+def weighted_distance(voter: Citizen, platform: tuple[float, ...], priorities: tuple[float, ...] | None = None) -> float:
     """Euclidean distance weighted by the voter's own issue_priorities —
     positions live in [0, 1] per dimension and priorities sum to 1, so the
     result stays in [0, 1], comparable to blank_threshold.
@@ -81,7 +82,7 @@ def weighted_distance(voter: Citizen, platform: tuple[float, ...]) -> float:
         sum(
             weight * (voter_x - platform_x) ** 2
             for voter_x, platform_x, weight in zip(
-                voter.issue_positions, platform, voter.issue_priorities
+                voter.issue_positions, platform, voter.issue_priorities if priorities is None else priorities
             )
         )
     )
@@ -132,6 +133,8 @@ class IncumbentRecord:
     `unified_mandate_deviation`), set only while `vote.press_reach` is above 0. The press tells its readers."""
     press_seed: int = 0
     """ADR-046: the run's seed, from which each citizen's reading of the press is drawn."""
+    story: NewsStory | None = None
+    """The story standing about this president, for its readers to judge (`_story_term`)."""
 
 
 def incumbent_record(citizen: Citizen) -> IncumbentRecord:
@@ -153,6 +156,12 @@ def reads_press(seed: int, citizen_id: int, reach: float) -> bool:
     return bool(np.random.default_rng(np.random.SeedSequence([seed, 46, citizen_id])).random() < reach)
 
 
+def returns_to_vote_blank(seed: int, citizen_id: int, share: float) -> bool:
+    """ADR-051: whether this citizen's fixed draw falls under `share`. From (seed, citizen) alone, as `reads_press`: no
+    other random stream moves, the same citizens return at every election, and a larger share keeps a smaller one's."""
+    return bool(np.random.default_rng(np.random.SeedSequence([seed, 51, citizen_id])).random() < share)
+
+
 def _press_penalty(voter: Citizen, vote: VoteConfig, incumbent: IncumbentRecord) -> float:
     """ADR-046: what a reader of the press loses of the incumbent's record: `press_weight` x the pledge gap. 0.0 exactly
     unless the press is on, the president has a gap and this voter reads it."""
@@ -161,15 +170,37 @@ def _press_penalty(voter: Citizen, vote: VoteConfig, incumbent: IncumbentRecord)
     return vote.press_weight * incumbent.press_gap
 
 
+def _story_gain(voter: Citizen, vote: VoteConfig, story: NewsStory) -> float:
+    """What a reader makes of the move a story tells: `press_judgement` x how much closer it came to their own views. They
+    weigh the issues as they would without the story (`own_priorities`): the attention it draws counts once, in the distance."""
+    if not vote.press_judgement or not story.then:
+        return 0.0
+    return vote.press_judgement * policy_gain(voter, PolicyRecord(then=story.then, now=story.now), voter.own_priorities)
+
+
+def _story_term(voter: Citizen, vote: VoteConfig, incumbent: IncumbentRecord) -> float:
+    """What the standing story does to a reader's view of the president it is about; 0.0 exactly for everyone else. A scandal
+    costs `press_scandal`, half of it with the president's own party."""
+    story = incumbent.story
+    if story is None or story.president != incumbent.citizen_id or not reads_press(incumbent.press_seed, voter.citizen_id, vote.press_reach):
+        return 0.0
+    if story.kind == SCANDAL:
+        ally = incumbent.party is not None and voter.party_affiliation == incumbent.party
+        return -vote.press_scandal * (0.5 if ally else 1.0)
+    return _story_gain(voter, vote, story)
+
+
 def _retrospective_term(voter: Citizen, candidate: Citizen, vote: VoteConfig, incumbent: IncumbentRecord | None) -> float:
     if incumbent is None:
         return 0.0
     if candidate.citizen_id == incumbent.citizen_id:
-        return vote.approval * incumbent.record + _policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent) - _press_penalty(voter, vote, incumbent)
+        return vote.approval * incumbent.record + _policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent) - _press_penalty(voter, vote, incumbent) + _story_term(voter, vote, incumbent)
     if incumbent.party is not None and candidate.party_affiliation == incumbent.party:
+        # A scandal hurts the person it touches (the owner's decision, 2026-12-25), not their party's next candidate
+        story_term = 0.0 if incumbent.story is not None and incumbent.story.kind == SCANDAL else _story_term(voter, vote, incumbent)
         return (
             vote.approval * vote.approval_party_carryover * incumbent.record
-            + vote.approval_party_carryover * (_policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent) - _press_penalty(voter, vote, incumbent))
+            + vote.approval_party_carryover * (_policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent) - _press_penalty(voter, vote, incumbent) + story_term)
         )
     return 0.0
 
@@ -197,10 +228,15 @@ def candidate_utility(
     party, plus the incumbent's record for the incumbent (and a share of it for their
     party's candidate), plus valence. A term whose weight is zero is exactly 0.0, so with
     every weight at zero this orders and compares as minus build_ranking's distance.
-    `platform` replaces the pledge as what the distance judges (approval judges conduct)."""
+    `platform` replaces the pledge as what the distance judges (approval judges conduct).
+    ADR-049: voters are unsure where a candidate who never held the office stands; with a
+    quadratic loss their distance to that candidate is hypot(distance, that uncertainty)."""
     valence_term = vote.valence * valence.get(candidate.citizen_id, 0.0) if valence else 0.0
+    distance = weighted_distance(voter, platform if platform is not None else _candidate_platform(candidate))
+    if vote.newcomer_uncertainty and candidate.mandates_served == 0:
+        distance = math.hypot(distance, vote.newcomer_uncertainty)
     return (
-        -weighted_distance(voter, platform if platform is not None else _candidate_platform(candidate))
+        -distance
         + _partisan_term(voter, candidate, vote)
         + _retrospective_term(voter, candidate, vote, incumbent)
         + valence_term
@@ -456,13 +492,31 @@ class PolicyRecord:
     then: tuple[float, ...]
     now: tuple[float, ...]
     economy: float = 0.0
+    cut_lines: tuple[int, ...] = ()
+    """ADR-053: the issues whose cut only those who care judge (budget.cut_reaction); none: every issue is judged alike."""
+    cut_weight: float = 1.0
+    """ADR-053: how many times a cut counts to those who judge it."""
 
 
-def policy_gain(voter: Citizen, record: PolicyRecord) -> float:
-    """How much closer policy came to the voter over the term (negative: farther); 0 with no policy record."""
+CARES = 0.10
+"""ADR-053: the priority on a budget line from which a citizen judges its cut."""
+
+
+def policy_gain(voter: Citizen, record: PolicyRecord, priorities: tuple[float, ...] | None = None) -> float:
+    """How much closer policy came to the voter over the term (negative: farther); 0 with no policy record.
+    `priorities` replaces the voter's issue weights.
+    ADR-053: of the `cut_lines` the term lowered, a citizen judges those they put CARES or more on and sees the others as they
+    stood; what those cuts do to the judgement, on top of everything else that moved, counts `cut_weight` times."""
     if not record.then:
         return 0.0
-    return weighted_distance(voter, record.then) - weighted_distance(voter, record.now)
+    before = weighted_distance(voter, record.then, priorities)
+    if not record.cut_lines:
+        return before - weighted_distance(voter, record.now, priorities)
+    weights = voter.issue_priorities if priorities is None else priorities
+    uncut = tuple(max(record.then[d], v) if d in record.cut_lines else v for d, v in enumerate(record.now))
+    seen = tuple(v if weights[d] >= CARES else uncut[d] for d, v in enumerate(record.now))
+    rest = before - weighted_distance(voter, uncut, priorities)
+    return rest + record.cut_weight * (before - weighted_distance(voter, seen, priorities) - rest)
 
 
 @dataclass(frozen=True)
@@ -471,6 +525,10 @@ class GoverningRecord:
 
     parties: frozenset[int]
     policy: PolicyRecord
+    story: NewsStory | None = None
+    """The standing story when it is about a bill of the government's, with what its readers' judgement needs."""
+    vote: VoteConfig | None = None
+    press_seed: int = 0
 
 
 def choose_party(
@@ -501,10 +559,21 @@ def _party_utilities(
     gain = retrospection * policy_gain(voter, governing.policy) if governing is not None and retrospection else 0.0
     gain += economic * governing.policy.economy if governing is not None and economic else 0.0
     in_power = governing.parties if governing is not None else frozenset()
+    told, behind = _government_story(voter, governing)
     return {
         party.party_id: -weighted_distance(voter, party.platform) + (gain if party.party_id in in_power else 0.0)
+        + (told if party.party_id in behind else 0.0)
         for party in parties
     }
+
+
+def _government_story(voter: Citizen, governing: GoverningRecord | None) -> tuple[float, tuple[int, ...]]:
+    """A reader's judgement of the government's bill in the standing story, and the parties it falls on."""
+    if governing is None or governing.story is None or governing.vote is None or not governing.story.parties:
+        return 0.0, ()
+    if not reads_press(governing.press_seed, voter.citizen_id, governing.vote.press_reach):
+        return 0.0, ()
+    return _story_gain(voter, governing.vote, governing.story), governing.story.parties
 
 
 def viable_parties(choices: Sequence[int | None], threshold: float) -> frozenset[int]:

@@ -35,10 +35,34 @@ function byCodePoint(a: string, b: string): number {
 
 const ENCODER = new TextEncoder();
 
+/** One draw the lot made: the tied names and the one it picked. */
+export interface Draw {
+  tied: string[];
+  picked: string;
+}
+
+let recording: Draw[] | null = null;
+
+/** `count()` and the draws it made. The recorder is put back on the way out, so one count's
+ * draws never reach another's. */
+export function withDraws<T>(count: () => T): [T, Draw[]] {
+  const outer = recording;
+  const draws: Draw[] = [];
+  recording = draws;
+  try {
+    return [count(), draws];
+  } finally {
+    recording = outer;
+  }
+}
+
 /** One of `tied`, drawn by the seeded lot over their names. */
 export function drawName(tied: readonly string[], seed = 0): string {
   const names = [...tied].sort(byCodePoint);
-  return names[fmix32(fnv1a(ENCODER.encode([String(seed), ...names].join(SEP)))) % names.length];
+  const picked =
+    names[fmix32(fnv1a(ENCODER.encode([String(seed), ...names].join(SEP)))) % names.length];
+  if (names.length > 1) recording?.push({ tied: names, picked });
+  return picked;
 }
 
 // The key of a (seed, winner, loser) never changes, and a ranking sort asks for it on every
@@ -60,6 +84,17 @@ export function edgeKey(winner: string, loser: string, seed = 0): number {
     EDGE_KEYS.set(id, key);
   }
   return key;
+}
+
+/** `pool` (indices into `names`) in one voter's own lot order: tie_lot.py's `ranking` of names that
+ * all tie, seeded with the voter. */
+export function voterLotOrder(
+  pool: readonly number[],
+  names: readonly string[],
+  voter: number
+): number[] {
+  const key = (i: number) => fmix32(fnv1a(ENCODER.encode([String(voter), names[i]].join(SEP))));
+  return [...pool].sort((a, b) => key(a) - key(b) || byCodePoint(names[a], names[b]));
 }
 
 /** The index among `pool` drawn by lot over their names, mapped back within `pool` (so
@@ -93,4 +128,18 @@ export function bestIndex(values: readonly number[], names: readonly string[], s
   // Every value NaN: none ranks, so the first index, as argmax always answered.
   if (tied.length === 0) return 0;
   return tied.length === 1 ? tied[0] : drawIndex(tied, names, seed);
+}
+
+/** `bestIndex` with the indices in `out` set aside: a second place, as the runoff rules take it. */
+export function bestOther(
+  values: readonly number[],
+  names: readonly string[],
+  out: readonly number[],
+  seed = 0
+): number {
+  return bestIndex(
+    values.map((v, i) => (out.includes(i) ? -Infinity : v)),
+    names,
+    seed
+  );
 }

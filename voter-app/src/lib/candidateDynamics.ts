@@ -23,8 +23,10 @@
 // · The trajectory is computed ONCE and then replayed by t — the animation never
 //   re-optimises on a frame.
 
+import { isTied, voterLotOrder } from './tieLot';
 import {
   computeRanks,
+  utility,
   computeScores,
   ruleWinnerFromRanks,
   CARDINAL_RULES,
@@ -68,8 +70,15 @@ function payoff(voters: Pt[], field: NamedPt[], rule: Rule, i: number): number {
     scores,
     field.map((c) => c.name)
   );
+  // An equidistant voter is split evenly here: drawn by lot, two candidates on one point get
+  // uneven shares and leapfrog each other for ever instead of settling.
   let firsts = 0;
-  for (const r of ranks) if (r[0] === i) firsts++;
+  for (const v of voters) {
+    const u = field.map((c) => utility(v, c));
+    const top = Math.max(...u);
+    const tied = u.filter((x) => isTied(x, top)).length;
+    if (isTied(u[i], top)) firsts += 1 / tied;
+  }
   return (winner === i ? 2 : 0) + firsts / Math.max(1, voters.length);
 }
 
@@ -136,7 +145,14 @@ export function iterateDynamics(
   let field = candidates.map((c) => ({ ...c }));
   for (let s = 0; s < sweeps; s++) {
     let moved = false;
-    for (let i = 0; i < field.length; i++) {
+    // Each moves after the ones before it, so the order counts: drawn by lot each sweep,
+    // never the listing's (as the backend's Hotelling does).
+    const movers = voterLotOrder(
+      field.map((_, i) => i),
+      field.map((c) => c.name),
+      s
+    );
+    for (const i of movers) {
       const next = bestResponseStep(field, sample, rule, i, opts);
       if (next.x !== field[i].x || next.y !== field[i].y) {
         field = field.map((c, j) => (j === i ? next : c));

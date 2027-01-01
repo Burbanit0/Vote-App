@@ -964,6 +964,10 @@ const pgEn: PlaygroundKeys = {
       small: 'Can a small party be wiped out by a single threshold?',
     },
   },
+  lot: {
+    winner: '{{names, list}} tied; {{winner}} was drawn by lot.',
+    runoff: '{{names, list}} tied for a place in the runoff; {{picked}} was drawn by lot.',
+  },
   explain: {
     kicker: 'Why this winner?',
     count: '{{winner}} wins on the highest total: {{winnerVal}} to {{runnerUp}}’s {{runnerUpVal}}.',

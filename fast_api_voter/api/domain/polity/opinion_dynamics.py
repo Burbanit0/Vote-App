@@ -20,7 +20,7 @@ writes the moved factors and positions back.
 """
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -162,22 +162,32 @@ def persuade(
     citizens moved by a counted amount: a logit move on some restated issue reaching PUSH_COUNTED of the step, the share
     `radicalised` counts by."""
     assert speaker.revealed_position is not None
+    listeners = [(citizen, np.full(len(issues), feeling)) for citizen, feeling in zip(citizens, enthusiasm) if citizen is not speaker]
+    return move_toward(listeners, structure, issues, [speaker.revealed_position[i] for i in issues], step, anchor_follow)
+
+
+def move_toward(
+    listeners: Iterable[tuple[Citizen, np.ndarray]], structure: LatentStructure, issues: Sequence[int], stated: Sequence[float],
+    step: float, anchor_follow: float = 0.0,
+) -> int:
+    """`persuade`'s move, toward the `stated` position on each of `issues`: each listener comes with the share of `step` they
+    take on each issue. Returns the listeners moved by a counted amount."""
     loadings = structure.loadings[list(issues)]
     weight = np.einsum("ij,ij->i", loadings, loadings)
     weight = np.divide(1.0, weight, out=np.zeros_like(weight), where=weight > 0)  # an issue no factor loads on cannot be moved
-    said = np.array([speaker.revealed_position[i] for i in issues])
+    said = np.array(stated)
     target = _logits(said, STATED_EDGE)
     moved = 0
-    for citizen, feeling in zip(citizens, enthusiasm):
-        if citizen is speaker or feeling <= 0.0:
+    for citizen, share in listeners:
+        if not (share > 0.0).any():
             continue
         view = np.array([citizen.issue_positions[i] for i in issues])
         gap = target - _logits(view)
         gap = np.where(gap * (said - view) > 0, gap, 0.0)  # a citizen beyond STATED_EDGE, on the side stated, is already there
-        want = step * feeling * gap
+        want = step * share * gap
         if not want.any():
             continue
-        factor_step = _held_still((want * weight) @ loadings, loadings, np.sign(said - view))
+        factor_step = _held_still((want * weight) @ loadings, loadings, np.sign(said - view), share <= 0.0)
         got = loadings @ factor_step
         past = (got * want > 0) & (np.abs(got) > np.abs(want))
         scale = float(np.min(want[past] / got[past])) if past.any() else 1.0
@@ -187,21 +197,23 @@ def persuade(
     return moved
 
 
-def _held_still(factor_step: np.ndarray, loadings: np.ndarray, toward: np.ndarray) -> np.ndarray:
+def _held_still(factor_step: np.ndarray, loadings: np.ndarray, toward: np.ndarray, closed: np.ndarray) -> np.ndarray:
     """The summed step with the loading of every restated issue it would move away from the stated position (`toward`:
     the side it lies on, per issue) projected out, until it moves none that way: a listener pulled two ways on issues
     their views tie together holds still on the one the other pull would drag back, and so does one already at or past
     a stated position. A projection never lengthens the step, and the result does not depend on order; an issue nobody
-    restated can move further than the sum would have moved it."""
+    restated can move further than the sum would have moved it. An issue the listener is `closed` on (a share of 0) is held
+    from the start, so a neighbouring issue cannot carry them on it."""
     held = np.zeros(len(toward), dtype=bool)
+    wrong = closed | (toward * (loadings @ factor_step) < 0)
     while True:
-        wrong = ~held & (toward * (loadings @ factor_step) < 0)
         if not wrong.any():
             return factor_step
-        held |= wrong
+        held = held | wrong
         basis, size, _ = np.linalg.svd(loadings[held].T, full_matrices=False)
         basis = basis[:, size > size[0] * 1e-12]  # the span of the held loadings
         factor_step = factor_step - basis @ (basis.T @ factor_step)
+        wrong = ~held & (toward * (loadings @ factor_step) < 0)
 
 
 def _anchors(citizens: Sequence[Citizen], structure: LatentStructure) -> np.ndarray:

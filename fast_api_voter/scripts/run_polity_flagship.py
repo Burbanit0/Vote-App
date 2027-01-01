@@ -83,6 +83,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import inspect
 import json
 import os
 import logging
@@ -318,6 +319,7 @@ def run_flagship(
     without: Sequence[str] = (),
     stakeholders: int = 0,
     told: bool = False,
+    compare: bool = False,
 ) -> Path:
     config = flagship_config(
         engine=engine,
@@ -341,6 +343,7 @@ def run_flagship(
         without=without,
         stakeholders=stakeholders,
         told=told,
+        compare=compare,
     )
     validate_config(config)
 
@@ -492,7 +495,15 @@ def run_flagship(
     return metrics_path
 
 
-def main(argv: list[str] | None = None) -> int:
+def config_from_argv(argv: Sequence[str]) -> PolityConfig:
+    """The config a run launched with these arguments would run under, without running it: run_polity_seed_sweep.py
+    compares it with what a run already in its folder recorded. Each parameter of `flagship_config` is a flag of the
+    same name."""
+    args = _parser().parse_args(argv)
+    return flagship_config(**{name: getattr(args, name) for name in inspect.signature(flagship_config).parameters})
+
+
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--years", type=int, default=30)
     parser.add_argument("--population", type=int, default=500)
@@ -580,6 +591,12 @@ def main(argv: list[str] | None = None) -> int:
         "--told", action="store_true",
         help="ADR-047's other arm: the stakeholders are told the designers want the institutions' gaps found",
     )
+    parser.add_argument(
+        "--compare", action="store_true",
+        help="ADR-057, with --profile scenario: the same voting settings, coalition rules, press sizes and oriented issues on both engines, "
+             "to compare one --engine deterministic run with one --engine llm run; give both the same other options, "
+             "except --without forum and --stakeholders, which only the model side has something to turn off or on",
+    )
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--force", action="store_true", help="delete an existing run dir instead of refusing")
     parser.add_argument(
@@ -593,6 +610,11 @@ def main(argv: list[str] | None = None) -> int:
              "(the directory holding its events.jsonl). Needs the same run-shaping flags and --run-id it ran "
              "with; the journal then reproduces the recorded one byte for byte.",
     )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _parser()
     args = parser.parse_args(argv)
 
     if args.replay_calls_from is not None and (args.resume or args.engine != "llm"):
@@ -641,6 +663,7 @@ def main(argv: list[str] | None = None) -> int:
         without=args.without,
         stakeholders=args.stakeholders,
         told=args.told,
+        compare=args.compare,
     )
     return 0
 

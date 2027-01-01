@@ -279,7 +279,8 @@ def index_events(events: Iterable[Mapping[str, Any]], config: PolityConfig, *, r
     below matches them); a malformed line is read_journal's problem, not
     this function's -- it only ever sees already-parsed dicts."""
     events = list(events)
-    total_ticks = config.run.total_ticks
+    # ADR-053: a bankrupt state ends the run early; nothing was lived after it.
+    total_ticks = next((e["tick"] for e in events if e["event_type"] == "society_ended"), config.run.total_ticks)
     terms = segment_terms(events, total_ticks)
     # Same term-length convention mandate_deviation_coverage's own
     # "recorded" branch already uses (`presided_estimate`, below) --

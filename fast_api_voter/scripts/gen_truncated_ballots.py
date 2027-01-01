@@ -3,17 +3,20 @@
 truncated ballot and with equal ranks, so the client's tests can set the two side by side
 (docs/spec/truncated-ballots.md; PLAN_GLOBAL_2026-11.md, Phase 3).
 
-This records what each engine does TODAY. It is not a convention and it changes no behaviour: the
-client's own answers are pinned in voter-app/src/lib/truncatedBallots.test.ts, the backend's
+This records what the backend does; the convention it follows is D4's (the spec says which).
+The client's own answers are pinned in voter-app/src/lib/truncatedBallots.test.ts, the backend's
 readings in api/tests/test_truncated_ballots_as_is.py, and api/tests/test_truncated_ballots_fixture.py
 checks this file is in step.
 
-Six experiments:
+Seven experiments:
   truncated    60 fixed profiles of 5-9 ballots over A-D, each ballot ranking 1 to 4 of them
                (the 21 ordinal rules the two engines share);
-  probes       two small profiles on which no rule is decided by a lot, so each reading is one
-               winner and not a draw: "duel" (a candidate a ballot leaves out, in a duel and in
-               Borda-type points) and "field" (a candidate no ballot ranks);
+  unranked     60 more, in which one or two of A-D are ranked by nobody: the field is named, so
+               such a candidate is on offer (the 21 ordinal rules);
+  probes       two small profiles: "duel" (a candidate a ballot leaves out, in a duel and in
+               Borda-type points), one winner per rule, not a lot's draw (`TIED_ON_THE_DUEL`
+               apart), and "field" (a candidate no ballot ranks), the winners across seeds
+               and at the default seed, the one the client draws at;
   equalRanks   voters exactly equidistant from two candidates, run through the backend's own
                profile construction (`rankings_from_utilities`, the per-voter lot of #662),
                with the candidates listed as given and reversed (the 21 ordinal rules);
@@ -146,6 +149,29 @@ PROBES: Dict[str, List[List[str]]] = {
     "field": [["D", "B"], ["C", "D"], ["B", "C"]],
 }
 SEEDS = range(12)
+#: On the duel probe this rule ends in an exact tie that only the lot settles (its short ballots'
+#: last places are drawn, and two candidates get as few): the default seed, which the client draws at.
+TIED_ON_THE_DUEL = frozenset({"anti_plurality"})
+
+
+#: Two profiles on which a candidate nobody ranks (A) wins, under Coombs then anti-plurality: rare
+#: under Coombs (several candidates must leave at once, or a lot decide), so the random ones miss it.
+UNRANKED_WINS: List[List[List[str]]] = [
+    [["C"], ["B"], ["D"], ["C", "D"], ["B"]],
+    [["D"], ["C"], ["D", "C"], ["C"], ["D", "C"], ["C", "D"], ["C"], ["D"]],
+]
+
+
+def unranked_profiles() -> List[List[List[str]]]:
+    """Ballots drawn from two or three of A-D only, so a candidate on offer is ranked by nobody."""
+    rng = random.Random(SEED + 1)
+    profiles = list(UNRANKED_WINS)
+    while len(profiles) < PROFILES:
+        pool = rng.sample(NAMES, rng.choice([2, 3]))
+        profiles.append(
+            [rng.sample(pool, rng.randint(1, len(pool))) for _ in range(rng.randint(3, 9))]
+        )
+    return profiles
 
 
 def short_profiles() -> List[List[List[str]]]:
@@ -160,8 +186,14 @@ def short_profiles() -> List[List[List[str]]]:
     return profiles
 
 
+#: The rules that read the candidates a ballot leaves out (Borda points, the last place), so must be
+#: told the field (the client always knows it).
+NEEDS_FIELD = frozenset({"borda", "nanson", "baldwin", "black", "split_cycle", "anti_plurality", "coombs"})
+
+
 def ordinal_winner(rule: str, ballots: List[List[str]], seed: int = 0) -> Optional[str]:
-    return RANKED_RULES[ORDINAL[rule]]([list(b) for b in ballots], seed=seed)
+    field = {"candidates": NAMES} if rule in NEEDS_FIELD else {}
+    return RANKED_RULES[ORDINAL[rule]]([list(b) for b in ballots], seed=seed, **field)
 
 
 def equal_rank_winners(order: List[str]) -> Dict[str, Optional[str]]:
@@ -244,13 +276,14 @@ def score_ties() -> Dict[str, Any]:
 
 
 def probes() -> Dict[str, Any]:
-    """`duel`: one winner per rule, the same under every seed. `field`: the set of winners a rule
+    """`duel`: one winner per rule, the same under every seed (`TIED_ON_THE_DUEL` apart). `field`: the set of winners a rule
     gives across the seeds (a lot decides some, which is why it is a set)."""
     out: Dict[str, Any] = {}
     for label, ballots in PROBES.items():
         if label == "duel":
             backend: Dict[str, Any] = {
-                rule: _stable(rule, lambda seed, rule=rule: ordinal_winner(rule, ballots, seed))
+                rule: ordinal_winner(rule, ballots) if rule in TIED_ON_THE_DUEL
+                else _stable(rule, lambda seed, rule=rule: ordinal_winner(rule, ballots, seed))
                 for rule in ORDINAL
             }
         else:
@@ -259,11 +292,13 @@ def probes() -> Dict[str, Any]:
                 for rule in ORDINAL
             }
         out[label] = {"ballots": ballots, "backend": backend}
+    out["field"]["atDefaultSeed"] = {rule: ordinal_winner(rule, PROBES["field"]) for rule in ORDINAL}
     return out
 
 
 def build() -> Dict[str, Any]:
     profiles = short_profiles()
+    unranked = unranked_profiles()
     return {
         "_generatedBy": "fast_api_voter/scripts/gen_truncated_ballots.py (PYTHONHASHSEED=0)",
         "_seed": SEED,
@@ -271,6 +306,10 @@ def build() -> Dict[str, Any]:
         "truncated": {
             "profiles": profiles,
             "backend": {rule: [ordinal_winner(rule, p) for p in profiles] for rule in ORDINAL},
+        },
+        "unranked": {
+            "profiles": unranked,
+            "backend": {rule: [ordinal_winner(rule, p) for p in unranked] for rule in ORDINAL},
         },
         "probes": probes(),
         "equalRanks": {
@@ -297,7 +336,7 @@ def main() -> None:
         return
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(render(), encoding="utf-8")
-    print(f"wrote {PROFILES} short-ballot profiles x {len(ORDINAL)} rules, "
+    print(f"wrote {PROFILES} short-ballot and {PROFILES} unranked-candidate profiles x {len(ORDINAL)} rules, "
           f"{len(EQUAL_VOTERS)} equal-rank voters x 2 listings, the probes, the score and "
           f"shared-grade ballots -> {OUT}")
 

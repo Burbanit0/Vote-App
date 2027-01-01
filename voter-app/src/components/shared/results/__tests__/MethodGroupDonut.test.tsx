@@ -111,3 +111,13 @@ describe('MethodGroupDonut', () => {
     expect(() => render(<MethodGroupDonut methodGroups={[]} totalMethods={0} />)).not.toThrow();
   });
 });
+
+it('does not call one group full agreement when some methods elect nobody', () => {
+  render(
+    <MethodGroupDonut
+      methodGroups={[{ winner: 'Alice', methods: ['plurality'], pct: 0.5 }]}
+      totalMethods={2}
+    />
+  );
+  expect(screen.queryByText(/full agreement/i)).not.toBeInTheDocument();
+});

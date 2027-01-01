@@ -27,6 +27,7 @@ import {
 import { useChartTheme } from '../../../hooks/useChartTheme';
 import LiveBadge from '../ui/LiveBadge';
 import MetricTooltip from '../ui/MetricTooltip';
+import LotDraws from '../../playground/LotDraws';
 
 import { numericTooltipFormatter, numericTickFormatter } from '@/lib/rechartsFormatters';
 
@@ -51,7 +52,7 @@ const MatrixCell: React.FC<{
   combo: CombinedEffectsCombination | undefined;
   baseWinner: string | null;
   t: (k: string, opts?: Record<string, unknown>) => string;
-}> = ({ combo }) => {
+}> = ({ combo, t }) => {
   if (!combo) return <td style={{ background: '#f8f9fa' }} />;
 
   const agreement = combo.inter_method_agreement;
@@ -68,7 +69,8 @@ const MatrixCell: React.FC<{
       }}
     >
       <div style={{ fontWeight: 700, fontSize: '0.85rem', color: changed ? '#B71C1C' : undefined }}>
-        {combo.plurality_winner ?? '—'}
+        {/* Plurality always has a winner, so a blank rule is what leaves this one empty. */}
+        {combo.plurality_winner ?? (combo.blank ? t('divergence.invalidated') : '—')}
         {changed && (
           <>
             {' '}
@@ -76,6 +78,7 @@ const MatrixCell: React.FC<{
           </>
         )}
       </div>
+      <LotDraws draws={combo.lot_draws ?? undefined} className="m-0 text-[0.65rem]" />
       {combo.condorcet_winner === combo.plurality_winner && combo.condorcet_winner && (
         <Badge variant="success" style={{ fontSize: '0.6rem' }}>
           ✓ C

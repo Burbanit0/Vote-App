@@ -205,3 +205,30 @@ describe('CompulsoryVotingPanel', () => {
     await waitFor(() => expect(screen.getByText(/Erreur|Error/i)).toBeInTheDocument());
   });
 });
+
+// ── Winners drawn by lot ──
+
+const LOT = [{ tied: ['Alice', 'Bob'], picked: 'Alice', place: 'winner' as const }];
+const SENTENCE = 'Alice and Bob tied; Alice was drawn by lot.';
+
+async function runWith(lotDraws: typeof LOT) {
+  const data = makeData(true).data;
+  apiClient.POST.mockResolvedValue({
+    data: { ...data, compulsory: { ...data.compulsory, lot_draws: lotDraws } },
+  });
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /simuler|simulate/i }));
+  await act(() => vi.runAllTimersAsync());
+}
+
+it('says a draw on the card of the count it decided', async () => {
+  await runWith(LOT);
+  expect(screen.getByTestId('compulsory-card')).toHaveTextContent(SENTENCE);
+  expect(screen.getByTestId('voluntary-card')).not.toHaveTextContent('drawn by lot');
+});
+
+it('says no draw when neither count had one', async () => {
+  await runWith([]);
+  expect(screen.getByTestId('compulsory-card')).toBeInTheDocument();
+  expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+});

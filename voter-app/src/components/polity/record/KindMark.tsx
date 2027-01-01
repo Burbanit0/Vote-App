@@ -37,6 +37,11 @@ const SHAPES: Record<RecordKind, { d: string; className: string }> = {
   post: { d: 'M-7,-6 H7 V3 H0 L-4,7 V3 H-7 Z', className: 'fill-card stroke-foreground' },
   turn: { d: 'M-5,0 A5,5 0 1,0 5,0 A5,5 0 1,0 -5,0', className: 'fill-card stroke-foreground' },
   message: { d: 'M-8,-6 H8 V6 H-8 Z M-8,-6 L0,1 L8,-6', className: 'fill-card stroke-foreground' },
+  // A newspaper page: its headline and two lines.
+  story: {
+    d: 'M-8,-8 H8 V8 H-8 Z M-4,-3 H4 M-4,1 H4 M-4,5 H1',
+    className: 'fill-card stroke-foreground',
+  },
 };
 
 export const KindMark: React.FC<{ kind: RecordKind }> = ({ kind }) => (

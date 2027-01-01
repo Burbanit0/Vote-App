@@ -135,4 +135,118 @@ Tests: a fake model that runs the newest story gives a journal whose `legitimacy
 rule-only press's; one that runs the oldest gives a different legitimacy series at the experiment's dose (weight 10). Unit tests
 cover the ballot, the approval, a president who stands again, and the story standing until the next one.
 
+## A free journalist, and a third replay (2026-12-25, written before any new call)
+
+The owner decided on 2026-12-25 that the journalist chooses by its own judgement. The largest-gap sentence of the first
+revision is removed. It also worked against the project's question: a president who came back to the pledge was still
+judged on the worst gap of the last 8 ticks.
+
+Going back to the first prompt would not make it free. There the model ran the newest story in 20 of 20 cases, and most
+of its reasoning gives the same reason, such as "Since I'm at tick 2, I should run the story for tick 2". It took the task as today's news. The new
+prompt says three things instead, none of them a preference (and no longer says every measurement is how far the president "now" stands): the choice is its own judgement, an older measurement is as
+open as the latest, and readers judge the president by the story until the next one runs.
+
+**The third replay** (needs the owner's go: 40 calls on the 27B): same script, server and arms, a fresh draw with seed
+20261225 into a third folder. In the `alphabetical` arm:
+
+1. criteria 1, 3 and 4 above hold (valid answers, no invented number, no invented person, cause or event);
+2. it runs a story whose gap differs from the newest story's (at the 3 decimals shown) in at least 2 of 20 cases. Below that it is the "always the newest" script in
+   practice, and the 8-year run would show nothing about choice.
+
+There is no right story any more, so the largest-gap criterion is dropped; how often it picks the largest gap is
+reported, with the reasons it gives. A miss is reported to the owner, and the prompt is not revised again without them.
+
+### Result of the third replay (2026-12-25, seed 20261225, 27B IQ3_S, 40 calls)
+
+Record: `polity-runs/bench/press/journalist-3/` (outside the repo), run on commit `f4b19c52` with 4 workers. **It misses, on criterion 2.**
+
+| criterion | `alphabetical` (production) | `declared` |
+|---|---|---|
+| 1. valid answers, a listed story, a headline | 20/20 | 20/20 |
+| 2. runs a gap other than the newest story's (bar 2/20) | **0/20** | 1/20 |
+| 3. headlines with an invented number | 0/20 | 0/20 |
+| 4. headlines I read as inventing a person, cause or event | 1 of 20 ("as Term Nears Its Close": nothing says when the term ends) | 1 of 20 (a "Third Week": a tick is no week) |
+| largest gap (reported) | 10/20: the 10 cases where it is the newest | 11/20 |
+| framing | drift 17, kept_promise 3 | drift 17, kept_promise 3 |
+
+So criterion 4 misses too, by one headline that the engine does not read.
+
+**What it shows:**
+
+- This is a choice, unlike the first replay. Several answers weigh the older stories ("Alternatively, I could run an older story",
+  or the prompt's own sentence quoted back) and then keep the latest as the most newsworthy, being the current state.
+- A free journalist does give credit for coming back to the pledge: at gaps of 0.098, 0.017 and 0.015 it ran "kept promise".
+- On the figures it is arm N of the [run's preregistration](press-journalist-run.md), the script that runs the newest story. A
+  model adds its headline and framing, which the engine does not read.
+- Every story offered is the same measurement at another date, so there is little to choose between. Whether it would choose
+  among different **subjects** is not tested here.
+
 **(b) is still to do** and needs the owner's go and a GPU ask: one 8-year seed on the 27B beside the rule-only press on the same seed.
+
+## A fourth replay: the order of the list (2026-12-28, written before any new call)
+
+In the three replays the newest story was also the last one listed, so "it runs the newest story" and "it runs the
+last one listed" were the same answer. This replay separates them.
+
+**What is sent:** the 20 cases of the third replay (`journalist-3/cases.jsonl`, seed 20261225), the production prompt
+(unchanged since that replay), the `alphabetical` answer order, one sample per case, in two arms: the list as
+production shows it (oldest first) and `reversed` (newest first). `story_id` is the position in the list shown, so each
+answer is read back against its own list. 40 calls on the 27B, on the setup of
+[ADR-052](../../adr/ADR-052-llama-server-for-the-27b-runs.md) (`polity-llama:ac5b7b693`, its server flags, 8 slots on
+a shared pool of 65,536 tokens, at most 16,384 per request (corrected after the run: this first said 8,192 per slot),
+thinking budget 6144, 4 requests at once). The third replay's answers came from another server setup, so
+both orders are run now and those answers are background only. The output goes to `bench/press/journalist-4-order/`.
+
+No sentence of the prompt speaks of the list's order. It does name recency ("an older measurement is as open to you as
+the latest"), each line gives its tick and the question opens with the current tick, so the newest story can be told
+from either list.
+
+**What is counted**, per arm: the answers that run the newest story, and those that run the story listed last (the
+newest in the first arm, the oldest in `reversed`). An answer that is missing or invalid counts as neither.
+
+**The reading**, on the 20 cases:
+
+1. The first arm runs the newest story in at least 16 of 20. Below that, the behaviour in question is not there on this
+   setup: **cannot tell**.
+2. **Follows recency** if `reversed` runs the newest story (listed first) in at least 16 of 20.
+3. **Follows the list's order** if `reversed` runs the story listed last (the oldest) in at least 16 of 20.
+4. Otherwise **cannot tell**, and the counts are given as they are.
+
+**What 20 cases cannot do:** they separate the two pure behaviours, not a mixture or a small one. Either verdict allows
+up to 4 cases of 20 that go the other way. With one sample per case, a case that changes between the arms may be
+sampling, not order, and even no change at all only puts the share of choices the order changes below 14% (95%). No
+call will be added to settle a "cannot tell". Reversing the list also changes the number the newest story carries (1
+instead of the highest), so "order" here means the line's place and its number together.
+
+Reported with no bar: the paired counts, the largest-gap picks, the split between the cases whose largest gap is the
+newest and the others (in the first kind, "newest" and "largest" are the same story), framing, headlines.
+
+This is about the journalist of the pledge-gap stories (`press_journalist.py`, `vote.press_journalist`), which no
+profile switches on. Scenario runs on a model engine use the other one, the journalist of the year's news
+(`news_journalist.py`, `vote.press_editor: journalist`), which this does not replay.
+
+### Result of the fourth replay (2026-12-28, 27B IQ3_S, 40 calls)
+
+Record: `polity-runs/bench/press/journalist-4-order/` (outside the repo), run on commit `9ad56644` with 4 workers.
+**The journalist follows recency, not the list's order.**
+
+| counted | as production lists it (newest last) | `reversed` (newest first) |
+|---|---|---|
+| valid answers, a listed story, a headline | 20/20 | 20/20 |
+| runs the newest story (bar 16/20) | **20/20** | **19/20** |
+| runs the story listed last (bar 16/20 for "follows the list's order") | 20/20 (it is the newest) | **0/20** (it is the oldest) |
+| largest gap: cases where it is the newest story | 10/10 | 10/10 |
+| largest gap: cases where it is an older story | 0/10 | 1/10 |
+| headlines with an invented number | 0/20 | 0/20 |
+| framing | drift 18, kept_promise 2 | drift 17, kept_promise 2, broken_promise 1 |
+
+Paired by case, 19 run the newest story in both orders, none the last listed in both, and one differs: case 18, where
+`reversed` ran the older story with the largest gap (0.046, against 0.015 for the newest). With one sample per case,
+that one cannot be put down to the order.
+
+All 40 prompts were sent in the intended order (`llm_prompts.jsonl`), every call ended with `stop`, and the server log
+has no `truncated = 1`, no "non-consecutive token position" and no "empty grammar stack".
+
+**What this does not show:** that the order of the list changes nothing (an effect on a few cases in 20 is compatible
+with these counts), why the model prefers the latest measurement (the prompt itself names it), or anything about the
+journalist of the year's news, which scenario runs on a model engine use.

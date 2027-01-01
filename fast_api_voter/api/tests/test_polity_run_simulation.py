@@ -1042,6 +1042,53 @@ def test_zero_nominees_after_barring_resolves_as_election_no_winner_and_clears_p
     assert second is None
 
 
+def test_an_invalidated_election_says_why_people_abstained(tmp_path):
+    config = _blank_config()
+    candidate = _blank_leaning_citizen(0, 0.5, ambition=1.0, party=0)
+    electors = [_blank_leaning_citizen(i, 0.0, ambition=0.0) for i in range(1, 8)]
+    electors[0].engagement = electors[1].engagement = "disengaged"
+
+    with Journal(tmp_path / "run.jsonl", run_id="r") as journal:
+        _hold_presidential_election([candidate, *electors], [Party(party_id=0, platform=(0.5,))], config, journal, tick=0, llm_client=None)
+
+    [invalidated] = [e for e in _events(tmp_path / "run.jsonl") if e["event_type"] == "election_invalidated"]
+    assert invalidated["payload"]["abstained_by"] == {"gave_up": 2}
+    assert "abstained" not in invalidated["payload"]  # a whole number here would reach the agents' prompts
+
+
+def _abstention_election(tmp_path, *, competitive, turnout_cost=0.0, indifferent_elector=False):
+    """One candidate and seven electors who prefer the Blank, two of whom gave up; the journal's outcome."""
+    config = _blank_config()
+    config = dataclasses.replace(
+        config,
+        institutions=dataclasses.replace(config.institutions, blank_vote_competitive=competitive, blank_vote_enabled=True),
+        vote=dataclasses.replace(config.vote, turnout_cost=turnout_cost),
+    )
+    candidate = _blank_leaning_citizen(0, 0.5, ambition=1.0, party=0)
+    electors = [_blank_leaning_citizen(i, 0.0, ambition=0.0) for i in range(1, 8)]
+    electors[0].engagement = electors[1].engagement = "disengaged"
+    if indifferent_elector:  # the candidate suits them exactly as much as the Blank does
+        electors[2].issue_positions = (0.5,)
+
+    with Journal(tmp_path / "run.jsonl", run_id="r") as journal:
+        _hold_presidential_election([candidate, *electors], [Party(party_id=0, platform=(0.5,))], config, journal, tick=0, llm_client=None)
+
+    wanted = "election_invalidated" if competitive else "election_no_winner"
+    [outcome] = [e for e in _events(tmp_path / "run.jsonl") if e["event_type"] == wanted]
+    return outcome["payload"]
+
+
+def test_an_election_without_a_winner_says_why_people_abstained(tmp_path):
+    payload = _abstention_election(tmp_path, competitive=False)
+    assert payload["abstained_by"] == {"gave_up": 2}
+    assert payload["abstained"] == 2
+
+
+def test_an_invalidated_election_counts_the_indifferent_too(tmp_path):
+    payload = _abstention_election(tmp_path, competitive=True, turnout_cost=0.05, indifferent_elector=True)
+    assert payload["abstained_by"] == {"gave_up": 2, "indifferent": 2}  # that elector and the candidate
+
+
 def test_election_invalidated_payload_shape(tmp_path):
     config = _blank_config()
     candidate = _blank_leaning_citizen(0, 0.5, ambition=1.0, party=0)
@@ -5366,6 +5413,7 @@ def test_a_blank_only_ballot_counts_for_no_one_and_is_reported_as_an_abstention(
         _hold_presidential_election([candidate, *electors], [Party(party_id=0, platform=(0.5,))], config, journal, tick=0, llm_client=None)
     event = next(e for e in _events(tmp_path / "run.jsonl") if e["event_type"] == "elected")
     assert event["payload"]["abstained"] == 3
+    assert event["payload"]["abstained_by"] == {"blank_only": 3}
     assert candidate.mandate_strength == 1.0  # the one ballot that voted for someone ranks the winner above the Blank
 
 

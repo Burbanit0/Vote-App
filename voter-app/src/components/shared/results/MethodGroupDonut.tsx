@@ -94,7 +94,8 @@ const MethodGroupDonut: React.FC<Props> = ({ methodGroups, totalMethods }) => {
 
   if (methodGroups.length === 0) return null;
 
-  const single = methodGroups.length === 1;
+  // One group is full agreement only if every method is in it: some may elect nobody.
+  const single = methodGroups.length === 1 && methodGroups[0].pct === 1;
   const singleGroup = methodGroups[0];
 
   // ── Single-group (full consensus) case ─────────────────────────────────

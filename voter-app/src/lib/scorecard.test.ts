@@ -5,7 +5,6 @@ import {
   spotlight,
   dominates,
   compressRanks,
-  condorcetFromRanks,
   consensusIndex,
   dialWeights,
   lijphartTo01,
@@ -23,32 +22,7 @@ const CANDS: NamedPt[] = [
   { name: 'R', x: 0.6, y: 0 },
 ];
 
-describe('condorcetFromRanks / compressRanks', () => {
-  it('finds the Condorcet winner and detects cycles', () => {
-    // 3 voters, cycle: 0>1>2, 1>2>0, 2>0>1
-    expect(
-      condorcetFromRanks(
-        [
-          [0, 1, 2],
-          [1, 2, 0],
-          [2, 0, 1],
-        ],
-        3
-      )
-    ).toBe(-1);
-    // Clear winner 1 (majority puts it above both others)
-    expect(
-      condorcetFromRanks(
-        [
-          [1, 0, 2],
-          [1, 2, 0],
-          [0, 1, 2],
-        ],
-        3
-      )
-    ).toBe(1);
-  });
-
+describe('compressRanks', () => {
   it('compression pushes the preferred frontrunner first and the other last', () => {
     // Frontrunners by firsts: 0 (2 firsts) and 2 (1 first) — 0 leads outright.
     const { ranks } = compressRanks(
@@ -57,7 +31,8 @@ describe('condorcetFromRanks / compressRanks', () => {
         [2, 1, 0],
         [0, 2, 1],
       ],
-      3
+      3,
+      ['A', 'B', 'C']
     );
     for (const r of ranks) {
       expect([0, 2]).toContain(r[0]);

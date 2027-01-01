@@ -141,3 +141,28 @@ describe('ElectionPipelineAnimator', () => {
     });
   });
 });
+
+// ── Winners drawn by lot ──
+
+const LOT = [{ tied: ['Alice', 'Bob'], picked: 'Alice', place: 'winner' as const }];
+const SENTENCE = 'Alice and Bob tied; Alice was drawn by lot.';
+
+async function openResults(lotDraws: Record<string, typeof LOT>) {
+  const pipeline = makePipeline(['base', 'results']);
+  Object.assign(pipeline.data.steps[1], { lot_draws: lotDraws });
+  apiClient.POST.mockResolvedValue(pipeline);
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /pipeline|animer/i }));
+  fireEvent.click(await screen.findByTestId('pipeline-step-results'));
+  await screen.findByTestId('donut');
+}
+
+it('says under the donut which methods a draw by lot decided', async () => {
+  await openResults({ plurality: LOT });
+  expect(screen.getByTestId('lot-draw')).toHaveTextContent(`${SENTENCE} (plurality)`);
+});
+
+it('says no draw when the results had none', async () => {
+  await openResults({});
+  expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+});

@@ -3,9 +3,11 @@ import { drawName } from './tieLot';
 import {
   ruleWinner,
   ruleWinnerFromRanks,
+  runoffCounts,
   condorcetWinnerIdx,
   fieldWinnerName,
   winRegionGrid,
+  computeRanks,
   randomBallotShares,
   randomBallotProbGrid,
   sampleVoters,
@@ -620,16 +622,16 @@ describe('spatial helpers — exact values', () => {
     expect(win.cells.some((w) => w !== entrant)).toBe(true);
   });
 
-  it('randomBallotShares break a distance tie toward the first candidate', () => {
-    // The voter is exactly equidistant from A and B. The scan keeps the best
-    // seen so far on d < bd, so the earlier index wins.
-    const voters: Pt[] = [{ x: 0, y: 0 }];
-    const cands: NamedPt[] = [
-      { name: 'A', x: -1, y: 0 },
-      { name: 'B', x: 1, y: 0 },
-    ];
+  it("randomBallotShares draw a distance tie by the voter's lot, not by the listing", () => {
+    // Forty voters on the midpoint: each is exactly as near to A as to B.
+    const voters: Pt[] = Array.from({ length: 40 }, () => ({ x: 0, y: 0 }));
+    const a: NamedPt = { name: 'A', x: -1, y: 0 };
+    const b: NamedPt = { name: 'B', x: 1, y: 0 };
 
-    expect(randomBallotShares(voters, cands)).toEqual([1, 0]);
+    const [shareA, shareB] = randomBallotShares(voters, [a, b]);
+    expect(randomBallotShares(voters, [b, a])).toEqual([shareB, shareA]);
+    expect(shareA).toBeGreaterThan(0);
+    expect(shareB).toBeGreaterThan(0);
   });
 });
 
@@ -1227,5 +1229,37 @@ describe('pluralityCounts / argmax', () => {
     expect(argmax([1, 5, 5, 2])).toBe(1);
     expect(argmax([3, 3])).toBe(0);
     expect(argmax([0, 2, 7])).toBe(2);
+  });
+});
+
+describe('computeRanks without names', () => {
+  it("still draws a voter's tie, over the indices", () => {
+    const tied = Array.from({ length: 40 }, () => ({ x: 0, y: 0 }));
+    const firsts = computeRanks(tied, [
+      { x: -1, y: 0 },
+      { x: 1, y: 0 },
+    ]).map((r) => r[0]);
+
+    expect(new Set(firsts)).toEqual(new Set([0, 1]));
+  });
+});
+
+describe('two-round: the Blank in the runoff (get_two_round_winner)', () => {
+  const names = ['A', 'B', 'Blank', 'C'];
+  const [A, B, X, C] = [0, 1, 2, 3];
+  const times = (n: number, r: number[]) => Array.from({ length: n }, () => r);
+  // A leads round one 4 to 3; C's two voters rank the Blank above A and B, and prefer B to A.
+  const ranks = [...times(4, [A, B, X, C]), ...times(3, [B, A, X, C]), ...times(2, [C, X, B, A])];
+
+  it('counts a ballot that ranks the Blank above both finalists for neither', () => {
+    // Counted for the finalist placed higher, the two C ballots would give B the runoff, 5 to 4.
+    expect(ruleWinnerFromRanks(ranks, 4, 'two_round', undefined, ['A', 'B', 'no', 'C'])).toBe(B);
+    expect(ruleWinnerFromRanks(ranks, 4, 'two_round', undefined, names)).toBe(A);
+    expect(runoffCounts(ranks, A, B, names)).toEqual([4, 3, 0, 0]);
+  });
+
+  it('counts the Blank like any finalist when it is one', () => {
+    const r = [...times(4, [X, A, B]), ...times(3, [A, X, B]), ...times(2, [B, X, A])];
+    expect(runoffCounts(r, 2, 0, ['A', 'B', 'Blank'])).toEqual([3, 0, 6]);
   });
 });

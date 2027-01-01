@@ -66,7 +66,7 @@ export const candidateColorByName = (name: string | null, names: string[]): stri
 // They are NOT CANDIDATE_PALETTE: these are tuned for the fiches' light cards,
 // and unifying the two is the same open visual question, one level up.
 
-/** Six colours. The most common fiche set (8 panels). */
+/** Eight colours, one per candidate a request may send. The most common fiche set. */
 export const LAB_PALETTE: string[] = [
   '#005CAB', // blue
   '#C8590A', // orange
@@ -74,12 +74,11 @@ export const LAB_PALETTE: string[] = [
   '#6c757d', // grey
   '#9b59b6', // purple
   '#e67e22', // amber
+  '#2A9D8F', // teal
+  '#E76F51', // coral
 ];
 
-/** LAB_PALETTE plus two, for panels that can show more than six (STV, multiwinner). */
-export const LAB_PALETTE_WIDE: string[] = [...LAB_PALETTE, '#2A9D8F', '#E76F51'];
-
-/** Six, but no grey and ending pink. Differs from LAB_PALETTE from index 3 on. */
+/** Eight: no grey among the first six, pink sixth. Differs from LAB_PALETTE from index 3 on. */
 export const LAB_PALETTE_PINK: string[] = [
   '#005CAB',
   '#C8590A',
@@ -87,6 +86,8 @@ export const LAB_PALETTE_PINK: string[] = [
   '#9b59b6',
   '#e67e22',
   '#e83e8c',
+  '#2A9D8F',
+  '#6c757d',
 ];
 
 /** LAB_PALETTE_PINK without the pink — five colours (deliberation). */

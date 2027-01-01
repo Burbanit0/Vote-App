@@ -41,7 +41,7 @@ _BACKEND_DIR = _POLITY_DIR.parents[2]
 # config.py: ARTICLES' text, and the rules that decide which of their values the prompts offer.
 PROMPT_SOURCE_FILES = (
     "llm_behavior_engine.py", "agents.py", "amendments.py", "codebook.py", "config.py", "events.py", "llm_schemas.py",
-    "llm_toon_encoding.py", "llm_client.py", "wire_grammars.json",
+    "llm_toon_encoding.py", "llm_client.py", "wire_grammars.json", "stakeholders.py", "press_journalist.py", "news_journalist.py", "newsroom.py",
 )
 
 _PROBE_TIMEOUT_SECONDS = 5.0

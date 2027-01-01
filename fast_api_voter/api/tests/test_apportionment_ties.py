@@ -41,6 +41,7 @@ from api.engine.utils.simulation_multiwinner_utils import (
     break_tie,
     get_dhondt_winners,
     get_equal_shares_result,
+    get_phragmen_result,
     get_largest_remainder_winners,
     get_sainte_lague_winners,
     get_spav_result,
@@ -242,9 +243,22 @@ class TestEqualSharesCompletion:
 
     @pytest.mark.parametrize("rng", [None, random.Random(0)])
     def test_completion_still_follows_approval_score(self, rng):
-        """D (2 approvals) over C (1) for the last seat."""
-        ballots = [["A"], ["B", "C", "D"], ["A", "B", "D"]]
-        assert get_equal_shares_result(ballots, 3, rng=rng)["elected"] == ["A", "B", "D"]
+        """A's three backers buy the first seat; nobody can afford the second, which goes to B
+        (2 approvals) over C (1), though C is listed first."""
+        ballots = [["C"], ["A"], ["A"], ["A"], ["B"], ["B"]]
+        res = get_equal_shares_result(ballots, 2, rng=rng)
+        assert res["elected"] == ["A", "B"]
+        assert res["rounds"][-1]["rho"] is None
+
+
+@pytest.mark.parametrize("rule", [get_phragmen_result, get_equal_shares_result])
+def test_an_exact_tie_for_a_seat_is_drawn_by_lot_not_by_name(rule):
+    # One ballot approving both: an equal price, and an equal load.
+    drawn = [rule([["A", "B"]], 1, seed=seed) for seed in range(16)]
+    assert drawn == [rule([["B", "A"]], 1, seed=seed) for seed in range(16)]
+    assert {d["elected"][0] for d in drawn} == {"A", "B"}
+    # Drawn by the rule itself, not by Equal Shares' completion step.
+    assert all(d["rounds"][0].get("rho", 0) is not None for d in drawn)
 
 
 def _coalition_member(member):
@@ -673,7 +687,7 @@ def test_cumulative_strengths_are_compared_exactly(monkeypatch):
 class TestMinimalWinningCoalitions:
     SEATS = {"A": 40, "B": 40, "C": 40}
 
-    def test_equal_spans_end_by_name_whatever_the_listing(self):
+    def test_equal_spans_end_the_same_way_whatever_the_listing(self):
         positions = {"A": (0.0, 0.0), "B": (1.0, 0.0), "C": (0.0, 1.0)}  # AB = AC = 1
         for seats in (self.SEATS, dict(reversed(list(self.SEATS.items())))):
             got = [c["parties"] for c in play_mod._minimal_winning_coalitions(seats, positions, 61)]
@@ -681,7 +695,7 @@ class TestMinimalWinningCoalitions:
 
     def test_spans_apart_by_less_than_the_output_rounding_still_rank_by_span(self):
         """1.00001 and 1.0 both print as 1.0, but A-C is the narrower: it comes
-        first, where rounding first sent the tie to A-B by name."""
+        first, where rounding first made it a tie with A-B."""
         positions = {"A": (0.0, 0.0), "B": (1.00001, 0.0), "C": (0.0, 1.0)}
         for seats in ({"C": 40, "B": 40, "A": 40}, self.SEATS):
             got = play_mod._minimal_winning_coalitions(seats, positions, 61)
@@ -697,7 +711,7 @@ class TestMinimalWinningCoalitions:
             assert play_mod._minimal_winning_coalitions(seats, positions, 51)[0]["parties"] == ["B", "C"]
 
 
-def test_no_show_groups_a_tied_favourite_by_name_not_listing():
+def test_no_show_groups_a_tied_favourite_whatever_the_listing():
     from api.engine.utils.simulation_metrics import compare_all_methods
 
     names = ["A", "B", "C", "D"]
@@ -866,3 +880,14 @@ def test_campaign_and_information_noise_follow_the_candidate_not_its_slot(worker
         return json.dumps(body, sort_keys=True, default=str)
 
     assert result(cands) == result(cands[::-1])
+
+
+def test_phragmen_shares_a_seats_load_among_all_its_backers():
+    # After A, its four backers carry 1/4 each. B's three backers then share that and the
+    # new seat: (1 + 1/4) / 3 = 5/12 each, under C's 1/2. Adding 1/3 on top of each backer's
+    # own load instead gave B 7/12, and the seat to C.
+    ballots = [["A"], ["A"], ["A"], ["A", "B"], ["B", "C"], ["B", "C"]]
+    res = get_phragmen_result(ballots, 2)
+    assert res["elected"] == ["A", "B"]
+    assert res["rounds"][1]["max_load"] == 0.4167
+    assert res["rounds"][1]["loads"] == [0.25, 0.25, 0.25, 0.4167, 0.4167, 0.4167]

@@ -11,7 +11,7 @@
 # ──────────────────────────────────────────────────────────────────────────────
 
 # ── Stage 1: frontend build (Vite → /voter-app/build) ───────────────────────
-FROM node:26-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS frontend
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS frontend
 WORKDIR /voter-app
 # Install exactly what the committed lockfile pins (same as CI's `npm ci`);
 # .npmrc carries engine-strict.
@@ -26,7 +26,7 @@ RUN npx vite build
 # ── Stage 2: runtime ────────────────────────────────────────────────────────
 # Base images are pinned by digest (Scorecard); Dependabot's docker entry bumps
 # them, after its 7-day cooldown.
-FROM python:3.14-slim@sha256:c2aca8207dfb68e7d20fecb7fad7e145c5d79d2ff36712d416c144130606d71d AS runtime
+FROM python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 AS runtime
 RUN groupadd --gid 1000 app && useradd --uid 1000 --gid app --shell /bin/bash app
 WORKDIR /app
 
