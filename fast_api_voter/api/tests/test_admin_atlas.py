@@ -289,10 +289,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
 def test_the_page_and_everything_it_loads_come_from_this_server(client: TestClient) -> None:
     page = client.get("/atlas")
     assert page.status_code == 200 and "<title>Engine atlas</title>" in page.text
-    scripts = client.get("/atlas/scene.js")
-    assert "makeScene" in scripts.text
-    three = client.get("/atlas/three.min.js")
-    assert three.headers["content-encoding"] == "gzip" and "THREE" in three.text
+    assert "makeFlow" in client.get("/atlas/flow.js").text
     faces = client.get("/atlas/fonts.css")
     fonts = re.findall(r"url\([\"']?([^\"')]+)", faces.text)
     assert fonts and all(client.get(f"/atlas/{font}").status_code == 200 for font in fonts)
@@ -319,7 +316,7 @@ def test_the_data_the_runs_and_one_run(client: TestClient) -> None:
     "/atlas/run/..%2F..%2Fetc",
     "/atlas/old/run?k=0123456789abcdef",
     "/atlas/old/run",
-    "/atlas/fonts/../vendor/three.LICENSE",
+    "/atlas/fonts/%2e%2e/index.html",
 ])
 def test_only_listed_runs_can_be_read(client: TestClient, path: str) -> None:
     assert client.get(path).status_code == 404
@@ -345,5 +342,5 @@ def test_a_run_that_reaches_outside_its_root_is_not_served(tmp_path: Path, monke
 
 def test_the_data_is_behind_the_lock_too() -> None:
     with TestClient(admin.admin_app, base_url="http://localhost:4434", client=("192.168.1.18", 5000)) as remote:
-        for path in ("/atlas/data", "/atlas/runs", "/atlas/fonts.css", "/atlas/old/", "/atlas/three.min.js"):
+        for path in ("/atlas/data", "/atlas/runs", "/atlas/fonts.css", "/atlas/old/", "/atlas/flow.js"):
             assert remote.get(path).status_code == 404

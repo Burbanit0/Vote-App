@@ -1,0 +1,212 @@
+// The engine atlas's Flow view (/admin/atlas, ADR-054): a page of the backend, not of the app. The
+// admin surface is off on the e2e backend (:4434), so this file starts its own, on a free port, with
+// one run written here: 500 citizens over four quarters (an election, a petition that expires, a
+// confidence vote that removes the president, then nobody in office). PYTHON names an interpreter with the backend's packages, as
+// for static.setup.ts.
+import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium, expect, test, type Page } from '@playwright/test';
+
+const N = 500;
+let server: ChildProcess;
+let root: string;
+let atlas: string;
+let run: string;
+
+function writeRun(dir: string) {
+  mkdirSync(dir, { recursive: true });
+  const events: object[] = [];
+  const add = (tick: number, event_type: string, citizen_id: number | null, payload = {}) =>
+    events.push({
+      run_id: 'e2e',
+      tick,
+      event_type,
+      citizen_id,
+      payload,
+      codebook_version: '',
+      motif: null,
+      rationale: null,
+      event_id: events.length,
+    });
+  const act = (tick: number, id: number, code: number) =>
+    add(tick, 'pressure_action', id, { act: code });
+
+  // Quarter 0: citizen 0 is elected; 1 starts the petition, 2 and 3 sign it,
+  // 4 to 13 put up with the president, 14 to 17 go to the street.
+  add(0, 'candidacy_declared', 0, { path: 'rupture' });
+  add(0, 'elected', 0, { office: 'president' });
+  act(0, 1, 2);
+  add(0, 'petition_launched', 1, { signatures: 1, expires_at_tick: 9 });
+  for (const id of [2, 3]) {
+    act(0, id, 1);
+    add(0, 'petition_signed', id, { signatures: id });
+  }
+  for (let id = 4; id < 14; id++) act(0, id, 0);
+  for (let id = 14; id < 18; id++) act(0, id, 3);
+  const legitimacy = { office: 'president', legitimacy: 0.8, approval: 0.5, mandate_strength: 0.6 };
+  add(0, 'legitimacy_updated', 0, legitimacy);
+  // Quarter 1: the petition expires. Quarter 2: a confidence vote removes the
+  // president. Quarter 3: nobody in office.
+  const expired = { signatures: 3, signed_ratio: 0.006 };
+  add(1, 'petition_expired', 0, expired);
+  add(2, 'confidence_vote_triggered', 0, { office: 'president' });
+  add(2, 'confidence_vote_result', 0, { keep: 100, ballots: 300, retained: false });
+  add(2, 'recalled', 0, { office: 'president', trigger: 'confidence_vote' });
+  add(3, 'petition_expired', null, expired);
+
+  writeFileSync(join(dir, 'events.jsonl'), events.map((e) => JSON.stringify(e) + '\n').join(''));
+  writeFileSync(
+    join(dir, 'config.json'),
+    JSON.stringify({ run: { seed: 1, population_size: N, ticks_per_year: 4, duration_years: 1 } })
+  );
+  writeFileSync(
+    join(dir, 'snapshots.jsonl'),
+    Array.from({ length: N }, (_, citizen_id) => JSON.stringify({ citizen_id, tick: 0 })).join('\n')
+  );
+}
+
+const freePort = () =>
+  new Promise<number>((done) => {
+    const probe = createServer().listen(0, '127.0.0.1', () => {
+      const { port } = probe.address() as { port: number };
+      probe.close(() => done(port));
+    });
+  });
+
+test.beforeAll(async () => {
+  test.setTimeout(90_000);
+  root = mkdtempSync(join(tmpdir(), 'atlas-e2e-'));
+  writeRun(join(root, 'three-quarters'));
+  const port = await freePort();
+  server = spawn(
+    process.env.PYTHON ?? 'python3',
+    ['-m', 'uvicorn', 'api.main:app', '--host', '127.0.0.1', '--port', String(port)],
+    {
+      cwd: '../fast_api_voter',
+      env: {
+        ...process.env,
+        POLITY_ADMIN: '1',
+        POLITY_RUN_ROOTS: `e2e=${root}`,
+        REDIS_URL: '',
+        TRUSTED_PROXIES: '',
+      },
+      stdio: 'ignore',
+    }
+  );
+  atlas = `http://127.0.0.1:${port}/admin/atlas`;
+  await expect
+    .poll(async () => (await fetch(`${atlas}/runs`).catch(() => null))?.status, {
+      timeout: 60_000,
+    })
+    .toBe(200);
+  run = ((await (await fetch(`${atlas}/runs`)).json()) as { key: string }[])[0].key;
+});
+
+test.afterAll(() => {
+  server?.kill();
+  if (root) rmSync(root, { recursive: true, force: true });
+});
+
+/** Flow at one quarter, with every error the page raises. */
+async function open(page: Page, tick: number) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await page.goto(`${atlas}?run=${run}&tick=${tick}`);
+  await expect(page.getByTestId('flow')).toBeVisible();
+  // The page lays Flow out again once its fonts are in: wait for that before measuring.
+  await page.evaluate(() =>
+    document.fonts.ready.then(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    )
+  );
+  return errors;
+}
+
+// At rest, put up with it, in the street, signatures, confidence vote (keep and remove when there is one).
+const ELECTION = ['482', '10', '4', '3', 'None'];
+
+test.describe('reduced motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('an election quarter is drawn at its outcome, one dot a citizen', async ({ page }) => {
+    const errors = await open(page, 0);
+    await expect(page.getByTestId('flow-q')).toHaveCount(5);
+    // Final at once: the walk takes longer than an assertion waits (5 s).
+    await expect(page.getByTestId('flow-count')).toHaveText(ELECTION);
+    // Everyone but the president.
+    await expect(page.getByTestId('flow-dots')).toHaveAttribute('data-dots', String(N - 1));
+    // Under the drawing: the election's card, and none of the five questions again.
+    await expect(page.getByTestId('why-cards').getByRole('heading')).toHaveCount(1);
+    // A tap on the first dot at rest follows that citizen.
+    const canvas = (await page.getByTestId('flow-dots').boundingBox())!;
+    const rest = (await page.getByTestId('flow-rest').boundingBox())!;
+    const position = { x: rest.x - canvas.x + 4, y: rest.y - canvas.y + 4 };
+    await page.getByTestId('flow-dots').click({ position });
+    await expect(page.getByTestId('why-head')).toContainText('18');
+    expect(errors).toEqual([]);
+  });
+
+  test('an expiry, a removal, then no president', async ({ page }) => {
+    const errors = await open(page, 1);
+    // The signatures the petition held when it expired are still shown.
+    await expect(page.getByTestId('flow-count')).toHaveText(['499', '0', '0', '3', 'None']);
+    await page.goto(`${atlas}?run=${run}&tick=2`);
+    await expect(page.getByTestId('flow-count')).toHaveText(['499', '0', '0', '0', '100', '200']);
+    await expect(page.getByTestId('flow-stamp')).toHaveText('RECALLED');
+    await page.goto(`${atlas}?run=${run}&tick=3`);
+    await expect(page.getByTestId('flow-count')).toHaveText(['–', '–', '–', '–', '–']);
+    await expect(page.getByTestId('flow-dots')).toHaveAttribute('data-dots', '0');
+    expect(errors).toEqual([]);
+  });
+
+  test('a phone gets one column', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, 0);
+    const lefts = await page
+      .getByTestId('flow-q')
+      .evaluateAll((cards) => cards.map((card) => Math.round(card.getBoundingClientRect().left)));
+    expect(new Set(lefts).size).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390
+    );
+  });
+});
+
+test.describe('in motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('the citizens walk to their boxes', async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = await open(page, 0);
+    const counts = page.getByTestId('flow-count');
+    await expect(counts.first()).toHaveText('0');
+    // A pause before the citizens' turn holds the walk: it does not jump to the outcome.
+    await page.evaluate('window.atlas.pause()');
+    await page.waitForTimeout(300);
+    await expect(counts.first()).toHaveText('0');
+    await page.evaluate('window.atlas.play()');
+    await expect(counts).toHaveText(ELECTION, { timeout: 30_000 });
+    expect(errors).toEqual([]);
+  });
+});
+
+test('Flow opens in a browser that cannot start WebGL', async ({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'the switches that turn WebGL off are Chromium’s');
+  const browser = await chromium.launch({ args: ['--disable-webgl', '--disable-3d-apis'] });
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    const errors = await open(page, 0);
+    expect(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl'))).toBe(
+      false
+    );
+    await expect(page.getByTestId('flow-count')).toHaveText(ELECTION);
+    await expect(page.getByTestId('flow-dots')).toHaveAttribute('data-dots', String(N - 1));
+    expect(errors).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
