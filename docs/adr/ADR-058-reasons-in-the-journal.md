@@ -57,7 +57,7 @@ Size, measured on those runs (`events.jsonl`):
 | `exploration`, `flagship`, 100 citizens | 0.83, 0.85 MB | 1.48, 1.66 MB | 0.65, 0.80 MB (+79, +95%) |
 | `scenario`, 500 citizens, seed 42 | 4.38 MB | 8.53 MB | 4.14 MB (+95%) |
 
-The estimate was about 500 KB at 100 citizens and 2.5 MB at 500. The seed 42 run adds 756 KB: 611 KB of `wake_check`
+The estimate was about 500 KB at 100 citizens and 2.5 MB at 500. The seed 42 run adds 758 KB: 613 KB of `wake_check`
 (estimated 395), 119 KB of elections (55, and `score` was not counted), 27 KB for bills, budgets, the chamber and the
 confidence vote (25).
 
