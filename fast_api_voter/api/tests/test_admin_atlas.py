@@ -172,6 +172,21 @@ def test_a_floor_vote_leaves_the_petition_open_and_a_model_s_reasons_ride_along(
     assert run["elections"][-1]["win"] == -1 and run["elections"][-1]["votes"] is None
 
 
+def test_an_amended_threshold_is_listed_from_its_tick_and_the_founding_one_stays(tmp_path: Path) -> None:
+    def amended(tick: int, article: str, old: float, new: float) -> dict[str, Any]:
+        return _event(tick, "constitution_amended", None, article=article, old=old, new=new, version=tick, source="vote")
+
+    run = flow_run(_write_run(tmp_path, [
+        *_president(),
+        amended(1, "petition.signature_threshold", 0.25, 0.15),
+        amended(1, "institutions.assembly_seats", 100, 40),  # holds from the next election: not one of these
+        amended(2, "legitimacy.recall_floor", 0.2, 0.3),
+    ]), _lanes())
+
+    assert run["amended"] == [[1, "signatureShare", 0.15], [2, "floor", 0.3]]
+    assert run["rules"]["signatureShare"] == 0.25 and run["rules"]["floor"] == 0.2
+
+
 def test_an_entry_that_names_nobody_changes_nothing(tmp_path: Path) -> None:
     run = flow_run(_write_run(tmp_path, [
         *_president(),
@@ -289,10 +304,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
 def test_the_page_and_everything_it_loads_come_from_this_server(client: TestClient) -> None:
     page = client.get("/atlas")
     assert page.status_code == 200 and "<title>Engine atlas</title>" in page.text
-    scripts = client.get("/atlas/scene.js")
-    assert "makeScene" in scripts.text
-    three = client.get("/atlas/three.min.js")
-    assert three.headers["content-encoding"] == "gzip" and "THREE" in three.text
+    assert "makeFlow" in client.get("/atlas/flow.js").text
     faces = client.get("/atlas/fonts.css")
     fonts = re.findall(r"url\([\"']?([^\"')]+)", faces.text)
     assert fonts and all(client.get(f"/atlas/{font}").status_code == 200 for font in fonts)
@@ -319,7 +331,7 @@ def test_the_data_the_runs_and_one_run(client: TestClient) -> None:
     "/atlas/run/..%2F..%2Fetc",
     "/atlas/old/run?k=0123456789abcdef",
     "/atlas/old/run",
-    "/atlas/fonts/../vendor/three.LICENSE",
+    "/atlas/fonts/%2e%2e/index.html",
 ])
 def test_only_listed_runs_can_be_read(client: TestClient, path: str) -> None:
     assert client.get(path).status_code == 404
@@ -345,5 +357,5 @@ def test_a_run_that_reaches_outside_its_root_is_not_served(tmp_path: Path, monke
 
 def test_the_data_is_behind_the_lock_too() -> None:
     with TestClient(admin.admin_app, base_url="http://localhost:4434", client=("192.168.1.18", 5000)) as remote:
-        for path in ("/atlas/data", "/atlas/runs", "/atlas/fonts.css", "/atlas/old/", "/atlas/three.min.js"):
+        for path in ("/atlas/data", "/atlas/runs", "/atlas/fonts.css", "/atlas/old/", "/atlas/flow.js"):
             assert remote.get(path).status_code == 404
