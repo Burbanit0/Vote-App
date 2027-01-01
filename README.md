@@ -30,7 +30,7 @@ complete election and watch it through several lenses at once:
   (spoiler effect, monotonicity failure, later-no-harm, blank-vote regimes…)
 - Study strategic voting, blank-vote contagion, campaign trajectories, valence, and
   real-election backtests (France 2002, USA 1992, Germany 2021…) as analytical panels
-- **Vote yourself** in a real 41-voter election under 5 ballot languages at
+- **Vote yourself** in a 41-voter election under 5 ballot languages at
   `/a-vous-de-jouer`
 
 The **Laboratoire** (`/laboratoire`) gathers 63 fiches of deeper, on-demand content
@@ -151,7 +151,7 @@ The app is anonymous (no accounts), with seven real destinations:
 | `/decouvrir` | Two-minute on-ramp for visitors who only know one voting method |
 | `/playground` | **The instrument** — 5-moment rail, ideological map + lenses, Dirigeant/Assemblée |
 | `/laboratoire` | Everything deeper — theory, paradoxes, mechanisms, systems, behavioural realism (reads the same electorate state as the Playground) |
-| `/a-vous-de-jouer` | Vote yourself in a real election under 5 ballot languages |
+| `/a-vous-de-jouer` | Vote yourself in a small election under 5 ballot languages |
 | `/polity` | Polity: a simulated democracy told a presidency at a time |
 | `/polity/explorer` | Polity's run explorer: every run in detail (population map, elections, events, the record) |
 
