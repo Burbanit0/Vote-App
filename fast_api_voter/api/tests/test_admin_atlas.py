@@ -85,6 +85,18 @@ def test_a_party_move_is_said_in_french_with_its_party(move: str, said: str) -> 
     assert said_of.endswith(f"mouvement de parti\u00a0: {said}")
 
 
+@pytest.mark.parametrize("kind, payload, said", [
+    ("campaign_run", {"audience": "undecided"}, "auprès des indécis"),
+    ("campaign_run", {"audience": "base"}, "auprès de la base du parti"),
+    ("coalition_formed", {"coalition": [0], "rounds_used": 1}, "en 1 tour"),
+    ("coalition_formed", {"coalition": [0, 2], "rounds_used": 2}, "en 2 tours"),
+    ("constitution_amended", {"version": 2, "article": "a", "old": 0.25, "new": 0.15}, "a 0,25 -> 0,15"),
+])
+def test_a_french_sentence_agrees_with_what_it_counts_and_names(kind: str, payload: dict[str, Any], said: str) -> None:
+    sentence = atlas_flow_fr.summary({"event_type": kind, "citizen_id": 1, "payload": payload})
+    assert re.search(re.escape(said) + r"(?!\w)", sentence), sentence
+
+
 def test_the_fixture_run_is_read_whole_and_nothing_is_added() -> None:
     events = [json.loads(line) for line in (FIXTURE_RUN / "events.jsonl").read_text().splitlines()]
     run = flow_run(FIXTURE_RUN, _lanes())

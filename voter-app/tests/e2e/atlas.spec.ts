@@ -321,6 +321,13 @@ test.describe('the app’s settings', () => {
       'Pétitions, votes de confiance et rappel'
     );
     await expect(page.getByTestId('sheet')).toContainText('La règle');
+    // The laws: quarter 2 has a bill, voted and not yet enacted.
+    await page.evaluate('window.atlas.open(null); window.atlas.seek(2, 16)');
+    await expect(page.getByTestId('laws')).toContainText('Les lois jusqu’ici');
+    await expect(page.getByTestId('laws')).toContainText('1 en attente');
+    await page.evaluate('window.atlas.openLaw(1)');
+    await expect(page.getByTestId('sheet')).toContainText('Projet de loi 1');
+    await expect(page.getByTestId('sheet')).toContainText('Vote de l’assemblée : adopté');
     const [en, fr] = await page.evaluate(() => {
       const keys = (node: object, path = ''): string[] =>
         Object.entries(node).flatMap(([k, v]) =>

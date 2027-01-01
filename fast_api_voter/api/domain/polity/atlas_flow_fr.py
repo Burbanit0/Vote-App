@@ -19,7 +19,7 @@ _RULES = {"sticker": "immobile", "aggregator": "agrégateur", "hunter": "chasseu
 _STORIES = {"bill": "un projet de loi", "pledge": "une promesse", "scandal": "un scandale",
             "petition": "une pétition", "rupture": "une candidature de rupture", "confidence_vote": "un vote de confiance"}
 _OFFICES = {"president": "le président"}
-_AUDIENCES = {"base": "la base du parti", "undecided": "les indécis"}
+_AUDIENCES = {"base": "de la base du parti", "undecided": "des indécis"}
 
 NAMES: dict[str, str] = {
     "scandal_occurred": "un scandale éclate", "economic_shock_tick": "choc économique", "extra_legal_act": "acte hors la loi",
@@ -40,6 +40,11 @@ NAMES: dict[str, str] = {
 
 def _n(value: Any, places: int = 2) -> str:
     return f"{value:.{places}f}".replace(".", ",")
+
+
+def _v(value: Any) -> str:
+    """A journaled value as it is, with the French decimal comma."""
+    return str(value).replace(".", ",") if isinstance(value, float) else str(value)
 
 
 def _pc(ratio: Any) -> str:
@@ -100,7 +105,7 @@ SENTENCES: dict[str, _Say] = {
     ),
     "coalition_formed": lambda e, p, cid, who: (
         f"coalition des partis {', '.join(map(str, p.get('coalition', [])))}"
-        + (f" en {p['rounds_used']} tours" if p.get("rounds_used") is not None else "")
+        + (f" en {p['rounds_used']} tour{'s' if p['rounds_used'] > 1 else ''}" if p.get("rounds_used") is not None else "")
     ),
     "coalition_decision": lambda e, p, cid, who: (
         f"le parti {p.get('party_id')} {'rejoint' if p.get('action') == 1 else 'reste hors de'} la coalition du parti {p.get('initiator')}"
@@ -116,7 +121,7 @@ SENTENCES: dict[str, _Say] = {
     ),
     "society_ended": lambda e, p, cid, who: (
         f"la société s’arrête à l’année {p.get('year')} ({'faillite' if p.get('cause') == 'bankruptcy' else p.get('cause')})"
-        f"{_NBSP}: dette de {str(round(p.get('debt', 0), 2)).replace('.', ',')} au-dessus de {p.get('ceiling')}"
+        f"{_NBSP}: dette de {_v(round(p.get('debt', 0), 2))} au-dessus de {_v(p.get('ceiling'))}"
     ),
     "budget_proposed": lambda e, p, cid, who: (
         f"budget {p.get('bill_id')} proposé par {'le gouvernement' if p.get('agenda_setter') == 'government' else 'le président'}"
@@ -125,13 +130,13 @@ SENTENCES: dict[str, _Say] = {
     "budget_voted": lambda e, p, cid, who: (
         f"budget {p.get('bill_id')} {_passes(p)}{_NBSP}: {p.get('yes_seats')} pour / {p.get('no_seats')} contre"
     ),
-    "amendment_proposed": lambda e, p, cid, who: f"amendement proposé sur {p.get('article')} (aujourd’hui {p.get('old')})",
+    "amendment_proposed": lambda e, p, cid, who: f"amendement proposé sur {p.get('article')} (aujourd’hui {_v(p.get('old'))})",
     "amendment_resolved": lambda e, p, cid, who: (
         f"amendement sur {p.get('article')} {'ratifié' if p.get('ratified') else 'rejeté'}{_NBSP}: "
         f"{p.get('yes')} oui sur {p.get('members')}"
     ),
     "constitution_amended": lambda e, p, cid, who: (
-        f"constitution v{p.get('version')}{_NBSP}: {p.get('article')} {p.get('old')} -> {p.get('new')}"
+        f"constitution v{p.get('version')}{_NBSP}: {p.get('article')} {_v(p.get('old'))} -> {_v(p.get('new'))}"
     ),
     "confidence_vote_triggered": lambda e, p, cid, who: (
         f"vote de confiance sur {_OFFICES.get(p.get('office', ''), p.get('office'))}{_NBSP}: "
@@ -143,7 +148,7 @@ SENTENCES: dict[str, _Say] = {
         f"{'maintenu' if p.get('retained') else 'rappelé'}"
     ),
     "campaign_run": lambda e, p, cid, who: (
-        f"le candidat {cid} fait campagne sur l’enjeu {p.get('issue')} auprès de {_AUDIENCES.get(p.get('audience', ''), p.get('audience'))} "
+        f"le candidat {cid} fait campagne sur l’enjeu {p.get('issue')} auprès {_AUDIENCES.get(p.get('audience', ''), f"de {p.get('audience')}")} "
         f"({p.get('citizens')} citoyens touchés)"
     ),
     "agent_turn": lambda e, p, cid, who: (
