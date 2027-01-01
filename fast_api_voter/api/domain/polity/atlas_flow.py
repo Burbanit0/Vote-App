@@ -236,6 +236,16 @@ _PAGE_PHASES = {
 """The phases the page stages in their own way."""
 
 
+def _mechanic(mech: Mapping[str, Any], said: Callable[[str], str]) -> dict[str, Any]:
+    shown = ("name", "when", "who", "inputs", "decision", "note")
+    return {
+        **mech,
+        **{field: said(mech[field]) for field in shown if mech.get(field)},
+        "knobs": [[knob[0], said(knob[1]), *knob[2:]] for knob in mech.get("knobs", [])],
+        "refs": [[said(ref["label"]) if ref.get("label") else None, ref["file"], ref["line"]] for ref in mech.get("refs", [])],
+    }
+
+
 def page_content(content: Mapping[str, Any], sha: str, texts: Mapping[str, str] = MappingProxyType({})) -> dict[str, Any]:
     """The atlas's content.json in the shape the Flow page reads. `texts` translates what the page shows, keyed by the
     English (flow/content.fr.json); a string it does not have stays as it is."""
@@ -243,20 +253,11 @@ def page_content(content: Mapping[str, Any], sha: str, texts: Mapping[str, str] 
     def said(text: str) -> str:
         return texts.get(text, text)
 
-    mechanics = {
-        key: {
-            **mech,
-            **{field: said(mech[field]) for field in ("name", "when", "who", "inputs", "decision", "note") if mech.get(field)},
-            "knobs": [[knob[0], said(knob[1]), *knob[2:]] for knob in mech.get("knobs", [])],
-            "refs": [[said(ref["label"]) if ref.get("label") else None, ref["file"], ref["line"]] for ref in mech.get("refs", [])],
-        }
-        for key, mech in content["mechanics"].items()
-    }
     return {
         "sha": sha,
         "at": {key: 1 + [phase.__name__ for phase in TICK_PHASES].index(name) for key, name in _PAGE_PHASES.items()},
         "issues": [[said(issue.name), said(issue.low), said(issue.high)] for issue in ISSUES],
-        "M": mechanics,
+        "M": {key: _mechanic(mech, said) for key, mech in content["mechanics"].items()},
         "kinds": {kind: said(name) for kind, name in content["kinds"].items()},
         "fams": {family["id"]: said(family["name"]) for family in content["families"]},
         "phases": [
