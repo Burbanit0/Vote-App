@@ -106,8 +106,8 @@ def _index() -> Any:
     return CatalogIndex([])
 
 
-def _file(name: str, media_type: str, **headers: str) -> FileResponse:
-    return FileResponse(_PAGE / name, media_type=media_type, headers={"Cache-Control": "no-cache", **headers})
+def _file(name: str, media_type: str) -> FileResponse:
+    return FileResponse(_PAGE / name, media_type=media_type, headers={"Cache-Control": "no-cache"})
 
 
 @admin_app.get("/atlas")
@@ -115,20 +115,14 @@ def atlas() -> FileResponse:
     return _file("index.html", "text/html")
 
 
-@admin_app.get("/atlas/scene.js")
-def atlas_scene() -> FileResponse:
-    return _file("scene.js", "text/javascript")
+@admin_app.get("/atlas/flow.js")
+def atlas_flow_view() -> FileResponse:
+    return _file("flow.js", "text/javascript")
 
 
 @admin_app.get("/atlas/fonts.css")
 def atlas_font_faces() -> FileResponse:
     return _file("fonts.css", "text/css")
-
-
-@admin_app.get("/atlas/three.min.js")
-def atlas_three() -> FileResponse:
-    """Kept gzipped in the repository: every browser that can draw the board reads it."""
-    return _file("vendor/three.min.js.gz", "text/javascript", **{"Content-Encoding": "gzip"})
 
 
 admin_app.mount("/atlas/fonts", StaticFiles(directory=_PAGE / "fonts"))
