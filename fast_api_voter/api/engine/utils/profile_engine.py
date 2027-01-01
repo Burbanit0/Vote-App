@@ -51,7 +51,7 @@ def _utils_from_rankings(rankings: List[List[str]], names: List[str]) -> Utility
 
 def _valences(candidates: List[Dict[str, Any]], enabled: bool) -> np.ndarray:
     """Each candidate's off-ideology bonus, all zero when valence is off."""
-    return np.array([float(c.get("valence", 0.0)) for c in candidates], dtype=float) * enabled
+    return np.array([float(c.get("valence", 0.0)) * enabled for c in candidates], dtype=float)
 
 
 def spatial_profile(
