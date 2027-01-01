@@ -254,18 +254,14 @@ def _profile_simulate_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]
 # ── Assembly (Lab reshape P3) ─────────────────────────────────────────────────
 
 def _assembly_voters(
-    n: int, seed: int, ideology: str, electorate: Optional[Dict[str, Any]] = None,
-    sent: Optional[List[Dict[str, float]]] = None,
+    n: int, seed: int, ideology: str, electorate: Optional[Dict[str, Any]] = None
 ) -> "_np.ndarray":
-    """The 2D voter cloud: the client's `sent` voters when given, else a
-    deterministic sample.
+    """Deterministic 2D voter cloud.
 
     When a composed `electorate` (community mixture) is supplied, the cloud is
     sampled from it so the parliament reflects the same electorate the leader
     views show; otherwise it falls back to the ideology presets.
     """
-    if sent:
-        return _np.array([[float(v["x"]), float(v.get("y", 0.0))] for v in sent], dtype=float)
     if electorate and electorate.get("communities"):
         pts = community_voters(
             electorate["communities"],
@@ -287,6 +283,16 @@ def _assembly_voters(
     else:
         pts = rng.normal(0.0, 0.45, size=(n, 2))
     return _np.clip(pts, -1.0, 1.0)
+
+
+def _parliament_voters(
+    data: Dict[str, Any], n: int, seed: int, ideology: str
+) -> "_np.ndarray":
+    """The client's voters when the request carries them, else the backend's sample."""
+    sent = data.get("voters")
+    if sent:
+        return _np.array([[float(v["x"]), float(v.get("y", 0.0))] for v in sent], dtype=float)
+    return _assembly_voters(n, seed, ideology, data.get("electorate"))
 
 
 def _minimal_winning_coalitions(
@@ -491,11 +497,10 @@ def _assembly_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
                  for n, p in zip(names, parties_in)}
     pts = _np.array([[positions[n][0], positions[n][1]] for n in names])
 
-    sent = data.get("voters")
-    voters = _assembly_voters(num_voters, seed, ideology, data.get("electorate"), sent)
+    voters = _parliament_voters(data, num_voters, seed, ideology)
     # Differential turnout (electorate realism): abstainers leave first. Sent
     # voters are the ones the client's turnout already kept.
-    if not sent:
+    if not data.get("voters"):
         _tcfg = data.get("turnout") or {}
         voters = voters[turnout_mask(voters, pts, str(_tcfg.get("model", "full")),
                                      float(_tcfg.get("intensity", 0.0)))]
@@ -741,8 +746,7 @@ def _structural_fairness_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
     names = [str(p.get("name", f"P{i}")) for i, p in enumerate(parties_in)]
     pts = _np.array([[float(p.get("x", 0.0)), float(p.get("y", 0.0))]
                      for p in parties_in])
-    voters = _assembly_voters(
-        num_voters, seed, ideology, data.get("electorate"), data.get("voters"))
+    voters = _parliament_voters(data, num_voters, seed, ideology)
     # A composed electorate is thinned by per-bloc turnout, so the effective count
     # can be below the request — use the actual count for the district splits and
     # the vote shares (otherwise over-scaled cuts leave empty trailing districts).
@@ -919,8 +923,7 @@ def _issue_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         names = [str(p.get("name", f"P{i}")) for i, p in enumerate(parties_in)]
         pts = _np.array([[float(p.get("x", 0.0)), float(p.get("y", 0.0))]
                          for p in parties_in])
-        voters = _assembly_voters(
-            num_voters, seed, ideology, data.get("electorate"), data.get("voters"))
+        voters = _parliament_voters(data, num_voters, seed, ideology)
         rng = _np.random.default_rng(seed + 7)
         # Issue k = a hyperplane w·x + b through the plane (stated convention).
         w = rng.normal(size=(k, 2))
