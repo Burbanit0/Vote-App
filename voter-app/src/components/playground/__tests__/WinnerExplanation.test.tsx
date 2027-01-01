@@ -18,6 +18,7 @@ const countTrace: VoteTrace = {
   rule: 'plurality' as Rule,
   frames: [{ caption: { key: 'x' }, bars: [16, 15] }],
   winner: 0,
+  draws: [],
   unitKey: 'votes',
   sampleSize: 31,
 };

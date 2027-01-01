@@ -7,13 +7,15 @@ Denies, for an agent session:
   - merging a PR or approving its high-risk hold: `gh pr merge`, posting
     `/reviewed`, adding a `reviewed` label, setting a `human-review` status.
     That approval is the owner's alone (.mergify.yml, human-review.yml).
+  - starting a model server: by any agent but `gpu-runner`, or by anyone while
+    the card already runs a compute process (one GPU, one run at a time);
 Asks the owner before:
   - regenerating a test oracle or ratchet baseline (gen_*.py, snapshot
     updates, `--update` on a ratchet script): a regeneration after a code change
     makes its drift check pass by design;
   - shell writes to a guardrail file (redirects, tee, sed -i, mv, cp, rm, ...).
-Runs scripts/fast-gate.sh before any other `git push` and denies the push on
-findings, quoting the output.
+Runs scripts/fast-gate.sh of the pushed checkout before any other `git push` and
+denies the push on findings, quoting the output.
 """
 from __future__ import annotations
 
@@ -25,7 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from guardlib import (  # noqa: E402
-    ROOT, context, decide, is_guardrail, read_payload, rel_path, shell_segments,
+    ROOT, checkout_of, context, decide, is_guardrail, read_payload, rel_path, shell_segments,
 )
 
 PROTECTED_BRANCHES = {"polity", "develop", "main"}
@@ -89,6 +91,72 @@ def push_problem(argv: list[str], cwd: str | None = None) -> str | None:
     return None
 
 
+# What can start a model server. A guardrail, not a sandbox: a new launcher script hides what it starts.
+_LAUNCH_WRAPPERS = {"systemd-run", "setsid", "timeout", "nice", "ionice", "stdbuf", "uv", "xargs"}
+_SHELLS = {"bash", "sh", "zsh"}
+_LAUNCH_SCRIPTS = {"vllm_bump_protocol.sh", "schema_order_live_ab.sh"}  # this repo's own
+_LAUNCHERS = {"llama-server", "vllm", "ollama", "docker", "docker-compose", "podman", "python", "python3",
+              *_SHELLS, *_LAUNCH_SCRIPTS}
+_LLM_CONTAINER = re.compile(r"docker-compose\.llm|llama\.cpp|llama-?server|llamacpp|ollama|vllm")
+
+
+def starts_model_server(argv: list[str], compose_file: str = "") -> bool:
+    prog, rest = Path(argv[0]).name, argv[1:]
+    if prog in _LAUNCH_WRAPPERS:
+        at = next((i for i in range(1, len(argv)) if Path(argv[i]).name in _LAUNCHERS), None)
+        return at is not None and starts_model_server(argv[at:])
+    if prog in _LAUNCH_SCRIPTS:
+        return True
+    if prog in _SHELLS:
+        if rest and Path(rest[0]).name in _LAUNCH_SCRIPTS:
+            return True
+        inner = next((rest[i + 1] for i, tok in enumerate(rest[:-1]) if re.fullmatch(r"-\w*c", tok)), "")
+        return any(starts_model_server(a) for a in shell_segments(inner))
+    if prog == "llama-server":
+        return not {"-h", "--help", "--version", "--list-devices"} & set(rest)
+    if prog == "vllm":
+        return rest[:1] == ["serve"]
+    if prog == "ollama":
+        return rest[:1] in (["serve"], ["run"])
+    if prog.startswith("python"):
+        return any(a == "-m" and b.startswith("vllm.entrypoints") for a, b in zip(rest, rest[1:]))
+    if prog in {"docker", "docker-compose", "podman"}:
+        return bool({"up", "run", "start", "restart", "create"} & set(rest)) and bool(_LLM_CONTAINER.search(" ".join([*rest, compose_file])))
+    return False
+
+
+def gpu_busy() -> bool:
+    override = os.environ.get("GUARD_GPU_BUSY")  # tests
+    if override is not None:
+        return override == "1"
+    try:
+        res = subprocess.run(["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader"],
+                             capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return False  # no NVIDIA card here
+    return res.returncode == 0 and bool(res.stdout.strip())
+
+
+def gpu_problem(agent: str) -> str | None:
+    if agent and agent != "gpu-runner":
+        return f"only the gpu-runner agent starts a model server, not {agent}: report what you need to the project manager"
+    if gpu_busy():
+        return ("the GPU already runs a compute process (one card, one run at a time). See `nvidia-smi`; "
+                "stop only a server you started, in its own command, before starting another")
+    return None
+
+
+def after_cd(here: Path | None, args: list[str]) -> Path | None:
+    """The directory after `cd args`, or None when the guard can't tell (`cd -`, `cd "$X"`)."""
+    args = [a for a in args if a not in {"-P", "-L", "--"}]
+    target = os.path.expanduser(args[0] if args else "~")
+    if target == "-" or "$" in target or "`" in target:
+        return None
+    if os.path.isabs(target):
+        return Path(target)
+    return here / target if here else None
+
+
 def classify(argv: list[str]) -> tuple[str, str] | None:
     """(decision, reason) for one simple command, or None."""
     joined = " ".join(argv)
@@ -100,7 +168,7 @@ def classify(argv: list[str]) -> tuple[str, str] | None:
             problem = push_problem(gargv, cwd)
             return ("deny", problem) if problem else ("push", "")
         if gargv[1] == "reset" and "--hard" in gargv:
-            return "deny", "git reset --hard discards work irrecoverably; ask the user first"
+            return "deny", "git reset --hard discards work irrecoverably; an agent session never runs it (the owner can)"
         if gargv[1] in {"commit", "merge", "rebase", "cherry-pick"} and "--no-verify" in gargv:
             return "deny", "--no-verify skips the checks this repo relies on"
     if prog == "gh":
@@ -225,21 +293,21 @@ def guardrail_write(segments: list[list[str]]) -> str | None:
     return None
 
 
-def fast_gate_path() -> Path:
+def fast_gate_path(checkout: Path) -> Path:
     # Tests point this at a stub. The hook runs in Claude Code's own process
     # environment, which a Bash tool command cannot change.
-    return Path(os.environ.get("GUARD_FAST_GATE") or ROOT / "scripts" / "fast-gate.sh")
+    return Path(os.environ.get("GUARD_FAST_GATE") or checkout / "scripts" / "fast-gate.sh")
 
 
-def run_fast_gate() -> tuple[int, str]:
+def run_fast_gate(checkout: Path) -> tuple[int, str]:
     try:
-        res = subprocess.run(["bash", str(fast_gate_path())], cwd=ROOT,
+        res = subprocess.run(["bash", str(fast_gate_path(checkout))], cwd=checkout,
                              capture_output=True, text=True, timeout=FAST_GATE_TIMEOUT_S)
         return res.returncode, (res.stdout + res.stderr)
     except subprocess.TimeoutExpired:
-        return 0, f"fast-gate timed out after {FAST_GATE_TIMEOUT_S}s; CI will run the full checks."
+        return 0, f"SKIPPED: fast-gate timed out after {FAST_GATE_TIMEOUT_S}s; CI will run the full checks."
     except OSError as e:
-        return 0, f"fast-gate could not run ({e}); CI will run the full checks."
+        return 0, f"SKIPPED: fast-gate could not run ({e}); CI will run the full checks."
 
 
 def main() -> None:
@@ -256,9 +324,33 @@ def main() -> None:
             Path(a[0]).name in {"gh", *_HTTP_CLIENTS} for a in segments):
         decide("deny", f"posting `/reviewed`: {APPROVAL}")
         return
-    pushes = False
+    pushed: list[Path] = []  # checkouts a `git push` in this command leaves from
+    here: Path | None = CWD  # follows the command's own `cd`s
+    starts = 0
+    compose_file = " ".join(re.findall(r"\bCOMPOSE_FILE=(\S+)", command))
     asks = []
     for argv in segments:
+        if argv[0] in {"cd", "pushd"}:
+            here = after_cd(here, argv[1:])
+        if starts_model_server(argv, compose_file):
+            starts += 1
+            problem = gpu_problem(str(payload.get("agent_type") or ""))
+            if starts > 1:
+                problem = problem or "one model server at a time: this command starts two"
+            if problem:
+                decide("deny", problem)
+                return
+        git = git_argv(argv)
+        if git and git[0][1:2] == ["push"]:
+            # Resolve the directory first: `current_branch` reads it for an implicit push.
+            where = after_cd(here, [git[1] or "."])
+            if where is None or not where.is_dir():
+                decide("deny", "the guard can't tell which directory this push leaves from, so it can't check the "
+                               "branch or run the gate: use `git -C <path> push origin <branch>` with a literal path")
+                return
+            argv = ["git", "-C", str(where), *git[0][1:]]
+            if tree := checkout_of(where):
+                pushed.append(tree)
         verdict = classify(argv)
         if not verdict:
             continue
@@ -266,9 +358,7 @@ def main() -> None:
         if decision == "deny":
             decide("deny", reason)
             return
-        if decision == "push":
-            pushes = True
-        elif decision == "ask":
+        if decision == "ask":
             asks.append(reason)
     target = guardrail_write(segments)
     if target:
@@ -276,13 +366,22 @@ def main() -> None:
     if asks:
         decide("ask", " ".join(asks))
         return
-    if pushes and fast_gate_path().exists():
-        code, out = run_fast_gate()
-        tail = "\n".join(out.strip().splitlines()[-60:])
+    skipped = []
+    for checkout in dict.fromkeys(pushed):
+        if not fast_gate_path(checkout).exists():
+            continue
+        code, out = run_fast_gate(checkout)
+        lines = out.strip().splitlines()
+        cut = [f"({len(lines) - 60} earlier lines not shown)"] if len(lines) > 60 else []
+        tail = "\n".join(cut + lines[-60:])
         if code != 0:
             decide("deny", "scripts/fast-gate.sh found problems in this branch's changes; fix them, then push again.\n" + tail)
-        elif "SKIPPED" in out:
-            context("fast-gate passed, but some sections were SKIPPED (missing deps); CI is the only check for those:\n" + tail)
+            return
+        if "SKIPPED" in out:
+            skipped.append(tail)
+    if skipped:
+        context("fast-gate did not check everything (SKIPPED); CI is the only check for the rest:\n"
+                + "\n".join(skipped))
 
 
 if __name__ == "__main__":

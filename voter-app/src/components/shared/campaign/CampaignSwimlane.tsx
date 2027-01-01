@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { useTranslation } from 'react-i18next';
 import { CampaignSnapshot, MethodStability } from '../../../services/electionApi';
+import { isInvalidated } from '../../../lib/blankVote';
 
 // ── SVG layout constants ──────────────────────────────────────────────────────
 
@@ -27,6 +28,9 @@ const CAND_PALETTE = [
   '#005f73',
 ];
 
+/** A day whose winner a blank rule cancelled. */
+const INVALIDATED_COLOR = '#9aa0a6';
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface Props {
@@ -38,7 +42,8 @@ interface Props {
 interface HoveredInfo {
   method: string;
   day: number;
-  winner: string;
+  /** Null when the blank rule cancelled the day's winner. */
+  winner: string | null;
   voteShare: number;
 }
 
@@ -95,6 +100,8 @@ const CampaignSwimlane: React.FC<Props> = ({ snapshots, methodStability, candida
   }, [selectedCand, sortedMethods, methodStability]);
 
   if (snapshots.length === 0 || sortedMethods.length === 0) return null;
+
+  const anyInvalidated = snapshots.some((s) => Object.values(s.methods).some(isInvalidated));
 
   const tickColor = 'var(--bs-secondary-color, #6c757d)';
   const labelColor = 'var(--bs-body-color, #212529)';
@@ -165,14 +172,16 @@ const CampaignSwimlane: React.FC<Props> = ({ snapshots, methodStability, candida
 
                 {/* Winner segments — one per snapshot */}
                 {snapshots.map((snap, si) => {
-                  const winner = snap.methods[method]?.winner ?? null;
-                  if (!winner) return null;
+                  const md = snap.methods[method];
+                  const invalidated = !!md && isInvalidated(md);
+                  const winner = invalidated ? null : (md?.winner ?? null);
+                  if (!winner && !invalidated) return null;
 
                   const x1 = dayToX(snap.day);
                   const x2 =
                     si < snapshots.length - 1 ? dayToX(snapshots[si + 1].day) : LABEL_W + PLOT_W;
                   const w = Math.max(0, x2 - x1);
-                  const clr = candColorMap[winner] ?? '#888';
+                  const clr = winner ? candColorMap[winner] : INVALIDATED_COLOR;
                   const sel = selectedCand;
                   const opBase = !mounted ? 0 : sel === null ? 1 : sel === winner ? 1 : 0.25;
 
@@ -220,10 +229,16 @@ const CampaignSwimlane: React.FC<Props> = ({ snapshots, methodStability, candida
           style={{ fontSize: '0.74rem', minHeight: '1.2em' }}
         >
           <strong>{hovered.method}</strong> — {t('campaign.day')} {hovered.day} :{' '}
-          <span style={{ color: candColorMap[hovered.winner] ?? '#888', fontWeight: 600 }}>
-            {hovered.winner}
-          </span>{' '}
-          ({Math.round(hovered.voteShare * 100)}%)
+          {hovered.winner ? (
+            <>
+              <span style={{ color: candColorMap[hovered.winner] ?? '#888', fontWeight: 600 }}>
+                {hovered.winner}
+              </span>{' '}
+              ({Math.round(hovered.voteShare * 100)}%)
+            </>
+          ) : (
+            <span style={{ fontWeight: 600 }}>{t('divergence.invalidated')}</span>
+          )}
         </div>
       )}
 
@@ -251,6 +266,20 @@ const CampaignSwimlane: React.FC<Props> = ({ snapshots, methodStability, candida
             {cand}
           </span>
         ))}
+        {anyInvalidated && (
+          <span className="flex items-center gap-1" data-testid="swimlane-invalidated">
+            <span
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: 2,
+                background: INVALIDATED_COLOR,
+                display: 'inline-block',
+              }}
+            />
+            {t('divergence.invalidated')}
+          </span>
+        )}
       </div>
 
       {/* Selected candidate panel */}

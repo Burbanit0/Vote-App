@@ -40,6 +40,7 @@ from api.core.proxy import trust_proxies
 from api.core.ratelimit import check_v2_rate_limit, limiter
 from api.core.tracing import configure_tracing, instrument_app
 from api.domain.polity.explorer_workers import explorer_roots
+from api.routes.admin import mount_admin
 from api.routes import election as election_routes
 from api.routes import health as health_routes
 from api.routes import polity as polity_routes
@@ -235,6 +236,8 @@ app.include_router(public_routes.router)
 app.include_router(simulations_routes.router, dependencies=_v2_limited)
 app.include_router(tech_routes.router, dependencies=_v2_limited)
 app.include_router(theory_routes.router, dependencies=_v2_limited)
+# The owner's local admin page (ADR-054). Before the "/" mount below, which would answer for it.
+mount_admin(app, _settings.polity_admin)
 
 
 @app.get("/api/v2", tags=["meta"])

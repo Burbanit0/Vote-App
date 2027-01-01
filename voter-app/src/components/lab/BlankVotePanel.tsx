@@ -3,7 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { candidateColor } from '../../lib/palette';
 import regimes, { type BlankVoteStatus } from '../../data/blankVoteRegimes';
-import { allBlankVerdicts, type BlankLens, type BlankOutcome } from '../../lib/blankVote';
+import {
+  allBlankVerdicts,
+  blankVerdict,
+  type BlankLens,
+  type BlankOutcome,
+} from '../../lib/blankVote';
+import { withDraws } from '../../lib/tieLot';
+import LotDraws from '../playground/LotDraws';
 import { useInstrumentCtx, useStoreCtx } from '../playground/PlaygroundController';
 import { applyBlankVote, computeRanks } from '../../lib/playgroundVoting';
 
@@ -72,7 +79,9 @@ const BlankVotePanel: React.FC = () => {
   const shares = useReal && real ? real.shares : w.cands.map((c) => c / manualTotal);
   const blank = useReal && real ? real.blank : w.blank / manualTotal;
   const names = useReal && real ? real.names : CAND_LETTERS;
-  const verdicts = allBlankVerdicts(shares, blank);
+  const verdicts = allBlankVerdicts(shares, blank, names);
+  // A tie at the top is drawn once for all four regimes; `france_today` always names it.
+  const [, made] = withDraws(() => blankVerdict(shares, blank, 'france_today', undefined, names));
 
   const setCand = (i: number, v: number) =>
     setW((prev) => ({ ...prev, cands: prev.cands.map((c, j) => (j === i ? v : c)) }));
@@ -264,6 +273,11 @@ const BlankVotePanel: React.FC = () => {
             />
           </div>
         </div>
+
+        <LotDraws
+          draws={made.map((d) => ({ ...d, place: 'winner' }))}
+          className="m-0 text-xs font-semibold"
+        />
 
         {/* Four fates for the same ballots */}
         <div className="grid gap-2.5 sm:grid-cols-2">

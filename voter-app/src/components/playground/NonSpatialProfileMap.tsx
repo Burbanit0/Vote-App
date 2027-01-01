@@ -5,6 +5,7 @@ import { type Rule } from '../../lib/playgroundVoting';
 import { useVotingLabels } from '../../hooks/useVotingLabels';
 import { LEADER_RULES } from '../../lib/scorecard';
 import { selectCls } from './playgroundFields';
+import LotDraws from './LotDraws';
 import { candidateColor as candColor, textTone } from '../../lib/palette';
 
 // NonSpatialProfileMap — the read-only biplot for statistical-culture profiles
@@ -45,7 +46,8 @@ const NonSpatialProfileMap: React.FC = () => {
   }
 
   const { display_points, candidate_points, candidate_names } = result;
-  const winnerName = result.methods[slugOf(leaderRule)]?.winner ?? null;
+  const leader = result.methods[slugOf(leaderRule)];
+  const winnerName = leader?.winner ?? null;
   const winnerIdx = winnerName ? candidate_names.indexOf(winnerName) : -1;
   // Cap voter dots for perf; the cloud shape reads the same.
   const voterPts = display_points.slice(0, 400);
@@ -131,6 +133,7 @@ const NonSpatialProfileMap: React.FC = () => {
           t('nonspatial.noWinner')
         )}
       </p>
+      <LotDraws draws={leader?.lot_draws ?? undefined} className="m-0 text-sm font-bold" />
       <p className="text-[0.7rem] text-muted-foreground">{t('nonspatial.caption')}</p>
     </div>
   );

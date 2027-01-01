@@ -18,7 +18,7 @@ build them.
 from __future__ import annotations
 
 import random
-from typing import Any, Callable, Optional, Protocol
+from typing import Any, Callable, Optional, Protocol, Sequence
 
 from api.domain.polity.codebook import BallotFormat
 from api.engine.utils.simulation_multiwinner_utils import (
@@ -87,11 +87,28 @@ SEAT_ALLOCATIONS: dict[str, _SeatAllocator] = {
 }
 
 
-def get_presidential_winner(ballots: list[Any], method: str) -> Optional[str]:
+# The methods that read the candidates a ballot leaves out, so need those on offer named (D4):
+# the points of Borda, Nanson and Baldwin, and Coombs' last place.
+_FIELD_METHODS: dict[str, Callable[..., Optional[str]]] = {
+    "borda": get_borda_winner,
+    "nanson": get_nanson_winner,
+    "baldwin": get_baldwin_winner,
+    "coombs": get_coombs_winner,
+}
+
+
+def get_presidential_winner(
+    ballots: list[Any], method: str, *, candidates: Optional[Sequence[str]] = None,
+) -> Optional[str]:
     """Dispatch already-built ballots to the configured presidential method.
     `ballots` is list[list[str]] for every method except the four score-based
     ones (simple_score/star/median/majority_judgment), where it is
-    list[dict[str, int | float]]."""
+    list[dict[str, int | float]].
+
+    `candidates` are those on offer. LLM ballots can be short, so without them a candidate
+    nobody ranked would drop out of the count."""
+    if candidates is not None and method in _FIELD_METHODS:
+        return _FIELD_METHODS[method](ballots, candidates=candidates)
     ranked_fn = RANKED_METHODS.get(method)
     if ranked_fn is not None:
         return ranked_fn(ballots)

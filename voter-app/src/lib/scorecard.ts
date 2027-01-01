@@ -25,6 +25,7 @@ import {
   applyTurnout,
   computeRanks,
   computeScores,
+  condorcetWinnerIdx,
   ruleWinnerFromRanks,
   sampleVoters,
   type Dims,
@@ -33,6 +34,8 @@ import {
   type Rule,
   type TurnoutModel,
 } from './playgroundVoting';
+import { bestIndex, bestOther } from './tieLot';
+import { countWithLot, type LotDraw } from './lotDraws';
 import { composeElectorate, type Community } from './playgroundElectorate';
 
 export interface TurnoutConfig {
@@ -131,7 +134,9 @@ export function winnersByRule(
   voters: Pt[],
   cands: NamedPt[],
   rules: readonly Rule[],
-  ballots?: { ranks: number[][]; scores: number[][] }
+  ballots?: { ranks: number[][]; scores: number[][] },
+  // Filled with the draws by lot behind each winner that had one.
+  lots?: Partial<Record<Rule, LotDraw[]>>
 ): Partial<Record<Rule, number>> {
   const m = cands.length;
   const out: Partial<Record<Rule, number>> = {};
@@ -139,8 +144,12 @@ export function winnersByRule(
   const ranks = ballots?.ranks ?? computeRanks(voters, cands);
   const scores = ballots?.scores ?? computeScores(voters, cands);
   const names = cands.map((c) => c.name);
-  for (const r of rules)
-    if (hasFixedWinner(r)) out[r] = ruleWinnerFromRanks(ranks, m, r, scores, names);
+  for (const r of rules) {
+    if (!hasFixedWinner(r)) continue;
+    const { winner, draws } = countWithLot(ranks, m, r, scores, names);
+    out[r] = winner;
+    if (lots && draws.length) lots[r] = draws;
+  }
   return out;
 }
 
@@ -218,33 +227,18 @@ const rateBand = (p: number, n: number): Band => {
   return { mean: p, lo: Math.max(0, p - half), hi: Math.min(1, p + half) };
 };
 
-/** Condorcet winner index from rankings, or -1 if none (cycle/tie). */
-export function condorcetFromRanks(ranks: number[][], m: number): number {
-  for (let a = 0; a < m; a++) {
-    let beatsAll = true;
-    for (let b = 0; b < m && beatsAll; b++) {
-      if (a === b) continue;
-      let av = 0;
-      for (const r of ranks) {
-        if (r.indexOf(a) < r.indexOf(b)) av++;
-      }
-      if (av * 2 <= ranks.length) beatsAll = false;
-    }
-    if (beatsAll) return a;
-  }
-  return -1;
-}
-
 /** Duverger-style compression probe: preferred frontrunner top, other bottom. */
 export function compressRanks(
   ranks: number[][],
-  m: number
+  m: number,
+  names: readonly string[]
 ): { ranks: number[][]; scores: number[][] } {
   // Frontrunners = top-2 by sincere first preferences.
   const firsts: number[] = new Array(m).fill(0);
   for (const r of ranks) firsts[r[0]] += 1;
-  const order = firsts.map((_, i) => i).sort((a, b) => firsts[b] - firsts[a]);
-  const [f1, f2] = [order[0], order[1]];
+  // A tie for a place is drawn by lot over the names, as the two-round runoff draws it.
+  const f1 = bestIndex(firsts, names);
+  const f2 = bestOther(firsts, names, [f1]);
   const out: number[][] = [];
   const scores: number[][] = [];
   for (const r of ranks) {
@@ -292,8 +286,8 @@ export function leaderScorecard(
     ).voters;
     const ranks = computeRanks(voters, candidates);
     const scores = computeScores(voters, candidates);
-    const cw = condorcetFromRanks(ranks, m);
-    const probe = compressRanks(ranks, m);
+    const cw = condorcetWinnerIdx(ranks, m);
+    const probe = compressRanks(ranks, m, names);
 
     // Per-candidate mean utility (= mean score) for welfare/regret.
     const meanU = new Array(m).fill(0);
@@ -420,11 +414,8 @@ export function manipulationProbe(voters: Pt[], cands: NamedPt[], rule: Rule): M
   // Two strongest challengers by first preferences (excluding the winner).
   const firsts: number[] = new Array(m).fill(0);
   for (const r of ranks) firsts[r[0]] += 1;
-  const challengers = firsts
-    .map((_, i) => i)
-    .filter((i) => i !== w)
-    .sort((a, b) => firsts[b] - firsts[a])
-    .slice(0, 2);
+  const c1 = bestOther(firsts, names, [w]);
+  const challengers = [c1, bestOther(firsts, names, [w, c1])];
 
   let best: number | null = null;
   let backfired = false;

@@ -65,6 +65,7 @@ _DECISION_TYPE_BY_TITLE = {
         (llm_schemas.LEADER_COALITION_TURN_JSON_SCHEMA, "coalition_turn"),
         (llm_schemas.STAKEHOLDER_TURN_JSON_SCHEMA, "stakeholder_turn"),
         (llm_schemas.JOURNALIST_TURN_JSON_SCHEMA, "press_journalist"),
+        (llm_schemas.NEWS_TURN_JSON_SCHEMA, "news_journalist"),
     )
 }
 

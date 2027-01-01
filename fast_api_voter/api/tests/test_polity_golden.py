@@ -8,7 +8,15 @@ from typing import Any
 
 import pytest
 
-from api.tests.polity_golden import GOLDEN_MANIFEST, LLM_DECISION_TYPES, compute_manifest, describe_drift
+from api.domain.polity.budget import LINES
+from api.domain.polity.run_polity_simulation import run_simulation
+from api.tests.polity_golden import (
+    GOLDEN_MANIFEST,
+    LLM_DECISION_TYPES,
+    compute_manifest,
+    describe_drift,
+    golden_legislation_config,
+)
 
 
 @pytest.fixture(scope="module")
@@ -35,3 +43,10 @@ def test_the_golden_scenario_exercises_every_llm_decision_type(actual_manifest: 
     assert "unknown_schema" not in requested
     assert set(LLM_DECISION_TYPES) <= requested
     assert set(LLM_DECISION_TYPES) <= journaled
+
+
+def test_the_legislation_scenario_enacts_laws_on_the_issues_a_budget_would_take(tmp_path: Path) -> None:
+    # Without such a law the scenario could not tell a run whose budget is off from one whose lines are closed to bills.
+    journal = run_simulation(golden_legislation_config(tmp_path), run_id="golden")
+    events = [json.loads(line) for line in journal.read_text(encoding="utf-8").splitlines()]
+    assert any(e["event_type"] == "bill_enacted" and set(e["payload"]["dimensions"]) & set(LINES) for e in events)

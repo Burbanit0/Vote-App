@@ -47,9 +47,8 @@ def test_hotelling_ends_in_the_same_place_whatever_order_the_candidates_are_list
     assert _final_positions(CANDS[1:] + CANDS[:1], seed, method) == expected
 
 
-# Two candidates on the very same point tie for every voter. Plurality draws that tie per voter
-# (#665) and approval has none, so both are listing-independent. Borda is not: its ranking is an
-# `argsort`, which breaks the tie by column index (an Open entry in LISTING_ORDER_TIES.md).
+# Two candidates on the very same point tie for every voter. Plurality and Borda draw that tie
+# per voter (#665, #926) and approval has none.
 TWINS = [
     {"name": "Alice", "x": 0.0, "y": 0.0},
     {"name": "Bob", "x": 0.0, "y": 0.0},
@@ -57,7 +56,7 @@ TWINS = [
 ]
 
 
-@pytest.mark.parametrize("method", ["plurality", "approval"])
+@pytest.mark.parametrize("method", ["plurality", "borda", "approval"])
 @pytest.mark.parametrize("seed", range(6))
 def test_hotelling_with_two_candidates_on_one_point_does_not_follow_the_listing(seed, method):
     assert _final_positions(TWINS[::-1], seed, method) == _final_positions(TWINS, seed, method)

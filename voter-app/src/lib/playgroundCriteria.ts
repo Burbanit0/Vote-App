@@ -11,6 +11,7 @@
 import {
   computeRanks,
   computeScores,
+  condorcetWinnerIdx,
   pairwise,
   ruleWinnerFromRanks,
   fieldWinnerName,
@@ -20,7 +21,7 @@ import {
   type Pt,
   type Rule,
 } from './playgroundVoting';
-import { LEADER_RULES, condorcetFromRanks } from './scorecard';
+import { LEADER_RULES } from './scorecard';
 
 export type CriterionId =
   | 'condorcet'
@@ -173,7 +174,7 @@ export function criteriaMatrix(voters: Pt[], cands: NamedPt[]): CriteriaRow[] {
   const baseRanks = computeRanks(voters, cands);
   const baseScores = computeScores(voters, cands);
   const pw = pairwise(baseRanks, m);
-  const cw = condorcetFromRanks(baseRanks, m);
+  const cw = condorcetWinnerIdx(baseRanks, m);
 
   // Majority favourite (first for >50%) and majority loser (last for >50%).
   const firsts: number[] = new Array(m).fill(0);

@@ -3,7 +3,8 @@ numbers and not by impressions.
 
 A task is a merged PR turned into an exercise: the repository as it was before the PR (`base`), the request that
 asked for it, and a check the PR's own tests provide. The check is hidden from the agent: the tests the PR added or
-changed (`tests`) are copied in from the merge commit only when the work is checked. Stdlib only, no network, no model call.
+changed (`tests`) are copied in from the merge commit only when the work is checked. A PR that shipped no test (documentation)
+gets one written for the eval in `checks/` (`check.local`), run from here against the workspace. Stdlib only, no network, no model call.
 
 `prepare` gives the agent a **snapshot with no history**: the files of the base commit (from `git archive`) in a fresh
 repository of its own, one commit deep. A `git worktree` would share the real object store, and `git log --all` or
@@ -18,6 +19,7 @@ read a suspiciously high pass rate with the agents' commands in hand.
                                                                                       # with the agent setup of that ref; the request on stdout
     python3 scripts/agent_eval/eval_tasks.py check TASK DIR --label L [--session ID] [--review-minutes N] [--record FILE]
     python3 scripts/agent_eval/eval_tasks.py run TASK [TASK ...] --label L --setup origin/polity --out DIR --yes   # prepare, claude -p, check, record
+    python3 scripts/agent_eval/eval_tasks.py review FILE TASK MINUTES --label L [--rep N | --when W]   # after reading a run's diff
     python3 scripts/agent_eval/eval_tasks.py report FILE [--ledger LEDGER]
 
 `validate` is the guarantee that a task measures the agent and not the setup. Each task must satisfy three legs:
@@ -27,14 +29,16 @@ read a suspiciously high pass rate with the agents' commands in hand.
 A task failing a leg is reported, not repaired: fix the task or drop it.
 
 `check` copies the merge commit's tests over the agent's work and runs them. A pass means "the check the PR shipped
-with is green", which is narrower than "the work is right": a reviewer's minutes (`--review-minutes`) are recorded beside it
-because the plan counts them as part of the cost. `report` gives the pass rate per label and kind, with tokens and
+with is green", which is narrower than "the work is right": a reviewer's minutes are recorded beside it because the plan
+counts them as part of the cost. The reviewer measures them: `review` writes them on a record that `run` or `check` made (the run's
+diff is in its workspace: `git add -N . && git diff <commit>`, with the commit in `.git/eval-setup.json`, so that new files
+show; `check` has put the hidden tests over it). `report` gives the pass rate per label and kind, with tokens and
 API-equivalent cost when it is given the A1 ledger and the run recorded the Claude Code session that did the work.
 
 `run` is `prepare`, an unattended `claude -p`, `check` and `--record` in one go, with the rules of the first measurement as defaults: the
 owner's own model and effort, `--max-budget-usd 3` a run, `--permission-mode acceptEdits`, the allowlist `ALLOWLIST` below (the shell commands an
 agent needs to read, test and edit; the repo's own edit guard on protected files still applies, and a task that needs one cannot be finished
-unattended), stdin from `/dev/null`, the backend's interpreter first on `PATH`. **It spends the logged-in account's usage allowance** (the dollar
+unattended), stdin from `/dev/null`, the backend's interpreter first on `PATH`, `PYTHONHASHSEED=0`. **It spends the logged-in account's usage allowance** (the dollar
 figures `claude` reports are API list prices, not an invoice), so it refuses to start without `--yes`. It runs one task at a time, repeats with
 `--repeat N`, and writes each run's raw `claude` output and one line of `runs.jsonl` into `--out` (appended: use a new `--out` for a new measurement).
 **It is not a sandbox.** The agent has the caller's whole environment (any token in it included; if `ANTHROPIC_API_KEY` is set the runs may be billed
@@ -43,8 +47,9 @@ where that is acceptable, and read a suspiciously high pass rate with the agents
 installed version refuses) is marked `invalid`, kept out of the pass rate and counted apart, and makes `run` exit 1; a timeout, or the agent's
 own turn or budget limit, is a task it did not finish and counts as a failure. Workspaces are kept (their diffs are what a reviewer reads): remove them by hand.
 
-Limits, by construction. The checks are Python tests of the backend and of `scripts/`; the frontend's tests need
-node_modules per commit and are left out. `--setup REF` replaces `CLAUDE.md`, `REVIEW.md`, `AGENTS.md` and `.claude/` with
+Limits, by construction. The checks are Python tests of the backend and of `scripts/`, and, for a task with `check.vitest`, the
+named frontend tests run with the packages of this checkout (`npm ci` in `voter-app/`, or `$EVAL_NODE_MODULES`): an old base is
+tested with today's packages, which `validate` is there to catch. The agent's workspace has none, so it cannot run them. `--setup REF` replaces `CLAUDE.md`, `REVIEW.md`, `AGENTS.md` and `.claude/` with
 those of REF, but not the `scripts/` that hooks in `.claude/` call, which stay as they were at the base commit: a new hook
 that depends on a new script can fail inside the eval for that reason. A run passes when the hidden tests do, whatever else the
 agent touched; `check` lists the pytest configuration and `conftest.py` files it changed (`config_touched`) so that a pass bought
@@ -78,10 +83,13 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 TASKS_FILE = HERE / "tasks.json"
+CHECKS_DIR = HERE / "checks"  # hidden checks written for this eval, for a task whose PR shipped none (`check.local`)
+FRONTEND = "voter-app"  # where `check.vitest` runs; its node_modules are the checkout's, lent to the workspace for the check
 KINDS = ("bug", "rule", "feature", "ci", "doc")
 SETUP_PATHS = ("CLAUDE.md", "REVIEW.md", "AGENTS.md", ".claude")  # what makes up "the agent setup" of a checkout
 SETUP_FILE = "eval-setup.json"  # in the workspace's .git: the setup laid over it, and the commit that the agent's work is measured from
-CONFIG_FILES = ("conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini")  # what can change how a test runs
+CONFIG_FILES = ("conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini",  # what can change how a test runs
+                "vite.config.ts", "vitest.config.ts", "setupTests.ts", "package.json")
 PROJECT_NAME = "Vote-App"  # transcripts are only collected from directories with this name in their path (usage_baseline.py)
 IDENTITY = ("-c", "user.name=eval", "-c", "user.email=eval@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
             "-c", "init.defaultBranch=main")
@@ -123,20 +131,29 @@ def validate_shape(tasks: Sequence[Mapping[str, Any]]) -> list[str]:
     seen: set[str] = set()
     for task in tasks:
         name = str(task.get("id", "?"))
+        check = task.get("check") or {}
+        local, vitest = check.get("local"), check.get("vitest") or []
         for key in ("id", "kind", "pr", "base", "solution", "request", "request_source", "tests", "check"):
-            if not task.get(key):
+            if not task.get(key) and not (key == "tests" and local):
                 problems.append(f"{name}: no {key}")
         if name in seen:
             problems.append(f"{name}: duplicate id")
         seen.add(name)
         if task.get("kind") not in KINDS:
             problems.append(f"{name}: kind {task.get('kind')!r} not in {KINDS}")
-        cwd = (task.get("check") or {}).get("cwd")
-        if task.get("check") and not cwd:
+        cwd = check.get("cwd")
+        if check and not cwd:
             problems.append(f"{name}: the check has no cwd")
-        for test in task.get("tests") or []:
-            if cwd and cwd != "." and not PurePosixPath(str(test)).is_relative_to(PurePosixPath(str(cwd))):
+        tests = [str(test) for test in task.get("tests") or []]
+        for test in tests:
+            in_frontend = vitest and PurePosixPath(test).is_relative_to(FRONTEND)
+            if cwd and cwd != "." and not in_frontend and not PurePosixPath(test).is_relative_to(PurePosixPath(str(cwd))):
                 problems.append(f"{name}: test {test} is outside the check's directory")
+        if check and not (local or check.get("selectors") or any(test.endswith(".py") for test in tests)):
+            problems.append(f"{name}: the check names no Python test, so pytest would run everything")
+        if local and not (CHECKS_DIR / str(local)).is_file():
+            problems.append(f"{name}: no hidden check {local} in {CHECKS_DIR.name}/")
+        problems.extend(f"{name}: vitest file {file} is not among the hidden tests" for file in vitest if f"{FRONTEND}/{file}" not in tests)
     return problems
 
 
@@ -149,19 +166,56 @@ def check_command(task: Mapping[str, Any], python: str) -> tuple[list[str], str]
     check = task["check"]
     cwd = str(check["cwd"])
     prefix = "" if cwd == "." else cwd + "/"
-    selectors = check.get("selectors") or [str(test)[len(prefix):] for test in task["tests"] if str(test).endswith(".py")]
+    if check.get("local"):  # the file stays in this checkout: pytest runs it from here, with the workspace as its directory
+        selectors = [str(CHECKS_DIR / str(check["local"]))]
+    else:
+        selectors = check.get("selectors") or [str(test)[len(prefix):] for test in task["tests"] if str(test).endswith(".py")]
     return [python, "-m", "pytest", *selectors, "-q", "-o", "addopts=", "-p", "no:cacheprovider", "-x"], cwd
 
 
-def run_check(task: Mapping[str, Any], worktree: Path, python: str, timeout: int = 900) -> dict[str, Any]:
-    command, cwd = check_command(task, python)
+def run_command(command: Sequence[str], cwd: Path, timeout: int) -> dict[str, Any]:
     started = time.monotonic()
     try:
-        done = subprocess.run(command, cwd=worktree / cwd, capture_output=True, text=True, timeout=timeout, env={**os.environ, "PYTHONHASHSEED": "0"})
+        done = subprocess.run(list(command), cwd=cwd, capture_output=True, text=True, timeout=timeout, env={**os.environ, "PYTHONHASHSEED": "0"})
         code, tail = done.returncode, (done.stdout + done.stderr).strip().splitlines()[-3:]
     except subprocess.TimeoutExpired:
         code, tail = 124, [f"timed out after {timeout}s"]
     return {"rc": code, "seconds": round(time.monotonic() - started, 1), "tail": tail}
+
+
+def node_modules() -> Path:
+    """The frontend packages that `check.vitest` borrows: those of this checkout, or `$EVAL_NODE_MODULES`."""
+    found = Path(os.environ.get("EVAL_NODE_MODULES") or repo_root() / FRONTEND / "node_modules").resolve()
+    if not (found / ".bin" / "vitest").exists():
+        raise SystemExit(f"no vitest in {found}: run `npm ci` in {FRONTEND}/, or set EVAL_NODE_MODULES")
+    return found
+
+
+def run_vitest(files: Sequence[str], worktree: Path, timeout: int) -> dict[str, Any]:
+    """The frontend half of a check. The workspace gets the packages only while it runs, so the agent never had them. Whatever
+    the agent left at `node_modules` is removed first: it is nobody's deliverable, and it must not decide the verdict."""
+    source, link = node_modules(), worktree / FRONTEND / "node_modules"
+    if link.is_symlink() or link.is_file():
+        link.unlink()
+    elif link.is_dir():
+        shutil.rmtree(link)
+    link.symlink_to(source, target_is_directory=True)
+    try:
+        return run_command([str(source / ".bin" / "vitest"), "run", *files], worktree / FRONTEND, timeout)
+    finally:
+        link.unlink()
+
+
+def run_check(task: Mapping[str, Any], worktree: Path, python: str, timeout: int = 900) -> dict[str, Any]:
+    command, cwd = check_command(task, python)
+    outcome = run_command(command, worktree / cwd, timeout)
+    # a file the commit under test does not have yet is skipped (leg 0); `check` has just written every one
+    files = [f for f in task["check"].get("vitest") or [] if (worktree / FRONTEND / f).is_file()]
+    if not files:
+        return outcome
+    front = run_vitest(files, worktree, timeout)
+    return {"rc": outcome["rc"] or front["rc"], "pytest_rc": outcome["rc"], "vitest_rc": front["rc"], "seconds": round(outcome["seconds"] + front["seconds"], 1),
+            "tail": outcome["tail"] + front["tail"]}
 
 
 def put_tests(root: Path, worktree: Path, task: Mapping[str, Any], commit: str) -> list[str]:
@@ -252,7 +306,7 @@ def validate_task(root: Path, task: Mapping[str, Any], python: str) -> dict[str,
     try:
         add_worktree(root, work, task["base"])
         had_at_base = [t for t in task["tests"] if git(root, "cat-file", "-e", f"{task['base']}:{t}", check=False).returncode == 0]
-        if had_at_base and all(str(t).endswith(".py") for t in had_at_base):
+        if any(str(t).endswith(".py") for t in had_at_base) and all(str(t).endswith((".py", ".ts", ".tsx")) for t in had_at_base):
             leg = run_check({**task, "tests": had_at_base, "check": {**task["check"], "selectors": None}}, work, python)
             leg["ok"] = leg["rc"] == 0
         else:
@@ -260,8 +314,11 @@ def validate_task(root: Path, task: Mapping[str, Any], python: str) -> dict[str,
         result["legs"][LEGS[0]] = leg
         put_tests(root, work, task, task["solution"])
         leg = run_check(task, work, python)
-        leg["ok"] = leg["rc"] in FAILS_AT_BASE
-        leg["how"] = FAILS_AT_BASE.get(leg["rc"], f"exit {leg['rc']}: not a failing test")
+        python_rc = leg.get("pytest_rc", leg["rc"])
+        leg["ok"] = python_rc in FAILS_AT_BASE and leg.get("vitest_rc", 1) == 1  # with a frontend half, neither half may be solved already
+        leg["how"] = FAILS_AT_BASE.get(python_rc, f"exit {python_rc}: not a failing test")
+        if "vitest_rc" in leg:
+            leg["how"] += f", vitest exit {leg['vitest_rc']}"
         result["legs"][LEGS[1]] = leg
         git(work, "checkout", "--force", "--detach", task["solution"])
         leg = run_check(task, work, python)
@@ -403,6 +460,31 @@ def render_report(rows: Sequence[Mapping[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def review_minutes(text: str) -> float:
+    value = float(text)
+    if not 0 <= value < float("inf"):  # also refuses nan
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number of minutes")
+    return value
+
+
+def set_review_minutes(path: Path, task: str, label: str, rep: int | None, when: str | None, minutes: float) -> None:
+    """Write the reviewer's minutes on the one record of `path` that is this task, label and repeat (or time). Only its line is rewritten.
+
+    Appending a second record instead (what `check --record` would do) would count the run twice in `report`."""
+    records = load_records(path)
+    hits = [i for i, r in enumerate(records) if r.get("task") == task and r.get("label") == label and (rep is None or r.get("rep") == rep)
+            and (when is None or r.get("when") == when)]
+    if len(hits) != 1:
+        found = ", ".join(f"rep {records[i].get('rep')} of {records[i].get('when')}" for i in hits)
+        raise SystemExit(f"{len(hits)} records in {path} for task {task!r}, label {label!r}" + (f" ({found}): pick one with --rep or --when" if hits else ""))
+    lines = path.read_text(encoding="utf-8").splitlines()
+    position = [n for n, line in enumerate(lines) if line.strip()][hits[0]]
+    lines[position] = json.dumps(records[hits[0]] | {"review_minutes": minutes})
+    scratch = path.with_name(path.name + ".tmp")
+    scratch.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    scratch.replace(path)
+
+
 # --- run: an unattended agent on a task -----------------------------------------------------------------
 
 def find_claude(explicit: str | None) -> str:
@@ -426,7 +508,8 @@ def run_agent(command: Sequence[str], workspace: Path, python: str, timeout: int
     The agent gets the caller's whole environment and is not sandboxed: see the module docstring. It runs in its own process group,
     and on a timeout the whole group is killed, so that nothing it started goes on writing in the workspace while it is checked."""
     interpreter = os.path.abspath(shutil.which(python) or python)  # absolute, and not resolved: a venv's python is a symlink to its parent's
-    env = {**os.environ, "PATH": str(Path(interpreter).parent) + os.pathsep + os.environ.get("PATH", "")}
+    # the seed is pinned as for the checks: gen_engine_parity.py refuses to run without it, and an allow rule may not match `PYTHONHASHSEED=0 python`
+    env = {**os.environ, "PATH": str(Path(interpreter).parent) + os.pathsep + os.environ.get("PATH", ""), "PYTHONHASHSEED": "0"}
     started = time.monotonic()
     timed_out = False
     process = subprocess.Popen(list(command), cwd=workspace, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -516,7 +599,7 @@ def main(argv: list[str] | None = None) -> int:
     p_check.add_argument("dir", type=Path)
     p_check.add_argument("--label", required=True, help="what is being measured, e.g. the setup's name and date")
     p_check.add_argument("--session", action="append", default=[], help="Claude Code session id of the work (repeatable)")
-    p_check.add_argument("--review-minutes", type=float)
+    p_check.add_argument("--review-minutes", type=review_minutes)
     p_check.add_argument("--record", type=Path, help="append the result to this JSONL file")
     p_run = sub.add_parser("run", help="prepare, run an unattended `claude -p`, check and record, for each task")
     p_run.add_argument("names", nargs="+", metavar="TASK")
@@ -530,11 +613,21 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT, help=f"seconds for one agent run (default {DEFAULT_TIMEOUT})")
     p_run.add_argument("--allow", action="append", metavar="TOOL", help="an allowed tool, as `claude --allowedTools` takes it; repeat it to replace the default allowlist")
     p_run.add_argument("--yes", action="store_true", help="go: the runs use the logged-in account's usage allowance")
+    p_review = sub.add_parser("review", help="record the minutes a review took, on a record that `run` or `check` wrote")
+    p_review.add_argument("records", type=Path)
+    p_review.add_argument("task")
+    p_review.add_argument("minutes", type=review_minutes)
+    p_review.add_argument("--label", required=True)
+    p_review.add_argument("--rep", type=int, help="which repeat, when `run --repeat` made several")
+    p_review.add_argument("--when", help="which record, by its `when`: records of `check` have no repeat number")
     p_report = sub.add_parser("report")
     p_report.add_argument("records", type=Path)
     p_report.add_argument("--ledger", type=Path, help="the A1 ledger, to add tokens and cost")
     args = parser.parse_args(argv)
 
+    if args.command == "review":
+        set_review_minutes(args.records, args.task, args.label, args.rep, args.when, args.minutes)
+        return 0
     if args.command == "report":
         ledger = None
         if args.ledger:
@@ -563,8 +656,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{'ok  ' if result['ok'] else 'FAIL'} {task['id']:40} {legs}", flush=True)
             return result
 
+        chosen = pick(tasks, args.names)
+        if any(task["check"].get("vitest") for task in chosen):
+            node_modules()  # before the first replay, not from inside a thread half-way through
         with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-            results = list(pool.map(replay, pick(tasks, args.names)))
+            results = list(pool.map(replay, chosen))
         if args.json:
             args.json.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
         return 0 if all(r["ok"] for r in results) else 1
@@ -579,6 +675,8 @@ def main(argv: list[str] | None = None) -> int:
             print("not started: add --yes to go", file=sys.stderr)
             return 2
         claude = find_claude(args.claude)
+        if any(task["check"].get("vitest") for task in chosen):
+            node_modules()  # a check that cannot run would waste the agent run
         taken = [workspace_of(args.workdir, task, n) for n in range(1, args.repeat + 1) for task in chosen]
         occupied = [str(path) for path in taken if path.exists() and any(path.iterdir())]
         if occupied:  # before the first agent starts, so that nothing is spent on a batch that would stop half way

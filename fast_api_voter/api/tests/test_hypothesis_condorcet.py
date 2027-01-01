@@ -14,10 +14,18 @@ than reimplementing pairwise-majority counting here.
 from hypothesis import assume, given, settings, strategies as st
 
 from api.engine.utils.simulation_ranked_utils import (
+    get_benham_winner,
+    get_black_winner,
     get_condorcet_winner,
     get_copeland_winner,
+    get_kemeny_young_winner,
     get_minimax_winner,
+    get_ranked_pairs_winner,
+    get_raynaud_winner,
+    get_river_winner,
     get_schulze_winner,
+    get_smith_irv_winner,
+    get_split_cycle_winner,
 )
 
 _CANDIDATES = ["A", "B", "C", "D"]
@@ -36,3 +44,37 @@ def test_condorcet_winner_is_elected_by_schulze_copeland_and_minimax(votes: list
     assert get_schulze_winner(votes) == condorcet_winner
     assert get_copeland_winner(votes) == condorcet_winner
     assert get_minimax_winner(votes) == condorcet_winner
+
+
+# A ballot may stop early: what it leaves out is below what it ranks, and it has no say
+# between two candidates it leaves out (docs/spec/truncated-ballots.md).
+_truncated_profiles = st.lists(
+    st.tuples(st.permutations(_CANDIDATES), st.integers(1, len(_CANDIDATES))).map(
+        lambda ballot: ballot[0][: ballot[1]]
+    ),
+    min_size=3,
+    max_size=12,
+)
+
+
+@settings(max_examples=300, deadline=None)
+@given(_truncated_profiles)
+def test_every_condorcet_method_elects_the_condorcet_winner_of_short_ballots(
+    votes: list[list[str]],
+) -> None:
+    condorcet_winner = get_condorcet_winner(votes)
+    assume(condorcet_winner is not None)
+    for rule in (
+        get_copeland_winner,
+        get_minimax_winner,
+        get_schulze_winner,
+        get_ranked_pairs_winner,
+        get_river_winner,
+        get_kemeny_young_winner,
+        get_raynaud_winner,
+        get_black_winner,
+        get_benham_winner,
+        get_smith_irv_winner,
+        get_split_cycle_winner,
+    ):
+        assert rule(votes) == condorcet_winner, rule.__name__

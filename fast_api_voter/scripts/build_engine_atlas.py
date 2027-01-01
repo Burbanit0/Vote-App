@@ -50,10 +50,12 @@ import numpy as np
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
+from api.domain.polity.atlas_flow import act_name, summary  # noqa: E402
 from api.domain.polity.config import SocialGraphConfig  # noqa: E402
 from api.domain.polity.events import INSTITUTIONAL_EVENT_TYPES  # noqa: E402
 from api.domain.polity.run_catalog import DEFAULT_RUN_ROOT, parse_roots  # noqa: E402
 from api.domain.polity.run_projection import _pca  # noqa: E402
+from api.domain.polity.run_polity_simulation import TICK_PHASES  # noqa: E402
 from api.domain.polity.run_registry import discover_runs, run_record  # noqa: E402
 from api.domain.polity.social_graph import generate_social_graph  # noqa: E402
 
@@ -62,13 +64,6 @@ CONTENT = ATLAS_DIR / "content.json"
 TEMPLATE = ATLAS_DIR / "template.html"
 CROWD = ATLAS_DIR / "crowd.html"
 CROWD_SLOT = "<!--CROWD-->"
-ACTS = {0: "nothing", 1: "sign", 2: "launch", 3: "mobilise", 4: "wait for election"}
-
-
-def act_name(act: Any) -> str:
-    return ACTS.get(act, str(act)) if isinstance(act, int) else str(act)
-
-
 # ── code references ───────────────────────────────────────────────────────
 
 
@@ -139,147 +134,6 @@ def _json(path: Path) -> dict[str, Any] | None:
         return None
     loaded: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return loaded
-
-
-def summary(event: dict[str, Any]) -> str:
-    """One line a person can read for one journaled event."""
-    p, kind, cid = (
-        event.get("payload") or {},
-        event["event_type"],
-        event.get("citizen_id"),
-    )
-    who = f"citizen {cid}" if cid is not None else "the polity"
-    lines = {
-        "pressure_action": lambda: (
-            f"{who}: {act_name(p.get('act'))} (motif {event.get('motif')})"
-        ),
-        "elected": lambda: (
-            f"citizen {cid} elected {p.get('office')}"
-            + (
-                f" ({p['abstained']} abstained)"
-                if p.get("abstained") is not None
-                else ""
-            )
-        ),
-        "vote_cast": lambda: (
-            f"{who} votes "
-            + (
-                "blank"
-                if p.get("blank")
-                else "ranking " + " > ".join(map(str, p.get("ranking", [])[:5]))
-            )
-        ),
-        "candidacy_considered": lambda: (
-            f"{who} {'declares' if p.get('outcome') else 'declines'} (motif {event.get('motif')})"
-        ),
-        "forum_post": lambda: (
-            f"{who} posts; party move: {p.get('party_move') or 'none'}"
-            + (
-                f"; mind shifts on issue {p['shift_issue']}"
-                if p.get("shift_issue") not in (-1, None)
-                else ""
-            )
-        ),
-        "citizen_replaced": lambda: (
-            f"{who} replaced by a newcomer (party {p.get('party_id')}, views from a circle of {p.get('circle')})"
-        ),
-        "ties_rewired": lambda: f"{p.get('moved')} of {p.get('ties')} ties moved; tied citizens' views {p.get('mean_gap'):.2f} apart on average",
-        "party_repositioned": lambda: (
-            f"party {p.get('party_id')} " + (f"moved its platform {p.get('shift', 0):.3f}" if p.get("shift") else "kept its platform")
-            + f" ({p.get('rule')}, poll share {p.get('share', 0):.2f})"
-        ),
-        "party_founded": lambda: f"party {p.get('party_id')} founded ({_members(p)})",
-        "party_dissolved": lambda: (
-            f"party {p.get('party_id')} dissolved ({_members(p)})"
-        ),
-        "chamber_deliberation": lambda: (
-            f"chamber member {cid}: motif {event.get('motif')} (deviation {p.get('chamber_deviation', 0):.2f})"
-        ),
-        "coalition_formed": lambda: (
-            f"coalition of parties {', '.join(map(str, p.get('coalition', [])))}"
-            + (
-                f" after {p['rounds_used']} rounds"
-                if p.get("rounds_used") is not None
-                else ""
-            )
-        ),
-        "coalition_decision": lambda: (
-            f"party {p.get('party_id')} {'joins' if p.get('action') == 1 else 'stays out of'} party {p.get('initiator')}'s coalition"
-            + (f" (round {p['round']})" if p.get("round") is not None else "")
-            + (
-                f", answered by its leader, citizen {p['leader']}"
-                if p.get("leader") is not None
-                else ""
-            )
-        ),
-        "legislative_result": lambda: (
-            "legislature: "
-            + ", ".join(f"party {k} {v} seats" for k, v in _top_seats(p))
-        ),
-        "bill_proposed": lambda: (
-            f"bill {p.get('bill_id')} proposed by party {p.get('proposer')} on issues {p.get('dimensions')}"
-        ),
-        "bill_voted": lambda: (
-            f"bill {p.get('bill_id')} {'passes' if p.get('passed') else 'fails'}: {p.get('yes_seats')} yes / {p.get('no_seats')} no"
-        ),
-        "amendment_proposed": lambda: (
-            f"amendment proposed on {p.get('article')} (now {p.get('old')})"
-        ),
-        "amendment_resolved": lambda: (
-            f"amendment on {p.get('article')} {'ratified' if p.get('ratified') else 'rejected'}: {p.get('yes')}/{p.get('members')} yes"
-        ),
-        "constitution_amended": lambda: (
-            f"constitution v{p.get('version')}: {p.get('article')} {p.get('old')} -> {p.get('new')}"
-        ),
-        "confidence_vote_triggered": lambda: (
-            f"confidence vote on the {p.get('office')}: "
-            + (
-                "legitimacy fell below the floor"
-                if p.get("cause") == "legitimacy_floor"
-                else f"petition reached {p.get('signed_ratio', 0):.0%}"
-            )
-        ),
-        "confidence_vote_result": lambda: (
-            f"confidence vote: {p.get('keep')}/{p.get('ballots')} keep, {'retained' if p.get('retained') else 'recalled'}"
-        ),
-        "campaign_run": lambda: (
-            f"nominee {cid} campaigns on issue {p.get('issue')} to the {p.get('audience')} ({p.get('citizens')} citizens moved)"
-        ),
-        "agent_turn": lambda: (
-            f"{p.get('role', 'agent')} {cid}'s turn"
-            + (
-                f": “{(p.get('note_to_self') or '')[:90]}”"
-                if p.get("note_to_self")
-                else ""
-            )
-        ),
-        "amendment_vote": lambda: (
-            f"chamber member {cid} votes {p.get('vote', '?')} on {p.get('article')}"
-        ),
-        "sortition_rotation": lambda: (
-            f"chamber reseated: {len(p.get('seated', []))} members drawn by lot"
-        ),
-        "legitimacy_updated": lambda: (
-            f"legitimacy of the {p.get('office')}: {p.get('legitimacy', 0):.2f}"
-        ),
-    }
-    if kind in ("petition_launched", "petition_signed", "petition_expired"):
-        return f"{kind.replace('_', ' ')} against citizen {p.get('target', cid)}: {p.get('signed_ratio', 0):.0%} signed"
-    if kind in lines:
-        return str(lines[kind]())
-    return str(kind).replace("_", " ") + (f" ({who})" if cid is not None else "")
-
-
-def _members(payload: dict[str, Any]) -> str:
-    n = payload.get("members")
-    return f"{n} member{'' if n == 1 else 's'}"
-
-
-def _top_seats(payload: dict[str, Any]) -> list[tuple[int, int]]:
-    return sorted(
-        ((int(k), v) for k, v in (payload.get("seats") or {}).items()),
-        key=lambda kv: -kv[1],
-    )[:4]
 
 
 def _series(
@@ -557,8 +411,10 @@ def render_page(replay: dict[str, Any] | None) -> str:
         "institutional": sorted(INSTITUTIONAL_EVENT_TYPES),
     }
     page = TEMPLATE.read_text(encoding="utf-8")
+    phases = str(len(TICK_PHASES))  # the text says {phases}, so that it never goes stale
+    page = page.replace("{phases}", phases)
     for slot, text in (
-        ("/*ATLAS_DATA*/{}", _embed(content)),
+        ("/*ATLAS_DATA*/{}", _embed(content).replace("{phases}", phases)),
         ("/*REPLAY_DATA*/{}", _embed(replay)),
         (CROWD_SLOT, CROWD.read_text(encoding="utf-8")),
     ):
@@ -639,38 +495,42 @@ class RunIndex:
         self.lock = threading.Lock()
         """One rebuild at a time: request threads share the cache and the crowd state."""
 
+    def found(self) -> list[tuple[str, str, str, Path, dict[str, Any]]]:
+        """(key, root, relative path, run dir, registry record) per run. The admin page overrides it with the
+        explorer's catalog, for its keys and its refusal of files outside its folders."""
+        return [
+            (f"{i}:{run_dir.relative_to(root).as_posix()}", str(root), run_dir.relative_to(root).as_posix(), run_dir,
+             run_record(run_dir))
+            for i, root in enumerate(self.roots)
+            for run_dir in discover_runs([root])
+        ]
+
     def listing(self) -> list[dict[str, Any]]:
         runs, dirs = [], {}
-        for i, root in enumerate(self.roots):
-            for run_dir in discover_runs([root]):
-                key = f"{i}:{run_dir.relative_to(root).as_posix()}"
-                dirs[key] = run_dir
-                record, written = run_record(run_dir), _written(run_dir)
-                progress = _json(run_dir / "progress.json") or {}
-                reached, planned = (
-                    record.get("ticks_reached"),
-                    record.get("ticks_planned"),
-                )
-                runs.append(
-                    {
-                        "key": key,
-                        "root": str(root),
-                        "path": key.split(":", 1)[1],
-                        "run_id": record["run_id"],
-                        "status": run_status(record, progress, written),
-                        "ticks_reached": reached,
-                        "ticks_planned": planned,
-                        "engine": record.get("engine"),
-                        "model": record.get("model"),
-                        "population": record.get("population"),
-                        "years": record.get("years"),
-                        "seed": record.get("seed"),
-                        "mtime": written,
-                        "stamp": _stamp(run_dir),
-                        "eta": progress.get("eta_timestamp"),
-                        "tick_in_progress": progress.get("tick_in_progress"),
-                    }
-                )
+        for key, root, path, run_dir, record in self.found():
+            dirs[key] = run_dir
+            written = _written(run_dir)
+            progress = _json(run_dir / "progress.json") or {}
+            runs.append(
+                {
+                    "key": key,
+                    "root": root,
+                    "path": path,
+                    "run_id": record["run_id"],
+                    "status": run_status(record, progress, written),
+                    "ticks_reached": record.get("ticks_reached"),
+                    "ticks_planned": record.get("ticks_planned"),
+                    "engine": record.get("engine"),
+                    "model": record.get("model"),
+                    "population": record.get("population"),
+                    "years": record.get("years"),
+                    "seed": record.get("seed"),
+                    "mtime": written,
+                    "stamp": _stamp(run_dir),
+                    "eta": progress.get("eta_timestamp"),
+                    "tick_in_progress": progress.get("tick_in_progress"),
+                }
+            )
         self.dirs = dirs
         return sorted(runs, key=lambda r: -r["mtime"])
 

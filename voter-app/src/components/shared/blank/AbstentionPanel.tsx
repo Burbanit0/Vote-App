@@ -32,6 +32,8 @@ import type { AbstentionRequest } from '../../../api';
 import { numericTooltipFormatter } from '@/lib/rechartsFormatters';
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
 import { colorByName, LAB_PALETTE } from '@/lib/palette';
+import LotDraws from '../../playground/LotDraws';
+import type { LotDraw } from '../../../lib/lotDraws';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -49,6 +51,7 @@ interface RoundResult {
   turnout: number;
   vote_shares: Record<string, number>;
   winner_fptp: string;
+  lot_draws?: LotDraw[];
   winner_condorcet: string | null;
   abstention_map: VoterSnap[];
 }
@@ -370,6 +373,15 @@ const AbstentionPanel: React.FC = () => {
             )}
           </div>
 
+          {/* The band's two winners, when a lot drew them (first and last round). */}
+          <div className="mb-2 text-center text-xs">
+            <LotDraws draws={data.rounds[0]?.lot_draws} suffix={t('abstention.sincere')} />
+            <LotDraws
+              draws={data.rounds[data.rounds.length - 1]?.lot_draws}
+              suffix={t('abstention.withAbstention')}
+            />
+          </div>
+
           <Row className="g-3">
             {/* Left: ideology map */}
             <Col xs={12} lg={6}>
@@ -440,6 +452,11 @@ const AbstentionPanel: React.FC = () => {
                     {t('abstention.abstained')}
                   </span>
                 </div>
+                {/* A middle round's badge (the first and last are said under the band). Last in the
+                    box, so playing the rounds does not move the map. */}
+                {round > 0 && round < data.rounds.length - 1 && (
+                  <LotDraws draws={snapshot?.lot_draws} className="m-0 mt-1 text-xs" />
+                )}
               </div>
             </Col>
 

@@ -284,6 +284,11 @@ export const Votes: React.FC<{ entry: PolityRecordEntry }> = ({ entry }) => {
               </div>
             );
           })}
+          {entry.overridden && (
+            <p data-testid="record-overridden" className="font-bold">
+              {t('record.overridden')}
+            </p>
+          )}
         </section>
       )}
       {entry.review && <TallyBar title={t('record.review')} tally={entry.review} />}

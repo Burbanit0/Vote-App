@@ -15,6 +15,7 @@ function trace(overrides: Partial<VoteTrace['frames'][number]> = {}): VoteTrace 
     family: 'count',
     rule: 'plurality',
     winner: 0,
+    draws: [],
     unitKey: 'canvas.zAxis',
     sampleSize: 100,
     frames: [

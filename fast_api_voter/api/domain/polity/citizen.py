@@ -16,6 +16,7 @@ from enum import Enum
 import numpy as np
 
 from api.domain.polity.config import CitizensConfig
+from api.domain.polity.press_story import NewsStory
 
 
 ACTIVE, DISENGAGED, EXITED = "active", "disengaged", "exited"
@@ -69,6 +70,9 @@ class Citizen:
     # rule for a successor). mandates_served itself stays every presidency won, which is what "a former
     # officeholder" reads (declare_candidacy's keep_record).
     short_terms: int = 0
+    # ADR-049: whether their last presidential win came from outside a party nomination; cleared when a recall
+    # calls a snap election.
+    won_as_outsider: bool = False
     pledged_platform: tuple[float, ...] | None = None
     revealed_position: tuple[float, ...] | None = None
     # v4 Lot 2: same "add now to avoid a schema migration later" precedent as the
@@ -109,6 +113,12 @@ class Citizen:
     press_figure: float | None = None
     """ADR-046 step 5c: the gap of the story the journalist last ran about this president, which stands until the next one:
     the ballot, the approval and the briefings read it. None unless `vote.press_journalist` is on, and cleared at seating."""
+    press_news: NewsStory | None = None
+    """The story the scripted editor last ran while this president sat (`vote.press_editor`), which stands until the next one:
+    the winner of an election takes it over."""
+    own_priorities: tuple[float, ...] | None = None
+    """A press reader's own issue weights while a story has them weigh its issues more (`vote.press_attention`); None when
+    `issue_priorities` are their own."""
     # v5 Lot 3 (§8): citizen-level, NOT officeholder-scoped -- unlike
     # street_pressure/legitimacy_capital/petition state, a citizen's own
     # residual awareness of a scandal or economic shock has no natural
@@ -181,6 +191,14 @@ _FACTOR_STRUCTURE_FACTOR_STD = 1.0
 _FACTOR_STRUCTURE_LOADING_STD = 1.0
 _FACTOR_STRUCTURE_NOISE_STD = 0.3
 
+# citizens.orient_issues (ADR-055). Which ends go together is the owner's choice (30 December 2026), not a measured
+# fact. One entry per latent axis, economy then society: issue number (agents.ISSUES) -> +1 when its high end belongs
+# to the group, -1 when its low end does. Regions (12) and direct democracy (19) are in neither: they stay as drawn.
+ISSUE_DIRECTIONS: tuple[dict[int, int], dict[int, int]] = (
+    {0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 9: 1, 10: 1, 11: 1, 17: 1, 18: 1},
+    {5: 1, 6: -1, 7: 1, 8: 1, 13: 1, 14: -1, 15: -1, 16: 1},
+)
+
 
 @dataclass(frozen=True)
 class LatentStructure:
@@ -203,10 +221,22 @@ class LatentStructure:
         return result
 
 
-def _generate_latent_structure(rng: np.random.Generator, n: int, k: int) -> LatentStructure:
+def _orient(loadings: np.ndarray) -> None:
+    """Put the larger of each grouped issue's two drawn loadings on its group's axis, pointing to the group's end, and
+    the smaller one, sign as drawn, on the other. No magnitude changes, and two issues of one group are then within 90
+    degrees of each other: whatever the seed, their latent correlation is never negative."""
+    for axis, directions in enumerate(ISSUE_DIRECTIONS):
+        for issue, direction in directions.items():
+            small, big = sorted(loadings[issue], key=abs)
+            loadings[issue, axis], loadings[issue, 1 - axis] = direction * abs(big), small
+
+
+def _generate_latent_structure(rng: np.random.Generator, n: int, k: int, orient: bool) -> LatentStructure:
     loadings = rng.normal(0.0, _FACTOR_STRUCTURE_LOADING_STD, size=(k, _FACTOR_STRUCTURE_N_FACTORS))
     factors = rng.normal(0.0, _FACTOR_STRUCTURE_FACTOR_STD, size=(n, _FACTOR_STRUCTURE_N_FACTORS))
     noise = rng.normal(0.0, _FACTOR_STRUCTURE_NOISE_STD, size=(n, k))
+    if orient:  # after every draw, so the stream is the same either way
+        _orient(loadings)
     return LatentStructure(loadings=loadings, anchors=factors, residuals=noise)
 
 
@@ -215,10 +245,12 @@ def latent_structure(config: CitizensConfig, population_size: int, seed: int) ->
     seed: generate_population draws it first, so a fresh generator reproduces it exactly."""
     if config.position_dist != "factor_structure":
         raise ValueError(f"citizens.position_dist {config.position_dist!r} has no latent structure")
-    return _generate_latent_structure(np.random.default_rng(seed), population_size, config.issue_count)
+    return _generate_latent_structure(
+        np.random.default_rng(seed), population_size, config.issue_count, config.orient_issues,
+    )
 
 
-def _generate_factor_structure_positions(rng: np.random.Generator, n: int, k: int) -> np.ndarray:
+def _generate_factor_structure_positions(rng: np.random.Generator, n: int, k: int, orient: bool = False) -> np.ndarray:
     """Low-rank factor model, sigmoid-squashed into (0, 1): position(i, j) =
     sigmoid(factors(i) . loadings(j) + noise(i, j)). loadings are drawn once
     per population (shared structure every citizen's positions are built
@@ -231,7 +263,7 @@ def _generate_factor_structure_positions(rng: np.random.Generator, n: int, k: in
     not artificially collapsed into a false consensus). Sigmoid, not clipping:
     compresses smoothly into the open interval, no artificial mass exactly at
     0 or 1 the way clipping a Gaussian would produce."""
-    structure = _generate_latent_structure(rng, n, k)
+    structure = _generate_latent_structure(rng, n, k, orient)
     return structure.positions(structure.anchors)
 
 
@@ -259,7 +291,7 @@ def generate_population(config: CitizensConfig, population_size: int, seed: int)
     if config.position_dist == "uniform":
         positions = rng.uniform(0.0, 1.0, size=(n, k))
     else:
-        positions = _generate_factor_structure_positions(rng, n, k)
+        positions = _generate_factor_structure_positions(rng, n, k, config.orient_issues)
     priorities = rng.dirichlet(np.ones(k), size=n)
     blank_a, blank_b = _parse_beta_params(config.blank_threshold_dist)
     blank_thresholds = rng.beta(blank_a, blank_b, size=n)

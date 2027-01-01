@@ -51,6 +51,7 @@ const LEGEND = [
   ['amended', ['amended']],
   ['amendment', ['amendment']],
   ['party', ['party']],
+  ['bankrupt', ['bankrupt']],
   ['other', ['scandal', 'shock', 'rotation', 'other']],
 ] as const;
 
@@ -124,6 +125,8 @@ const GlyphShape: React.FC<{ glyph: Pick<Glyph, 'x' | 'y' | 'kind'> }> = ({ glyp
           strokeWidth={1.5}
         />
       );
+    case 'bankrupt':
+      return <rect x={x - 5} y={y - 5} width={10} height={10} className="fill-red-700" />;
     default:
       return <rect x={x - 1} y={y - 5} width={2} height={10} className="fill-muted-foreground" />;
   }

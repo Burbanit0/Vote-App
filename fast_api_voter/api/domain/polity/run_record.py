@@ -4,7 +4,7 @@ links between them that the journal itself holds.
 
 One entry can gather several events: a bill's proposal, readings, review and fate are one entry, an amendment's
 proposal, ballots and result another. Two entries are linked only by something recorded (the same turn, the same bill,
-an issue the bill moves, the petition a vote answered), so a link says that they belong together, never that one
+an issue the bill moves, the petition a vote answered, the bill a story is about), so a link says that they belong together, never that one
 caused the other.
 
 A text a run did not journal stays None. A rule run has laws, petitions and coalitions but no words.
@@ -17,7 +17,7 @@ from typing import Any, Literal
 
 Kind = Literal[
     "pledge", "campaign", "speech", "law", "coalition", "amendment", "petition", "confidence_vote", "recall",
-    "extra_legal", "post", "turn", "message", "election", "assembly", "scandal", "shock",
+    "extra_legal", "post", "turn", "message", "election", "assembly", "scandal", "shock", "story",
 ]
 Outcome = Literal[
     "enacted", "rejected", "blocked", "suspended", "pending", "formed", "failed", "ruptured", "ratified", "expired",
@@ -26,8 +26,12 @@ Outcome = Literal[
 ]
 Reason = Literal[
     "same_turn", "pledged_issue", "same_issue", "coalition_vote", "broke_coalition", "petition_vote", "removed",
-    "vacancy", "conversation", "elected", "seated",
+    "vacancy", "conversation", "elected", "seated", "told",
 ]
+Topic = Literal["bill", "pledge", "scandal", "petition", "rupture", "confidence_vote"]
+"""What a newspaper story is about (press_story.py, newsroom.py)."""
+StoryNote = Literal["one_story", "no_answer", "no_news"]
+"""Why the model journalist's story has no headline of its own."""
 Value = int | float | str | bool | None
 Event = Mapping[str, Any]
 
@@ -88,6 +92,20 @@ class PollShare:
     share: float
 
 
+@dataclass(frozen=True)
+class Story:
+    """What the newspaper ran in one quarter (ADR-046); its headline, when a model wrote one, is the entry's words."""
+
+    topic: Topic
+    issues: tuple[int, ...]
+    story_tick: int
+    """When what it tells happened."""
+    note: StoryNote | None = None
+    moved: int | None = None
+    """Readers whose views it moved toward its bill; journaled the first time a bill runs, None otherwise."""
+    readers: int | None = None
+
+
 @dataclass
 class Entry:
     id: int
@@ -107,6 +125,8 @@ class Entry:
     positions: tuple[float, ...] = ()
     moves: tuple[IssueMove, ...] = ()
     readings: list[BillReading] = field(default_factory=list)
+    overridden: bool = False
+    """A law the president would have blocked, carried past them by the assembly (ADR-048)."""
     review: Tally | None = None
     seats: tuple[Seats, ...] = ()
     coalition: tuple[int, ...] = ()
@@ -124,6 +144,7 @@ class Entry:
     poll: tuple[PollShare, ...] = ()
     """The vote intentions the nominees campaigned on, highest first."""
     magnitude: float | None = None
+    story: Story | None = None
 
 
 @dataclass(frozen=True)
@@ -183,6 +204,7 @@ class _Builder:
         self._recall: Entry | None = None
         self._election: Entry | None = None
         self._assembly: Entry | None = None
+        self._news: Entry | None = None
         self._poll: tuple[int, tuple[PollShare, ...]] | None = None
         self._messages: dict[frozenset[int], Entry] = {}
         self._same_turn: list[tuple[Entry, int]] = []
@@ -249,12 +271,36 @@ class _Builder:
         entry = self._add(event, "extra_legal", outcome="stayed" if payload["success"] else "removed")
         self._link(self._speech, entry, "same_turn")
 
+    # ── the newspaper ─────────────────────────────────────────────────────
+
     def press_story(self, event: Event, payload: Mapping[str, Any]) -> None:
-        self.press.append(PressPoint(int(event["tick"]), float(payload["gap"]), int(payload["readers"])))
+        tick, readers = int(event["tick"]), int(payload["readers"])
+        self.press.append(PressPoint(tick, float(payload["gap"]), readers))
+        # An editor's story is journaled earlier in the tick than the count of who reads it.
+        if self._news is not None and self._news.story is not None and self._news.tick == tick:
+            self._news.story = replace(self._news.story, readers=readers)
 
     def press_chosen(self, event: Event, payload: Mapping[str, Any]) -> None:
         """The journalist ran this story in place of the tick's own, which the engine journals just before it."""
         self.press[-1] = replace(self.press[-1], gap=float(payload["figure"]))
+        note: StoryNote | None = "no_answer" if payload.get("llm_fallback") else None
+        self._add(event, "story", citizen_id=None, words=_text(payload.get("headline")),
+                  story=Story("pledge", (), int(payload["story_tick"]), note, readers=self.press[-1].readers))
+
+    def press_news(self, event: Event, payload: Mapping[str, Any]) -> None:
+        """An editor's story (newsroom.py). The gap series stays as the engine journaled it. The event carries the
+        president's id, but the story is the paper's: the entry has no author."""
+        offered = payload.get("offered")  # the model journalist's only
+        note: StoryNote | None = None
+        if payload.get("llm_fallback"):
+            note = "no_answer"
+        elif offered is not None and len(offered) < 2:
+            note = "one_story" if offered else "no_news"
+        self._news = self._add(event, "story", citizen_id=None, words=_text(payload.get("headline")), story=Story(
+            payload["kind"], tuple(int(i) for i in payload["issues"]), int(payload["story_tick"]), note, payload.get("moved"),
+        ))
+        if (bill_id := payload.get("bill_id")) is not None:
+            self._link(self._bills.get(int(bill_id)), self._news, "told")
 
     def _claim(self, turn: Entry) -> None:
         """An act opened in a turn is journaled before the turn itself: tie the two once the turn is known."""
@@ -345,6 +391,7 @@ class _Builder:
     def bill_enacted(self, event: Event, payload: Mapping[str, Any]) -> None:
         entry = self._bills[int(payload["bill_id"])]
         self._settle(entry, event, "enacted")
+        entry.overridden = bool(payload.get("overridden"))
         self._last_law_on.update({move.issue: entry for move in entry.moves})
 
     @staticmethod
@@ -463,7 +510,7 @@ def _acts(payload: Mapping[str, Any], levers: Sequence[str]) -> tuple[str, ...]:
 
 _READ = frozenset({
     "vote_intention_poll", "elected", "election_no_winner", "election_invalidated", "scandal_occurred", "economic_shock_tick",
-    "mandate_pledge_declared", "agent_turn", "extra_legal_act", "press_story", "press_chosen", "legislative_result", "coalition_decision",
+    "mandate_pledge_declared", "agent_turn", "extra_legal_act", "press_story", "press_chosen", "press_news", "legislative_result", "coalition_decision",
     "coalition_formed", "coalition_failed", "coalition_ruptured", "bill_proposed", "bill_voted", "bill_reviewed",
     "bill_blocked", "bill_enacted", "amendment_proposed", "amendment_vote", "referendum_held", "amendment_resolved",
     "constitution_amended", "petition_launched", "petition_signed", "petition_expired", "confidence_vote_triggered",

@@ -1,5 +1,6 @@
 import { ElectionConfig } from '../stores/useElectionStore';
 import { apiPost } from '../api/client';
+import type { LotDraw } from '../lib/lotDraws';
 
 export interface MethodResult {
   winner: string | null;
@@ -8,6 +9,8 @@ export interface MethodResult {
   bayesian_regret: number | null;
   majority_satisfaction: number | null;
   condorcet_consistent: boolean | null;
+  /** The draws by lot behind this winner; null or absent when there was none. */
+  lot_draws?: LotDraw[] | null;
 }
 
 export interface ElectionResult {
@@ -53,6 +56,7 @@ export interface DivergenceMethodResult {
   winner: string | null;
   winner_after_rule?: string | null;
   blank_triggered?: boolean;
+  lot_draws?: LotDraw[] | null;
 }
 
 export interface DivergenceRunResult {
@@ -92,6 +96,8 @@ export interface CampaignSnapshotMethod {
   winner: string | null;
   vote_share: number;
   winner_after_rule?: string | null;
+  blank_triggered?: boolean | null;
+  lot_draws?: LotDraw[] | null;
 }
 
 export interface CampaignSnapshot {
@@ -135,6 +141,8 @@ export interface CombinedEffectsCombination {
   campaign: boolean;
   information_model: boolean;
   plurality_winner: string | null;
+  /** The draws by lot behind `plurality_winner`. */
+  lot_draws?: LotDraw[] | null;
   condorcet_winner: string | null;
   inter_method_agreement: number;
   winner_differs_from_base: boolean;

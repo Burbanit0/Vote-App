@@ -6,7 +6,7 @@
 #
 # Fidelity choices:
 #  - python:3.14 == actions/setup-python '3.14' (same base as backend.Dockerfile),
-#    plus Node 24 via NodeSource == actions/setup-node '24'. One image, because the
+#    plus Node from the official image at .nvmrc's version. One image, because the
 #    workflow runs backend + frontend + browsers on ONE runner.
 #  - `npx playwright install --with-deps chromium firefox webkit` -- what CI ran until
 #    2026-10-07 (Lot 7, PLAN_SOLIDITE_TECHNIQUE.md added webkit). CI's shards now run
@@ -23,17 +23,22 @@ FROM python:3.14-slim-bookworm@sha256:3fe1a0b6c2d6b2ebb572906cdabeca75aeb558c0c1
 
 # uv (Lot 1, PLAN_SOLIDITE_TECHNIQUE.md) — matches e2e.yml, which uses
 # astral-sh/setup-uv instead of pip.
-COPY --from=ghcr.io/astral-sh/uv:0.12.11@sha256:79c6f4776b851471cc73b7d21d0cc834bb94383c292e83640d27eff512864df7 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 /uv /usr/local/bin/uv
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     CI=true
 
+# Node, copied from its official image (pinned by digest) instead of NodeSource's
+# `curl | bash`. Same version as .nvmrc; Dependabot does not read this file.
+COPY --from=node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 /usr/local/lib/node_modules /usr/local/lib/node_modules
+
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl ca-certificates git \
- && curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
- && apt-get install -y --no-install-recommends nodejs \
+ && ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
  && node --version && npm --version && python --version \
  && rm -rf /var/lib/apt/lists/*
 

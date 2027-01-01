@@ -3,22 +3,30 @@ turn answers whether to amend."""
 from __future__ import annotations
 
 import dataclasses
+import json
 import re
+from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pydantic
 import pytest
 
 from api.domain.polity.agents import ISSUES, PresidentBriefing, president_user_prompt
 from api.domain.polity.amendments import stakes_text
 from api.domain.polity.ballot_and_aggregation import allocate_seats, get_presidential_winner, seat_lot
-from api.domain.polity.checkpoint import _legislature_from_dict, _legislature_to_dict
-from api.domain.polity.citizen import Citizen
+from api.domain.polity.checkpoint import _legislature_from_dict, _legislature_to_dict, _state_from_payload, _state_to_payload
+from api.domain.polity.citizen import Citizen, Office
 from api.domain.polity.config import ARTICLES, PolityConfigError, load_config, validate_config
+from api.domain.polity.institutional_clock import ElectionType, InstitutionalClock
+from api.domain.polity.journal import Journal
 from api.domain.polity.legislation import Legislature
 from api.domain.polity.llm_behavior_engine import ResponseContext
 from api.domain.polity.llm_schemas import AMENDING_LEADER_TURN_JSON_SCHEMA, AmendingLeaderTurn
 from api.domain.polity import profiles
+from api.domain.polity import run_polity_simulation as engine
+from api.domain.polity.simple_rules import BLANK_LABEL
+from api.domain.polity.tick_state import TickState
 
 PRESIDENT = Citizen(citizen_id=1, issue_positions=(0.5,), issue_priorities=(1.0,), blank_threshold=0.5,
                     ambition_score=0.5, party_affiliation=2)
@@ -271,3 +279,59 @@ def test_with_opinion_unchanged_todays_ballots_are_the_elections_own(tmp_path: A
                       sortition_rng=np.random.default_rng(0), last_ballots=held)
     assert engine.ballots_today(state, president, config) == held
 
+
+def _after_a_short_ballot_election(**fields: Any) -> TickState:
+    """Five short ballots over four candidates; nobody ranks citizen 4. Over all four Borda elects 1, over the names alone 2."""
+    ballots = [[B, C, A], [A], [A], [B], [C]]
+    assert get_presidential_winner(ballots, "borda") == B
+    assert get_presidential_winner(ballots, "borda", candidates=[A, B, C, "citizen_4"]) == A
+    citizens = [dataclasses.replace(PRESIDENT, citizen_id=cid, pledged_platform=(0.5,), revealed_position=(0.5,)) for cid in range(1, 5)]
+    return TickState(citizens=citizens, parties=[], rupture_rng=np.random.default_rng(0), events_rng=np.random.default_rng(0),
+                     sortition_rng=np.random.default_rng(0), last_ballots=ballots, **fields)
+
+
+def test_the_last_election_is_recounted_over_everyone_who_was_on_offer() -> None:
+    config = load_config()
+    config = dataclasses.replace(config, agents=dataclasses.replace(config.agents, forward_stakes=False))
+    offered = [A, B, C, "citizen_4", BLANK_LABEL]
+    state = _after_a_short_ballot_election(last_candidates=offered)
+    text = stakes_text(config, PRESIDENT, engine.stakes_ballots(state, PRESIDENT, config), None, forward=False, candidates=offered)
+    assert text is not None
+    yours = text.split("you under ", 1)[1].split(";")[0].rstrip(".").split(", ")
+    assert "borda" in yours
+
+
+def test_a_candidate_nobody_ranked_still_stands_in_todays_forecast() -> None:
+    known = _after_a_short_ballot_election(last_candidates=[A, B, C, "citizen_4", BLANK_LABEL])
+    assert [c.citizen_id for c in engine._last_candidates(known, False)] == [1, 2, 3, 4]
+    older = _after_a_short_ballot_election()  # a checkpoint from before the field was kept
+    assert [c.citizen_id for c in engine._last_candidates(older, False)] == [1, 2, 3]
+
+
+def test_an_elections_whole_field_reaches_the_presidents_briefing_through_a_checkpoint(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The election keeps who was on offer, the checkpoint carries it, the briefing counts over it, without the Blank."""
+    config = load_config()
+    config = dataclasses.replace(
+        config, agents=dataclasses.replace(config.agents, amendments=True, amendment_stakes=True, forward_stakes=False),
+        institutions=dataclasses.replace(config.institutions, blank_vote_enabled=False, blank_vote_competitive=False))
+    state = _after_a_short_ballot_election()
+    counted, state.last_ballots = state.last_ballots, None
+    assert counted is not None
+    nominees = list(state.citizens)
+    state.citizens.append(dataclasses.replace(PRESIDENT, citizen_id=9, sortition_seat_until_tick=20))
+    monkeypatch.setattr(engine, "_declare_nominees", lambda *_, **__: nominees)
+    monkeypatch.setattr(engine, "_presidential_ballots", lambda *_: ([[BLANK_LABEL, *ballot] for ballot in counted], 0))
+    clock = InstitutionalClock.from_config(config.institutions, config.run, config.sortition_chamber)
+    with Journal(tmp_path / "e.jsonl", "run") as journal:
+        context = engine.TickContext(tick=0, config=config, journal=journal, client=None, clock=clock, graph=None,
+                                     snapshots_path=tmp_path / "s.jsonl", election=ElectionType.PRESIDENTIAL)
+        engine._phase_presidential_election(context, state)
+        state = _state_from_payload(json.loads(json.dumps(_state_to_payload(state))))
+        president = next(c for c in state.citizens if c.office == Office.PRESIDENT)
+        shown = engine._president_briefing(context, state, president, (0.5,), (0.5,), None).stakes
+
+    offered = [A, B, C, "citizen_4"]
+    assert shown == stakes_text(config, president, counted, None, forward=False, candidates=offered)
+    assert shown != stakes_text(config, president, counted, None, forward=False)

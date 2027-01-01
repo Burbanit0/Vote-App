@@ -1,6 +1,6 @@
 # Polity: where it stands, and the plan to February 2027
 
-> **status:** live — the page to read first for Polity: the assessment of 2026-11-15 and the staged plan that follows from it; as of 2026-12-24, Stages 0 to 2 and 4a to 4c are done, gate G2 failed, and 3d, the optional 4d and Stage 5's publication half are left. (Set 2026-11-15; `docs/README.md` lists every plan.)
+> **status:** live — the page to read first for Polity: the assessment of 2026-11-15 and the staged plan that follows from it; as of 2026-12-27, Stages 0 to 2, 3d and 4a to 4c are done, gate G2 failed, and the optional 4d and Stage 5's publication half are left. (Set 2026-11-15; `docs/README.md` lists every plan.)
 
 **What this is.** A full review of Polity made on 2026-11-15 at the owner's request: what is solid,
 what is weak, and what to do over the next two to three months. It is written for the owner, as the
@@ -210,7 +210,7 @@ and the two reference documents refreshed (#1101).
 
 ### Stage 3. A leader tier that can be trusted
 
-*G2 failed (2026-12-18): only 3d remains; 3a to 3c and 3e are not planned.*
+*G2 failed (2026-12-18): 3a to 3c and 3e are not planned; 3d, the one step kept, is done (2026-12-27).*
 
 - **3a.** A ground-truth case family for agent turns in the bake-off bank, about 30 to 40 cases.
 - **3b.** The thinking budget for leaders: OBS-054's replay again, **serial** this time. It already
@@ -221,9 +221,22 @@ and the two reference documents refreshed (#1101).
 - **3c.** One rented session, about $15 to $25 of the $50: the 27B against the 8B on the leader
   family and on three to five scenario seeds. The leader model is chosen on it; the rest of the
   budget is held back.
-- **3d.** vLLM stays on 0.31.0. The two-minute probe becomes a standing script that includes the
-  leader family. With the crowd decided by rule, `representative_response` no longer reaches the
-  model in the scenario profile, so a newer vLLM may be usable there: to be measured, not assumed.
+- **3d. Done (2026-12-27).** The local compose files pin vLLM 0.36.0 (#1292);
+  `docker-compose.llm-h100.yml` and the rented-pod template stay on 0.31.0. The newer vLLM is not
+  limited to the scenario profile: the client sends each schema as its grammar (ADR-041), and on `docker-compose.llm.yml` (the 8B)
+  0.36.0 passes the two-minute probe at 48 of 50
+  ([results](../../../fast_api_voter/scripts/check_vllm_036_bump_results.md)).
+  The probe is a standing script, step B1 of
+  `fast_api_voter/scripts/vllm_bump_protocol.sh`: `response_sweep`, the bank's
+  `representative_response` cases, at least 45 valid answers of 50. `PROBE_ONLY=1` stops after it
+  and exits 0 whatever the count, so read the printed line.
+  The owner dropped the leader family from the probe (2026-12-27): its cases belonged to 3a, not
+  planned since G2 failed, and the 27B leader runs on the local card use llama-server, not vLLM.
+  The limit this leaves: this probe would not catch a vLLM version that breaks the leaders' answers,
+  since the bank has no family for agent turns and no step of the protocol sends one. That limit
+  applies today to the 8B, whose model-leader runs use vLLM
+  ([EXP-028](../../exploration/EXP-028-scenario-profile-model-leaders-ten-seeds.md), on 0.31.0); in
+  the scenario profile, `representative_response`, which the probe tests, does not reach the model.
 - **3e.** A fallback alert visible during a run (`progress.json`), not only in its digest.
 
 ### Stage 4. The institutional map
@@ -259,6 +272,10 @@ and the two reference documents refreshed (#1101).
 - **Publication, finishing what exists:** the preprint's author line and submission, and the Zenodo
   upload, prepared as a checklist with a dated note that the data predate the agency mechanisms. The
   owner submits.
+  **Checklist prepared 2026-12-27
+  ([`publication-checklist.md`](../../preprint/publication-checklist.md)); nothing is uploaded or
+  submitted.** It corrects one sentence of section 3 above: the preprint's *September* measurements
+  predate the agency mechanisms, but its threshold probe (OBS-045, October) asks an agent's forum turn.
 - **A reference run:** one 30-year run on the scenario profile and a fresh explorer export, on the
   owner's go. The three runs of 2026-09-26 predate every agency mechanism.
   **Done 2026-12-23 ([`docs/runs/README.md`](../../runs/README.md)):** seeds 1, 2 and 42 on the
@@ -268,6 +285,8 @@ and the two reference documents refreshed (#1101).
   explorer's export; the rule engine journals no ballots, so its vote lens is unavailable on them
   (accepted by the owner).
 - This page updated with the results, and the decision for the period after.
+  **Decided 2026-12-25 (the owner):** new Polity features and a UI to match them, before release
+  0.4.0 ([`STATUS.md`](../../STATUS.md)).
 
 ## 5. Open contradictions this page settles or leaves
 

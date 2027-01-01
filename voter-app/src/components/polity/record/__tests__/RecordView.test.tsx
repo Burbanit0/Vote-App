@@ -168,6 +168,84 @@ describe('the record view', () => {
     expect(param('view')).toBeNull();
   });
 
+  type Story = NonNullable<ReturnType<typeof recordEntry>['story']>;
+  const story = (fields: Partial<Story>): Story => ({
+    topic: 'bill',
+    issues: [0],
+    story_tick: 1,
+    ...fields,
+  });
+  const WITH_STORIES = {
+    ...RECORD,
+    entries: [
+      ...RECORD.entries,
+      recordEntry(9, {
+        tick: 11,
+        kind: 'story',
+        words: 'Taxes come down',
+        story: story({ readers: 58, moved: 31 }),
+      }),
+      recordEntry(10, {
+        tick: 12,
+        kind: 'story',
+        story: story({ topic: 'petition', issues: [], story_tick: 12, note: 'no_news' }),
+      }),
+      recordEntry(11, {
+        tick: 13,
+        kind: 'story',
+        story: story({ topic: 'scandal', issues: [], story_tick: 1 }),
+      }),
+    ],
+    links: [...RECORD.links, { source: 2, target: 9, reason: 'told' }],
+  };
+
+  it('shows a quarter’s story, its readers and the bill it is about', async () => {
+    await open('/polity?view=record&entry=9', { record: WITH_STORIES });
+    expect(within(reader()).getByRole('heading', { level: 3 })).toHaveTextContent(
+      'In the paper: a bill'
+    );
+    expect(screen.getByTestId('record-words')).toHaveTextContent('Taxes come down');
+    const facts = screen.getByTestId('record-story');
+    expect(facts).toHaveTextContent('Abouttaxation');
+    expect(facts).toHaveTextContent('When the bill was proposedYear 1 · Q2');
+    expect(facts).toHaveTextContent('Citizens who read the paper58');
+    expect(facts).toHaveTextContent('Readers it moved toward the bill31');
+    expect(facts).toHaveTextContent('A model wrote the headline');
+    expect(screen.queryByTestId('record-story-note')).not.toBeInTheDocument();
+    expect(screen.getByTestId('record-before')).toHaveTextContent('story about this bill');
+    // Nobody wrote it: no citizen to show on the map, and no silent turn.
+    expect(screen.queryByTestId('record-show-citizen')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('record-silent')).not.toBeInTheDocument();
+    expect(screen.getByTestId('record-timeline').parentElement?.parentElement).toHaveTextContent(
+      'Newspaper'
+    );
+    expect(screen.getByTestId('record-filter-press')).toHaveTextContent('Newspaper 3');
+  });
+
+  it('says why a story has no headline, and leaves out what was not recorded', async () => {
+    await open('/polity?view=record&entry=10', { record: WITH_STORIES });
+    expect(screen.getByTestId('record-story-note')).toHaveTextContent(
+      'the last story still stands'
+    );
+    expect(screen.queryByTestId('record-words')).not.toBeInTheDocument();
+    const facts = screen.getByTestId('record-story');
+    for (const absent of ['About', 'When it happened', 'Readers it moved', 'A model wrote']) {
+      expect(facts).not.toHaveTextContent(absent);
+    }
+  });
+
+  it('dates a story that is not about a bill by what happened', async () => {
+    await open('/polity?view=record&entry=11', { record: WITH_STORIES });
+    expect(screen.getByTestId('record-story')).toHaveTextContent('When it happenedYear 1 · Q2');
+  });
+
+  it('shows no newspaper at all for a run that had none', async () => {
+    await open('/polity?view=record');
+    expect(screen.queryByTestId('record-filter-press')).not.toBeInTheDocument();
+    expect(screen.getByTestId('polity-record')).not.toHaveTextContent('Newspaper');
+    expect(screen.queryByTestId('record-story')).not.toBeInTheDocument();
+  });
+
   it('shows a bill: what it moves, who voted for it, how it ended and what it follows', async () => {
     await open('/polity?view=record&entry=2');
     expect(within(reader()).getByRole('heading', { level: 3 })).toHaveTextContent('Bill: taxation');
@@ -181,6 +259,7 @@ describe('the record view', () => {
     expect(votes).toHaveTextContent('coalition agreement binds them: Party 0');
     expect(screen.getByTestId('record-tally')).toHaveTextContent('Yes: 9');
     expect(reader()).toHaveTextContent('Settled in year 2 · Q1');
+    expect(screen.queryByTestId('record-overridden')).not.toBeInTheDocument();
 
     expect(screen.getAllByTestId('record-link-line')).toHaveLength(2);
     const before = screen.getByTestId('record-before');
@@ -191,6 +270,13 @@ describe('the record view', () => {
     expect(reader()).toHaveAttribute('data-kind', 'pledge');
     expect([param('entry'), param('tick')]).toEqual(['0', '0']);
     expect(screen.getByTestId('record-pledge')).toHaveTextContent('high taxes');
+  });
+
+  it('says when a law passed over the president’s block', async () => {
+    const entries = RECORD.entries.map((e) => (e.id === 2 ? { ...e, overridden: true } : e));
+    await open('/polity?view=record&entry=2', { record: { ...RECORD, entries } });
+    expect(screen.getByTestId('record-outcome')).toHaveTextContent('Enacted');
+    expect(screen.getByTestId('record-overridden')).toHaveTextContent('would have blocked');
   });
 
   it('sets what was said apart from what was kept private', async () => {

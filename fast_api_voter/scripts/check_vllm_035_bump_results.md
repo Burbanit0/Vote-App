@@ -70,7 +70,8 @@ because the calls do, and one call grows by itself: the single `campaign_positio
 machine's clock): the thinking-budget step twice per server, then `run_bakeoff.py --arm thinking_budget_2048
 --families vote_first_choice chamber_poles` per server.
 
-1. **The 256-token thinking budget is a real regression, repeatable.** v0.35.0: 256 stops at 256 and the answer does
+1. **The 256-token thinking budget is a real regression, repeatable.** (Not borne out on 2026-12-26: the same server
+   honoured it twice; see `check_vllm_036_bump_results.md`.) v0.35.0: 256 stops at 256 and the answer does
    not decode, twice, and "Not shown to be honoured". v0.31.0: honoured, 256 decodes, twice (972 reasoning tokens
    with no budget on 0.31.0, 1,052 on 0.35.0). A budget of 64 decodes on both. The production budget is 2048:
    with it, all 14 `vote_first_choice` cases and all 10 `chamber_poles` cases decode on both servers, and

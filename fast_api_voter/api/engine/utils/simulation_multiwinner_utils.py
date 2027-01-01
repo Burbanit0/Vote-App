@@ -77,6 +77,8 @@ def get_stv_result(
     votes:      List[List[str]],
     num_seats:  int,
     quota_type: str = "droop",
+    *,
+    seed: object = 0,
 ) -> Dict[str, Any]:
     """
     STV (Single Transferable Vote) with complete per-round audit trail.
@@ -86,6 +88,7 @@ def get_stv_result(
     votes      : List of full candidate rankings (each = one ballot).
     num_seats  : Number of seats to fill.
     quota_type : "droop" (default) or "hare".
+    seed       : the lot that draws an exact tie (to elect or to eliminate).
 
     Returns
     -------
@@ -97,7 +100,7 @@ def get_stv_result(
                 "round":     int,
                 "action":    "elect" | "eliminate" | "auto_elect",
                 "candidate": str,
-                "tallies":   {str: float},   # after transfers
+                "tallies":   {str: float},   # after transfers, everyone still in the race
                 "transfers": {str: float},   # new votes received this round
             }
         ]
@@ -119,32 +122,29 @@ def get_stv_result(
     eliminated: set[str] = set()
     rounds:    List[Dict[str, Any]] = []
     round_num  = 0
+    names      = sorted(set(chain.from_iterable(votes)))
 
     def _tally() -> Dict[str, float]:
+        # Everyone still in the race, at zero too: one with no votes goes out first.
         excluded = eliminated | set(elected)
-        counts: Dict[str, float] = defaultdict(float)
+        counts: Dict[str, float] = {c: 0.0 for c in names if c not in excluded}
         for w, r in pool:
-            first = next((c for c in r if c not in excluded), None)
-            if first:
+            first = next((c for c in r if c in counts), None)
+            if first is not None:
                 counts[first] += w
-        return dict(counts)
+        return counts
 
     while len(elected) < num_seats:
-        excluded     = eliminated | set(elected)
-        counts       = _tally()
+        counts = _tally()
 
-        if not counts:
+        if not counts:  # nobody left standing
             break
 
         remaining_seats = num_seats - len(elected)
 
-        # All active candidates (with or without current votes)
-        all_candidate_names = sorted(set(chain.from_iterable(votes)))
-        active_candidates   = [c for c in all_candidate_names if c not in excluded]
-
         # Auto-elect when active candidates ≤ remaining seats
-        if len(active_candidates) <= remaining_seats:
-            for c in sorted(active_candidates, key=lambda x: -counts.get(x, 0)):
+        if len(counts) <= remaining_seats:
+            for c in tie_lot.ranking(counts, counts.__getitem__, seed):
                 if c not in elected:
                     rounds.append({
                         "round":     round_num,
@@ -160,8 +160,9 @@ def get_stv_result(
         above_quota = [(c, v) for c, v in counts.items() if v >= quota]
 
         if above_quota:
-            above_quota.sort(key=lambda x: (-x[1], x[0]))
-            winner, winner_votes = above_quota[0]
+            # The largest tally, which is above quota; a tie by lot, never by name.
+            winner          = tie_lot.best(counts, counts.__getitem__, seed)
+            winner_votes    = counts[winner]
             surplus         = winner_votes - quota
             transfer_factor = surplus / winner_votes if winner_votes > 0 else 0.0
 
@@ -179,7 +180,7 @@ def get_stv_result(
                     new_pool.append((new_w, new_r))
                     # Next active candidate after winner receives these votes
                     next_c = next((c for c in new_r if c not in prev_excl and c != winner), None)
-                    if next_c:
+                    if next_c is not None:
                         transfers[next_c] += new_w
                 else:
                     new_pool.append((w, new_r))
@@ -199,9 +200,8 @@ def get_stv_result(
             round_num += 1
 
         else:
-            # Eliminate: candidate with fewest votes (tie-break alphabetical)
-            min_v = min(counts.values())
-            loser = min(c for c, v in counts.items() if v == min_v)
+            # Eliminate: candidate with fewest votes (a tie by lot, never by name)
+            loser = tie_lot.best(counts, lambda c: -counts[c], seed)
             eliminated.add(loser)
 
             new_counts = _tally()
@@ -335,7 +335,8 @@ def compute_proportionality_metrics(
 
     # Largest absolute deviation
     deviations = {p: seat_pct[p] - vote_pct[p] for p in all_parties}
-    ld_party = max(deviations, key=lambda p: abs(deviations[p]))
+    # Two parties always tie here: the lot, not the order a set happens to iterate in.
+    ld_party = tie_lot.best(deviations, lambda p: abs(deviations[p]))
 
     # Laakso-Taagepera: 1 / Σp²
     eff_votes = 1.0 / sum(v ** 2 for v in vote_pct.values() if v > 0)
@@ -433,16 +434,21 @@ def get_spav_result(
 def get_phragmen_result(
     approval_ballots: List[List[str]],
     num_seats:        int,
+    *,
+    seed:             object = 0,
 ) -> Dict[str, Any]:
     """
     Phragmén's sequential approval method (1894), "load" variant.
 
-    Each ballot accumulates a "load" equal to the sum of loads of elected
-    candidates it approved. The algorithm selects the candidate whose election
-    minimises the maximum load on any ballot that approves them.
+    Each elected candidate puts one unit of load on the ballots approving them,
+    shared so that all those ballots end up level: each is set to
+    (1 + the load they already carry, summed) / their number. Each round elects
+    the candidate for whom that level is lowest.
 
-    Satisfies the maximin property: minimises the maximum load across ballots.
-    Fairness guarantee stronger than D'Hondt for minority protection.
+    An exact tie on the load is drawn by the seeded lot with `seed`.
+
+    Greedy: each round is the best next step, with no guarantee that the whole
+    committee has the lowest possible maximum load.
 
     Returns
     -------
@@ -470,37 +476,16 @@ def get_phragmen_result(
         if not remaining:
             break
 
-        best_candidate: Optional[str] = None
-        best_max_load  = math.inf
-        best_new_loads: List[float] = loads.copy()
+        # Every candidate has a backer: they are read off the ballots.
+        backers = {c: [i for i, b in enumerate(approval_ballots) if c in b] for c in remaining}
+        max_loads = {c: (1.0 + sum(loads[i] for i in s)) / len(s) for c, s in backers.items()}
 
-        for c in remaining:
-            supporters = [i for i, b in enumerate(approval_ballots) if c in b]
-            if not supporters:
-                continue
-
-            # Each supporter's new load = old_load + 1/|supporters|
-            load_increment = 1.0 / len(supporters)
-            new_max = max(
-                (loads[i] + load_increment for i in supporters),
-                default=0.0,
-            )
-
-            if new_max < best_max_load or (
-                new_max == best_max_load
-                and (best_candidate is None or c < best_candidate)
-            ):
-                best_max_load   = new_max
-                best_candidate  = c
-                best_new_loads  = loads.copy()
-                for i in supporters:
-                    best_new_loads[i] += load_increment
-
-        if best_candidate is None:
-            break
-
+        # An exact tie is drawn by lot, never by name (#926).
+        best_candidate = tie_lot.best(max_loads, lambda c: -max_loads[c], seed)
+        best_max_load = max_loads[best_candidate]
         elected.append(best_candidate)
-        loads = best_new_loads
+        for i in backers[best_candidate]:
+            loads[i] = best_max_load
 
         rounds.append({
             "round":    seat,
@@ -582,22 +567,19 @@ def get_equal_shares_result(
     remaining = all_cands.copy()
 
     while len(elected) < k:
-        best_c: Optional[str] = None
-        best_rho = math.inf
+        rhos: Dict[str, float] = {}
         for c in remaining:
             supp = supporters[c]
             if sum(budget[i] for i in supp) < 1.0 - 1e-9:
                 continue  # supporters cannot afford the unit cost
-            rho = _mes_rho(sorted(budget[i] for i in supp))
-            if rho < best_rho - 1e-12 or (
-                abs(rho - best_rho) <= 1e-12 and (best_c is None or c < best_c)
-            ):
-                best_rho = rho
-                best_c = c
+            rhos[c] = _mes_rho(sorted(budget[i] for i in supp))
 
-        if best_c is None:
+        if not rhos:
             break  # nobody affordable → completion below
 
+        # An equal price is drawn by lot, never by name (#926).
+        best_c = tie_lot.best(rhos, lambda c: -rhos[c], seed)
+        best_rho = rhos[best_c]
         for i in supporters[best_c]:
             budget[i] = max(0.0, budget[i] - min(budget[i], best_rho))
         elected.append(best_c)

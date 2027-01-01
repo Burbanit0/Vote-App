@@ -1,12 +1,15 @@
 """A run's institutional story over time, for the run explorer's macro curves and
 timeline: the sitting president's standing tick by tick, the mix of pressure citizens put
-on them, each election's outcome with its turnout and blank share, the legislature's
-blank rate, and the term bands with the institutional events laid over them.
+on them, each election's outcome with its turnout, why people stayed home and its blank share, the
+legislature's own, and the term bands with the institutional events laid over them.
 
 A figure the journal does not hold stays None with its source named, never estimated:
 blank share is exact when an invalidation check journaled it or every ballot was
 journaled, a sample reading when only S4.1's audit ballots were, and unavailable
 otherwise.
+
+The budget (ADR-053) is read from the journal's own events, for a run that had one; how much
+debt bankrupts is the run's setting, which the journal names only when it happens.
 """
 from __future__ import annotations
 
@@ -15,6 +18,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from api.domain.polity.budget import LINES
 from api.domain.polity.codebook import PressureAct
 from api.domain.polity.events import INSTITUTIONAL_EVENT_TYPES
 from api.domain.polity.indexer import segment_terms
@@ -52,6 +56,8 @@ class ElectionPoint:
     """Share of the population casting a ballot; None when no vote was held or recorded."""
     blank_share: float | None
     blank_source: BlankSource | None
+    abstained_by: Mapping[str, float] | None = None
+    """Why people stayed home, as shares of the population; None when the journal gives no reason."""
 
 
 @dataclass(frozen=True)
@@ -59,6 +65,8 @@ class LegislativePoint:
     tick: int
     seats: Mapping[int, int]
     blank_rate: float | None
+    turnout: float | None = None
+    abstained_by: Mapping[str, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -81,12 +89,72 @@ class TimelineEntry:
 
 
 @dataclass(frozen=True)
+class BudgetBooks:
+    """One year's money, in years of the run's starting budget, and each budget line's level as the year closed."""
+
+    tick: int
+    year: int
+    """0 for the opening, before any year has run."""
+    spending: float
+    revenue: float
+    interest: float
+    debt: float
+    levels: tuple[float, ...]
+    """In the order of Budget.lines, from the policy_status journaled on the same tick."""
+
+
+@dataclass(frozen=True)
+class BudgetMove:
+    issue: int
+    before: float
+    after: float
+
+
+@dataclass(frozen=True)
+class BudgetVote:
+    tick: int
+    year: int
+    """The year the budget is for."""
+    agenda_setter: str
+    yes_seats: int
+    no_seats: int
+    passed: bool
+    blocked: bool
+    overridden: bool
+    unmet: float | None
+    moves: tuple[BudgetMove, ...]
+    """What was proposed: it happened only if the budget passed and was not blocked."""
+
+
+@dataclass(frozen=True)
+class Ending:
+    tick: int
+    year: int
+    cause: str
+    debt: float
+    ceiling: float
+
+
+@dataclass(frozen=True)
+class Budget:
+    lines: tuple[int, ...]
+    """The budget's issues, taxation first."""
+    books: tuple[BudgetBooks, ...]
+    votes: tuple[BudgetVote, ...]
+    ceiling: float | None
+    """The debt above which the state is bankrupt; None when the run's settings do not say."""
+    ended: Ending | None
+
+
+@dataclass(frozen=True)
 class RunMacro:
     standings: tuple[TickStanding, ...]
     elections: tuple[ElectionPoint, ...]
     legislative: tuple[LegislativePoint, ...]
     terms: tuple[TermBand, ...]
     timeline: tuple[TimelineEntry, ...]
+    budget: Budget | None = None
+    """None for a run without a budget."""
 
 
 def _by_tick(events: Sequence[Mapping[str, Any]]) -> dict[int, list[Mapping[str, Any]]]:
@@ -119,6 +187,11 @@ def _blank_reading(outcome: Mapping[str, Any], events: Sequence[Mapping[str, Any
     return share, "audit_sample" if any(b.get("audit") for b in ballots) else "ballots"
 
 
+def _abstained_by(payload: Mapping[str, Any], population: int) -> dict[str, float] | None:
+    causes = payload.get("abstained_by")
+    return {str(cause): int(count) / population for cause, count in causes.items()} if causes else None
+
+
 def _election(outcome: Mapping[str, Any], events: Sequence[Mapping[str, Any]], population: int) -> ElectionPoint:
     payload = outcome["payload"]
     held = outcome["event_type"] == "elected" or (outcome["event_type"] == "election_no_winner" and payload.get("reason") != "no_candidates")
@@ -131,16 +204,20 @@ def _election(outcome: Mapping[str, Any], events: Sequence[Mapping[str, Any]], p
         turnout=1.0 - int(payload.get("abstained", 0)) / population if held else None,
         blank_share=blank_share,
         blank_source=blank_source,
+        abstained_by=_abstained_by(payload, population),
     )
 
 
-def _legislative(event: Mapping[str, Any]) -> LegislativePoint:
+def _legislative(event: Mapping[str, Any], population: int) -> LegislativePoint:
     payload = event["payload"]
     cast = sum(float(v) for v in payload["votes"].values()) + int(payload["blank_count"])
+    voters = cast + int(payload.get("abstained", 0))
     return LegislativePoint(
         tick=int(event["tick"]),
         seats={int(party): int(seats) for party, seats in payload["seats"].items()},
         blank_rate=int(payload["blank_count"]) / cast if cast else None,
+        turnout=cast / voters if voters else None,
+        abstained_by=_abstained_by(payload, population),
     )
 
 
@@ -152,7 +229,54 @@ def _timeline_entry(event: Mapping[str, Any]) -> TimelineEntry:
     )
 
 
-def build_macro(events: Sequence[Mapping[str, Any]], population: int, last_tick: int) -> RunMacro:
+def _budget_vote(event: Mapping[str, Any], proposal: Mapping[str, Any], year: int) -> BudgetVote:
+    payload = event["payload"]
+    return BudgetVote(
+        tick=int(event["tick"]), year=year, agenda_setter=proposal["agenda_setter"],
+        yes_seats=int(payload["yes_seats"]), no_seats=int(payload["no_seats"]), passed=bool(payload["passed"]),
+        blocked=bool(payload.get("blocked")), overridden=bool(payload.get("overridden")), unmet=proposal.get("unmet"),
+        moves=tuple(
+            BudgetMove(issue=d, before=old, after=new)
+            for d, old, new in zip(proposal["dimensions"], proposal["status_quo"], proposal["proposal"])
+        ),
+    )
+
+
+def _ending(events: Sequence[Mapping[str, Any]]) -> Ending | None:
+    return next((
+        Ending(tick=int(e["tick"]), **{key: e["payload"][key] for key in ("year", "cause", "debt", "ceiling")})
+        for e in events if e["event_type"] == "society_ended"
+    ), None)
+
+
+def _budget(events: Sequence[Mapping[str, Any]], ceiling: float | None) -> Budget | None:
+    policy: Sequence[float] = ()
+    books: list[BudgetBooks] = []
+    votes: list[BudgetVote] = []
+    proposals: dict[int, Mapping[str, Any]] = {}
+    for event in events:
+        kind, tick, payload = event["event_type"], int(event["tick"]), event.get("payload") or {}
+        if kind == "policy_status":
+            policy = payload["policy"]
+        elif kind == "budget_status":
+            books.append(BudgetBooks(
+                tick=tick, year=len(books), spending=payload["spending"], revenue=payload["revenue"],
+                interest=payload["interest"], debt=payload["debt"], levels=tuple(policy[d] for d in LINES),
+            ))
+        elif kind == "budget_proposed":
+            proposals[payload["bill_id"]] = payload
+        elif kind == "budget_voted":
+            # a vote follows the books of its tick, so as many books are closed as its year's number
+            votes.append(_budget_vote(event, proposals[payload["bill_id"]], year=len(books)))
+    if not books:
+        return None
+    ended = _ending(events)
+    return Budget(lines=LINES, books=tuple(books), votes=tuple(votes), ceiling=ended.ceiling if ended else ceiling, ended=ended)
+
+
+def build_macro(
+    events: Sequence[Mapping[str, Any]], population: int, last_tick: int, bankruptcy_debt: float | None = None,
+) -> RunMacro:
     terms = segment_terms(events, last_tick)
     by_tick = _by_tick(events)
 
@@ -166,11 +290,12 @@ def build_macro(events: Sequence[Mapping[str, Any]], population: int, last_tick:
         elections=tuple(
             _election(e, by_tick[int(e["tick"])], population) for e in events if e["event_type"] in _OUTCOMES
         ),
-        legislative=tuple(_legislative(e) for e in events if e["event_type"] == "legislative_result"),
+        legislative=tuple(_legislative(e, population) for e in events if e["event_type"] == "legislative_result"),
         terms=tuple(
             TermBand(holder=t.holder_id, start_tick=t.start_tick, end_tick=t.end_tick, ended_by=t.ended_by,
                      lame_duck=t.lame_duck, mandate_strength=t.mandate_strength)
             for t in terms
         ),
         timeline=tuple(_timeline_entry(e) for e in events if e["event_type"] in TIMELINE_EVENT_TYPES),
+        budget=_budget(events, bankruptcy_debt),
     )

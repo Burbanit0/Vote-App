@@ -52,6 +52,15 @@ describe('MethodStrip', () => {
     expect(caption()).toHaveTextContent('Borda elects Carol.');
   });
 
+  it('says who tied where a slip’s winner was drawn by lot, and nothing elsewhere', () => {
+    render(<MethodStrip active="plurality" play />);
+    expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+    fireEvent.click(slip('maximin'));
+    const tie = 'Alice, Bob, and Carol tied; Carol was drawn by lot.';
+    expect(screen.getByTestId('lot-draw')).toHaveTextContent(tie);
+    expect(slip('maximin')).toHaveAccessibleName(`Maximin (utility) elects Carol. ${tie}`);
+  });
+
   it('is one tab stop the arrow keys move along, naming each slip as it goes', () => {
     render(<MethodStrip active="plurality" play />);
     const first = slip(METHOD_WINNERS[0].rule);

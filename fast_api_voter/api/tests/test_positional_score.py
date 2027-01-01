@@ -1,9 +1,8 @@
 """Unit tests for `get_positional_score_winner`:
 a positional rule that, unlike Borda, normalises each ballot's weights to a
-fixed [0, 1] range (1 - position / (num_candidates - 1)) instead of raw
-integer counts. This lets ballots of different lengths (partial rankings)
-contribute comparably, at the cost of also changing outcomes relative to
-Borda when ballot lengths vary within the same profile.
+fixed [0, 1] range over the ballot's own length (1 - position / (length - 1)),
+where Borda counts places over the whole field. The two can then disagree when
+a profile has short ballots.
 
 No dedicated test file existed before -- CODE_AUDIT.md §7 item 6. This
 function is live production code (used by
@@ -25,20 +24,17 @@ def test_positional_score_elects_the_unanimous_first_choice():
 
 
 def test_positional_score_diverges_from_borda_on_mixed_ballot_lengths():
-    """Borda's raw linear weights give a full ranking's top choice more raw
-    points than a short ranking's top choice (n-1 vs a smaller n-1), so mixing
-    ballot lengths lets a candidate who wins fewer but "denser" (full-length)
-    ballots out-score one who wins more, shorter ballots outright. Positional
-    score normalises every ballot's top choice to exactly 1 regardless of
-    length, which flips the outcome here.
+    """Borda counts places over the field, so a short ballot's top choice is worth as much as a full
+    one's and its second choice still scores. Positional score normalises each ballot by its own
+    length instead, so a two-name ballot's last name gets nothing, which flips the outcome here.
 
-    4 full-length ballots A>B>C (n=3): Borda gives A +2, B +1 each.
-    3 short ballots B>A (n=2): Borda gives B +1 each.
-    Borda totals: A = 4*2 = 8, B = 4*1 + 3*1 = 7 -> Borda winner A.
+    4 ballots A>B>C: Borda gives A +2, B +1 each.
+    3 ballots B>A: Borda gives B +2, A +1 each.
+    Borda totals: A = 11, B = 10 -> Borda winner A.
 
     Positional-score totals (top choice always +1.0, middle of a 3-way ballot
-    +0.5): A = 4*1.0 = 4.0, B = 4*0.5 + 3*1.0 = 5.0 -> positional-score
-    winner B.
+    +0.5, last of any ballot 0): A = 4*1.0 = 4.0, B = 4*0.5 + 3*1.0 = 5.0 ->
+    positional-score winner B.
     """
     ballots = [["A", "B", "C"]] * 4 + [["B", "A"]] * 3
     assert get_borda_winner(ballots) == "A"
