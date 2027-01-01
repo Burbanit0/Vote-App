@@ -181,7 +181,7 @@ deterministic).
 
 | Rule | Effect |
 |---|---|
-| `symbolic` | Blank cannot be elected: if it comes first, there is no winner (current French law) |
+| `symbolic` | Blank cannot be elected: if it comes first, there is no winner |
 | `competitive` | Blank is a full candidate — can win |
 | `threshold_30` | Election invalidated if blank ≥ 30 % |
 | `majority_required` | Winner must beat blank in a pairwise duel (no route computes that duel yet, so the rule changes nothing) |
