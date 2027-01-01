@@ -46,6 +46,18 @@ queue_rules:
     # batching entirely — queued PRs process one at a time, in place,
     # slower when several are queued at once but compatible with `strict`.
     batch_size: 1
+    # "Build the development image" (the job's name in dev-image.yml) is not a
+    # required check: it runs only when the dev image's files change, so a
+    # required status would never report elsewhere. Refuse the merge while it is
+    # red (cancelled and timed out count as red) or still running. A head with
+    # no such check matches both.
+    # The two lists must stay identical (hence the anchor): a merge_conditions
+    # that differs from queue_conditions makes the queue two-step, checking on
+    # draft PRs, which the `strict` protection above refuses for every PR.
+    queue_conditions: &dev_image_build
+      - -check-failure=Build the development image
+      - -check-pending=Build the development image
+    merge_conditions: *dev_image_build
 
 # max_parallel_checks: 1 (same incompatibility as batch_size above, see that
 # comment) — disables Mergify's speculative parallel-checks feature, which

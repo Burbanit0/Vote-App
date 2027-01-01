@@ -65,6 +65,7 @@ const InstrumentPanel: React.FC<InstrumentPanelProps> = ({ forceShowRuleUi = fal
     setShakeOn,
     shake,
     democracyEntries,
+    guessOpen,
   } = usePlaygroundCtx();
 
   // A double-click on an empty spot of the map: a new entrant there (the editor's button places
@@ -155,6 +156,7 @@ const InstrumentPanel: React.FC<InstrumentPanelProps> = ({ forceShowRuleUi = fal
                   voterColors={voterColors}
                   youMarker={showYou ? youPos : null}
                   lens={lens}
+                  hideOtherResults={guessOpen}
                   onLensChange={setLens}
                   onMoveYou={moveYou}
                   onRuleChange={setLeaderRule}
