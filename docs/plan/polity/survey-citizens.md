@@ -1,8 +1,15 @@
 # Citizens from survey data: what exists and what it could fill
 
-> **status:** live, written 2026-12-30 (DATA-10). A study waiting for a decision: nothing is built, no survey data file was downloaded,
+> **status:** live, written 2026-12-30 (DATA-10). A study waiting for a decision: nothing was built when it was written, no survey data file was downloaded,
 > no account was created and no terms were accepted. The terms of use are only partly read
 > ([section 3](#3-what-the-terms-allow)).
+
+**Note, 2027-01-01.** This page was written on 2026-12-30 and is kept as the record the owner decided from. He chose
+design A that day. A is built ([ADR-055](../../adr/ADR-055-oriented-issues.md)) and on in the scenario profile's rule
+runs, not in its model runs (except under `--compare`); its test results are in
+[orient-issues-test.md](orient-issues-test.md#results). Design B is still open. The table in section 1 and "which way is
+random" describe the config defaults, where A is off. In those rule runs, judging a budget cut now also reads priorities
+([ADR-053](../../adr/ADR-053-budget-money-and-journal.md)), which section 4 does not list.
 
 ## The answer
 
