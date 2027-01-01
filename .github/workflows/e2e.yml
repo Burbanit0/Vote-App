@@ -52,6 +52,9 @@ jobs:
             relevant:
               - 'voter-app/**'
               - '.github/workflows/e2e.yml'
+              # The one folder under scripts/ listed here: /admin/atlas serves its
+              # page from it, and atlas.spec.ts drives that page.
+              - 'fast_api_voter/scripts/engine_atlas/**'
       # The backend counts only where the running app can change: a change confined to
       # backend scripts, backend tests or Markdown cannot alter what the e2e suite drives.
       # `every` makes a file match only when it passes all four patterns -- inside
