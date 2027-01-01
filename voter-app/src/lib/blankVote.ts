@@ -16,6 +16,8 @@
 //                  the front-runner, the field reopens (fresh election).
 //   threshold    — Colombia: a blank share above 50% annuls the election.
 
+import { bestIndex } from './tieLot';
+
 export type BlankLens = 'france_today' | 'in_exprimes' | 'competitive' | 'threshold';
 
 export type BlankOutcome =
@@ -35,6 +37,15 @@ export interface BlankVerdict {
   redo: boolean;
 }
 
+/** A Laboratoire method whose winner the backend's blank rule cancelled. `winner` then still holds
+ * the name the rule set aside: it is not to be shown. `/simulate` calls the result of the rule
+ * `winner_with_blank`, the other routes `winner_after_rule`. */
+export const isInvalidated = (md: {
+  winner_after_rule?: string | null;
+  winner_with_blank?: string | null;
+  blank_triggered?: boolean | null;
+}): boolean => !!md.blank_triggered && !md.winner_after_rule && !md.winner_with_blank;
+
 export const BLANK_LENSES: BlankLens[] = [
   'france_today',
   'in_exprimes',
@@ -42,16 +53,9 @@ export const BLANK_LENSES: BlankLens[] = [
   'threshold',
 ];
 
-function argmax(xs: number[]): number | null {
-  let bi: number | null = null;
-  let bv = -Infinity;
-  xs.forEach((v, i) => {
-    if (v > bv) {
-      bv = v;
-      bi = i;
-    }
-  });
-  return bi;
+/** Plurality's leader of the shares, a tie drawn as plurality draws it; null with no candidate. */
+function leader(shares: number[], names: readonly string[]): number | null {
+  return shares.length ? bestIndex(shares, names) : null;
 }
 
 /**
@@ -67,10 +71,12 @@ export function blankVerdict(
   shares: number[],
   blank: number,
   lens: BlankLens,
-  knownWinner?: number | null
+  knownWinner?: number | null,
+  // The candidates' names, for a tie at the top; only needed without `knownWinner`.
+  names: readonly string[] = shares.map((_, i) => String(i))
 ): BlankVerdict {
   const candTotal = shares.reduce((a, b) => a + b, 0);
-  const w = knownWinner !== undefined ? knownWinner : argmax(shares);
+  const w = knownWinner !== undefined ? knownWinner : leader(shares, names);
   const top = w === null ? 0 : shares[w];
 
   switch (lens) {
@@ -126,6 +132,10 @@ export function blankVerdict(
   }
 }
 
-export function allBlankVerdicts(shares: number[], blank: number): BlankVerdict[] {
-  return BLANK_LENSES.map((l) => blankVerdict(shares, blank, l));
+export function allBlankVerdicts(
+  shares: number[],
+  blank: number,
+  names?: readonly string[]
+): BlankVerdict[] {
+  return BLANK_LENSES.map((l) => blankVerdict(shares, blank, l, undefined, names));
 }

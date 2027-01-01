@@ -17,6 +17,8 @@ import React, { useEffect } from 'react';
 import { create } from 'zustand';
 import type { Community } from '../lib/playgroundElectorate';
 import { track } from '../lib/analytics';
+import type { Lens, MomentId } from '../lib/journeyTypes';
+import type { Rule } from '../lib/playgroundVoting';
 import type {
   ElectorateComposition,
   ElectionConfig,
@@ -615,8 +617,14 @@ function debouncedWriter<T extends object>(key: string) {
 
 const configWriter = debouncedWriter<ElectionConfig>(LS_KEY);
 
+// The visitor's own settings while a story plays on their instrument (holdSettings): nothing is
+// written to storage then, so no reload or closed tab can make the story's settings theirs.
+let held:
+  (Pick<ElectionState, 'config' | 'scenarioMeta' | 'playground'> & { view: HeldView }) | null =
+  null;
+
 function saveConfig(config: ElectionConfig): void {
-  configWriter.write(config);
+  if (!held) configWriter.write(config);
 }
 
 function loadPlayground(): PlaygroundState {
@@ -633,7 +641,7 @@ function loadPlayground(): PlaygroundState {
 const playgroundWriter = debouncedWriter<PlaygroundState>(LS_PLAYGROUND_KEY);
 
 function savePlayground(pg: PlaygroundState): void {
-  playgroundWriter.write(pg);
+  if (!held) playgroundWriter.write(pg);
 }
 
 // Test-only: force both debounced writers to flush synchronously (e.g. to
@@ -794,6 +802,28 @@ export const useElectionStore = create<ElectionState>((set) => ({
 
   hydrate: () => set({ config: loadConfig(), playground: loadPlayground() }),
 }));
+
+/** What a story borrows besides the settings, kept with them for whoever puts them back. */
+export interface HeldView {
+  rule: Rule;
+  moment: MomentId;
+  lens: Lens;
+}
+
+/** Keeps the visitor's settings aside: what changes from here on is not saved. */
+export function holdSettings(view: HeldView): void {
+  const { config, scenarioMeta, playground } = useElectionStore.getState();
+  held ??= { config, scenarioMeta, playground, view };
+}
+
+/** Puts them back, saves again and returns the view held with them. Null when none are held. */
+export function releaseSettings(): HeldView | null {
+  if (!held) return null;
+  const { view, ...own } = held;
+  held = null;
+  useElectionStore.setState(own);
+  return view;
+}
 
 // ── Convenience hook (former ElectionContext API) ─────────────────────────────
 

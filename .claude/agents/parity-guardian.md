@@ -86,7 +86,7 @@ test failed.
      disappeared entry means a side got fixed, a new one is a new divergence).
    - Map the rule id to both implementations:
      - Client: `case '<rule_id>':` inside `ruleWinnerFromRanks` in
-       `playgroundVoting.ts` (~line 887 at last check — grep to confirm).
+       `playgroundVoting.ts`.
      - Backend: `get_<rule>_winner` in `simulation_ranked_utils.py` (ordinal)
        or `simulation_score_utils.py` (cardinal). Watch for the one
        documented non-matching name: the client's `'condorcet'` rule maps to

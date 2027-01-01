@@ -28,6 +28,13 @@ a quarter of citizens home. The deterministic twin, which shares polity_config.y
 in S4.1, so the file keeps 0."""
 
 
+TWIN_TURNOUT_COST = 0.02
+"""ADR-039: the scenario profile's turnout cost on the rule engine, where its realism was measured."""
+
+TWIN_BLANK_RETURN = 0.25
+"""ADR-051: the share of each group who come back to vote blank, in the scenario profile's rule runs."""
+
+
 def flagship_config(
     *,
     engine: str,
@@ -51,6 +58,7 @@ def flagship_config(
     without: Sequence[str] = (),
     stakeholders: int = 0,
     told: bool = False,
+    compare: bool = False,
 ) -> PolityConfig:
     config = load_config()
     config = dataclasses.replace(
@@ -166,8 +174,33 @@ def flagship_config(
         # contradiction (the scenario profile and --vote-mode llm) reaches validate_config and is refused
         # there instead of being silently rewritten.
         config = dataclasses.replace(config, vote=dataclasses.replace(config.vote, mode=vote_mode))
-    return experiment_overrides(
+    config = experiment_overrides(
         config, threshold=threshold, freeze_amendments=freeze_amendments, without=without, stakeholders=stakeholders, told=told,
+    )
+    return comparison_config(config) if compare else config
+
+
+def comparison_config(config: PolityConfig) -> PolityConfig:
+    """--compare (ADR-057): the scenario profile with the same voting settings, coalition rules and press sizes on the
+    rule engine and the model engine, for comparing one run of each. The voting settings are the rule side's, the two
+    coalition rules are off (a model president's briefing does not tell them), and the press has the same sizes on both
+    sides, with the model journalist on one and the watchdog script on the other (the only script that runs scandals, so
+    `press_scandal` acts). Both societies are drawn with the oriented issues (ADR-055), which the profile turns on for the
+    rule engine only. Everything else stays as each side has it,
+    the budget included: the rule side has ADR-053's (version 23) and the model side cannot, which ADR-057 leaves to the owner. An overlay for comparisons only: the profile and
+    its version do not move, and the run records it as `run.run_label` "compare-..."."""
+    if config.run.profile != "scenario":
+        raise ValueError(f"--compare needs --profile scenario (ADR-057), not {config.run.profile!r}")
+    press = PRESS if config.llm.enabled else {**PRESS, "press_editor": "watchdog"}
+    return dataclasses.replace(
+        config,
+        run=dataclasses.replace(config.run, run_label=f"compare-{config.run.duration_years}y-p{config.run.population_size}"),
+        vote=dataclasses.replace(
+            config.vote, turnout_cost=TWIN_TURNOUT_COST, habitual_abstention=0.0,
+            blank_return_gave_up=TWIN_BLANK_RETURN, blank_return_left=TWIN_BLANK_RETURN, **press,
+        ),
+        legislation=dataclasses.replace(config.legislation, coalition_discipline=False, block_override_ratio=0.0),
+        citizens=dataclasses.replace(config.citizens, orient_issues=True),
     )
 
 
@@ -237,6 +270,12 @@ def _with_stakeholders(config: PolityConfig, stakeholders: int, told: bool) -> P
     )
 
 
+PRESS: dict[str, Any] = {
+    "press_reach": 0.5, "press_editor": "journalist", "press_judgement": 4.0, "press_scandal": 0.05, "press_opinion": 0.1,
+}
+"""The journalist and its readers, at the sizes of its 8-year run (press-news-attention.md). No `press_attention`: campaigning rules it out."""
+
+
 def scenario_config(config: PolityConfig) -> PolityConfig:
     """plan-scenarios-v1 step 2: the exploration profile with the crowd by rule and the model playing
     the agents only (llm.crowd off: the utility ballot, the ambition rule for candidacy, the
@@ -260,8 +299,21 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
     at 1.0 and the version-2 labels; see the ADR), and ADR-042's binding coalition agreement, 2 issues a partner, with
     rupture (option D: the owner's call for realism, 2026-12-17; on the CPU test it adds laws, not variety), and ADR-031 option C at 0.55: a
     confidence vote retains the president only above 55% keeping them (the owner's call, 2026-12-22, after EXP-034: retain ratios up to
-    about 0.567 keep the recalls of presidents above 0.6 approval under ADR-031's 25% gate; above it they do not). On the deterministic
-    engine it is the exploration profile plus those."""
+    about 0.567 keep the recalls of presidents above 0.6 approval under ADR-031's 25% gate; above it they do not), and, on the model
+    engine, ADR-046's press: a model journalist picks each tick's story and half the citizens react to it (PRESS; the owner's call,
+    2026-12-25, although it still runs a pledge story 73% of the time, to be improved later), and, on the deterministic engine,
+    ADR-048's coalition discipline and an override at 2/3 (the owner's call, 2026-12-27, after coalition-rules-tests.md:
+    62% of executive bills enacted on fresh seeds instead of 15% before it; the config refuses both with a model president, who is not
+    told them), and, on the deterministic engine,
+    ADR-051's blank return: 0.25 of those who gave up and of those who left come back to vote blank for president (the
+    owner's call, 2026-12-27 and 28; confirmed on seeds 1001-1030, never run with a model), and, on the model engine,
+    ADR-056's outsiders in the campaign: a candidate without a party's nomination is polled and campaigns like a nominee
+    (the owner's call, 2026-12-30; the rule engine has no poll and no campaign), and, on the deterministic engine,
+    ADR-055's oriented issues: the ends the owner grouped, economy and society, go together in every run (the owner's call,
+    2026-12-30, after the seeds test; model runs keep the drawn directions, except under --compare), and, on the deterministic engine,
+    ADR-053's yearly budget: half the interest covered, the weak reaction to a cut, and a president who may block it under
+    cohabitation (the owner's call, 2026-12-31, after budget-test.md: that setting passed its guards, no gain in realism was shown;
+    model runs have no budget, --compare's included). On the deterministic engine it is the exploration profile plus those."""
     explored = exploration_config(config)
     return dataclasses.replace(
         explored,
@@ -269,18 +321,30 @@ def scenario_config(config: PolityConfig) -> PolityConfig:
         vote=dataclasses.replace(
             # ADR-039: the twin's cost; the model engine keeps its own (LLM_TURNOUT_COST, a decision of its own)
             explored.vote, mode="utility", economic_voting=0.3,
-            turnout_cost=explored.vote.turnout_cost if explored.llm.enabled else 0.02,
+            turnout_cost=explored.vote.turnout_cost if explored.llm.enabled else TWIN_TURNOUT_COST,
             # ADR-045: calibrated on the model engine only; the twin keeps ADR-039's calibration
             habitual_abstention=0.05 if explored.llm.enabled else 0.0,
+            # ADR-046's press on the model engine; ADR-051's blank return on the twin, untested with a model
+            **(PRESS if explored.llm.enabled else {"blank_return_gave_up": TWIN_BLANK_RETURN, "blank_return_left": TWIN_BLANK_RETURN}),
         ),
         agents=dataclasses.replace(explored.agents, forum_size=10),
+        campaign=dataclasses.replace(explored.campaign, outsiders=explored.agents.nominees),  # ADR-056
+        # ADR-048: the rule engine only, a model president's briefing does not tell these rules
+        legislation=explored.legislation if explored.llm.enabled else dataclasses.replace(
+            explored.legislation, coalition_discipline=True, block_override_ratio=2 / 3
+        ),
         # ADR-042 option D: on both engines, the owner's call for realism (no variety gain on the CPU test)
         parties=dataclasses.replace(explored.parties, agreement_issues=2),
         # ADR-031 option C (EXP-034): the owner's call, inside the range that passes the registered gate
         petition=dataclasses.replace(explored.petition, confidence_retain_ratio=0.55),
         dynamics=dataclasses.replace(explored.dynamics, drift_std=0.18, radical_step=0.5, anger_narrows_bound=0.3),
         citizens=dataclasses.replace(
-            explored.citizens, static_population=False, replacement_per_year=0.03, newcomer_spread=0.35
+            explored.citizens, static_population=False, replacement_per_year=0.03, newcomer_spread=0.35,
+            orient_issues=not explored.llm.enabled,  # ADR-055: the rule engine only
+        ),
+        # ADR-053: the rule engine only, no model is told about a budget (the config refuses one)
+        budget=explored.budget if explored.llm.enabled else dataclasses.replace(
+            explored.budget, enabled=True, interest_covered=0.5, cut_reaction="weak", cohabitation_block=True,
         ),
     )
 
@@ -342,7 +406,7 @@ PROFILES: dict[str, Callable[[PolityConfig], PolityConfig]] = {
 }
 """--profile: what each profile does to the flagship config. run_polity_seed_sweep.py reads the keys."""
 
-PROFILE_VERSIONS: dict[str, int] = {"flagship": 8, "exploration": 8, "scenario": 12}
+PROFILE_VERSIONS: dict[str, int] = {"flagship": 13, "exploration": 13, "scenario": 23}
 """Bump a profile's number whenever its resolved config changes, the flagship base in `flagship_config` included
 (the flagship profile IS that base). A profile changed after it shipped (the scenario profile took ADR-038's
 economic-voting weight and ADR-039's turnout cost days after its first sweep), and the earlier sweeps can be
@@ -350,6 +414,13 @@ reproduced only by checking out the commit they ran on; a run now records `run.p
 (in `config.json`, `run_metadata.json` and the resume hash), and `api/tests/test_polity_profiles.py` fails when a
 profile's resolved config changes without this number moving: bump it, then `python scripts/gen_polity_profiles.py`.
 The count starts at this module's versioning: states before it are not numbered.
+
+A number also moves when runs change and no setting does. flagship 13, exploration 13 and scenario 22 (2026-12-30, PR
+#1354) are the settings of 12, 12 and 21, with the same hashes in `golden/polity_profiles.json`: since then a two-round
+runoff counts a ballot that ranks the Blank above both finalists as blank, where it went to the finalist ranked higher, on
+both engines. `run.profile_version` (in `config.json` and `run_metadata.json`) is what tells the two counts apart, and a
+checkpoint begun before is refused on resume. A config built by hand (`custom`, 0) has no number: only its `git_sha`
+tells.
 
 The version names the profile's overlay at the runner's default flags. What a flag changed on top (`--threshold`,
 `--freeze-amendments`, `--without`, `--vote-mode`, `--staggered-election`, the server and model) is not in it; it is

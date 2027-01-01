@@ -118,7 +118,8 @@ def test_economic_voting_must_be_finite_and_needs_the_utility_ballot(tmp_path: P
         validate_config(dataclasses.replace(base, vote=dataclasses.replace(base.vote, economic_voting=float("inf"))))
     with pytest.raises(PolityConfigError, match="vote.mode: utility"):
         validate_config(dataclasses.replace(base, vote=dataclasses.replace(base.vote, mode="llm", economic_voting=1.0)))
-    validate_config(dataclasses.replace(base, vote=dataclasses.replace(base.vote, mode="llm", economic_voting=0.0)))  # no weight, no rule
+    validate_config(dataclasses.replace(base, vote=dataclasses.replace(  # no weight, no rule (nor ADR-051's, on in the twin)
+        base.vote, mode="llm", economic_voting=0.0, blank_return_gave_up=0.0, blank_return_left=0.0)))
 
 
 # ── the vote ──────────────────────────────────────────────────────────────

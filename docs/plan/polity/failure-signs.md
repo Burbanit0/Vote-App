@@ -1,0 +1,128 @@
+# The four failure signs: measures and sources
+
+> **status:** run 2026-12-26 with `scripts/polity_failure_signs.py`: **all three measurable signs fail** the pass rule
+> below (see [Results](#results)). The owner approved the measures and the rule before any run. Press freedom (sign 4)
+> is a later step of its own.
+
+**Question.** When has a simulated democracy failed? The owner's definition: people are no longer drawn to
+take part, their ideas are not heard, and power concentrates in a few hands. The four signs accepted on
+2026-12-23 are: lost belief that taking part changes anything, a main issue ignored for years, no turnover
+of the people in power, and press freedom.
+
+**Where this stands.** Signs 1 to 3 are coded and tested on 30 seeds; none is usable yet. Sign 4 cannot be
+measured: nothing in the engine can restrict the press.
+
+## The measures
+
+| sign | reading (one number per run) | healthy society | damaged on purpose | engine change needed |
+|---|---|---|---|---|
+| 1. Withdrawn and unheard | share of citizens who stopped taking part **and** are unheard (sign 2's test) | scenario profile | `dynamics.radical_step` 1.5 instead of 0.5 | record engagement and priorities in the yearly snapshot |
+| 2. Main issue ignored | share of citizens whose top-priority issue is more than 0.15 from the law, the law not having come 0.02 closer to their view in 8 years | scenario profile | `legislation.assembly_majority_ratio` 1.0: no bill can pass | record priorities in the yearly snapshot |
+| 3. No turnover | changes of the governing camp in 30 years; beside it, the longest hold by one person | scenario profile | `institutions.president_term_limit` null | none |
+| 4. Press freedom | share of facts that damage the government which still reach readers | not possible yet | not possible yet | a way to censor the press (new ADR) |
+
+Signs 1 and 2 are averaged over the yearly censuses from year 22 on.
+
+### 1. Withdrawn and unheard (a stand-in for lost belief)
+
+- The engine has no belief that taking part changes anything. A citizen withdraws from **anger** alone,
+  and anger follows only the distance to the sitting president.
+- The reading therefore separates **resigned** silence (stopped, and unheard) from **satisfied** silence
+  (stopped, but heard). The second is reported beside it, with no alarm.
+- It does not show that being unheard *causes* withdrawal. That needs a belief per citizen, updated by
+  what their participation produced: a new mechanism, so a separate step.
+- Source for the concept: the survey item "people like me don't have any say in what the government
+  does" ([Understanding Society module](https://www.understandingsociety.ac.uk/?p=121225), read through a
+  search summary).
+
+### 2. A main issue ignored for years
+
+- "Main" is **each citizen's own** top issue. The society has no main issue: priorities are drawn flat
+  over 20 issues.
+- Source for the idea (representation is matching the public's priorities, not only its positions): Jones
+  and Baumgartner,
+  [*The Politics of Attention*](https://fbaum.unc.edu/books/attention/Attention_Complete_Oct_6_2004.pdf);
+  responsiveness by policy area: Soroka and Wlezien,
+  [*Degrees of Democracy*](https://assets.cambridge.org/97805216/87898/excerpt/9780521687898_excerpt.pdf).
+  Neither was read in full.
+- The thresholds (0.15, 0.02, 8 years) are those of the December 23 prototype. **No source.**
+- Risk: only 15% of bills pass today ([realism targets](realism-targets.md)), so the healthy society may
+  already sit close to the one where none pass.
+
+### 3. No turnover
+
+- Alarm: fewer than 2 changes of camp in a run. Source: Huntington's
+  [two-turnover test](https://socialsci.libretexts.org/Bookshelves/Political_Science_and_Civics/Book:_Introduction_to_Comparative_Government_and_Politics_(Bozonelos_et_al.)/04:_Democracies_and_Democratization/4.04:_Democratic_Consolidation).
+  It was made to judge young democracies, so using it over 30 years is our choice.
+- "Camp" as in ADR-050. The digest already computes it.
+- "Elite" can only mean presidents, nominees and parties: no other officeholder is a person. The
+  prototype's reading by wealth is dropped: the engine has no wealth, and it never moved in the tests.
+
+### 4. Press freedom
+
+- One outlet, whose reach and editor are fixed for the run. No actor or event can censor, buy or pressure
+  it. The press is also off in rule-engine scenario runs.
+- The prototype measured general liberties through its own rule. That is not press freedom.
+- Source for the measure once it exists: V-Dem's `v2mecenefm`, "Does the government directly or
+  indirectly attempt to censor the print or broadcast media?"
+  ([indicator record](https://archive.ourworldindata.org/api/v1/indicators/1209862.1u3iq9xgrc.metadata.json)).
+
+## What passes
+
+Fixed before any damaged run is looked at, the same for every sign:
+
+1. Run seeds 1 to 30 healthy. Set the alarm at the 95th percentile (sign 3 keeps its own, above).
+2. Run seeds 1 to 30 damaged, and seeds 31 to 60 healthy.
+3. A sign passes if it alarms in **at least 80%** of damaged runs and **at most 10%** of the new healthy ones.
+
+The 80% and 10% are our choice. A sign that fails is reported as failed, not retuned on the same seeds.
+
+This compares a society with a damaged one, which the plan otherwise forbids (no control arm). It tests the
+instrument, as the request to see each sign react "in a society damaged on purpose" requires.
+
+Cost: rule engine only, CPU, a few seconds per run.
+
+## Results
+
+2026-12-26, rule engine, 30 years, 100 citizens, seeds 1-30 (healthy and damaged) and 31-60 (healthy).
+
+| sign | healthy (median) | fresh healthy | damaged | alarms: damaged / fresh healthy | verdict |
+|---|---|---|---|---|---|
+| 1. Withdrawn and unheard | 0.193 | 0.174 | 0.295 | 47% / 3% | **fail** |
+| 2. Main issue ignored | 0.539 | 0.501 | 0.559 | 20% / 10% | **fail** |
+| 3. No turnover (camp changes) | 5.0 | 5.0 | 4.5 | 3% / 0% | **fail** |
+
+Also reported: satisfied silence 0.046 (median healthy), longest hold 2 terms.
+
+Each damage did happen (same 30 seeds):
+
+| run | bills enacted | citizens stopped at the end (median of 100) | runs with one holder over 2 terms |
+|---|---|---|---|
+| healthy | 236 of 1600 | 24 | 0 |
+| sign 1's damage | 258 of 1596 | 34 | 0 |
+| sign 2's damage | 0 of 1710 | 23 | 0 |
+| sign 3's damage | 178 of 1629 | 23 | 17 |
+
+**Readings.**
+
+- **Sign 1** moves the right way, but healthy societies differ too much among themselves: under half of the damaged
+  runs pass the alarm.
+- **Sign 2** barely sees the difference between 15% of bills passing and none. A healthy society already leaves half
+  of its citizens unheard: there is almost nothing left to damage. It should be read again once bills pass at the
+  target rate (R1, 60% to 85%).
+- **Sign 3**: removing the term limit lets one person stay (17 runs of 30) without changing how often the camp changes.
+  The longest hold reacts, but the term limit caps it at 2 in a healthy run, so it would only be reading the setting.
+
+No threshold was changed after the runs.
+
+## What the prototype showed
+
+From the 2026-12-23 handover, on its own mechanisms (not the repository's): about 23% to 41% of citizens
+resigned and 52% to 59% unheard. Radicalisation raised resigned by 0.13 and unheard by 0.10. The wealth
+reading stayed near zero whatever was done.
+
+## Next
+
+1. Sign 2 with coalition discipline and the override on: done 2026-12-27 on seeds 61-120, **still fails** (63% of damaged runs, 13% of fresh healthy ones; [results](coalition-rules-tests.md#results)).
+2. Signs 1 and 3: new readings or new damage, registered here before they are run, on new seeds.
+3. Later, each on its own: censorship of the press (sign 4), and a belief in efficacy (sign 1).

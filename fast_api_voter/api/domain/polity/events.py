@@ -159,6 +159,9 @@ class ElectionInvalidated(Event):
     candidate_ids: list[int]
     barred_candidate_ids: list[int]
     next_attempt_tick: int
+    # No `abstained` count here: a new whole number on a public event reaches the agents' prompts.
+    abstained_by: dict[str, int] = OMIT
+    returned_blank: int = OMIT  # ADR-051, as on Elected
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -170,6 +173,8 @@ class Elected(Event):
     attempt: int = OMIT  # present when blank_vote_competitive
     forced: int = OMIT
     abstained: int = OMIT  # S4.1: voters who stayed home, present once any did
+    abstained_by: dict[str, int] = OMIT  # why, present with `abstained`; see _abstention_causes
+    returned_blank: int = OMIT  # ADR-051: those who gave up or left and came back to vote blank, present once any did
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -182,6 +187,8 @@ class ElectionNoWinner(Event):
     forced: int = OMIT
     reason: str = OMIT  # "no_candidates" when the field was empty
     abstained: int = OMIT
+    abstained_by: dict[str, int] = OMIT
+    returned_blank: int = OMIT  # ADR-051, as on Elected
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -212,6 +219,7 @@ class LegislativeResult(Event):
     votes: dict[int, float]
     blank_count: int
     abstained: int = OMIT  # ADR-021: disengaged and exited citizens, present once any stayed home
+    abstained_by: dict[str, int] = OMIT  # why, present with `abstained`
     deserted: int = OMIT  # ADR-024: voters who left a party below the threshold, present while strategic voting is on
     sincere_votes: dict[int, float] = OMIT  # ADR-024: the vote before desertion (the poll), present with `deserted`
 
@@ -328,6 +336,23 @@ class PressStory(Event):
     office: str  # Office value, e.g. "president"
     gap: float  # unified_mandate_deviation, 0.0 for a holder with no pledge or no position yet
     readers: int  # citizens who read the press (reach x population, fixed per citizen for the run)
+
+
+@dataclass(frozen=True, kw_only=True)
+class PressNews(Event):
+    """ADR-046 (press-news-attention.md): the story the editor ran this tick (`vote.press_editor`), the one its readers
+    keep in mind until the next. The last three fields are the model journalist's (news_journalist.py), the provenance only when it was asked."""
+
+    EVENT_TYPE = "press_news"
+    LLM_DECISION = True
+    kind: str  # press_story.BILL, PLEDGE or SCANDAL, or newsroom.PETITION, RUPTURE or CONFIDENCE
+    issues: list[int]
+    story_tick: int  # when what it tells happened
+    bill_id: int = OMIT
+    moved: int = OMIT  # readers whose views moved toward the bill, present the first time a bill runs under press_opinion
+    offered: list[str] = OMIT  # the kinds it could run, in the order listed
+    headline: str = OMIT  # "" when there was one story to run, or on a fallback
+    provenance: LlmProvenance = OMIT
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -510,6 +535,7 @@ class BillEnacted(Event):
     old_values: list[float]
     new_values: list[float]
     enacted: int  # bills enacted so far in the run, this one included
+    overridden: int = OMIT  # ADR-048: 1 when the president would have blocked it and the assembly carried it past them
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -520,6 +546,62 @@ class PolicyStatus(Event):
     policy: list[float]
     median_distance: float
     mean_citizen_distance: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class BudgetStatus(Event):
+    """Yearly, with budget.enabled: the books of the year just ended (budget.py, ADR-053; at tick 0, the balanced
+    opening), in years of the run's starting budget. The year's deficit is spending - revenue + interest."""
+
+    EVENT_TYPE = "budget_status"
+    spending: float
+    revenue: float
+    interest: float  # on the debt owed when the year opened
+    debt: float  # owed after this year's deficit; below 0, savings
+
+
+@dataclass(frozen=True, kw_only=True)
+class SocietyEnded(Event):
+    """The run stops here, short of its last tick: nothing is journaled after it. Today one cause, "bankruptcy"
+    (ADR-053): the year's books left more debt than budget.bankruptcy_debt."""
+
+    EVENT_TYPE = "society_ended"
+    INSTITUTIONAL = True
+    year: int  # the simulated year whose books closed it, 1 for the first
+    cause: str
+    debt: float  # in years of the run's starting budget
+    ceiling: float  # budget.bankruptcy_debt
+
+
+@dataclass(frozen=True, kw_only=True)
+class BudgetProposed(Event):
+    """Yearly, with budget.enabled: the budget its drafter puts to the assembly (ADR-053). Only the lines it moves are
+    listed; `bill_id` is numbered with the bills, so a rupture over it names one thing."""
+
+    EVENT_TYPE = "budget_proposed"
+    bill_id: int
+    agenda_setter: str  # "president" or "government"
+    proposer: int
+    dimensions: list[int]
+    status_quo: list[float]
+    proposal: list[float]
+    unmet: float = OMIT  # money of the interest to cover that the lines could not find, in years of the starting budget
+
+
+@dataclass(frozen=True, kw_only=True)
+class BudgetVoted(Event):
+    """The assembly's one reading of a budget. It takes effect when it passed and was not blocked; otherwise last
+    year's lines carry on."""
+
+    EVENT_TYPE = "budget_voted"
+    bill_id: int
+    yes_seats: int
+    no_seats: int
+    yes_parties: list[int]
+    passed: int
+    conceded: list[int] = OMIT  # ADR-042: as on bill_voted
+    blocked: int = OMIT  # 1 when the president blocked it (budget.cohabitation_block)
+    overridden: int = OMIT  # ADR-048: 1 when the assembly carried it past the president's block
 
 
 # ── dynamic citizens (S4.3) ───────────────────────────────────────────────
@@ -732,6 +814,15 @@ class PartyRepositioned(Event):
 
 
 @dataclass(frozen=True, kw_only=True)
+class PresidentRepositioned(Event):
+    """ADR-049: the sitting president moved `shift` far toward the citizens' mean position, to `platform`."""
+
+    EVENT_TYPE = "president_repositioned"
+    shift: float
+    platform: list[float]
+
+
+@dataclass(frozen=True, kw_only=True)
 class AmendmentResolved(Event):
     """The chamber's tally of the pending amendment: ratified, or not."""
 
@@ -808,11 +899,12 @@ EVENT_CLASSES: tuple[type[Event], ...] = (
     ScandalOccurred, EconomicShockTick, ReactionToEvent, RepresentativeResponse, MandateDeviationRecorded,
     PressureAction, PetitionLaunched, PetitionSigned, LegitimacyUpdated, ConfidenceVoteTriggered,
     ConfidenceVoteResult, PetitionExpired, Recalled, SortitionRotation, ChamberDeliberation,
-    OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus,
+    OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus, BudgetStatus, SocietyEnded, BudgetProposed, BudgetVoted,
     AgentTurn, VoteIntentionPoll, ConstitutionAmended, AmendmentProposed, AmendmentVote, AmendmentResolved, ForumPost,
     ReferendumHeld, EngagementUpdated, ExtraLegalAct, CampaignRun, PartyFounded, PartyDissolved, PartyRepositioned,
+    PresidentRepositioned,
     StakeholdersDrawn, StakeholderTurnTaken, PrivateMessageSent,
-    PressStory, PressChosen,
+    PressStory, PressChosen, PressNews,
 )
 
 EVENT_TYPES: dict[str, type[Event]] = {cls.EVENT_TYPE: cls for cls in EVENT_CLASSES}

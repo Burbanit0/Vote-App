@@ -42,6 +42,7 @@ from api.domain.polity.config import PolityConfig
 from api.domain.polity.constitution import Constitution, Proposal
 from api.domain.polity.legislation import Bill, Legislature
 from api.domain.polity.parties import Party
+from api.domain.polity.press_story import NewsStory
 from api.domain.polity.social_graph import SocialGraph, graph_edges, graph_from_edges
 from api.domain.polity.tick_state import PendingRerun, TickState
 
@@ -75,6 +76,14 @@ def config_hash(config: PolityConfig) -> str:
     old config nor the new one."""
     payload = dataclasses.asdict(config)
     payload.pop("raw", None)
+    if not payload["budget"]["enabled"]:
+        del payload["budget"]  # ADR-053: off, its settings do nothing, so a run hashes (and resumes) as before them
+    elif payload["budget"]["cut_reaction"] == "none":
+        del payload["budget"]["cut_reaction"]  # the same for a budget run begun before the setting
+    if not payload["citizens"]["orient_issues"]:
+        del payload["citizens"]["orient_issues"]  # ADR-055: the same, so hashes and profile versions stand
+    if not payload["campaign"]["outsiders"]:
+        del payload["campaign"]["outsiders"]  # ADR-056: the same
     payload["journal"].pop("output_dir", None)
     if payload["run"]["profile"] == "custom" and payload["run"]["profile_version"] == 0:
         # A config built by hand names no profile, and hashes as it did before profiles were versioned: the hashes
@@ -110,10 +119,19 @@ def _citizen_to_dict(citizen: Citizen) -> dict[str, Any]:
     for key in _UNTRACKED_UNLESS_SET:  # S4.3: absent while untracked, as before they existed
         if data[key] is None:
             del data[key]
+    if citizen.press_news is not None:
+        data["press_news"] = vars(citizen.press_news)
     return data
 
 
-_UNTRACKED_UNLESS_SET = ("latent_factors", "anchor_factors", "anger", "anxiety", "enthusiasm", "engagement", "press_ledger", "press_figure")
+_UNTRACKED_UNLESS_SET = ("latent_factors", "anchor_factors", "anger", "anxiety", "enthusiasm", "engagement", "press_ledger", "press_figure", "press_news", "own_priorities")
+
+
+def _story_from_dict(data: dict[str, Any] | None) -> NewsStory | None:
+    if data is None:
+        return None
+    story: dict[str, Any] = {k: tuple(v) if isinstance(v, list) else v for k, v in data.items()}
+    return NewsStory(**story)
 
 
 def _citizen_from_dict(data: dict[str, Any]) -> Citizen:
@@ -129,7 +147,8 @@ def _citizen_from_dict(data: dict[str, Any]) -> Citizen:
         data["revealed_position"] = tuple(data["revealed_position"])
     if data["chamber_position"] is not None:
         data["chamber_position"] = tuple(data["chamber_position"])
-    for key in ("latent_factors", "anchor_factors"):
+    data["press_news"] = _story_from_dict(data.get("press_news"))
+    for key in ("latent_factors", "anchor_factors", "own_priorities"):
         if data.get(key) is not None:
             data[key] = tuple(data[key])
     if data.get("press_ledger") is not None:
@@ -175,6 +194,7 @@ STATE_PAYLOAD_KEYS: dict[str, str] = {
     "legislature": "legislature",
     "constitution": "constitution",
     "last_ballots": "last_ballots",
+    "last_candidates": "last_candidates",
 }
 """TickState field -> checkpoint JSON key."""
 
@@ -218,7 +238,7 @@ def _state_to_payload(state: TickState) -> dict[str, Any]:
         # ADR-015: likewise only once the constitution was amended or an amendment proposed.
         **({"constitution": _constitution_to_dict(state.constitution)} if state.constitution is not None else {}),
         # ADR-020: likewise only once an election left ballots to keep.
-        **_set_only(last_ballots=state.last_ballots),
+        **_set_only(last_ballots=state.last_ballots, last_candidates=state.last_candidates),
     }
 
 
@@ -288,6 +308,7 @@ def _state_from_payload(payload: Mapping[str, Any]) -> TickState:
         legislature=_legislature_from_dict(payload["legislature"]) if "legislature" in payload else None,
         constitution=_constitution_from_dict(payload["constitution"]) if "constitution" in payload else None,
         last_ballots=payload.get("last_ballots"),
+        last_candidates=payload.get("last_candidates"),
     )
 
 
@@ -309,6 +330,8 @@ def _optional_tuple(values: list[Any] | None) -> tuple[Any, ...] | None:
 
 def _legislature_to_dict(legislature: Legislature) -> dict[str, Any]:
     data = dataclasses.asdict(legislature)
+    if legislature.budget_start is None:  # ADR-053: a run without a budget checkpoints as before
+        del data["budget_start"], data["debt"]
     if legislature.seats is not None:
         data["seats"] = {str(k): v for k, v in legislature.seats.items()}
     if legislature.votes is not None:
@@ -336,6 +359,8 @@ def _legislature_from_dict(data: Mapping[str, Any]) -> Legislature:
         ),
         bills_drafted=data["bills_drafted"],
         bills_enacted=data["bills_enacted"],
+        budget_start=_optional_tuple(data.get("budget_start")),
+        debt=data.get("debt", 0.0),
     )
 
 

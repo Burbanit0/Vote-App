@@ -198,6 +198,110 @@
       "sequence_sha256": "da91017ba26ea9865e38ae6a51f79b441480fde54e10d14418b02da00113fb8c"
     }
   },
+  "legislation": {
+    "by_event_type": {
+      "bill_blocked": {
+        "count": 6,
+        "sha256": "699feece1b67e02a2c00d1167e8e92a29eb4caa95e99c02e8c882dc5451b6ef9"
+      },
+      "bill_enacted": {
+        "count": 3,
+        "sha256": "f8ae843092f0b83a703e41e870ea14d3b76933de350b2db8f9f2a2fd59fb32e3"
+      },
+      "bill_proposed": {
+        "count": 10,
+        "sha256": "74f1df434784ab003b13ce61c6aa209da0036478c599a41db8fc38a61b6af8c9"
+      },
+      "bill_reviewed": {
+        "count": 4,
+        "sha256": "289aff16aa5b6ee25bd12f50900426d3cc389e81ec47ec38894161fd51d822fa"
+      },
+      "bill_voted": {
+        "count": 13,
+        "sha256": "acb3befef17f8068174961a2df1f7f07c2b36ad4587104d7449f69da36c425cc"
+      },
+      "candidacy_declared": {
+        "count": 39,
+        "sha256": "b61ae846bd86e083cb5f6e432a166463a0b78bf9f7f1d825bf09ca6e15d140f1"
+      },
+      "coalition_formed": {
+        "count": 3,
+        "sha256": "9410fbe7ced3a9324c1c6a62f520ae1c89b817b3c1f1c840e83ec9bef302052b"
+      },
+      "coalition_ruptured": {
+        "count": 1,
+        "sha256": "2af7784d693224984db98c41ed624265583d8dea0463dbe99f83280addadbaaa"
+      },
+      "confidence_vote_result": {
+        "count": 3,
+        "sha256": "fb7150ba8e57dfa67d3b7337522724ba4da9740d1551f3bc27f7ba9878bc02d4"
+      },
+      "confidence_vote_triggered": {
+        "count": 3,
+        "sha256": "5a028f3a4e5275230366a8f5ffee944951a204444bb2d68919b26bb08093e891"
+      },
+      "elected": {
+        "count": 8,
+        "sha256": "0b0da03ad6f2428deb4afec000510f966155b4a0eaae189206a9219c54893e55"
+      },
+      "legislative_result": {
+        "count": 2,
+        "sha256": "1fdc39a50b58b4ba2d830ab7e21368de3297b19fad117e1fc2351f5aca24a87b"
+      },
+      "legitimacy_updated": {
+        "count": 33,
+        "sha256": "5fe8a379361977107b1270822cdabda6296b6cb45d657d76411e0cf37d5f0d34"
+      },
+      "mandate_pledge_declared": {
+        "count": 8,
+        "sha256": "f78fa315fd39c2b81028f41a99c9ddbd2a59ae82cbefa437bfaf59f6864bfa29"
+      },
+      "petition_expired": {
+        "count": 2,
+        "sha256": "98a9f96f2931032912ffd521cc9bfcd5bdb20e69f5db5821dc7fa7177f5dc9cf"
+      },
+      "petition_launched": {
+        "count": 9,
+        "sha256": "d8f396de30c6bc65ffc9147ad21547e4c037b40b9a320e8c87db66645870e8ba"
+      },
+      "petition_signed": {
+        "count": 45,
+        "sha256": "dad0e5df69f41bef71ff426ff62ef07b05b629810a5fe7b5fc6dce9dd35d41c2"
+      },
+      "policy_status": {
+        "count": 9,
+        "sha256": "e1dfc32622a6d092cdd620b163ccdc419425fc0275c34a2d26ca257387c823b2"
+      },
+      "pressure_action": {
+        "count": 588,
+        "sha256": "230181ce4310849e42f324910ffced8d8aa3c3a7622d4c6ab2f2122beb303504"
+      },
+      "reaction_to_event": {
+        "count": 560,
+        "sha256": "4c2793f2910d91d5b39b619ed57e31f8ffc0656f428c4c6aad6f99fcf8a4af4c"
+      },
+      "recalled": {
+        "count": 5,
+        "sha256": "4a420f5e5457d1404a204f312757af5c2e4ee120ad335e6e2667cdaf1cf1f6f5"
+      },
+      "scandal_occurred": {
+        "count": 14,
+        "sha256": "26f7458a95f912f78c5d25deaf0f4f55de38bbf48d0a7866f3f1b12ec3615a58"
+      },
+      "snap_election_triggered": {
+        "count": 5,
+        "sha256": "6236b1ab179217f37bbcef5078825ea32082803548d94cc987288a5b93ffe3ed"
+      },
+      "sortition_rotation": {
+        "count": 9,
+        "sha256": "3ab0072b41d5c940808770cb140a93600b2b3867c729d782a905c504fc878f14"
+      }
+    },
+    "checkpoint_sha256": "d90b9846b5003ba06314b1e5ecea19f17ce35531631c6d8aa09bc9db62efe571",
+    "event_count": 1382,
+    "events_sha256": "d499f75ae0958165ea006d99470277bd4c52d5ba15ee034e5680f29699326f36",
+    "snapshots_sha256": "8b57f1fc9a9f09fe5e01d02af7a4c43ce78839cb3cc911185a1623ffcdfcdeca"
+  },
   "scenario": {
     "population": 40,
     "scandal_rate_per_tick": 0.5,

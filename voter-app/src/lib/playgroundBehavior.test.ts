@@ -17,6 +17,7 @@ const SQUEEZE: NamedPt[] = [
   { name: 'Centre', x: 0, y: 0 },
   { name: 'Droite', x: 0.55, y: 0 },
 ];
+const NAMES = SQUEEZE.map((c) => c.name);
 const voters = sampleVoters(400, 11, 'polarized', 1);
 const sampler = (seed: number) => sampleVoters(400, seed, 'polarized', 1);
 
@@ -24,7 +25,7 @@ describe('playgroundBehavior — ballots', () => {
   it('share 0 leaves the sincere ballots untouched (the regression guard)', () => {
     const ranks = computeRanks(voters, SQUEEZE);
     const scores = computeScores(voters, SQUEEZE);
-    const out = ballotsAtShare(ranks, scores, 3, 0);
+    const out = ballotsAtShare(ranks, scores, 3, 0, NAMES);
     expect(out.ranks).toBe(ranks);
     expect(out.scores).toBe(scores);
   });
@@ -34,7 +35,7 @@ describe('playgroundBehavior — ballots', () => {
     const scores = computeScores(voters, SQUEEZE);
     for (const rule of LEADER_RULES) {
       const sincere = ruleWinnerFromRanks(ranks, 3, rule, scores);
-      const b = ballotsAtShare(ranks, scores, 3, 0);
+      const b = ballotsAtShare(ranks, scores, 3, 0, NAMES);
       expect(ruleWinnerFromRanks(b.ranks, 3, rule, b.scores), rule).toBe(sincere);
     }
   });
@@ -43,7 +44,7 @@ describe('playgroundBehavior — ballots', () => {
     const ranks = computeRanks(voters, SQUEEZE);
     const scores = computeScores(voters, SQUEEZE);
     const changed = (share: number) =>
-      ballotsAtShare(ranks, scores, 3, share).ranks.reduce(
+      ballotsAtShare(ranks, scores, 3, share, NAMES).ranks.reduce(
         (n, r, i) => n + (r === ranks[i] ? 0 : 1),
         0
       );
@@ -52,7 +53,7 @@ describe('playgroundBehavior — ballots', () => {
     expect(changed(0.5) / voters.length).toBeLessThan(0.55);
     expect(changed(1)).toBe(voters.length);
     // Spread, not a prefix: strategic voters appear in the first AND last decile.
-    const strat = ballotsAtShare(ranks, scores, 3, 0.3).ranks.map((r, i) => r !== ranks[i]);
+    const strat = ballotsAtShare(ranks, scores, 3, 0.3, NAMES).ranks.map((r, i) => r !== ranks[i]);
     const n = voters.length;
     expect(strat.slice(0, n / 10).some(Boolean)).toBe(true);
     expect(strat.slice(-n / 10).some(Boolean)).toBe(true);

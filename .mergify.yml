@@ -165,6 +165,9 @@ merge_protections:
           # package.json, Dependabot's bumps are held too: the owner reviews
           # every change to what the backend installs.
           - files ~= ^fast_api_voter/requirements[^/]*\.txt$
+          # What the CI tools' jobs install, the required Semgrep and Workflow
+          # lint checks included; held for Dependabot too.
+          - files ~= ^\.github/requirements/
           # Required security scanners' allowlists and ignore files.
           - files = .gitleaks.toml
           - files = .gitleaksignore

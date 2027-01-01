@@ -5,6 +5,10 @@
 question](../stories/the-answer-that-did-not-depend-on-the-question.md)). It is a
 draft: the author line is the owner's to fill, and nothing has been submitted.
 
+To publish it, and the three 30-year runs on Zenodo, follow the
+[publication checklist](publication-checklist.md). `zenodo/` holds what goes into the archive with
+the runs: its `README.md` and the checksums of the original files.
+
 Every number in it comes from the results files the story cites, under
 `fast_api_voter/scripts/` (named in the paper's data note). A number changed there is
 changed here by hand.

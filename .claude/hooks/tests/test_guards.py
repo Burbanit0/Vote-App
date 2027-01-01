@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -218,6 +219,128 @@ def edit(path: str, old: str, new: str) -> str | None:
         "file_path": path, "old_string": old, "new_string": new}}))
 
 
+class ModelServerGuard(unittest.TestCase):
+    STARTS = [
+        "llama-server -m m.gguf --port 8080",
+        "/opt/llama.cpp/llama-server -m m.gguf",
+        "vllm serve Qwen/Qwen3-8B-AWQ",
+        "python3 -m vllm.entrypoints.openai.api_server --model x",
+        "cd fast_api_voter && docker compose -f docker-compose.llm.yml up -d",
+        "docker run --gpus all ghcr.io/ggml-org/llama.cpp:server-cuda -m /m.gguf",
+        "systemd-run --user --unit=polity-x docker compose -f docker-compose.llm.yml up",
+        "nohup llama-server -m m.gguf &",
+        "bash -lc 'ollama serve'",
+        "docker start ollama-polity",
+        "docker run --gpus all -d ollama/ollama",
+        "for m in a b; do llama-server -m $m; done",
+        "(llama-server -m m.gguf)",
+        "exec llama-server -m m.gguf",
+        "COMPOSE_FILE=docker-compose.llm.yml docker compose up -d",
+        "bash fast_api_voter/scripts/vllm_bump_protocol.sh v0.37.0",
+        "setsid nohup scripts/vllm_bump_protocol.sh v0.37.0 > /dev/null 2>&1 &",
+        "./scripts/schema_order_live_ab.sh",
+    ]
+    HARMLESS = [
+        "llama-server --version",
+        "docker compose -f docker-compose.llm.yml down",
+        "docker logs vllm",
+        "docker ps --filter name=llama",
+        "docker compose up -d",
+        "grep -r 'vllm serve' docs",
+        "nvidia-smi",
+    ]
+
+    def bash(self, cmd: str, agent: str | None, busy: str) -> str | None:
+        payload = {"tool_name": "Bash", "tool_input": {"command": cmd}}
+        if agent:
+            payload["agent_type"] = agent
+        return decision(run("bash_guard.py", payload, {"GUARD_GPU_BUSY": busy}))
+
+    def test_only_gpu_runner_starts_a_server(self):
+        for cmd in self.STARTS:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd, "polity-engine", "0"), "deny")
+                self.assertIsNone(self.bash(cmd, "gpu-runner", "0"))
+                self.assertIsNone(self.bash(cmd, None, "0"))
+
+    def test_no_second_server_on_a_busy_card(self):
+        for agent in ("gpu-runner", None):
+            with self.subTest(agent=agent):
+                self.assertEqual(self.bash(self.STARTS[0], agent, "1"), "deny")
+
+    def test_two_servers_in_one_command(self):
+        self.assertEqual(self.bash("llama-server -m a & llama-server -m b &", "gpu-runner", "0"), "deny")
+
+    def test_other_commands_pass(self):
+        for cmd in self.HARMLESS:
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.bash(cmd, "polity-engine", "1"))
+
+
+class OtherWorktree(unittest.TestCase):
+    """The hooks in a throwaway repository, with a second worktree beside it."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name).resolve()
+        main, self.tree = self.tmp / "main", self.tmp / "tree"
+        shutil.copytree(HOOKS, main / ".claude/hooks", ignore=shutil.ignore_patterns("__pycache__", "tests"))
+        self.gate(main, "exit 0")
+        git = ["git", "-C", str(main), "-c", "user.name=t", "-c", "user.email=t@t"]
+        for args in (["init", "-q", "-b", "polity"], ["add", "-A"], ["commit", "-qm", "x"],
+                     ["worktree", "add", "-q", "-b", "feat/x", str(self.tree)]):
+            subprocess.run([*git, *args], check=True, capture_output=True)
+        self.gate(self.tree, "echo 'gate of the other worktree'; exit 1")
+        self.hooks = main / ".claude/hooks"
+        self.main = main
+
+    def gate(self, checkout: Path, body: str):
+        path = checkout / "scripts/fast-gate.sh"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(body + "\n")
+
+    def hook(self, name: str, payload: dict) -> dict | None:
+        return run(str(self.hooks / name), payload)
+
+    def bash(self, cmd: str) -> dict | None:
+        return self.hook("bash_guard.py", {"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": str(self.main)})
+
+    def reason(self, out: dict | None) -> str:
+        self.assertEqual(decision(out), "deny")
+        return out["hookSpecificOutput"]["permissionDecisionReason"]
+
+    def test_a_push_runs_the_gate_of_the_worktree_it_leaves_from(self):
+        for cmd in [f"cd {self.tree} && {PUSH} origin feat/x", f"git -C {self.tree} push origin feat/x",
+                    f"(cd {self.tree} && {PUSH} origin feat/x)"]:
+            with self.subTest(cmd=cmd):
+                self.assertIn("gate of the other worktree", self.reason(self.bash(cmd)))
+
+    def test_an_implicit_push_reads_the_branch_of_the_directory_it_leaves_from(self):
+        self.assertIn("current branch, polity", self.reason(self.bash(f"cd -P . && {PUSH}")))
+
+    def test_denies_a_push_from_a_directory_it_cannot_resolve(self):
+        for cmd in [f'cd "$WT" && {PUSH}', f"cd - && {PUSH}", f'cd "$(pwd)" && {PUSH}',
+                    f"cd /nonexistent && {PUSH} origin feat/x", 'git -C "$WT" push']:
+            with self.subTest(cmd=cmd):
+                self.assertIn("can't tell which directory", self.reason(self.bash(cmd)))
+
+    def test_a_folder_that_only_looks_like_a_checkout_runs_nothing(self):
+        fake = self.tmp / "fake"
+        shutil.copytree(self.hooks, fake / ".claude/hooks")
+        self.gate(fake, f"touch {self.tmp / 'ran'}; exit 1")
+        self.assertIsNone(decision(self.bash(f"git -C {fake} push origin feat/x")))
+        self.assertFalse((self.tmp / "ran").exists())
+
+    def test_guardrail_files_of_another_worktree_are_guarded(self):
+        def asked(rel: str) -> str | None:
+            return decision(self.hook("edit_guard.py", {"tool_name": "Edit", "tool_input": {
+                "file_path": str(self.tree / rel), "old_string": "a", "new_string": "b"}}))
+
+        self.assertEqual(asked("voter-app/vitest.config.ts"), "ask")
+        self.assertIsNone(asked("voter-app/src/lib/x.ts"))
+
+
 class EditGuard(unittest.TestCase):
     def test_asks_on_added_silencers(self):
         cases = [("voter-app/src/lib/x.test.ts", "it('a', f)", "it.skip('a', f)"),
@@ -262,13 +385,43 @@ def gh(tool: str, tool_input: dict) -> str | None:
     return decision(run("github_guard.py", {"tool_name": f"mcp__github__{tool}", "tool_input": tool_input}))
 
 
+class GithubWiring(unittest.TestCase):
+    """The hook only runs if settings.json names both forms of the GitHub tools."""
+
+    def test_matcher_and_deny_list_cover_the_plugin_names(self):
+        settings = json.loads((HOOKS.parent / "settings.json").read_text())
+        matcher = next(h["matcher"] for h in settings["hooks"]["PreToolUse"] if "github" in h["matcher"])
+        for tool in ("mcp__github__push_files", "mcp__plugin_github_github__push_files"):
+            self.assertRegex(tool, matcher)
+        deny = set(settings["permissions"]["deny"])
+        web = {d for d in deny if d.startswith("mcp__github__")}
+        self.assertTrue(web)
+        self.assertEqual({d.replace("mcp__github__", "mcp__plugin_github_github__") for d in web} - deny, set())
+
+
+class FastGateThatDidNotRun(unittest.TestCase):
+    def test_timeout_and_launch_error_say_skipped(self):
+        import bash_guard
+
+        for error in (subprocess.TimeoutExpired("fast-gate", 1), OSError("no bash")):
+            with mock.patch.object(bash_guard.subprocess, "run", side_effect=error):
+                code, out = bash_guard.run_fast_gate(HOOKS.parents[1])
+            self.assertEqual(code, 0)
+            self.assertIn("SKIPPED", out)
+
+
 class GithubGuard(unittest.TestCase):
     def test_denies_merges_direct_writes_and_self_approval(self):
         self.assertEqual(gh("merge_pull_request", {"pullNumber": 1}), "deny")
         self.assertEqual(gh("enable_pr_auto_merge", {"pullNumber": 1}), "deny")
         self.assertEqual(gh("push_files", {"files": []}), "deny")
+        self.assertEqual(gh("delete_repository", {"repo": "x"}), "deny")
         self.assertEqual(gh("add_issue_comment", {"issue_number": 1, "body": "/reviewed abc1234"}), "deny")
         self.assertEqual(gh("issue_write", {"method": "update", "labels": ["ci", "reviewed"]}), "deny")
+
+    def test_plugin_tool_names_are_guarded(self):
+        call = {"tool_name": "mcp__plugin_github_github__merge_pull_request", "tool_input": {"pullNumber": 1}}
+        self.assertEqual(decision(run("github_guard.py", call)), "deny")
 
     def test_ordinary_calls_pass(self):
         self.assertIsNone(gh("add_issue_comment", {"issue_number": 1, "body": "Fixed in abc1234, thanks."}))

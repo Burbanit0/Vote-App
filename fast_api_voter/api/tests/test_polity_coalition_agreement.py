@@ -163,7 +163,7 @@ def _run(tmp_path: Path, seed: int) -> list[dict[str, Any]]:
 
 
 def test_a_scenario_run_draws_agreements_binds_votes_and_forms_again_after_a_rupture(tmp_path: Path) -> None:
-    events = _run(tmp_path, 1)
+    events = _run(tmp_path, 5)  # a society whose coalition breaks over a law within the 8 years
     formed = [e for e in events if e["event_type"] == "coalition_formed"]
     assert formed and all(len(e["payload"]["agreement"]) == 2 * len(e["payload"]["coalition"]) for e in formed if len(e["payload"]["coalition"]) > 1)
     assert any("conceded" in e["payload"] for e in events if e["event_type"] == "bill_voted")
@@ -215,3 +215,45 @@ def test_a_rupture_that_leaves_no_majority_leaves_no_government_and_the_agenda_t
                         party_affiliation=2, revealed_position=(0.0, 0.0))
     bill = _draft_bill([Party(0, (0.9, 0.5))], legislature, president, load_config())
     assert bill is not None and bill.agenda_setter == "president"
+
+
+def test_discipline_has_every_partner_back_the_bill_unless_it_moves_an_issue_it_owns_away() -> None:
+    """ADR-048."""
+    policy = (0.5, 0.5)
+    parties = [Party(0, (0.9, 0.5)), Party(1, (0.1, 0.5)), Party(2, (0.1, 0.1))]
+    toward_0 = _bill((0,), (0.7,))  # away from party 1's platform on issue 0
+    backed = assembly_vote(parties, SEATS, policy, toward_0, 0.5, {0: 0}, (0, 1), discipline=True)
+    assert backed.yes_parties == (0, 1) and backed.conceded == (1,) and backed.passed  # party 2 is no partner
+    assert assembly_vote(parties, SEATS, policy, toward_0, 0.5, {0: 1}, (0, 1), discipline=True).yes_parties == (0,)  # its own issue
+    alone = assembly_vote(parties, SEATS, policy, toward_0, 0.5, None, (0, 1), discipline=True)
+    assert alone.yes_parties == (0, 1) and alone.conceded == ()  # `conceded` stays ADR-042's
+    assert assembly_vote(parties, SEATS, policy, toward_0, 0.5, None, (0, 1)).yes_parties == (0,)
+
+
+def test_the_override_ratio_is_zero_or_between_a_majority_and_all_seats(tmp_path: Path) -> None:
+    """ADR-048."""
+    for ratio, accepted in ((0.0, True), (0.51, True), (0.666, True), (0.5, False), (1.0, False)):
+        raw = json.loads(json.dumps(load_config().raw))
+        raw["legislation"].update(block_override_ratio=ratio, enabled=True)
+        (tmp_path / "c.yaml").write_text(yaml.safe_dump(raw))
+        if accepted:
+            assert load_config(tmp_path / "c.yaml").legislation.block_override_ratio == ratio
+        else:
+            with pytest.raises(PolityConfigError, match="block_override_ratio"):
+                load_config(tmp_path / "c.yaml")
+
+
+def test_the_new_rules_are_refused_where_they_would_do_nothing_or_mislead_a_model_president(tmp_path: Path) -> None:
+    """ADR-048."""
+    for legislation, agents, match in (
+        ({"coalition_discipline": True, "enabled": False}, {}, "coalition_discipline"),
+        ({"block_override_ratio": 0.66, "enabled": True, "cohabitation_block": False}, {}, "block_override_ratio"),
+        ({"coalition_discipline": True, "enabled": True}, {"president": True}, "agents.president"),
+    ):
+        raw = json.loads(json.dumps(load_config().raw))
+        raw["legislation"].update(legislation)
+        raw["agents"].update(agents)
+        raw["llm"]["enabled"] = bool(agents)
+        (tmp_path / "c.yaml").write_text(yaml.safe_dump(raw))
+        with pytest.raises(PolityConfigError, match=match):
+            load_config(tmp_path / "c.yaml")

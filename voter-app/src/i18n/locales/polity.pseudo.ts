@@ -44,6 +44,8 @@ const polityPseudo: PolityKeys = {
       legislative_result: '⟦Úñé~~ ñóúvéllé~~~ ássémbléé~~~~ ést~~ élúé.~~⟧',
       coalition_ruptured: '⟦Lá~ çóálítíóñ~~~~ áú~ góúvérñéméñt~~~~~ sé~ brísé.~~~⟧',
       bill_enacted: '⟦Úñ~ prójét~~~ dévíéñt~~~ lóí.~~⟧',
+      bill_overridden:
+        '⟦Úñ~ prójét~~~ dévíéñt~~~ lóí~~ málgré~~~ lé~ blóçágé~~~ dé~ lá~ présídéñçé.~~~~⟧',
       bill_blocked: '⟦Úñ~ prójét~~~ dé~ lóí~~ ést~~ blóqúé.~~~⟧',
     },
     legitimacy: '⟦Légítímíté~~~~⟧',
@@ -150,6 +152,7 @@ const polityPseudo: PolityKeys = {
       petition: '⟦pétítíóñ~~~ óú~ vóté~~ dé~ défíáñçé~~~⟧',
       extraLegal: '⟦áçté~~ éxtrá-légál~~~~⟧',
       party: '⟦pártí~~ fóñdé~~ óú~ díssóús~~~⟧',
+      bankrupt: '⟦fáíllíté~~~ :~ lá~ símúlátíóñ~~~~ s’árrêté~~~⟧',
       bill: '⟦légíslátívés,~~~~~ lóí~~ óú~ çóálítíóñ~~~~⟧',
       amended: '⟦çóñstítútíóñ~~~~~ áméñdéé~~~⟧',
       amendment: '⟦áméñdéméñt~~~~ óú~ référéñdúm~~~~⟧',
@@ -183,6 +186,7 @@ const polityPseudo: PolityKeys = {
       party_founded: '⟦pártí~~ fóñdé~~⟧',
       party_dissolved: '⟦pártí~~ díssóús~~~⟧',
       constitution_amended: '⟦çóñstítútíóñ~~~~~ áméñdéé~~~⟧',
+      society_ended: '⟦l’Étát~~~ ést~~ éñ~ fáíllíté~~~⟧',
     },
   },
   map: {
@@ -270,6 +274,17 @@ const polityPseudo: PolityKeys = {
     sourceBallots: '⟦tóús~~ lés~~ búllétíñs~~~~⟧',
     sourceAuditSample: '⟦éçháñtíllóñ~~~~ d’áúdít~~~⟧',
     unavailable: '⟦íñdíspóñíblé~~~~~⟧',
+    legislativeTitle: '⟦Éléçtíóñs~~~~ légíslátívés~~~~~⟧',
+    noLegislative: '⟦Áúçúñé~~~ éléçtíóñ~~~ légíslátívé~~~~ dáñs~~ çé~ rúñ.~~⟧',
+    abstention: '⟦Ráísóñs~~~ dé~ l’ábstéñtíóñ~~~~~⟧',
+    everyoneVoted: '⟦tóút~~ lé~ móñdé~~ á~ vóté~~⟧',
+    abstentionShare: '⟦{{share}} :~ {{cause}}⟧',
+    abstentionCause: {
+      gave_up: '⟦ñé~ vótéñt~~~ plús~~⟧',
+      away: '⟦émpêçhés~~~ çé~ jóúr-là~~~⟧',
+      indifferent: '⟦áúçúñ~~ çáñdídát~~~ ñé~ lés~~ á~ çóñváíñçús~~~~⟧',
+      blank_only: '⟦ñ’áúráíéñt~~~~ vóté~~ qúé~~ bláñç~~⟧',
+    },
     clickHint: '⟦Úñ~ çlíç~~ súr~~ úñé~~ çóúrbé~~~ ámèñé~~ lé~ léçtéúr~~~ à~ çé~ tíçk.~~⟧',
   },
   biography: {
@@ -381,6 +396,7 @@ const polityPseudo: PolityKeys = {
     label: '⟦Léçtúré~~~ dú~ rúñ~~⟧',
     replay: '⟦Réjóúér~~~⟧',
     record: '⟦Cé~ qúí~~ s’ést~~ dít~~ ét~ fáít~~⟧',
+    budget: '⟦Búdgét~~~⟧',
   },
   record: {
     title: '⟦Cé~ qúí~~ s’ést~~ dít~~ ét~ fáít~~⟧',
@@ -398,7 +414,7 @@ const polityPseudo: PolityKeys = {
     filterLabel: '⟦Móñtrér~~~⟧',
     timeline: '⟦Lé~ régístré~~~ dáñs~~ lé~ témps~~⟧',
     keys: '⟦Flèçhés~~~ :~ d’úñ~~ répèré~~~ à~ l’áútré~~~⟧',
-    lanePress: '⟦Préssé~~~⟧',
+    lanePress: '⟦Éçárt~~ à~ lá~ próméssé~~~⟧',
     pressSummary:
       '⟦Éçárt~~ à~ lá~ próméssé~~~ ráçóñté~~~ pár~~ lá~ préssé,~~~ áú~ plús~~ {{value}}⟧',
     mark: '⟦Áññéé~~ {{year}} ·~ T~{{quarter}} :~ {{title}}⟧',
@@ -429,6 +445,8 @@ const polityPseudo: PolityKeys = {
     reading: '⟦Léçtúré~~~ {{n}}⟧',
     yes: '⟦Póúr~~ :~ {{count}}⟧',
     no: '⟦Cóñtré~~~ :~ {{count}}⟧',
+    overridden:
+      '⟦Lá~ présídéñçé~~~~ áúráít~~~ blóqúé~~~ çé~ prójét.~~~ Lá~ májóríté~~~ dé~ l’ássémbléé~~~~ étáít~~ ásséz~~ lárgé~~ póúr~~ l’ádóptér~~~~ qúáñd~~ mêmé.~~⟧',
     conceded:
       '⟦Óñt~~ vóté~~ póúr~~ párçé~~ qúé~~ l’áççórd~~~ dé~ çóálítíóñ~~~~ lés~~ éñgágé~~~ :~ {{parties}}.~⟧',
     review: '⟦Cóñtrôlé~~~ dé~ lá~ çhámbré~~~ tíréé~~ áú~ sórt~~⟧',
@@ -474,6 +492,7 @@ const polityPseudo: PolityKeys = {
       president: '⟦Présídéñt~~~~⟧',
       institutions: '⟦Ássémbléé~~~~ ét~ çhámbré~~~⟧',
       citizens: '⟦Cítóyéñs~~~⟧',
+      stories: '⟦Jóúrñál~~~⟧',
     },
     filters: {
       all: '⟦Tóút~~⟧',
@@ -482,6 +501,7 @@ const polityPseudo: PolityKeys = {
       laws: '⟦Lóís~~ ét~ çóálítíóñs~~~~⟧',
       constitution: '⟦Cóñstítútíóñ~~~~~⟧',
       citizens: '⟦Cítóyéñs~~~⟧',
+      press: '⟦Jóúrñál~~~⟧',
     },
     kinds: {
       election: '⟦Éléçtíóñ~~~ présídéñtíéllé~~~~~⟧',
@@ -501,7 +521,30 @@ const polityPseudo: PolityKeys = {
       post: '⟦Mésságé~~~ áú~ fórúm~~⟧',
       turn: '⟦Tóúr~~ d’úñ~~ çítóyéñ~~~⟧',
       message: '⟦Mésságé~~~ prívé~~ áú~ çítóyéñ~~~ {{to}}⟧',
+      story: '⟦À~ lá~ úñé~~ :~ {{topic}}⟧',
     },
+    topics: {
+      bill: '⟦úñ~ prójét~~~ dé~ lóí~~⟧',
+      pledge: '⟦lá~ próméssé~~~⟧',
+      scandal: '⟦úñ~ sçáñdálé~~~⟧',
+      petition: '⟦úñé~~ pétítíóñ~~~⟧',
+      rupture: '⟦úñ~ pártí~~ qúí~~ qúítté~~~ lé~ góúvérñéméñt~~~~~⟧',
+      confidence_vote: '⟦úñ~ vóté~~ dé~ çóñfíáñçé~~~~⟧',
+    },
+    storyNotes: {
+      one_story: '⟦C’étáít~~~ lá~ séúlé~~ áçtúálíté~~~~ dé~ l’áññéé~~~ éçóúléé.~~~⟧',
+      no_answer:
+        '⟦Lé~ módèlé~~~ jóúrñálísté~~~~ ñ’á~~ dóññé~~ áúçúñé~~~ répóñsé~~~ éxplóítáblé~~~~ :~ lá~ ñóúvéllé~~~ lá~ plús~~ réçéñté~~~ á~ été~~ públíéé,~~~ sáñs~~ títré.~~~⟧',
+      no_news:
+        '⟦Ríéñ~~ dé~ ñéúf~~ dépúís~~~ úñ~ áñ~ :~ lé~ dérñíér~~~ ártíçlé~~~ résté~~ éñ~ têté.~~⟧',
+    },
+    storyIssues: '⟦Sújét~~⟧',
+    storyHappened: '⟦Dáté~~ dés~~ fáíts~~⟧',
+    storyProposed: '⟦Prójét~~~ dé~ lóí~~ dépósé~~~⟧',
+    storyReaders: '⟦Cítóyéñs~~~ qúí~~ líséñt~~~ lé~ jóúrñál~~~⟧',
+    storyMoved: '⟦Léçtéúrs~~~ ráppróçhés~~~~ dú~ prójét~~~ dé~ lóí~~⟧',
+    storyHeadlineNote:
+      '⟦Lé~ títré~~ ést~~ éçrít~~ pár~~ úñ~ módèlé.~~~ Lés~~ léçtéúrs~~~ réágísséñt~~~~ áú~ sújét~~ dé~ l’ártíçlé,~~~~ pás~~ à~ sá~ fórmúlátíóñ.~~~~~⟧',
     outcomes: {
       elected: '⟦Élú~~⟧',
       no_winner: '⟦Sáñs~~ váíñqúéúr~~~~⟧',
@@ -535,6 +578,7 @@ const polityPseudo: PolityKeys = {
       removed: '⟦lé~ vóté~~ á~ démís~~ lé~ présídéñt~~~~⟧',
       vacancy: '⟦lá~ présídéñçé~~~~ étáít~~ váçáñté~~~⟧',
       conversation: '⟦lá~ mêmé~~ çóñvérsátíóñ~~~~~⟧',
+      told: '⟦l’ártíçlé~~~~ dú~ jóúrñál~~~ súr~~ çé~ prójét~~~ dé~ lóí~~⟧',
     },
     answers: {
       yes: '⟦póúr~~⟧',
@@ -658,6 +702,63 @@ const polityPseudo: PolityKeys = {
       },
     },
   },
+  budget: {
+    loading: '⟦Chárgéméñt~~~~ dú~ búdgét…~~~⟧',
+    bankruptcy:
+      '⟦L’Étát~~~ á~ fáít~~ fáíllíté~~~ à~ lá~ fíñ~~ dé~ l’áññéé~~~ {{year}} :~ íl~ déváít~~~ {{debt}},~ plús~~ qúé~~ lé~ máxímúm~~~ dé~ {{ceiling}}.~ Lá~ símúlátíóñ~~~~ s’árrêté~~~ là.~~⟧',
+    intro:
+      '⟦L’árgéñt~~~ sé~ çómpté~~~ pár~~ ráppórt~~~ áú~ búdgét~~~ dé~ dépárt~~~ :~ úñé~~ áññéé~~ dé~ búdgét,~~~ ç’ést~~ çé~ qúé~~ l’Étát~~~ dépéñsáít~~~~ éñ~ úñ~ áñ~ áú~ débút~~ dé~ lá~ símúlátíóñ.~~~~⟧',
+    years_one: '⟦{{value}} áññéé~~ dé~ búdgét~~~⟧',
+    years_other: '⟦{{value}} áññéés~~~ dé~ búdgét~~~⟧',
+    savings_one: '⟦{{value}} áññéé~~ dé~ búdgét~~~ d’épárgñé~~~~⟧',
+    savings_other: '⟦{{value}} áññéés~~~ dé~ búdgét~~~ d’épárgñé~~~~⟧',
+    noDebt: '⟦áúçúñé~~~ détté~~⟧',
+    debtAtEnd: '⟦Détté~~ à~ lá~ fíñ~~ dé~ l’áññéé~~~ {{year}}⟧',
+    interestAtEnd: '⟦Íñtérêts~~~ dé~ l’áññéé~~~ {{year}},~ éñ~ párt~~ d’úñ~~ búdgét~~~⟧',
+    passedLabel: '⟦Búdgéts~~~ ápplíqúés~~~~⟧',
+    passedValue: '⟦{{passed}} súr~~ {{total}}⟧',
+    debtTitle: '⟦Lá~ détté~~⟧',
+    debtHelp:
+      '⟦Éñ~ áññéés~~~ dé~ búdgét,~~~ à~ lá~ fíñ~~ dé~ çháqúé~~~ áññéé.~~~ Sóús~~ zéró,~~ l’Étát~~~ á~ dé~ l’épárgñé.~~~~⟧',
+    debt: '⟦Détté~~⟧',
+    ceiling: '⟦fáíllíté~~~ áú-délà~~~ dé~ {{debt}}⟧',
+    moneyTitle: '⟦Défíçít~~~ ét~ íñtérêts~~~⟧',
+    moneyHelp:
+      '⟦Cháqúé~~~ áññéé,~~~ éñ~ párt~~ dú~ búdgét~~~ dé~ dépárt.~~~ Lé~ défíçít~~~ ést~~ çé~ qúí~~ á~ été~~ dépéñsé~~~ éñ~ plús~~ dés~~ réçéttés,~~~~ íñtérêts~~~ çómprís.~~~⟧',
+    deficit: '⟦Défíçít~~~⟧',
+    surplus: '⟦Éxçédéñt~~~⟧',
+    interest: '⟦Íñtérêts~~~ dé~ lá~ détté~~⟧',
+    linesTitle: '⟦Lés~~ ímpôts~~~ ét~ lés~~ çíñq~~ dépéñsés~~~⟧',
+    linesHelp:
+      '⟦Cháçúñ~~~ ést~~ úñ~ ñívéáú~~~ dé~ 0~ à~ 100,~~ ét~ ñóñ~~ úñé~~ sómmé~~ :~ lá~ símúlátíóñ~~~~ ñ’éñrégístré~~~~~ l’árgéñt~~~ qú’áú~~ tótál.~~~⟧',
+    lineMoved: '⟦dé~ {{start}} à~ {{now}}⟧',
+    poles: '⟦0~ :~ {{low}} ·~ 100~~ :~ {{high}}⟧',
+    yearsTitle: '⟦Lé~ vóté~~ dé~ çháqúé~~~ áññéé~~⟧',
+    yearsHelp:
+      '⟦Qúáñd~~ áúçúñ~~ búdgét~~~ ñé~ pássé,~~~ çélúí~~ dé~ l’áññéé~~~ préçédéñté~~~~ çóñtíñúé~~~ dé~ s’ápplíqúér.~~~~~⟧',
+    year: '⟦Áññéé~~ {{year}}⟧',
+    votePassed: '⟦Ádópté,~~~ {{yes}} síègés~~~ çóñtré~~~ {{no}}.~⟧',
+    voteOverridden:
+      '⟦Ádópté~~~ málgré~~~ lé~ blóçágé~~~ dé~ lá~ présídéñçé,~~~~ {{yes}} síègés~~~ çóñtré~~~ {{no}}.~⟧',
+    voteFailed:
+      '⟦Réjété,~~~ {{yes}} síègés~~~ çóñtré~~~ {{no}} :~ lé~ búdgét~~~ préçédéñt~~~~ çóñtíñúé.~~~~⟧',
+    voteBlocked:
+      '⟦Blóqúé~~~ pár~~ lá~ présídéñçé~~~~ :~ lé~ búdgét~~~ préçédéñt~~~~ çóñtíñúé.~~~~⟧',
+    noVote:
+      '⟦Áúçúñ~~ búdgét~~~ vóté~~ (pás~~ d’ássémbléé~~~~ óú~ pás~~ dé~ présídéñçé)~~~~ :~ lé~ préçédéñt~~~~ çóñtíñúé.~~~~⟧',
+    byPresident: '⟦Própósé~~~ pár~~ lá~ présídéñçé.~~~~⟧',
+    byGovernment: '⟦Própósé~~~ pár~~ lé~ góúvérñéméñt,~~~~~ óppósé~~~ à~ lá~ présídéñçé.~~~~⟧',
+    raised: '⟦Éñ~ háússé~~~ :~⟧',
+    cut: '⟦Éñ~ báíssé~~~ :~⟧',
+    wouldRaise: '⟦Áúráít~~~ áúgméñté~~~ :~⟧',
+    wouldCut: '⟦Áúráít~~~ rédúít~~~ :~⟧',
+    noChange: '⟦Íl~ ñé~ çháñgéáít~~~~ ríéñ.~~⟧',
+    unmet:
+      '⟦Úñé~~ párt~~ dés~~ íñtérêts~~~ à~ çóúvrír~~~ ñ’á~~ pás~~ été~~ tróúvéé~~~ (~{{value}} d’úñ~~ búdgét)~~~ :~ éllé~~ á~ été~~ émprúñtéé.~~~~⟧',
+    closedDeficit: '⟦Défíçít~~~ dé~ l’áññéé~~~ :~ {{value}}.~ Détté~~ :~ {{debt}}.~⟧',
+    closedSurplus: '⟦Éxçédéñt~~~ dé~ l’áññéé~~~ :~ {{value}}.~ Détté~~ :~ {{debt}}.~⟧',
+    notClosed: '⟦Lá~ símúlátíóñ~~~~ s’ést~~ árrêtéé~~~ áváñt~~ lá~ fíñ~~ dé~ çétté~~ áññéé.~~~⟧',
+  },
   runFacts: {
     population: '⟦Pópúlátíóñ~~~~⟧',
     populationValue: '⟦{{count}} çítóyéñs~~~⟧',
@@ -668,6 +769,7 @@ const polityPseudo: PolityKeys = {
     ticks_other: '⟦{{count}} tíçks~~⟧',
     status: '⟦Étát~~⟧',
     unfinished: '⟦íñáçhévé~~~ :~ {{reached}} tíçks~~ súr~~ {{planned}}⟧',
+    bankrupt: '⟦Étát~~ éñ~ fáíllíté~~~⟧',
     engine: '⟦Mótéúr~~~⟧',
     engineLlm: '⟦módèlé~~~ dé~ láñgágé~~~⟧',
     engineDeterministic: '⟦règlés~~~ détérmíñístés~~~~~⟧',

@@ -5,6 +5,8 @@ import type { Rule } from '../../lib/playgroundVoting';
 import { useVotingLabels } from '../../hooks/useVotingLabels';
 import { LEADER_RULES, hasFixedWinner, winnersByRule } from '../../lib/scorecard';
 import NoFixedWinner from '../playground/NoFixedWinner';
+import { OtherLotDraws } from '../playground/LotDraws';
+import type { LotDraw } from '../../lib/lotDraws';
 import {
   METHOD_CRITERIA,
   METHOD_CRITERIA_ENTRIES,
@@ -63,10 +65,17 @@ const MethodsMatrix: React.FC = () => {
   const { expressedVoters, leaderCandidates } = useInstrumentCtx();
 
   // Live winners on the expressed ballots, as in the playground.
-  const liveWinners = useMemo(
-    () => winnersByRule(expressedVoters, leaderCandidates, LEADER_RULES),
-    [expressedVoters, leaderCandidates]
-  );
+  const { liveWinners, lots } = useMemo(() => {
+    const lots: Partial<Record<Rule, LotDraw[]>> = {};
+    const liveWinners = winnersByRule(
+      expressedVoters,
+      leaderCandidates,
+      LEADER_RULES,
+      undefined,
+      lots
+    );
+    return { liveWinners, lots };
+  }, [expressedVoters, leaderCandidates]);
 
   return (
     <div className="rounded-xl border border-border bg-card">
@@ -121,6 +130,12 @@ const MethodsMatrix: React.FC = () => {
             </div>
           ))}
         </div>
+        <OtherLotDraws
+          rules={LEADER_RULES}
+          lots={lots}
+          labels={ruleLabels}
+          className="mt-2 text-[0.72rem]"
+        />
       </div>
 
       <CriteriaGrid />

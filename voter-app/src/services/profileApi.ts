@@ -1,6 +1,7 @@
 import { apiPost } from '../api/client';
 import { ElectionConfig, PlaygroundState } from '../stores/useElectionStore';
 import { toProfilePayload } from './profilePayload';
+import type { LotDraw } from '../lib/lotDraws';
 
 // Lab reshape P1 — the profile-as-interface endpoint. Every method runs over a
 // preference profile built from a user-chosen source; cycle_rate is the
@@ -9,7 +10,13 @@ import { toProfilePayload } from './profilePayload';
 export interface ProfileSimulateResult {
   methods: Record<
     string,
-    { winner: string | null; strategic_vulnerability?: number | null; no_show?: boolean | null }
+    {
+      winner: string | null;
+      /** The draws by lot behind this winner; null or absent when there was none. */
+      lot_draws?: LotDraw[] | null;
+      strategic_vulnerability?: number | null;
+      no_show?: boolean | null;
+    }
   >;
   condorcet_winner: string | null;
   inter_method_agreement: number;

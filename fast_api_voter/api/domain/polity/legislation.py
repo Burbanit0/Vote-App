@@ -60,7 +60,12 @@ class Legislature:
     """Policy when the sitting assembly was elected."""
     suspended: Bill | None = None
     bills_drafted: int = 0
+    """Numbers the bills and, with the budget on, the yearly budgets (ADR-053)."""
     bills_enacted: int = 0
+    budget_start: tuple[float, ...] | None = None
+    """ADR-053: the policy the run started on, which the budget counts rises from; None with the budget off."""
+    debt: float = 0.0
+    """ADR-053: owed after the last year booked, in years of the starting budget; kept across presidents and assemblies."""
 
 
 def population_median(citizens: Sequence[Citizen]) -> tuple[float, ...]:
@@ -141,20 +146,35 @@ def _concessions(
     return [pid for pid in seated if _bound(platforms[pid], policy, bill, agreement, platforms, pid)]
 
 
+def _by_coalition(
+    parties: Sequence[Party], seats: Mapping[int, int], policy: Sequence[float], bill: Bill, agreement: Mapping[int, int] | None,
+    partners: Sequence[int], yes: Sequence[int], discipline: bool,
+) -> tuple[list[int], list[int]]:
+    """The partners the coalition turns or holds to yes: those conceding under the agreement (ADR-042), and under discipline
+    (ADR-048) every seated one but those the bill harms on an issue they own."""
+    conceded = _concessions(parties, seats, policy, bill, agreement, partners, yes) if agreement else []
+    if not discipline:
+        return conceded, []
+    platforms = {p.party_id: p.platform for p in parties}
+    harmed = broken_by(agreement or {}, platforms, policy, bill.enacted(policy)).values()
+    return conceded, [pid for pid in partners if seats.get(pid, 0) > 0 and pid not in harmed]
+
+
 def assembly_vote(
     parties: Sequence[Party], seats: Mapping[int, int], policy: Sequence[float], bill: Bill, majority_ratio: float,
-    agreement: Mapping[int, int] | None = None, partners: Sequence[int] = (),
+    agreement: Mapping[int, int] | None = None, partners: Sequence[int] = (), *, discipline: bool = False,
 ) -> AssemblyVote:
     """Each seated party votes for the bill iff it brings policy strictly closer to its
     platform; the bill passes when the seats for it exceed majority_ratio of all seats.
-    ADR-042: under an `agreement`, a partner also votes yes when the agreement's rule says so (it only ever concedes)."""
+    ADR-042: under an `agreement`, a partner also votes yes when the agreement's rule says so (it only ever concedes).
+    ADR-048: under `discipline`, every partner also votes yes unless the bill moves an issue it owns away from its platform."""
     enacted = bill.enacted(policy)
     yes = [
         p.party_id for p in parties
         if seats.get(p.party_id, 0) > 0 and math.dist(p.platform, enacted) < math.dist(p.platform, policy)
     ]
-    conceded = _concessions(parties, seats, policy, bill, agreement, partners, yes) if agreement else []
-    voted = set(yes) | set(conceded)
+    conceded, backed = _by_coalition(parties, seats, policy, bill, agreement, partners, yes, discipline)
+    voted = set(yes) | set(conceded) | set(backed)
     in_order = tuple(p.party_id for p in parties if p.party_id in voted)
     yes_seats = sum(seats[pid] for pid in in_order)
     total = sum(seats.values())

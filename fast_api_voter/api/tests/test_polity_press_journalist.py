@@ -71,6 +71,14 @@ def test_a_headline_may_not_carry_a_number_no_listed_story_accounts_for(headline
     assert invented_numbers(headline, offered, tick=7, term_start=0) == invented
 
 
+def test_the_prompt_leaves_the_choice_to_the_journalist() -> None:
+    """The owner's decision of 2026-12-25: it knows any listed story is open and what running one does, and gets no rule for choosing."""
+    system = journalist_system_prompt()
+    assert "your own editorial judgement" in system and "as open to you as the latest" in system and "until you run another" in system
+    assert "largest" not in system and "worth running" not in system
+    assert "stood from what they pledged at that tick" in system and "now" not in system.split()  # an older story is not told as today's
+
+
 def test_the_prompts_list_the_stories_and_the_answer_in_the_order_sent() -> None:
     offered = _stories(0.05, 0.4)
     user = journalist_user_prompt(offered, tick=1, term_start=0)

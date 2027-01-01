@@ -26,6 +26,15 @@ test.describe('Découvrir — the thesis, one step at a time', () => {
     // Same ballots, four counting rules: the page exists because they disagree.
     expect(seen.size).toBeGreaterThan(1);
   });
+
+  test('a tie shows who tied and the winner drawn by lot', async ({ page }) => {
+    const draw = page.locator('[data-testid="lot-draw"]');
+    await expect(draw).toHaveCount(0);
+    await page.locator('[data-testid="discover-rule-approval"]').click();
+    await page.locator('[data-testid="discover-approve-3"]').click();
+    const winner = (await page.locator('[data-testid="discover-winner"]').textContent()) ?? '';
+    for (const name of ['Pizza', 'Sushi', 'Thaï', winner]) await expect(draw).toContainText(name);
+  });
 });
 
 test.describe('À vous de jouer — one ballot, sealed', () => {

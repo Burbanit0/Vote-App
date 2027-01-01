@@ -194,6 +194,9 @@ citizens:
                               #      scalaire par citoyen, pas encore un
                               #      persona (§9 différé, voir Lot 1 v4)
   static_population: true     # [v0] pas de mortalité/natalité (D1 de l'audit)
+  orient_issues: false        # [ADR-055] les pôles groupés par le propriétaire vont ensemble à chaque run (économie
+                              #   et société, citizen.ISSUE_DIRECTIONS) ; les forces tirées restent ; requiert
+                              #   position_dist: factor_structure et 20 enjeux
   replacement_per_year: 0.0   # [ADR-035] part des citoyens ordinaires remplacés chaque année, sur place
                               #   (même id, mêmes liens, même résidu d'enjeux ; le reste est neuf) ;
                               #   hors élus et chambre ; requiert static_population: false et dynamics
@@ -268,6 +271,11 @@ candidacy:
   incumbent_keeps_record: false       # true = un ancien président se représente sur la
                                       #   position tenue en fonction, pas sur ses vues
                                       #   sincères : les électeurs jugent son bilan.
+  outsider_president_stands: false    # [ADR-049] un président élu hors investiture de parti peut se représenter
+                                      #   seul, quelle que soit son ambition, s'il n'est ni limité ni exclu
+  president_step: 0.0                 # [ADR-049] distance parcourue par an par le président vers la position
+                                      #   moyenne des citoyens (euclidienne sur les enjeux) ; requiert
+                                      #   incumbent_keeps_record ; 0 : il ne bouge pas
 
 # =============================================================================
 # CAMPAGNE (§3.1, §3.6.2->3.6.8) — positionnement stratégique du candidat
@@ -282,6 +290,9 @@ campaign:
   max_reached: 0                # [ADR-023] combien de citoyens de l'audience entendent la campagne,
                                #   tires au sort (0 = tous -- OBS-036 : sature l'electorat)
                                 #      complet à issue_count dimensions
+  outsiders: false             # [ADR-056] true = les candidats sans investiture d'un parti sont dans le
+                               #   sondage et jouent le meme tour de campagne que les investis ;
+                               #   requiert agents.nominees
 
 # =============================================================================
 # VOTE DE LA POPULATION (S4.1, D2 — docs/adr/ADR-011-utility-vote-with-turnout.md)
@@ -302,12 +313,24 @@ vote:
   habitual_abstention: 0.0      # [ADR-045] probabilité qu'un citoyen reste chez lui à un scrutin pour
                                 #   des raisons hors de la politique, tirée à chaque tick (hachage de
                                 #   graine, tick, citoyen) ; 0 : tout citoyen engagé vote
+  blank_return_gave_up: 0.0     # [ADR-051] part des citoyens qui ont décroché qui reviennent voter blanc à la
+  blank_return_left: 0.0        #   présidentielle quand aucun candidat ne leur convient ; de même pour ceux partis
+                                #   pour de bon (tirage fixe sur graine et citoyen) ; 0 : ils restent chez eux.
+                                #   Requiert vote.mode utility
   press_reach: 0.0              # [ADR-046] part des citoyens qui lisent la presse (tirage fixe sur graine et
                                 #   citoyen) : le lecteur juge le sortant sur l'écart entre sa promesse et
                                 #   sa position ; 0 : pas de presse. Requiert vote.mode utility, mandate.enabled
   press_weight: 0.0             # [ADR-046] ce qu'un lecteur retire au sortant par unité d'écart ; 0 : sans effet
   press_journalist: false       # [ADR-046, 5c] un journaliste (modèle) choisit chaque tick, parmi les récits du mandat, celui
                                 #   dont l'écart est lu partout où la presse compte (vote, approbation, briefings) jusqu'au suivant ; requiert press_reach > 0 et llm.enabled
+  press_editor: ""              # [ADR-046] script qui choisit le récit du tick : law_reporter, watchdog, placebo, ou journalist (le modèle choisit parmi l'actualité de l'année, requiert agents.president) ; "" : aucun ;
+                                #   requiert press_reach > 0, exclut press_journalist
+  press_judgement: 0.0          # [ADR-046] poids du jugement d'un lecteur sur l'auteur du projet de loi du récit (gain de distance)
+  press_attention: 0.0          # [ADR-046] part d'attention que prennent les enjeux du récit, jusqu'au récit suivant
+  press_scandal: 0.0            # [ADR-046] coût d'un scandale pour le président chez un lecteur ; moitié dans son propre parti
+  press_opinion: 0.0            # [ADR-046] part de l'écart au projet de loi qu'un lecteur comble, une fois ; requiert dynamics.enabled
+  newcomer_uncertainty: 0.0     # [ADR-049] incertitude des électeurs sur la position d'un candidat qui n'a jamais été
+                                #   élu président (écart-type, échelle 0-1) : distance = hypot(distance, ceci)
   economic_voting: 0.0          # [ADR-034] poids de x(t), l'économie au moment du scrutin, sur
                                 #   le sortant (et les partis au pouvoir) : bonne conjoncture (x > 0)
                                 #   récompense, mauvaise punit, pareil pour tous ; requiert
@@ -336,8 +359,42 @@ legislation:
   assembly_majority_ratio: 0.5  # part des sièges à dépasser pour adopter
   cohabitation_block: true      # en cohabitation, le président bloque un projet
                                 #   qui éloigne la politique de sa position
+  coalition_discipline: false   # [ADR-048] un partenaire de la coalition soutient le projet de son
+                                #   gouvernement, sauf s'il éloigne de son programme un enjeu que
+                                #   l'accord lui attribue (ADR-042)
+  block_override_ratio: 0.0     # [ADR-048] part des sièges au-delà de laquelle l'assemblée passe
+                                #   outre le blocage de cohabitation ; 0 : blocage sans recours
                                 # Le veto de la chambre : sortition_chamber.veto_power
                                 #   et veto_delay_ticks. Calibration : ADR-009.
+
+# =============================================================================
+# BUDGET (ADR-053 — docs/plan/polity/budget.md) : l'argent derrière la politique
+#   en vigueur, compté en années du budget de départ, journalisé chaque année.
+#   Activé, l'assemblée vote chaque année les six lignes du budget (fiscalité, dépenses
+#   publiques, aides sociales, santé, éducation, défense), que les lois ordinaires ne
+#   touchent plus. Moteur de règles seulement ; requiert legislation.enabled.
+# =============================================================================
+budget:
+  enabled: false                # false = aucun argent
+  committed_share: 0.7          # part des dépenses déjà engagée (choix du propriétaire ;
+                                #   0.5 et 0.85 seront testés)
+  tax_weight: 0.3               # ce que rapporte une hausse de la fiscalité, face à ce que
+                                #   coûte une hausse des lignes. CHOIX DE LA PAGE, non sourcé
+  interest_rate: 0.02           # taux annuel sans dette. CHOIX DE LA PAGE, non sourcé
+  interest_per_year_of_debt: 0.015  # ajouté au taux par année de budget due. CHOIX DE LA PAGE :
+                                #   3-4 points de base par point de PIB, budget à 40 % du PIB
+  interest_covered: 0.0         # part des intérêts de l'année que le budget doit trouver en plus du
+                                #   projet de son auteur (baisse d'une ligne ou hausse de la fiscalité) ;
+                                #   0 (aucune), 0.5 et 1 (tout) seront testés
+  bankruptcy_debt: 5.0          # dette au-delà de laquelle l'État est en faillite et la simulation
+                                #   s'arrête (fin de la société), en années du budget de départ.
+                                #   5 = 200 % du PIB, budget à 40 % du PIB (choix du propriétaire)
+  cohabitation_block: false     # true = en cohabitation, le président peut bloquer le budget
+                                #   (second bras du test ; la chambre ne l'examine jamais)
+  cut_reaction: none            # qui juge la baisse d'une ligne de dépense. none = tous les citoyens,
+                                #   comme toute politique ; weak = seuls ceux qui portent 0,10 ou plus de
+                                #   leur attention à cette ligne (les autres l'ignorent) ; strong = les
+                                #   mêmes, et la baisse compte trois fois. Hausses et fiscalité inchangées
 
 # =============================================================================
 # CITOYENS DYNAMIQUES (S4.3 — docs/adr/ADR-012-dynamic-citizens.md)

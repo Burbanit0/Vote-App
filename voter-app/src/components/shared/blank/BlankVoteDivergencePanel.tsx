@@ -25,8 +25,10 @@ import {
   DivergenceResult,
   DivergenceRunResult,
 } from '../../../services/electionApi';
+import { isInvalidated } from '../../../lib/blankVote';
 import { useChartTheme } from '../../../hooks/useChartTheme';
 import LiveBadge from '../ui/LiveBadge';
+import { MethodLotDraws } from '../../playground/LotDraws';
 
 import { numericTooltipFormatter } from '@/lib/rechartsFormatters';
 
@@ -78,10 +80,17 @@ const MethodColumn: React.FC<{
           </div>
         )}
 
+        {/* The winners in this column that came from a draw by lot. */}
+        <MethodLotDraws
+          lots={Object.fromEntries(methods.map(([method, md]) => [method, md.lot_draws]))}
+          className="m-0 mb-1 text-[0.7rem]"
+        />
+
         {/* Method winner table */}
         <div style={{ fontSize: '0.72rem' }}>
           {methods.map(([method, md]) => {
-            const winner = isBlank ? (md.winner_after_rule ?? md.winner) : md.winner;
+            const counted = isBlank ? (md.winner_after_rule ?? md.winner) : md.winner;
+            const winner = isBlank && isInvalidated(md) ? t('divergence.invalidated') : counted;
             const hasChanged = changed.includes(method);
             return (
               <div

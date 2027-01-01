@@ -217,3 +217,36 @@ describe('AffectivePolarizationPanel', () => {
     await waitFor(() => expect(screen.getByText(/Erreur|Error/i)).toBeInTheDocument());
   });
 });
+
+// ── Winners drawn by lot ──
+
+const LOT = [{ tied: ['Alice', 'Bob'], picked: 'Alice', place: 'winner' as const }];
+const SENTENCE = 'Alice and Bob tied; Alice was drawn by lot.';
+
+async function runWith(extra: object) {
+  apiClient.POST.mockResolvedValue({ data: { ...makeData(true).data, ...extra } });
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /lancer|run|simul|calcul|analy/i }));
+  await act(() => vi.runAllTimersAsync());
+}
+
+it('says which of the two elections had a winner drawn by lot', async () => {
+  await runWith({ affective_lot_draws: { plurality: LOT }, sincere_lot_draws: {} });
+  expect(screen.getByTestId('lot-affect.affectiveWinner')).toHaveTextContent(
+    `Affective winner${SENTENCE} (plurality)`
+  );
+  expect(screen.queryByTestId('lot-affect.sincereWinner')).not.toBeInTheDocument();
+});
+
+it('says a draw of the sincere election under its column name', async () => {
+  await runWith({ sincere_lot_draws: { borda: LOT }, affective_lot_draws: {} });
+  expect(screen.getByTestId('lot-affect.sincereWinner')).toHaveTextContent(
+    `Sincere winner${SENTENCE} (borda)`
+  );
+});
+
+it('says no draw when neither election had one', async () => {
+  await runWith({ affective_lot_draws: {}, sincere_lot_draws: {} });
+  expect(screen.getByTestId('winner-changed-badge')).toBeInTheDocument();
+  expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+});

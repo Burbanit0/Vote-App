@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table } from '@/components/ui/table';
 import MetricTooltip from '../ui/MetricTooltip';
 import MethodInfo from '../../playground/MethodInfo';
+import { OtherLotDraws } from '../../playground/LotDraws';
 import { methodDisplayName } from '../../../lib/methodInfo';
 import { RULE_LABELS, type Rule } from '../../../lib/playgroundVoting';
 import { useVotingLabels } from '../../../hooks/useVotingLabels';
@@ -52,6 +53,16 @@ const ResultsMethodTable: React.FC<{ result: ElectionResult }> = ({ result }) =>
           </Badge>
         )}
       </div>
+
+      {/* The winners below that came from a draw by lot, as the engine reports them. */}
+      <OtherLotDraws
+        rules={rows.map(([method]) => method)}
+        lots={Object.fromEntries(rows.map(([method, md]) => [method, md.lot_draws]))}
+        labels={Object.fromEntries(rows.map(([method]) => [method, nameOf(method)]))}
+        className="mt-0 mb-2 text-xs"
+        // The rows carry no mark of their own, so every method the draw decided is named.
+        shown={rows.length}
+      />
 
       <Table className="[&_th]:p-1 [&_td]:p-1 [&_th]:text-left [&_td]:border-t [&_th]:border-b [&_td]:border-border [&_th]:border-border [&_*]:align-middle [&_th]:border [&_td]:border">
         <thead className="table-light">

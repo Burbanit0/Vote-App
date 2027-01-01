@@ -13,6 +13,7 @@ from api.domain.polity.run_polity_simulation import run_simulation
 from api.domain.polity.run_record import Entry, RunRecord, build_record
 from api.schemas.polity import PolityRunRecord
 from api.tests.test_polity_agents import _agent_run_config
+from api.tests.test_polity_news_journalist import _config as _journalist_config, _Editor
 from api.tests.test_polity_stakeholders import _stakeholding, _StakeholderClient
 
 
@@ -45,8 +46,8 @@ def _voted(tick: int, bill_id: int, passed: int, reading: int = 1, **payload: An
                   yes_parties=[0], passed=passed, **payload)
 
 
-def _enacted(tick: int, bill_id: int) -> dict[str, Any]:
-    return _event(tick, "bill_enacted", bill_id=bill_id, dimensions=[1], old_values=[0.5], new_values=[0.6], enacted=1)
+def _enacted(tick: int, bill_id: int, **payload: Any) -> dict[str, Any]:
+    return _event(tick, "bill_enacted", bill_id=bill_id, dimensions=[1], old_values=[0.5], new_values=[0.6], enacted=1, **payload)
 
 
 PLEDGE = _event(0, "mandate_pledge_declared", 7, office="president", pledged_platform=[0.2, 0.8], mandates_served=0, lame_duck=False)
@@ -81,6 +82,11 @@ def test_a_bill_is_one_entry_from_its_proposal_to_its_fate() -> None:
 ])
 def test_a_bill_says_how_it_ended(fate: list[dict[str, Any]], outcome: str) -> None:
     assert build_record([_bill(2, 1, 1, 0.5, 0.6), *fate]).entries[0].outcome == outcome
+
+
+def test_a_law_says_when_it_passed_over_the_president_s_block() -> None:
+    bills = [[_bill(2, 1, 1, 0.5, 0.6), _voted(2, 1, passed=1), _enacted(2, 1, **extra)] for extra in ({"overridden": 1}, {})]
+    assert [build_record(bill).entries[0].overridden for bill in bills] == [True, False]
 
 
 def test_a_government_bill_names_its_party_and_is_not_held_to_the_president_s_pledge() -> None:
@@ -221,6 +227,50 @@ def test_the_press_line_shows_the_story_the_journalist_ran_in_place_of_the_tick_
     assert [(p.tick, p.gap, p.readers) for p in record.press] == [(5, 0.15, 50), (6, 0.15, 50)]
 
 
+def _news(tick: int, kind: str = "pledge", **payload: Any) -> dict[str, Any]:
+    return _event(tick, "press_news", 7, **{"kind": kind, "issues": [1], "story_tick": tick - 1, **payload})
+
+
+def test_each_quarter_s_story_is_an_entry_with_its_headline_and_what_its_readers_did() -> None:
+    record = build_record([
+        PLEDGE,
+        _bill(2, 1, issue=1, was=0.5, to=0.6),
+        _news(3, "bill", bill_id=1, moved=31, offered=["bill", "pledge"], headline="A bill on spending", llm_fallback=0),
+        _event(3, "press_story", 7, office="president", gap=0.02, readers=58),
+        _news(4, offered=["pledge"], headline=""),
+        _news(5, offered=[], headline=""),
+        _news(6, offered=["pledge", "bill"], headline="", llm_fallback=1),
+        _news(7),
+    ])
+    stories = [e for e in record.entries if e.kind == "story"]
+    first = stories[0]
+    assert first.words == "A bill on spending" and first.citizen_id is None and first.story is not None
+    assert (first.story.topic, first.story.issues, first.story.story_tick, first.story.moved, first.story.readers) == ("bill", (1,), 2, 31, 58)
+    # One story to run, none at all, no answer; a scripted editor writes no headline and owes no note.
+    assert [(e.words, e.story.note, e.story.moved, e.story.readers) for e in stories[1:] if e.story] == [
+        (None, "one_story", None, None), (None, "no_news", None, None), (None, "no_answer", None, None), (None, None, None, None),
+    ]
+    assert ("law@2", "story@3", "told") in _links(record)
+
+
+def test_the_story_the_first_journalist_chose_is_an_entry_too() -> None:
+    chosen = {"office": "president", "story_event_id": 0, "story_tick": 5, "figure": 0.15}
+    record = build_record([
+        _event(6, "press_story", 7, office="president", gap=0.02, readers=50),
+        _event(6, "press_chosen", 7, **chosen, framing="drift", headline="The president drifts"),
+        _event(7, "press_story", 7, office="president", gap=0.02, readers=50),
+        _event(7, "press_chosen", 7, **chosen, framing="", headline="", llm_fallback=1),
+    ])
+    assert [(e.tick, e.words, e.story and (e.story.topic, e.story.story_tick, e.story.note, e.story.readers)) for e in record.entries] == [
+        (6, "The president drifts", ("pledge", 5, None, 50)), (7, None, ("pledge", 5, "no_answer", 50)),
+    ]
+
+
+def test_a_run_without_a_newspaper_has_no_story_entries() -> None:
+    record = build_record([PLEDGE, _event(1, "press_story", 7, office="president", gap=0.12, readers=50)])
+    assert [e.kind for e in record.entries] == ["pledge"] and len(record.press) == 1
+
+
 def test_scandals_and_shocks_are_entries_and_an_assembly_leads_to_its_coalition() -> None:
     record = build_record([
         _event(1, "scandal_occurred", 7, target=7),
@@ -311,6 +361,17 @@ def test_a_run_played_by_agents_is_served_whole(tmp_path: Path) -> None:
         if link["reason"] == "same_turn" and body["entries"][link["target"]]["kind"] in ("message", "petition", "amendment"):
             source, target = body["entries"][link["source"]], body["entries"][link["target"]]
             assert (source["tick"], source["citizen_id"]) == (target["tick"], target["citizen_id"])
+
+
+def test_a_run_with_a_journalist_is_served_with_one_story_per_edition(tmp_path: Path) -> None:
+    journal = run_simulation(_journalist_config(tmp_path), run_id="news", llm_client=_Editor())
+    body, status = _served(tmp_path, "news")
+    assert status == 200
+    PolityRunRecord.model_validate(body)
+    events = [json.loads(line) for line in journal.read_text().splitlines()]
+    stories = [e["story"] for e in body["entries"] if e["kind"] == "story"]
+    assert len(stories) == sum(e["event_type"] == "press_news" for e in events) > 0
+    assert all(story["readers"] is not None for story in stories)
 
 
 def test_the_fixture_run_has_a_record_and_a_damaged_journal_only_loses_its_own(tmp_path: Path) -> None:

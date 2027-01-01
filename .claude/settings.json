@@ -34,7 +34,7 @@
         ]
       },
       {
-        "matcher": "mcp__github__.*",
+        "matcher": "mcp__(plugin_github_)?github__.*",
         "hooks": [
           {
             "type": "command",
@@ -95,10 +95,17 @@
       "Bash(git reset --hard:*)",
       "Bash(gh pr merge:*)",
       "mcp__github__merge_pull_request",
+      "mcp__plugin_github_github__merge_pull_request",
       "mcp__github__enable_pr_auto_merge",
+      "mcp__plugin_github_github__enable_pr_auto_merge",
       "mcp__github__create_or_update_file",
+      "mcp__plugin_github_github__create_or_update_file",
       "mcp__github__push_files",
-      "mcp__github__delete_file"
+      "mcp__plugin_github_github__push_files",
+      "mcp__github__delete_file",
+      "mcp__plugin_github_github__delete_file",
+      "mcp__github__delete_repository",
+      "mcp__plugin_github_github__delete_repository"
     ]
   },
   "enabledPlugins": {

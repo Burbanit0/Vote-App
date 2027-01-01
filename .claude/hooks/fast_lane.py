@@ -34,7 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from guardlib import ROOT, context, read_payload, rel_path  # noqa: E402
+from guardlib import ROOT, checkout_of, context, read_payload, rel_path  # noqa: E402
 
 BACKEND = "fast_api_voter"
 TAIL_LINES = 25
@@ -113,6 +113,8 @@ def mypy_report(code: int, output: str, inner: str) -> str:
     if code != 1 and not errors:
         return f"mypy did not finish (exit {code}):\n" + tail(output)
     text = "\n".join(own[:TAIL_LINES])
+    if len(own) > TAIL_LINES:
+        text += f"\n({len(own) - TAIL_LINES} more error(s) in this file not shown)"
     if len(errors) > len(own):
         text += ("\n" if text else "") + f"({len(errors) - len(own)} more error(s) in files this one imports: run mypy api/)"
     return "mypy (strict) reports:\n" + text if text else ""
@@ -166,7 +168,8 @@ def main() -> None:
     if not isinstance(path, str):
         return
     rel = rel_path(path)
-    if not rel:
+    # Its checks run in this checkout, so a file of another worktree is left to the fast gate.
+    if not rel or (Path(path).is_absolute() and checkout_of(Path(path)) != ROOT):
         return
     reports = check(rel, timeout)
     if reports:

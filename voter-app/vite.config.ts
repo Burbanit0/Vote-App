@@ -49,7 +49,7 @@ export default defineConfig(({ mode }) => {
           globIgnores: ['404.html'],
           // The Pages site also carries the CI dashboard under ci/ (release.yml,
           // ci-dashboard.yml): the worker must not answer it with the app.
-          navigateFallbackDenylist: [new RegExp(`^${base}ci/`)],
+          navigateFallbackDenylist: [new RegExp(`^${base}ci/`), /^\/admin(\/|$)/],
         },
         manifest: {
           name: 'Vote Lab — Théorie du vote',
@@ -109,6 +109,10 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_API_URL || 'http://localhost:4434',
           changeOrigin: true,
           ws: true,
+          // Say it is a proxy (X-Forwarded-*), so the backend's local-only admin page
+          // refuses whatever comes through: without it a request from another machine
+          // arrives as a local one (ADR-054). Never add a proxy entry without it.
+          xfwd: true,
         },
       },
     },

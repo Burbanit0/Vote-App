@@ -76,7 +76,7 @@ gh run view --job <job-id> --log-failed
 
 Cherche le message d'erreur réel, pas juste "Process completed with exit
 code 1" — pour ce repo, les schémas déjà vus sont :
-- résolveur Python strict : `uv pip install --system -r requirements-dev.txt`
+- résolveur Python strict : `uv pip install --system --require-hashes -r fast_api_voter/requirements-dev.lock.txt`
   échoue avec `No solution found when resolving dependencies: Because
   <pkg-a> depends on <contrainte>...` (note : `pip install` seul ne ferait
   que *warn* sur le même conflit — ce n'est pas un faux négatif de ta part,

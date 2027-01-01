@@ -196,3 +196,15 @@ describe('ElectionInsightPanel', () => {
     });
   });
 });
+
+it('claims no agreement when no method elects anyone', async () => {
+  interpretElection.mockResolvedValue({
+    ...CONSENSUS_INSIGHT,
+    headline: 'Election invalidated',
+    method_groups: [],
+    pedagogical_note: 'Note.',
+  });
+  renderPanel(HIGH_AGREEMENT_RESULT);
+  await screen.findByText('Election invalidated');
+  expect(screen.queryByText(/broad consensus/i)).not.toBeInTheDocument();
+});

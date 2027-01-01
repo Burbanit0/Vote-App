@@ -15,12 +15,12 @@
 import {
   computeRanks,
   computeScores,
-  ruleWinnerFromRanks,
   CARDINAL_RULES,
   type NamedPt,
   type Pt,
   type Rule,
 } from './playgroundVoting';
+import { countWithLot, type LotDraw } from './lotDraws';
 import { LEADER_RULES } from './scorecard';
 
 const MAX_PASSES = 25; // past this we declare "no equilibrium" (cycling)
@@ -38,6 +38,8 @@ export interface EquilibriumVerdict {
   outcome: EquilibriumOutcome;
   /** Full passes over the groups until a fixed point (0 = already stable). */
   passes: number;
+  /** The draws by lot behind the winners named here; usually none. */
+  draws: LotDraw[];
 }
 
 export interface EquilibriumReport {
@@ -85,14 +87,14 @@ function buildGroups(voters: Pt[], cands: NamedPt[]): Group[] {
 }
 
 // Expand the per-group ballots into per-voter rows and ask the rule for a winner.
-function winnerOf(
+function countOf(
   groups: Group[],
   ballots: Ballot[],
   m: number,
   rule: Rule,
   cardinal: boolean,
   names: readonly string[]
-): number {
+) {
   const ranks: number[][] = [];
   const scores: number[][] = [];
   groups.forEach((g, i) => {
@@ -101,7 +103,7 @@ function winnerOf(
       if (cardinal) scores.push(ballots[i].score);
     }
   });
-  return ruleWinnerFromRanks(ranks, m, rule, cardinal ? scores : undefined, names);
+  return countWithLot(ranks, m, rule, cardinal ? scores : undefined, names);
 }
 
 // Winner when group i casts `move` and everyone else holds their current ballot.
@@ -117,7 +119,7 @@ function winnerWith(
 ): number {
   const swapped = ballots.slice();
   swapped[i] = move;
-  return winnerOf(groups, swapped, m, rule, cardinal, names);
+  return countOf(groups, swapped, m, rule, cardinal, names).winner;
 }
 
 // The candidate moves a group will consider: stay sincere, compromise onto any
@@ -153,7 +155,8 @@ function candidateMoves(g: Group, m: number, curWinner: number): Ballot[] {
 function settle(groups: Group[], names: string[], m: number, rule: Rule): EquilibriumVerdict {
   const cardinal = CARDINAL_RULES.has(rule);
   const ballots: Ballot[] = groups.map((g) => ({ rank: g.rank, score: g.score }));
-  const w0 = winnerOf(groups, ballots, m, rule, cardinal, names);
+  const sincere = countOf(groups, ballots, m, rule, cardinal, names);
+  const w0 = sincere.winner;
 
   const name = (i: number) => names[i] ?? '—';
   // Strategyproof (random ballot) or degenerate (<3 candidates, no winner): the
@@ -165,6 +168,7 @@ function settle(groups: Group[], names: string[], m: number, rule: Rule): Equili
       equilibriumWinner: w0 >= 0 ? name(w0) : null,
       outcome: 'stable',
       passes: 0,
+      draws: sincere.draws,
     };
   }
 
@@ -188,13 +192,14 @@ function settle(groups: Group[], names: string[], m: number, rule: Rule): Equili
       }
     }
     if (!changed) {
-      const wStar = winnerOf(groups, ballots, m, rule, cardinal, names);
+      const { winner: wStar, draws } = countOf(groups, ballots, m, rule, cardinal, names);
       return {
         rule,
         sincereWinner: name(w0),
         equilibriumWinner: name(wStar),
         outcome: wStar === w0 ? 'stable' : 'shifted',
         passes,
+        draws: [...sincere.draws, ...draws],
       };
     }
   }
@@ -205,6 +210,8 @@ function settle(groups: Group[], names: string[], m: number, rule: Rule): Equili
     equilibriumWinner: null,
     outcome: 'cycle',
     passes: MAX_PASSES,
+    // A cycle names no winner, so no draw to tell.
+    draws: [],
   };
 }
 

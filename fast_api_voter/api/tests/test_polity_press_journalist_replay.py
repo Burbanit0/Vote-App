@@ -71,6 +71,9 @@ def test_an_answer_is_scored_on_the_largest_gap_invented_numbers_and_the_ledger(
     assert good["answered"] and good["picked_top"] and good["invented"] == [] and good["ledger_ok"]
     wrong = replay.score(case, _answer(3, "Gap at 0.9", "mixed"), journal)
     assert wrong["answered"] and not wrong["picked_top"] and wrong["invented"] == ["0.9"] and wrong["ledger_ok"]
+    assert good["other_gap"] and not wrong["other_gap"]  # story 3 is the newest
+    flat, flat_journal = _case([0.0801, 0.0804, 0.0802])
+    assert not replay.score(flat, _answer(1, "x"), flat_journal)["other_gap"]  # older, but the same gap at the decimals shown
     fenced = replay.score(case, "```json\n" + _answer(2, "ok") + "\n```", journal)
     assert fenced["answered"]
     for bad in (None, "not json", _answer(4, "no such story"), json.dumps({"story_id": 1})):
@@ -132,3 +135,39 @@ def test_each_arm_sends_its_own_field_order_to_the_wire(tmp_path: Path, monkeypa
     assert by_arm[True] == ["story_id", "headline", "framing"]  # declared
     rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
     assert {r["arm"] for r in rows} == {"alphabetical", "declared"} and all(r["raw"] for r in rows)
+
+
+def test_the_reversed_arm_lists_the_newest_first_and_reads_the_answer_back_against_that_list(tmp_path: Path, monkeypatch: Any) -> None:
+    prompts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        prompts.append(json.loads(request.content)["messages"][1]["content"])
+        newest = 1 if "1. tick 2:" in prompts[-1] else 3  # the newest story's position in the list sent
+        return httpx.Response(200, json={"choices": [{"message": {"content": _answer(newest, "h")}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 1}})
+
+    def client(llm: Any, *, seed: int) -> VllmJsonClient:
+        return VllmJsonClient("http://x/v1", "m", 0.0, seed, 1.0, transport=httpx.MockTransport(handler))
+
+    monkeypatch.setattr(replay, "build_json_client", client)
+    monkeypatch.setenv("POLITY_LLM_STRUCTURED_OUTPUT", "grammar")  # send() sets schema; monkeypatch restores it
+    case, journal = _case([0.30, 0.05, 0.10])  # the largest gap is the oldest: its position moves when the list is reversed
+    out = tmp_path / "out"
+    out.mkdir()
+    replay.send([case], out, workers=1, base_url="http://x/v1", model="qwen3.8:27b-iq3_s", arms=("alphabetical", "reversed"))
+    listed, reversed_ = prompts
+    assert "1. tick 0: pledge gap 0.300" in listed and "3. tick 2: pledge gap 0.100" in listed
+    assert "1. tick 2: pledge gap 0.100" in reversed_ and "3. tick 0: pledge gap 0.300" in reversed_
+
+    first = replay.score(case, _answer(1, "h"), journal, "reversed")  # listed first is the newest story
+    assert first["picked_newest"] and not first["picked_last"] and not first["other_gap"] and first["top"] == 3
+    last = replay.score(case, _answer(3, "h"), journal, "reversed")  # listed last is the oldest
+    assert last["picked_last"] and not last["picked_newest"] and last["other_gap"] and last["ledger_ok"]
+    assert last["picked_top"]  # the oldest, listed last, is the largest gap
+
+    case["run"] = str(tmp_path / "events.jsonl")
+    case["script"] = "median"
+    Path(case["run"]).write_text("".join(json.dumps(dataclasses.asdict(e)) + "\n" for e in journal.values()), encoding="utf-8")
+    (out / "cases.jsonl").write_text(json.dumps(case) + "\n", encoding="utf-8")
+    text = replay.report(out)
+    assert "== arm declared" not in text  # only the arms sent
+    assert "the newest story in both 1/1, the story listed last in both 0/1, any other pair 0/1" in text

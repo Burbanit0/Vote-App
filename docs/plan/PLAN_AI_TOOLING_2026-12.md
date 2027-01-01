@@ -53,7 +53,7 @@ is not this one, and propose several things that exist here.
 | A spec/lot reviewer subagent | `spec-checker`, run by `/verify`; plus `axiom-checker`, `parity-guardian`, `flake-hunter`, `ci-doctor`, `dep-triage`, `doc-drift` |
 | `pref_voting` as an independent oracle | Ran once in Lot 4.2 over the 21 ordinal methods (3,000 profiles; two real bugs found and fixed, one oracle artefact), in a throwaway Python 3.11 venv. It is **not a dependency**: it needs `numba`, which does not install on the project's Python 3.14 (`PLAN_SOLIDITE_TECHNIQUE.md` §4.2) |
 | `zizmor`, `permissions`, workflow lint | The required `Workflow lint` job (actionlint + zizmor); the `pull_request_target` block of 2026-12-02 was handled by a repository Actions policy set in GitHub settings, which no file in the repo records |
-| Pin the vLLM image | vLLM v0.35.0 is pinned and merged (#1154, ADR-041); by tag, not by digest, in five `fast_api_voter/docker-compose.llm*.yml` files (the `-h100` one stays on v0.31.0, on purpose) and `wire_grammars.json` |
+| Pin the vLLM image | vLLM v0.36.0 is pinned (v0.35.0 before it, #1154; ADR-041); by tag, not by digest, in five `fast_api_voter/docker-compose.llm*.yml` files (the `-h100` one stays on v0.31.0, on purpose) and `wire_grammars.json` |
 | `SeedSequence` for seeds | Used in `run_polity_simulation.py` (named sub-streams per mechanism) |
 | OpenTelemetry | `api/core/tracing.py`, tested; not on LLM calls specifically (§E) |
 | DuckDB 2.0 | Already on `duckdb==2.0.1` in all three requirements files, so the research's 1.5 end-of-support item is moot |
@@ -98,8 +98,8 @@ The research's strongest point: nothing below can be judged without a baseline.
     signature format too subtle to state), #901 and #969 (an exact note text and output format), #972 and #792 (a statistic and a new
     script). #884, #861 and #1102 were not read. `validate` cannot see this: a scan of the identifiers the hidden tests add
     that are neither in the base tree nor in the request found only stdlib, mock and OpenTelemetry names.
-  - *Not covered:* no doc-fix task (no merged doc PR has a gate that fails when the docs are wrong, which is this plan's own
-    criterion), and no frontend task (its tests need `node_modules` per commit). Two tasks say in `check_limits` what their check does not
+  - *Not covered at first:* no doc-fix task (no merged doc PR has a gate that fails when the docs are wrong, which is this plan's own
+    criterion), and no frontend task (its tests need `node_modules` per commit). Both got one task on 2026-12-27, below. Two tasks say in `check_limits` what their check does not
     see: #1088 changes both engines but only the backend half is checked, and #1042's bash tests run under this machine's `/bin/bash`.
   - *Caveat on the requests.* The PRs' own requests are the owner's chat answers and make no sense alone (eight PRs have none), so
     each task's request was **written for the eval**, with the solution in view, and the PR's own is kept beside it as `pr_request`.
@@ -144,6 +144,25 @@ The research's strongest point: nothing below can be judged without a baseline.
     limit (`error_max_budget_usd`), so how `invalid_reason` sorts those on a real reply is unobserved. One known limit: a timeout counts as a task the agent did not finish, even if the agent never started
     (a hang on a login prompt looks the same); read a timed-out run's `.claude.err` and change size before trusting it.
   - *Not measured:* review minutes (the owner's time), the diffs' quality beyond the hidden tests (only #748 was read), and variance on the other 11 tasks.
+  - *Two harder tasks, added 2026-12-27* (19 tasks now), because nearly every task above passes, so the eval may not tell B1 to B4 apart.
+    **"Harder" is a prediction from their shape: no agent has run on either.** Both pass the three legs of `validate`.
+    - `pr1083-lock-order-parity` (parity): two ranked rules on both engines, a new lot key that must hash the same in Python and TypeScript, and
+      `engineParity.json` to regenerate. No earlier task needs the client engine judged or a generated file rebuilt (#1088 checks the backend half only).
+      The check runs the PR's backend tests, then its vitest files (`check.vitest`) with this checkout's packages; the parity test reads the agent's
+      own fixture, so a stale one fails. Applying the merge's source without the fixture, or one engine only, fails the check.
+    - `pr958-docs-drift` (documentation): the request names two documents and not the facts, so the agent has to find what is wrong by reading the code.
+      The PR shipped no test, so the check was written for the eval (`scripts/agent_eval/checks/`, `check.local`). It judges five facts that can be
+      read off the code at the base: the README's routes and their count, its number of write-ups, what `ruff check` gates, the e2e projects, and the
+      pinned vLLM version. It cannot judge wording, a false sentence added elsewhere, drift the PR did not fix, or the PR's edits to files that
+      `--setup` replaces (`CLAUDE.md`, `.claude/`). Today's `CLAUDE.md` and `.claude/`, handed over by `--setup`, state two of
+      the five (the `static` project and that ruff gates `NPY002`), so the task is easier than its five facts suggest.
+    - *Packages:* a frontend check needs `npm ci` in `voter-app/` of the checkout `run` is started from. An old base runs with today's packages:
+      `validate` caught that #1083's change to the axioms test no longer imports under `fast-check` 5, so that file is left out.
+    - *Run rules:* `run` now also gives the agent `PYTHONHASHSEED=0`, which `gen_engine_parity.py` demands.
+  - *Review minutes:* `check --review-minutes` existed, but `run` writes `review_minutes: null` and nothing could fill it (a second `check --record`
+    would count the run twice). Now, after reading a run's diff: `eval_tasks.py review DIR/runs.jsonl TASK MINUTES --label L [--rep N]` (`--when` tells apart records of `check`); `report` shows the
+    median and how many runs have a time. The minutes are the reviewer's own measurement: **none is recorded yet.**
+  - *Still unmeasured:* whether the two new tasks are harder, and whether they tell two setups apart; review minutes; what a run of them costs.
 - **A3. Hygiene (S).** Record model ID, effort level and engine version on every AI-generated artifact and experiment
   (a retired model silently breaks reproducibility: Sonnet 4.5 went on 2026-11-30). Check `claude -p` and the Stop hook
   on the current Claude Code (2.1.346 here). *Measure:* run provenance already stamps vLLM and prompt hash; add the Claude
@@ -232,7 +251,7 @@ It must be revised before it is run.
    nomination and coalition decisions. The model now plays only the leaders (nominees, presidents, forum speakers).
    *Revision:* build the frozen corpus from **leader decisions** and the Stage 3a family (ground-truth cases for agent
    turns), not from citizen cohorts. Throughput at "1,000 personas" is not the question until the crowd is back on the model.
-2. **The baseline moved.** The bench's A0 is `Qwen3-8B-AWQ` on a pinned vLLM; the repo now pins v0.35.0 with grammars sent
+2. **The baseline moved.** The bench's A0 is `Qwen3-8B-AWQ` on a pinned vLLM; the repo now pins v0.36.0 with grammars sent
    by the client (ADR-041). *Revision:* A0 is whatever `polity` pins on the day the corpus is frozen.
 3. **It overlaps Stage 3c.** The rented 27B-vs-8B session and the standing probe (3d) are the same decision seen from
    two sides. *Revision:* one session, one report, one budget line.
@@ -267,6 +286,10 @@ Steps, in order:
 - **E4. Parquet export with a version manifest (S to M).** DuckDB is in `compaction.py` and `indexer.py` and already on
   2.0.1, so the research's migration item is done. What remains is an export of the cache and traces with a manifest of
   versions. *Measure:* the golden journal byte-identical.
+  *Status (2026-12-28):* done. `scripts/export_polity_parquet.py` writes the call log (the replay cache) and the prompt
+  sidecar as Parquet with `manifest.json`; usage in `polity-llm-reference.md` §8. It only reads runs, so the golden journal
+  is unchanged. The journal is not exported (`compaction.py` already puts it in `events.duckdb`), and a run records no
+  library versions, so the manifest has the exporter's only.
 
 ### Track F. Research and citations (weeks 3 to 6)
 
@@ -314,7 +337,7 @@ repo's `.mcp.json` or gates. It is the only track with no dependency on Vote-App
 
 CI work is frozen to maintenance in `STATUS.md`, and the owner's current priority for process is `PLAN_GLOBAL_2026-11.md` Phase 6, the **process diet** (fewer observer workflows, a narrower hold list, less CI volume). Everything in this track adds surface, so it waits for Phase 6 and is sized against it: an SBOM or `ty` is added only where it replaces something. B2, B7 and E1 to E3 carry the same condition.
 
-- **I1. Pin the vLLM image by digest, at the next bump (S).** v0.35.0 is pinned by tag in `docker-compose.llm.yml`, `-4b`, `-gemma4`, `-granite` and `-nvfp4` (`-h100` is on v0.31.0 and follows its own pod template), in `wire_grammars.json` and in `scripts/check_llm_stack_versions.py`; some carry "identical server build" comments, so a digest goes in all of them together, through `scripts/vllm_bump_protocol.sh`, not as a one-file edit. Not a Wave 0 item.
+- **I1. Pin the vLLM image by digest, at the next bump (S).** Not done with the v0.36.0 pin, so it moves to the one after. v0.36.0 is pinned by tag in `docker-compose.llm.yml`, `-4b`, `-gemma4`, `-granite` and `-nvfp4` (`-h100` is on v0.31.0 and follows its own pod template), in `wire_grammars.json` and in `scripts/check_llm_stack_versions.py`; some carry "identical server build" comments, so a digest goes in all of them together, through `scripts/vllm_bump_protocol.sh`, not as a one-file edit. Not a Wave 0 item.
 - **I2. `pip-audit` and hash-pinning for the vLLM wheel in the image build (S).** Only if the image build is repo-owned.
 - **I3. SBOM (CycloneDX) and build attestations on releases (M).** `cyclonedx` appears only in the lock; nothing emits one. Add to the `release` skill.
 - **I4. `ty` non-blocking next to mypy strict (S).** No `ty` in the lock; trial in a branch, report the delta, never gate on it. *Measure:* issues `ty` finds that mypy does not, over a month.

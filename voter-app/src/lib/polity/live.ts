@@ -107,6 +107,7 @@ const LIVE_EVENTS = [
   'legislative_result',
   'coalition_ruptured',
   'bill_enacted',
+  'bill_overridden',
   'bill_blocked',
 ] as const;
 type LiveEvent = (typeof LIVE_EVENTS)[number];
@@ -146,7 +147,13 @@ export function momentAt(overview: PolityRunOverview, tick: number): Moment {
   const legitimacy = percent(standing?.legitimacy);
   const atElection = percent(standings.find((s) => s.tick === start)?.legitimacy);
   const turnout = elections.find((e) => e.tick === tick)?.turnout;
-  const happened = new Set(timeline.filter((e) => e.tick === tick).map((e) => e.event_type));
+  const happened = new Set(
+    timeline
+      .filter((e) => e.tick === tick)
+      .map((e) =>
+        e.event_type === 'bill_enacted' && e.details.overridden ? 'bill_overridden' : e.event_type
+      )
+  );
 
   const headline = (): Headline => {
     if (standing?.president == null) {

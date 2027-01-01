@@ -12,7 +12,6 @@ import itertools
 import math
 import random as _random
 from collections import Counter
-from operator import itemgetter
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as _np
@@ -279,7 +278,7 @@ def _demographic_turnout_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
     seed           = int(data.get("seed", 42))
     primary_method = str(data.get("method", "plurality"))
     correct_flag   = bool(data.get("correct_for_turnout", True))
-    cand_specs     = data.get("candidates", _DT_DEFAULT_CANDIDATES)[:6]
+    cand_specs     = data.get("candidates", _DT_DEFAULT_CANDIDATES)[:8]
     if err := reject_unknown_methods([primary_method], DT_METHODS):
         return err
 
@@ -307,13 +306,17 @@ def _demographic_turnout_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
     voted_ids, actual_voters = _dt_turnout_draw(raw_voters, voter_demo, seed)
     n_actual = len(actual_voters)
 
-    biased_winner, biased_shares = _dt_winner(
-        actual_voters, utils, cand_names, primary_method, seed
-    )
-    corrected_winner, corrected_shares = (
-        _dt_winner(raw_voters, utils, cand_names, primary_method, seed) if correct_flag
-        else (biased_winner, biased_shares)
-    )
+    with tie_lot.recording() as biased_draws:
+        biased_winner, biased_shares = _dt_winner(
+            actual_voters, utils, cand_names, primary_method, seed
+        )
+    with tie_lot.recording() as corrected_draws:
+        corrected_winner, corrected_shares = (
+            _dt_winner(raw_voters, utils, cand_names, primary_method, seed) if correct_flag
+            else (biased_winner, biased_shares)
+        )
+    if not correct_flag:
+        corrected_draws = biased_draws
 
     full_mean  = _dt_mean(raw_voters, voter_demo, "ideology")
     bias_mean  = _dt_mean(actual_voters, voter_demo, "ideology")
@@ -329,6 +332,7 @@ def _demographic_turnout_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
     return {
         "biased_result": {
             "winner":         biased_winner,
+            "lot_draws":      biased_draws,
             "vote_shares":    biased_shares,
             "actual_turnout": round(n_actual / num_voters, 4),
             "voter_profile": {
@@ -340,6 +344,7 @@ def _demographic_turnout_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], i
         },
         "corrected_result": {
             "winner":         corrected_winner,
+            "lot_draws":      corrected_draws,
             "vote_shares":    corrected_shares,
             "mean_ideology_x": full_mean,
             "winners_by_method": corrected_by_method,
@@ -377,7 +382,7 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -430,7 +435,7 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
                 comp_vote[vid] = _NULL
                 null_count += 1
             elif r < rel_null + rel_rnd:
-                comp_vote[vid] = noise_rng.choice(cand_names)
+                comp_vote[vid] = noise_rng.choice(sorted(cand_names))
                 rnd_count += 1
             else:
                 comp_vote[vid] = sincere_vote[vid]
@@ -438,7 +443,9 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
             comp_vote[vid] = sincere_vote[vid]
 
     # ── Election runner (plurality) ───────────────────────────────────────
-    def _run(vote_dict: Dict[int, str], voter_set: set[Any]) -> tuple[str, Dict[str, float], float]:
+    def _run(
+        vote_dict: Dict[int, str], voter_set: set[Any],
+    ) -> tuple[str, Dict[str, float], float, List[Dict[str, Any]]]:
         tally: Counter[Any] = Counter()
         n_null = sum(1 for vid in voter_set if vote_dict.get(vid, _NULL) == _NULL)
         for vid in voter_set:
@@ -446,16 +453,18 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
             if v != _NULL:
                 tally[v] += 1
         n_valid = len(voter_set) - n_null
-        winner  = tie_lot.best(tally, tally.__getitem__, seed) if tally else cand_names[0]
+        with tie_lot.recording() as draws:
+            winner = tie_lot.best(tally, tally.__getitem__, seed) if tally else cand_names[0]
         shares  = {
             c: round(tally.get(c, 0) / n_valid, 4) if n_valid else 0.0
             for c in cand_names
         }
-        return winner, shares, round(n_null / len(voter_set), 4) if voter_set else 0.0
+        null_rate = round(n_null / len(voter_set), 4) if voter_set else 0.0
+        return winner, shares, null_rate, draws
 
     vol_vote = {vid: sincere_vote[vid] for vid in voluntary_ids}
-    vol_winner,  vol_shares,  vol_null  = _run(vol_vote, voluntary_ids)
-    comp_winner, comp_shares, comp_null = _run(comp_vote, compulsory_ids)
+    vol_winner,  vol_shares,  vol_null,  vol_draws  = _run(vol_vote, voluntary_ids)
+    comp_winner, comp_shares, comp_null, comp_draws = _run(comp_vote, compulsory_ids)
     winner_changed = vol_winner != comp_winner
 
     # ── Statistics ────────────────────────────────────────────────────────
@@ -505,6 +514,7 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
         "voluntary": {
             "turnout":     round(n_vol  / num_voters, 4),
             "winner":      vol_winner,
+            "lot_draws":   vol_draws,
             "vote_shares": vol_shares,
             "null_rate":   vol_null,
             "voter_profile": {
@@ -516,6 +526,7 @@ def _compulsory_voting_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int
         "compulsory": {
             "turnout":          round(n_comp / num_voters, 4),
             "winner":           comp_winner,
+            "lot_draws":        comp_draws,
             "vote_shares":      comp_shares,
             "null_rate":        comp_null,
             "reluctant_count":  n_rel,
@@ -544,7 +555,7 @@ def _sortition_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     # Pydantic may pass null for the whole stratification object — guard.
     strat_cfg   = data.get("stratification") or {}
@@ -1078,7 +1089,7 @@ def _deliberation_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         {"name": "Alice", "x": -0.5, "y": -0.2},
         {"name": "Bob",   "x":  0.5, "y":  0.2},
         {"name": "Carol", "x":  0.0, "y":  0.1},
-    ])[:6]
+    ])[:8]
 
     if len(cand_specs) < 2:
         return {"error": "At least 2 candidates required"}, 400
@@ -1370,7 +1381,14 @@ def _pi_banzhaf(
         name: round(critical_counts[name] / total_critical, 6) if total_critical else 0.0
         for name in names
     }
-    return banzhaf, critical_counts, viable
+    return banzhaf, critical_counts, _pi_smallest_first(viable)
+
+
+def _pi_smallest_first(viable: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Smallest coalitions first, equal sizes by lot: the reply's first 50 follow no listing."""
+    lot = tie_lot.ranking({tuple(c["parties"]) for c in viable}, lambda k: -len(k))
+    place = {k: i for i, k in enumerate(lot)}
+    return sorted(viable, key=lambda c: place[tuple(c["parties"])])
 
 
 def _pi_party_results(
@@ -1430,7 +1448,9 @@ def _pi_note(party_results: List[Dict[str, Any]]) -> str:
     if not party_results:
         return "Aucun parti fourni."
 
-    top = max(party_results, key=itemgetter("shapley_index"))
+    by_name = {p["name"]: p for p in party_results}
+    # Equal power is common (three parties, any two a majority): the lot, not the first listed.
+    top = by_name[tie_lot.best(by_name, lambda n: by_name[n]["shapley_index"])]
     note = (
         f"Shapley-Shubik 1954 : le parti '{top['name']}' détient "
         f"{round(top['shapley_index']*100, 1)}% du pouvoir de coalition "

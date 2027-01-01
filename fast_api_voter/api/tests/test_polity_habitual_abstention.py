@@ -12,7 +12,7 @@ import yaml
 
 from api.domain.polity.citizen import Citizen, Office, Role, generate_population
 from api.domain.polity.config import PolityConfigError, load_config
-from api.domain.polity.run_polity_simulation import _referendum_ballots, audit_sample, ballots_today, run_simulation, stays_home
+from api.domain.polity.run_polity_simulation import _abstention_causes, _referendum_ballots, audit_sample, ballots_today, run_simulation, stays_home
 from api.domain.polity.tick_state import TickState
 from api.tests.polity_golden import golden_config
 
@@ -55,6 +55,30 @@ def test_a_run_keeps_more_citizens_home_at_the_presidential_election_with_the_se
     off, on = _abstained(tmp_path / "off", 0.0), _abstained(tmp_path / "on", 0.3)
     assert len(off) == len(on) and on
     assert sum(on) > sum(off)
+
+
+def test_every_abstention_at_an_election_has_one_cause(tmp_path: Path) -> None:
+    config = golden_config(tmp_path, llm=False)
+    config = dataclasses.replace(config, run=dataclasses.replace(config.run, duration_years=2),
+                                 vote=dataclasses.replace(config.vote, habitual_abstention=0.3, turnout_cost=0.05))
+    events = [json.loads(line) for line in run_simulation(config, run_id="causes").read_text().splitlines()]
+    held = [e for e in events if e["event_type"] in ("elected", "election_no_winner", "legislative_result")]
+
+    causes: dict[str, set[str]] = {}
+    for event in held:
+        payload = event["payload"]
+        assert sum(payload.get("abstained_by", {}).values()) == payload.get("abstained", 0)
+        causes.setdefault(event["event_type"], set()).update(payload.get("abstained_by", {}))
+    assert causes["elected"] == {"away", "indifferent"}
+    assert causes["legislative_result"] == {"away"}  # a party vote has no indifference rule
+
+
+def test_a_citizen_who_gave_up_is_not_counted_as_kept_away_too() -> None:
+    config = load_config()
+    config = dataclasses.replace(config, vote=dataclasses.replace(config.vote, habitual_abstention=1.0))
+    citizens = generate_population(config.citizens, 8, seed=1)
+    citizens[0].engagement = citizens[1].engagement = "disengaged"
+    assert _abstention_causes(citizens, config, 0) == {"gave_up": 2, "away": 6}
 
 
 def test_nobody_kept_home_is_sampled_for_the_model_audit() -> None:

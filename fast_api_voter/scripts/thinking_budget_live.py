@@ -94,7 +94,7 @@ def sample_cases(label: str, run: Path, rng: random.Random) -> list[dict[str, An
 def sample(out: Path) -> int:
     out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(SAMPLE_SEED)
-    cases = [dict(case, case_id=i) for i, case in enumerate(c for label, run in RUNS.items() for c in sample_cases(label, run, rng))]
+    cases: list[dict[str, Any]] = [dict(case, case_id=i) for i, case in enumerate(c for label, run in RUNS.items() for c in sample_cases(label, run, rng))]
     (out / CASES_FILE).write_text("".join(json.dumps(c) + "\n" for c in cases), encoding="utf-8")
     counts: dict[tuple[str, str, str], int] = defaultdict(int)
     for c in cases:

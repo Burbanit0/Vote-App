@@ -22,9 +22,12 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useElection } from '../../../stores/useElectionStore';
 import { fetchCampaignSensitivity, CampaignSensitivityResult } from '../../../services/electionApi';
+import { isInvalidated } from '../../../lib/blankVote';
 import { useChartTheme } from '../../../hooks/useChartTheme';
 import LiveBadge from '../ui/LiveBadge';
 import CampaignSwimlane from './CampaignSwimlane';
+import { MethodLotDraws } from '../../playground/LotDraws';
+import type { LotDraw } from '../../../lib/lotDraws';
 
 import { numericTooltipFormatter, numericTickFormatter } from '@/lib/rechartsFormatters';
 
@@ -38,6 +41,22 @@ function stabilityColor(score: number): string {
   if (score >= 0.8) return '#007A33';
   if (score >= 0.5) return '#C8590A';
   return '#B71C1C';
+}
+
+/** The days that had a draw by lot; days with the very same draws are listed together. */
+function daysByDraws(snapshots: CampaignSensitivityResult['snapshots']) {
+  const groups = new Map<string, { days: number[]; lots: Record<string, LotDraw[]> }>();
+  for (const { day, methods } of snapshots) {
+    const lots: Record<string, LotDraw[]> = {};
+    for (const [method, md] of Object.entries(methods))
+      if (md.lot_draws?.length) lots[method] = md.lot_draws;
+    if (Object.keys(lots).length === 0) continue;
+    const key = JSON.stringify(lots);
+    const group = groups.get(key);
+    if (group) group.days.push(day);
+    else groups.set(key, { days: [day], lots });
+  }
+  return [...groups.values()];
 }
 
 // ── Sub-charts ────────────────────────────────────────────────────────────────
@@ -66,7 +85,8 @@ const StabilityChart: React.FC<{
   return (
     <div>
       {/* Pedagogical messages */}
-      {most_stable_method && mostStable && mostStable.winner_changes === 0 && (
+      {/* No winner to keep where the blank rule cancelled every day. */}
+      {most_stable_method && mostStable?.winner_changes === 0 && mostStable.final_winner && (
         <Alert variant="success" className="py-2 mb-2" style={{ fontSize: '0.8rem' }}>
           ✓{' '}
           {t('campaign.mostStableMsg', {
@@ -315,12 +335,21 @@ const CampaignSensitivityPanel: React.FC = () => {
                     ...new Set(
                       result.snapshots.flatMap((s) =>
                         Object.values(s.methods)
-                          .map((m) => m.winner)
+                          .map((m) => (isInvalidated(m) ? null : m.winner))
                           .filter((w): w is string => !!w)
                       )
                     ),
                   ]}
                 />
+                {/* The timeline's winners drawn by lot, under the days that drew the same. */}
+                {daysByDraws(result.snapshots).map(({ days, lots }) => (
+                  <div key={days[0]} className="mt-2 text-xs" data-testid={`lot-day-${days[0]}`}>
+                    <strong>
+                      {t('campaign.day')} {days.join(', ')}
+                    </strong>
+                    <MethodLotDraws lots={lots} />
+                  </div>
+                ))}
               </CardBody>
             </Card>
           </Col>

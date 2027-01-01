@@ -186,7 +186,7 @@ svg .mut { fill: var(--muted) }
 <section class="plate" id="map" role="tabpanel" aria-labelledby="tab-map">
   <div class="block">
     <div class="head"><h2>How a run works</h2>
-      <p>A run is a pure sequence: build the world once, then repeat the same 14 phases every tick, then summarise. One tick is a quarter of a year; the defaults run 30 years (121 ticks, 0 to 120 inclusive) with 100 citizens.</p></div>
+      <p>A run is a pure sequence: build the world once, then repeat the same {phases} phases every tick, then summarise. One tick is a quarter of a year; the defaults run 30 years (121 ticks, 0 to 120 inclusive) with 100 citizens.</p></div>
     <div class="flow">
       <div class="panel"><h3>1 &middot; Setup <span class="note">once</span></h3><ol id="setup"></ol></div>
       <div class="panel loopbox"><h3>2 &middot; Every tick <span class="note">ticks 0 &hellip; total</span></h3>
@@ -209,7 +209,7 @@ svg .mut { fill: var(--muted) }
   </div>
 
   <div class="block">
-    <div class="head"><h2>Inside one tick</h2><p>The 14 phases of <code>TICK_PHASES</code>, in the order they run. Chips open the mechanic.</p></div>
+    <div class="head"><h2>Inside one tick</h2><p>The {phases} phases of <code>TICK_PHASES</code>, in the order they run. Chips open the mechanic.</p></div>
     <div class="phases" id="phases"></div>
   </div>
 </section>
