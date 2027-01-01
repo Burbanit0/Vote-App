@@ -1,0 +1,60 @@
+import React from 'react';
+import { render, act } from '@testing-library/react';
+
+vi.mock('../../../services/profileApi', () => ({
+  runProfileSimulate: vi.fn().mockResolvedValue(null),
+}));
+
+import { PlaygroundProvider, useInstrumentCtx } from '../PlaygroundController';
+import { useElection, usePlayground } from '../../../stores/useElectionStore';
+import { toProfilePayload } from '../../../services/profilePayload';
+
+let seen: {
+  shown: { x: number; y: number; z?: number }[];
+  body: ReturnType<typeof toProfilePayload>;
+};
+let set: ReturnType<typeof usePlayground>['setPlaygroundDeep'];
+
+function Capture() {
+  const { votingVoters } = useInstrumentCtx();
+  const { config } = useElection();
+  const { playground, setPlaygroundDeep } = usePlayground();
+  seen = { shown: votingVoters, body: toProfilePayload(config, playground) };
+  set = setPlaygroundDeep;
+  return null;
+}
+
+const points = (vs: { x: number; y: number; z?: number }[]) =>
+  vs.map(({ x, y, z = 0 }) => ({ x, y, z }));
+
+// The backend reads the request's voters as the electorate, so they must be the ones on screen.
+describe('the profile request carries the voters the playground shows', () => {
+  it('under the default electorate, then composed, thinned by turnout and on one axis', () => {
+    render(
+      <PlaygroundProvider>
+        <Capture />
+      </PlaygroundProvider>
+    );
+    expect(seen.body.voters).toEqual(points(seen.shown));
+    const all = seen.shown.length;
+
+    act(() => set('turnout', { model: 'alienation', intensity: 0.8 }));
+    expect(seen.shown.length).toBeLessThan(all);
+    expect(seen.body.voters).toEqual(points(seen.shown));
+
+    act(() => set('electorate.mode', 'composed'));
+    act(() => set('space.dims', 1));
+    expect(seen.body.voters).toEqual(points(seen.shown));
+    expect(seen.body.voters!.every((v) => v.y === 0 && v.z === 0)).toBe(true);
+  });
+
+  it('sends none for a statistical culture, which has no positions', () => {
+    render(
+      <PlaygroundProvider>
+        <Capture />
+      </PlaygroundProvider>
+    );
+    act(() => set('prefSource', 'impartial'));
+    expect(seen.body.voters).toBeNull();
+  });
+});

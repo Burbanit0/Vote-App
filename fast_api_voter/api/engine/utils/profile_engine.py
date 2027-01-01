@@ -58,6 +58,7 @@ def spatial_profile(
     turnout_model: str = "full",
     turnout_intensity: float = 0.0,
     electorate: Optional[Dict[str, Any]] = None,
+    voters: Optional[List[Dict[str, float]]] = None,
 ) -> Tuple[UtilityMatrix, np.ndarray, np.ndarray, List[str]]:
     """Voters & candidates as vectors in ℝ^dims; utility = -distance (+ valence).
 
@@ -67,6 +68,9 @@ def spatial_profile(
     it instead of a single Gaussian, so the map matches the parliament.
     Returns (matrix, voter_points, candidate_points, names) over the voters who
     actually vote.
+
+    `voters` are the client's own points, already thinned by its turnout: when
+    given they are the electorate, and nothing is sampled or removed here.
     """
     rng = np.random.default_rng(seed)
     names = [str(c["name"]) for c in candidates]
@@ -74,7 +78,9 @@ def spatial_profile(
     cand_pts = np.array(
         [[float(c.get(ax, 0.0)) for ax in axes] for c in candidates], dtype=float
     )
-    if electorate and electorate.get("communities"):
+    if voters:
+        voter_pts = np.array([[float(v.get(ax, 0.0)) for ax in axes] for v in voters], dtype=float)
+    elif electorate and electorate.get("communities"):
         voter_pts = community_voters(
             electorate["communities"],
             float(electorate.get("correlation", 0.0)),
@@ -85,8 +91,8 @@ def spatial_profile(
             voter_pts = np.clip(rng.normal(0.0, 0.4, size=(num_voters, dims)), -1.0, 1.0)
     else:
         voter_pts = np.clip(rng.normal(0.0, 0.4, size=(num_voters, dims)), -1.0, 1.0)
-    mask = turnout_mask(voter_pts, cand_pts, turnout_model, turnout_intensity)
-    voter_pts = voter_pts[mask]
+    if not voters:
+        voter_pts = voter_pts[turnout_mask(voter_pts, cand_pts, turnout_model, turnout_intensity)]
     valences = (
         np.array([float(c.get("valence", 0.0)) for c in candidates], dtype=float)
         if valence
@@ -688,12 +694,13 @@ def build_profile(
     turnout_model: str = "full",
     turnout_intensity: float = 0.0,
     electorate: Optional[Dict[str, Any]] = None,
+    voters: Optional[List[Dict[str, float]]] = None,
 ) -> Dict[str, Any]:
     """Build a profile from the chosen source, apply the behaviour transform, and
     return the utility matrix plus a 2D display embedding and the candidate names.
 
     A composed `electorate` only affects the spatial source (the map); the
-    statistical cultures keep their own samplers.
+    statistical cultures keep their own samplers. Nor do the client's `voters`.
 
     Returns: {matrix, names, display_points (n×2), candidate_points (m×2 | None)}.
     """
@@ -707,7 +714,7 @@ def build_profile(
     if source in ("spatial", "single_peaked"):
         matrix, voter_pts, cand_pts, names = spatial_profile(
             candidates, num_voters, dims, valence, seed,
-            turnout_model, turnout_intensity, electorate,
+            turnout_model, turnout_intensity, electorate, voters,
         )
         num_voters = voter_pts.shape[0]
         display = voter_pts[:, :2] if dims >= 2 else np.column_stack(

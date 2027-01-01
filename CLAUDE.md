@@ -136,6 +136,15 @@ This is enforced, not just written down: `.claude/settings.json`'s `PreToolUse`
 hook blocks any Edit/Write/MultiEdit targeting the file, and a `PostToolUse`
 hook reminds to regenerate parity whenever either side of the engine changes.
 
+**Which electorate the backend reads** (D5 of `docs/plan/vote-app/WORK_ORDERS_2026-11.md`: one
+sampler, the client's, and no second fixture). `/profile-simulate`, on the spatial sources, reads
+the request's `voters`: the Playground's own points, after its turnout (`profilePayload.ts`), and
+the scores follow from them and the candidates as `computeScores` does. It still samples its own
+for a request without `voters`, and for a composed electorate's paradox rate. Every other
+endpoint still samples its own electorate, the parliament side included (`/assembly`,
+`/assembly-scorecard`, `/issue-voting`, `/structural-fairness`), with its own generator, so its
+voters are not the ones on the map.
+
 `truncatedBallots.json` (same folder) is a second generated fixture: the **backend's** answers
 on short ballots and equal ranks. After a backend rule change, run `PYTHONHASHSEED=0 python
 fast_api_voter/scripts/gen_truncated_ballots.py`. The client's side is computed in
