@@ -41,6 +41,11 @@ function writeRun(dir: string) {
   // 4 to 13 put up with the president, 14 to 17 go to the street.
   add(0, 'candidacy_declared', 0, { path: 'rupture' });
   add(0, 'elected', 0, { office: 'president' });
+  const assembly = (tick: number, first: number, second: number) => {
+    add(tick, 'legislative_result', null, { seats: { '0': first, '1': second } });
+    add(tick, 'coalition_formed', null, { coalition: [0] });
+  };
+  assembly(0, 60, 40);
   act(0, 1, 2);
   add(0, 'petition_launched', 1, { signatures: 1, expires_at_tick: 9 });
   for (const id of [2, 3]) {
@@ -59,7 +64,26 @@ function writeRun(dir: string) {
     add(1, 'constitution_amended', null, { article, old, new: value, version: 1, source: 'vote' });
   amend('petition.signature_threshold', 0.25, 0.15);
   amend('legitimacy.recall_floor', 0.2, 0.3);
+  // And a larger assembly, from the next election on: the one elected in quarter 2, which passes a bill.
+  amend('institutions.assembly_seats', 100, 200);
   add(1, 'petition_expired', 0, expired);
+  assembly(2, 120, 80);
+  add(2, 'bill_proposed', null, {
+    bill_id: 1,
+    proposer: 0,
+    agenda_setter: 'president',
+    dimensions: [0],
+    status_quo: [0.5],
+    proposal: [0.6],
+  });
+  add(2, 'bill_voted', null, {
+    bill_id: 1,
+    reading: 1,
+    yes_seats: 120,
+    no_seats: 80,
+    yes_parties: [0],
+    passed: true,
+  });
   add(2, 'confidence_vote_triggered', 0, { office: 'president' });
   add(2, 'confidence_vote_result', 0, { keep: 100, ballots: 300, retained: false });
   add(2, 'recalled', 0, { office: 'president', trigger: 'confidence_vote' });
@@ -192,6 +216,36 @@ test.describe('reduced motion', () => {
     await page.goto(`${atlas}?run=${run}&tick=3`);
     await expect(page.getByTestId('flow-count')).toHaveText(['–', '–', '–', '–', '–']);
     await expect(page.getByTestId('flow-dots')).toHaveAttribute('data-dots', '0');
+    expect(errors).toEqual([]);
+  });
+
+  test('the seats follow the sitting assembly, and the coalition and the majority with them', async ({
+    page,
+  }) => {
+    const errors = await open(page, 0);
+    const at = async (tick: number) => {
+      // The quarter's last phase, with everything it journaled.
+      await page.evaluate(`window.atlas.show(false); window.atlas.seek(${tick}, 16)`);
+      await drawn(page);
+    };
+    const seats = page.locator('#w-legislative circle');
+    const governing = page.locator('#w-coalition strong span');
+    const bar = page.locator('#w-coalition rect.b').first();
+    await at(0);
+    await expect(seats).toHaveCount(100);
+    await expect(governing).toHaveAttribute('aria-label', '60');
+    // Amended to 200, but the sitting assembly keeps its 100 until the next election.
+    await at(1);
+    await expect(seats).toHaveCount(100);
+    await at(2);
+    await expect(seats).toHaveCount(200);
+    await expect(governing).toHaveAttribute('aria-label', '120');
+    // Three fifths of the seats, whatever their number: 72 of the bar's 120 units.
+    await expect(bar).toHaveCSS('width', '72px');
+    await page.evaluate('window.atlas.show(true)');
+    await expect(page.getByTestId('why-cards')).toContainText('more than 100 were needed');
+    await at(0);
+    await expect(seats).toHaveCount(100);
     expect(errors).toEqual([]);
   });
 

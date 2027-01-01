@@ -214,9 +214,9 @@ const LT=[['parties_init','candidacy','R.5',[],'L.5'],['candidacy','presidential
 const LN=LD;
 
 /* ── the run and its state, replayed from the journal ── */
-let lawsNew=true;let run,byTick,totals,lastTick,legit,shifts,S,marks,terms,HEMI;
+let lawsNew=true;let run,byTick,totals,lastTick,legit,shifts,S,marks,terms;
 const home=e=>e[1]===T.candidacy_declared&&e[3]?'rupture':mech[e[1]];
-function load(data){run=data;types=run.types;mech=run.mech;T=Object.fromEntries(types.map((t,i)=>[t,i]));N=run.n;R=run.rules;HEMI=layHemi(R.assemblySeats);lastTick=run.lastTick;byTick=Array.from({length:lastTick+1},()=>[]);totals={};legit=[];shifts=[];marks=[];terms=[];
+function load(data){run=data;types=run.types;mech=run.mech;T=Object.fromEntries(types.map((t,i)=>[t,i]));N=run.n;R=run.rules;lastTick=run.lastTick;byTick=Array.from({length:lastTick+1},()=>[]);totals={};legit=[];shifts=[];marks=[];terms=[];
  for(const e of run.ev){byTick[e[0]].push(e);totals[home(e)]=1;if(e[1]===T.legitimacy_updated)legit[e[0]]=e[3];if(e[1]===T.opinion_dynamics_step)shifts[e[0]]=e[3];
   if([T.elected,T.confidence_vote_result,T.recalled,T.legislative_result].includes(e[1]))marks.push(e);if(e[1]===T.elected){if(terms.length)terms.at(-1)[1]??=e[0];terms.push([e[0]])}if(e[1]===T.recalled&&terms.length)terms.at(-1)[1]=e[0];if((e[1]===T.election_no_winner||e[1]===T.election_invalidated)&&terms.length)terms.at(-1)[1]??=e[0]}
  PN=Math.max(1,R.parties,...marks.filter(e=>e[1]===T.legislative_result).map(e=>e[3].length))}
@@ -239,7 +239,8 @@ const dirty=new Set(),heat={};
 const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
 const tally=n=>rep(n,i=>{const g=i/5|0,k=i%5,x=g%5*27,y=(g/5|0)*24;return k<4?`<path pathLength="1" d="M${x+3+k*5} ${y+2}v17"/>`:`<path pathLength="1" d="M${x-1} ${y+15}L${x+22} ${y+5}"/>`});
 const layHemi=seats=>{const o=[],rows=[13,17,20,23,27].map(n=>Math.round(n*seats/100));rows[4]+=seats-rows.reduce((a,b)=>a+b,0);rows.forEach((n,r)=>{for(let i=0;i<n;i++)o.push([Math.PI-(i+.5)/n*Math.PI,27+r*7.6])});return o.sort((a,b)=>b[0]-a[0]).map(([a,r])=>[60+Math.cos(a)*r,60-Math.sin(a)*r])};
-const dot=()=>2.7*Math.min(1,Math.sqrt(100/R.assemblySeats));
+/* one dot a seat; `at(i)` gives the i-th seat's own attributes */
+const hemicycle=(n,at)=>layHemi(n).map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${2.7*Math.min(1,Math.sqrt(100/n))}" ${at(i)}/>`).join('');
 /* the chamber's [seats per row, rows]: two rows up to 16 seats, then as many as keep them apart */
 const chamber=()=>{const n=R.chamberSeats,row=Math.max(1,n>16?Math.ceil(Math.sqrt(n*3)):Math.ceil(n/2));return[row,Math.max(1,Math.ceil(n/row))]};
 const VIEW=()=>({ // the drawing of each slip, built for the run; UP moves it
@@ -247,7 +248,7 @@ const VIEW=()=>({ // the drawing of each slip, built for the run; UP moves it
  candidacy:['0 0 140 46',`<g class="t" stroke="var(--blue)"></g>`],rupture:['0 0 140 46',`<g class="t" stroke="var(--blue)"></g>`],
  presidential:['0 0 120 30',`<circle class="r" cx="14" cy="15" r="13" fill="none" stroke="var(--blue)" stroke-width="2"/><circle class="p" cx="14" cy="15" r="8" fill="var(--blue)"/>`],
  calendar:['0 0 120 60',rep(16,i=>{const a=i/16*Math.PI*2-Math.PI/2;return`<circle cx="${60+Math.cos(a)*25}" cy="${30+Math.sin(a)*25}" r="${i%8?1.7:3.6}" fill="${i?i===8?'var(--green)':'var(--mute)':'var(--blue)'}"/>`})+`<g class="live hand" style="transform-origin:60px 30px"><path d="M60 30V11" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="60" cy="30" r="3" fill="var(--ink)"/>`],
- legislative:['0 0 120 64',HEMI.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${dot()}" fill="var(--line)" style="transition-delay:${i*6}ms"/>`).join('')],
+ legislative:['0 0 120 64',''],
  coalition:['0 0 120 30',`<rect width="120" height="13" rx="3" y="8" fill="var(--wash)"/>`+rep(PN,i=>`<rect class="b" y="8" height="13" width="0" fill="${PARTY[i%5]}"/>`)+`<path d="M60 3v23" stroke="var(--ink)" stroke-width="1.6"/>`],
  petitions:['0 0 120 30',`<rect width="120" height="11" y="5" rx="5.5" fill="var(--wash)"/><rect class="a" width="0" height="11" y="5" rx="5.5" fill="var(--orange)"/><rect class="z" width="0" x="120" height="11" y="5" rx="5.5" fill="var(--red)"/><path class="k" d="M66 0v21" stroke="var(--ink)" stroke-width="2" opacity="0"/>`],
  chamber:['0 0 120 40',(([c,rows])=>{const dx=Math.min(17,119/c),dy=Math.min(18,38/rows);return rep(R.chamberSeats,i=>`<rect x="${i%c*dx+2}" y="${(i/c|0)*dy+2}" width="${dx*13/17}" height="${dy*13/18}" rx="${Math.min(3,dy/4)}" fill="var(--wash)" style="transition-delay:${i*Math.min(45,630/R.chamberSeats)}ms"/>`)})(chamber())],
@@ -278,7 +279,9 @@ const at=(e,o)=>{for(const k in o)e.setAttribute(k,o[k])};
 const UP={
  candidacy:q=>strokes(q('.t'),S.cand,20),rupture:q=>strokes(q('.t'),S.rup,20),legislation:q=>strokes(q('.t'),S.laws,50),
  presidential:(q,_,w)=>{at(q('.p'),{opacity:S.pres<0?0:1});at(q('.r'),{'stroke-dasharray':S.pres<0?'3 4':'none'});stamp(w.querySelector('.stp'),S.elected?L10N.elected:'')},
- legislative:(q,a)=>{let k=0;const c=a('circle');S.seats.forEach((n,p)=>{for(let i=0;i<n&&k<c.length;i++)c[k++].setAttribute('fill',PARTY[p%5])});while(k<c.length)c[k++].setAttribute('fill','var(--line)')},
+ legislative:(q,a,w)=>{const n=sum(S.seats)||R.assemblySeats;/* the sitting assembly's size; before the first one, the size in force */
+  if(w._n!==n){w._n=n;w.querySelector('svg').innerHTML=hemicycle(n,i=>`fill="var(--line)" style="transition-delay:${i*6}ms"`)}
+  let k=0;const c=a('circle');S.seats.forEach((n,p)=>{for(let i=0;i<n&&k<c.length;i++)c[k++].setAttribute('fill',PARTY[p%5])});while(k<c.length)c[k++].setAttribute('fill','var(--line)')},
  coalition:(q,a)=>{let x=0;a('.b').forEach((r,p)=>{const w=S.coal.includes(p)?(S.seats[p]||0)*120/sum(S.seats):0;at(r,{x});r.style.width=w+'px';r.style.x=x+'px';x+=w})},
  petitions:(q,_,w)=>{const v=S.vote,k=v?v[0]/v[1]*120:Math.min(1,S.sig/NEED)*120;q('.a').style.width=(v?k-1:k)+'px';q('.a').setAttribute('fill',v?'var(--green)':'var(--orange)');q('.z').style.width=(v?119-k:0)+'px';q('.z').style.x=(v?k+1:120)+'px';at(q('.k'),{opacity:v?1:0});stamp(w.querySelector('.stp'),v?v[2]?L10N.retained:L10N.recalled:'')},
  chamber:(q,a,w)=>{const key=S.chamber.join();if(w._k===key)return;w._k=key;a('rect').forEach((r,i)=>{r.setAttribute('fill',S.chamber.length?'var(--green)':'var(--wash)');if(S.chamber.length&&!still)r.animate([{opacity:.12},{opacity:1}],{duration:420,delay:i*45,fill:'backwards',easing:'ease-out'})})},
@@ -394,7 +397,7 @@ function drawLaws(){const L=run.bills.filter(b=>S.bl[b.id]).reverse(),F=L.map(b=
  $('lf').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===lf));const V=F.filter(x=>lf==='all'||x[1][0]===lf),show=all?V:V.slice(0,8),seen=new Set();
  $('lg2').innerHTML=show.map(([b,f])=>{const k=run.key+'-'+b.id;seen.add(k);return`<button class="law${playing&&!lawSeen.has(k)?' in':''}" data-law="${b.id}" style="--t:${f[2]}"><span class="hd"><span>${L10N.billYear(b.id,b.st[0][0]/R.tpy|0)}</span><span class="tag">${f[1]}</span></span><h3>${ttl(b)}</h3>${b.ch.map(c=>`<span class="dir">${L10N.toward(I[c[0]][c[2]>c[1]?2:1])}${scale(c,f)}</span>`).join('')}</button>`}).join('')||`<p class="none">${L.length?L10N.noneYet:L10N.noBill(R.firstAssemblyYear)}</p>`;lawSeen=seen;
  $('more').hidden=V.length<=8;$('more').textContent=all?L10N.latest8:L10N.showAll(V.length)}
-function hemi(st){const[,,,,,yes,,seats]=st,all=[...seats.keys()],o=[...all.filter(p=>yes.includes(p)),...all.filter(p=>!yes.includes(p))].flatMap(p=>Array(seats[p]).fill(yes.includes(p)));return`<svg class="hemi" viewBox="0 0 120 64" role="img" aria-label="${L10N.forAgainstAria(st[3],st[4])}">${HEMI.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${dot()}" style="--n:${i}" fill="${o[i]?'var(--green)':'var(--red)'}"/>`).join('')}</svg>`}
+function hemi(st){const[,,,,,yes,,seats]=st,all=[...seats.keys()],o=[...all.filter(p=>yes.includes(p)),...all.filter(p=>!yes.includes(p))].flatMap(p=>Array(seats[p]).fill(yes.includes(p)));return`<svg class="hemi" viewBox="0 0 120 64" role="img" aria-label="${L10N.forAgainstAria(st[3],st[4])}">${hemicycle(o.length,i=>`style="--n:${i}" fill="${o[i]?'var(--green)':'var(--red)'}"`)}</svg>`}
 function past(d){ // the issue's value through every law so far
  const p=[];for(const b of run.bills){const e=steps(b).find(x=>x[1]==='enacted'),c=b.ch.find(c=>c[0]===d);if(e&&c)p.push([e[0],c[1],c[2],b.id])}return p.sort((a,b)=>a[0]-b[0]||a[3]-b[3])}
 function history(d,id){const p=past(d);if(p.length<2)return'';const X=t=>t/Math.max(1,lastTick)*388,Y=v=>46-v*40;let q=`M0 ${Y(p[0][1])}`;for(const[t,,z]of p)q+=`H${X(t).toFixed(1)}V${Y(z).toFixed(1)}`;q+=`H${X(tick).toFixed(1)}`;return`<svg class="hist" viewBox="0 0 392 52" preserveAspectRatio="none" role="img" aria-label="${L10N.afterLaws(I[d][0])}"><path d="M0 26H392" stroke="var(--line)" vector-effect="non-scaling-stroke"/><path d="${q}" fill="none" stroke="var(--petrol)" stroke-width="2" vector-effect="non-scaling-stroke"/>${p.map(([t,,z,i])=>`<path d="M${X(t)} ${Y(z)}h.01" stroke="${i===id?'var(--stamp)':'var(--petrol)'}" stroke-width="${i===id?13:7}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')}</svg><p class="q">${L10N.since(cap(I[d][0]),p.length,two(p[0][1]),two(p.at(-1)[2]),p.some(x=>x[3]===id))}</p>`}

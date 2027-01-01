@@ -211,11 +211,11 @@ def test_an_amended_threshold_is_listed_from_its_tick_and_the_founding_one_stays
     run = flow_run(_write_run(tmp_path, [
         *_president(),
         amended(1, "petition.signature_threshold", 0.25, 0.15),
-        amended(1, "institutions.assembly_seats", 100, 40),  # holds from the next election: not one of these
+        amended(1, "institutions.assembly_seats", 100, 40),
         amended(2, "legitimacy.recall_floor", 0.2, 0.3),
     ]), _lanes())
 
-    assert run["amended"] == [[1, "signatureShare", 0.15], [2, "floor", 0.3]]
+    assert run["amended"] == [[1, "signatureShare", 0.15], [1, "assemblySeats", 40], [2, "floor", 0.3]]
     assert run["rules"]["signatureShare"] == 0.25 and run["rules"]["floor"] == 0.2
 
 

@@ -627,9 +627,10 @@ def _rules(config: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-_AMENDABLE_RULES = {"petition.signature_threshold": "signatureShare", "legitimacy.recall_floor": "floor"}
-"""The constitution's articles (config.ARTICLES) among the settings of `_rules`. Not the assembly's size: an amendment
-to it holds from the next election on, so the page counts the sitting assembly's seats instead."""
+_AMENDABLE_RULES = {"petition.signature_threshold": "signatureShare", "legitimacy.recall_floor": "floor",
+                    "institutions.assembly_seats": "assemblySeats"}
+"""The constitution's articles (config.ARTICLES) among the settings of `_rules`. A sitting assembly keeps its size until
+the next election: the page counts its seats, and takes `assemblySeats` only while none has been elected."""
 
 
 def _amended(events: Sequence[Event]) -> list[list[Any]]:
