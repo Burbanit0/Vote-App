@@ -277,6 +277,7 @@ pytest_add_cli_args_test_selection = [
     # and both were previously left out.
     "api/tests/test_hypothesis_condorcet.py",
     "api/tests/test_hypothesis_monotonicity.py",
+    "api/tests/test_hypothesis_truncated.py",
     "api/tests/test_irv_coombs_elimination.py",
     "api/tests/test_kemeny_young.py",
     "api/tests/test_literature_counterexamples.py",

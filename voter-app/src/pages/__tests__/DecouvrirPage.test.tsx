@@ -43,7 +43,7 @@ describe('DecouvrirPage', () => {
     expect(winnerText()).toMatch(/Thaï/);
   });
 
-  it('the approval threshold slides the winner: favourite = Pizza, top two = Thaï, all = Tie', () => {
+  it('the approval threshold slides the winner: favourite = Pizza, top two = Thaï, all = drawn by lot', () => {
     renderPage();
     fireEvent.click(screen.getByRole('radio', { name: /Approval/i }));
     expect(winnerText()).toMatch(/Thaï/); // default: approve top two
@@ -55,7 +55,7 @@ describe('DecouvrirPage', () => {
     expect(screen.getAllByTestId('discover-tick')).toHaveLength(3);
 
     fireEvent.click(screen.getByRole('radio', { name: 'all of them' }));
-    expect(winnerText()).toMatch(/Tie/); // approve everyone = deadlock
+    expect(screen.getByTestId('lot-draw')).toHaveTextContent(/tied; .* was drawn by lot/);
   });
 
   it('links onward to the first story and the instrument', () => {

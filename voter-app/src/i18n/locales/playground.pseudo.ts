@@ -64,6 +64,15 @@ const pgPseudo: PlaygroundKeys = {
     next: '⟦Súíváñt~~~ →~⟧',
     prev: '⟦←~ Préçédéñt~~~~⟧',
     restart: '⟦↻~ Réjóúér~~~⟧',
+    guess: {
+      askRule: '⟦Sçèñé~~ súíváñté~~~ :~ déçómpté~~~ «~ {{rule}} ».~ Qúí~~ l’émpórté~~~~ ?~⟧',
+      askField:
+        '⟦Sçèñé~~ súíváñté~~~ :~ lés~~ çáñdídáts~~~~ çháñgéñt,~~~~ déçómpté~~~ «~ {{rule}} ».~ Qúí~~ l’émpórté~~~~ ?~⟧',
+      hit: '⟦Bíéñ~~ vú~ :~ {{winner}} l’émpórté.~~~~⟧',
+      miss: '⟦Vóús~~ ávíéz~~ dít~~ {{guess}}.~ C’ést~~ {{winner}} qúí~~ l’émpórté.~~~~⟧',
+      hidden:
+        '⟦Másqúé~~~ táñt~~ qú’úñé~~~ qúéstíóñ~~~ ést~~ óúvérté,~~~ póúr~~ ñé~ pás~~ dóññér~~~ lá~ répóñsé.~~~ Répóñdéz,~~~~ óú~ pásséz~~~ ávéç~~ «~ Súíváñt~~~ ».~⟧',
+    },
     spoiler: {
       title: '⟦L’éffét~~~ spóílér~~~⟧',
       tagline:
@@ -130,7 +139,7 @@ const pgPseudo: PlaygroundKeys = {
     five: {
       title: '⟦Úñ~ éléçtórát,~~~~ plúsíéúrs~~~~ présídéñts~~~~⟧',
       tagline:
-        '⟦Fráñçé~~~ 2002~~ :~ lés~~ mêmés~~ búllétíñs,~~~~ úñ~ váíñqúéúr~~~~ dífféréñt~~~~ sélóñ~~ lá~ méthódé.~~~⟧',
+        '⟦Fráñçé~~~ 2002~~ :~ lés~~ mêmés~~ búllétíñs,~~~~ tróís~~ váíñqúéúrs~~~~ dífféréñts~~~~ póúr~~ çíñq~~ méthódés.~~~~⟧',
       steps: {
         plurality:
           '⟦Húít~~ çáñdídáts,~~~~ éléçtórát~~~~ pólárísé.~~~~ Éñ~ sçrútíñ~~~ májórítáíré~~~~ à~ úñ~ tóúr,~~ Chíráç~~~ árrívé~~~ éñ~ têté.~~⟧',

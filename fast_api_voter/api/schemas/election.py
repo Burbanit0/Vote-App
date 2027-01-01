@@ -22,6 +22,7 @@ from .common import (
     CampaignConfig,
     CandidateSnapshot,
     InformationModelConfig,
+    LotDraw,
     MethodResult,
     UniqueCandidates,
     reject_duplicate_names,
@@ -524,6 +525,8 @@ class CombinedEffectsCombination(BaseModel):
     campaign:                 bool
     information_model:        bool
     plurality_winner:         Optional[str]
+    lot_draws:                Optional[List[LotDraw]] = Field(
+        None, description="The draws by lot behind plurality_winner; null when there was none.")
     condorcet_winner:         Optional[str]
     inter_method_agreement:   float
     winner_differs_from_base: bool
@@ -626,6 +629,8 @@ class AbstentionRound(BaseModel):
     turnout:          float
     vote_shares:      Dict[str, float]
     winner_fptp:      Optional[str]
+    lot_draws:        Optional[List[LotDraw]] = Field(
+        None, description="The draws by lot behind winner_fptp; empty when there was none.")
     winner_condorcet: Optional[str]
     abstention_map:   List[AbstentionVoter]
 
@@ -981,6 +986,10 @@ class AffectivePolarizationResponse(BaseModel):
 
     sincere_results:     Dict[str, Any]
     affective_results:   Dict[str, Any]
+    sincere_lot_draws:   Optional[Dict[str, List[LotDraw]]] = Field(
+        None, description="Per method, the draws by lot behind sincere_results.")
+    affective_lot_draws: Optional[Dict[str, List[LotDraw]]] = Field(
+        None, description="Per method, the draws by lot behind affective_results.")
     winner_changed:      bool
     condorcet_violation: bool
     sincere_cw:          Optional[str] = None

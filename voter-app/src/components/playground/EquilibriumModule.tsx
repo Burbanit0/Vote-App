@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { type NamedPt, type Pt, type Rule } from '../../lib/playgroundVoting';
 import { useVotingLabels } from '../../hooks/useVotingLabels';
+import { OtherLotDraws } from './LotDraws';
 import { equilibriumReport, type EquilibriumReport } from '../../lib/playgroundEquilibrium';
 
 // EquilibriumModule — the dynamic face of the sincerity question. SincerityModule
@@ -110,6 +111,13 @@ const EquilibriumModule: React.FC<{ voters: Pt[]; candidates: NamedPt[] }> = ({
               </div>
             </div>
           )}
+
+          <OtherLotDraws
+            rules={report.verdicts.map((v) => v.rule)}
+            lots={Object.fromEntries(report.verdicts.map((v) => [v.rule, v.draws]))}
+            labels={ruleLabels}
+            className="m-0 text-[0.7rem]"
+          />
 
           <p className="text-[0.65rem] text-muted-foreground">{t('equilibrium.note')}</p>
         </div>

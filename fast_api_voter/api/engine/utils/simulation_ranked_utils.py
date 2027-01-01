@@ -8,7 +8,7 @@ from fractions import Fraction
 from itertools import combinations
 from typing import Any, Optional, Sequence
 
-from .tie_lot import best, draw, edge_key, ranking as lot_order
+from .tie_lot import best, draw, edge_key, finalists, ranking as lot_order
 
 
 def _is_dict_format(votes: list[Any]) -> bool:
@@ -124,19 +124,19 @@ def _runoff_finalists(first_choice_votes: "Counter[Any]", seed: object) -> list[
     """First place, then second place, each by lot among those tied for it (neither the
     ballot order nor the names decide). NOT most_common(2): Counter breaks count ties by
     insertion order, so the ballot order decided who reached the runoff."""
-    first = best(first_choice_votes, first_choice_votes.__getitem__, seed)
-    others = [c for c in first_choice_votes if c != first]
-    if not others:
-        return [first]
-    return [first, best(others, first_choice_votes.__getitem__, seed)]
+    return finalists(first_choice_votes, first_choice_votes.__getitem__, seed)
 
 
 def get_two_round_winner(
-    votes: list[Any], blank_candidate_name: str = "", *, seed: object = 0
+    votes: list[Any], blank_candidate_name: str = "Blank", *, seed: object = 0
 ) -> Optional[str]:
     """
     Determine the winner of a two-round system from a set of rankings.
     :param votes: A list of rankings (see get_condorcet_winner for format)
+    :param blank_candidate_name: In the runoff, a ballot that ranks this name above
+                  both finalists counts for neither (a blank vote). When the Blank
+                  is itself a finalist, it is counted like one. The finalist with more
+                  votes wins, however many ballots counted as blank.
     :return: The name of the winner.
     """
     if not votes:
@@ -160,6 +160,8 @@ def get_two_round_winner(
         for candidate in ranking:
             if candidate in top_two_candidates:
                 second_round_votes[candidate] += 1
+                break
+            if candidate == blank_candidate_name:
                 break
 
     if not second_round_votes:

@@ -29,7 +29,8 @@ import {
   type BallotLanguage,
   type BallotOptions,
 } from './ballotLanguages';
-import { bestIndex } from './tieLot';
+import { countWithLot, type LotDraw } from './lotDraws';
+import { bestIndex, withDraws } from './tieLot';
 
 export const CANDIDATES: NamedPt[] = [
   { name: PAPER_NAMES[0], x: -0.6, y: 0.0 },
@@ -62,6 +63,10 @@ export const ELECTORATE_FIRST_CHOICE: number[] = (() => {
 
 /** The candidate whose camp leads: the one plurality elects from these first choices. */
 export const campLeader = (camps: readonly number[]): number => bestIndex(camps, PAPER_NAMES);
+
+/** The draw by lot behind `campLeader`, when camps tie for the lead. */
+export const campDraws = (camps: readonly number[]): LotDraw[] =>
+  withDraws(() => campLeader(camps))[1].map((d) => ({ ...d, place: 'winner' }));
 
 /**
  * Your starting opinion: a centre-left voter who finds Carla best and Bruno
@@ -123,6 +128,23 @@ export function winnerWith(
     scores,
     CANDIDATES.map((c) => c.name)
   );
+}
+
+/** The draws by lot behind `winnerWith`'s answer; usually none. */
+export function drawsWith(
+  mine: Ballot | null,
+  lang: BallotLanguage,
+  rule: Rule,
+  copies = 1
+): LotDraw[] {
+  const { ranks, scores } = tallyBallots(mine, lang, copies);
+  return countWithLot(
+    ranks,
+    CANDIDATES.length,
+    rule,
+    scores,
+    CANDIDATES.map((c) => c.name)
+  ).draws;
 }
 
 /** How large your camp can get before it stops being a minority worth measuring. */

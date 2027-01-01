@@ -2,6 +2,9 @@
 
 Usage (from fast_api_voter/):  PYTHONHASHSEED=0 python scripts/polity_realism.py [--first-seed 1] [--seeds 30]
        [--set legislation.coalition_discipline=true ...] [--out runs.json]
+
+A run cut short by bankruptcy (ADR-053, only with a budget) counts its bills and elections up to the end, is left out of
+R3 and is never inside the band (docs/plan/polity/budget-test.md).
 """
 from __future__ import annotations
 
@@ -16,6 +19,7 @@ import sys
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -35,23 +39,15 @@ def with_settings(config: PolityConfig, settings: Sequence[str]) -> PolityConfig
     return config
 
 
-def read_run(settings: Sequence[str], seed: int) -> tuple[collections.Counter[str], float, list[str], float]:
-    """One 30-year run: its counts, the change in legislative turnout, the band checks it fails, and the mean
-    presidential turnout the band's turnout check reads."""
-    with tempfile.TemporaryDirectory() as out:
-        config = flagship_config(
-            engine="deterministic", years=30, population=100, seats=14, seed=seed, output_dir=Path(out),
-            max_batch_replays=0, provider=None, workers=1, profile="scenario",
-        )
-        config = with_settings(config, settings)
-        validate_config(config)
-        journal = run_simulation(config, run_id="realism")
-        events = [json.loads(line) for line in journal.read_text().splitlines()]
-        trajectory = build_digest(journal, config, run_id="realism", outcome="completed", resume=False)["trajectory"]
-
+def count_events(
+    events: Sequence[dict[str, Any]], contests: list[tuple[int, int, bool, bool]] | None = None,
+) -> tuple[collections.Counter[str], list[float]]:
+    """A journal's bills and re-elections, and the turnout of each legislative election. `contests`, when given, gets
+    each election an eligible president faced: (the tick they were elected, the tick of that election, ran, won)."""
     count: collections.Counter[str] = collections.Counter()
     bills: dict[int, bool] = {}
     holder: int | None = None
+    since = 0
     lame_duck = False  # the engine's own term-limit verdict on the holder
     declared: set[int] = set()
     turnout: list[float] = []
@@ -70,19 +66,45 @@ def read_run(settings: Sequence[str], seed: int) -> tuple[collections.Counter[st
         elif kind == "elected" and payload.get("office") == "president":
             winner = event["citizen_id"]
             if holder is not None and not lame_duck:
+                ran, won = holder in declared or winner == holder, winner == holder
                 count["eligible"] += 1
-                count["ran"] += holder in declared or winner == holder
-                count["won"] += winner == holder
-            holder, declared = winner, set()
+                count["ran"] += ran
+                count["won"] += won
+                if contests is not None:
+                    contests.append((since, event["tick"], ran, won))
+            holder, since, declared = winner, event["tick"], set()
         elif kind == "legislative_result":
             cast = sum(payload["votes"].values()) + payload["blank_count"]
             turnout.append(cast / (cast + payload.get("abstained", 0)))  # omitted when everyone votes
     count["bills"] = len(bills)
     count["enacted"] = sum(bills.values())
+    return count, turnout
 
-    change = statistics.mean(turnout[-2:]) - statistics.mean(turnout[:2])
+
+def turnout_change(turnout: Sequence[float]) -> float:
+    """R3: legislative turnout, the last two elections against the first two."""
+    return statistics.mean(turnout[-2:]) - statistics.mean(turnout[:2])
+
+
+def read_run(settings: Sequence[str], seed: int) -> tuple[collections.Counter[str], float | None, list[str], float]:
+    """One 30-year run: its counts, the change in legislative turnout (None for a run cut short), the band checks it
+    fails, and the mean presidential turnout the band's turnout check reads."""
+    with tempfile.TemporaryDirectory() as out:
+        config = flagship_config(
+            engine="deterministic", years=30, population=100, seats=14, seed=seed, output_dir=Path(out),
+            max_batch_replays=0, provider=None, workers=1, profile="scenario",
+        )
+        config = with_settings(config, settings)
+        validate_config(config)
+        journal = run_simulation(config, run_id="realism")
+        events = [json.loads(line) for line in journal.read_text().splitlines()]
+        trajectory = build_digest(journal, config, run_id="realism", outcome="completed", resume=False)["trajectory"]
+
+    count, turnout = count_events(events)
+
+    cut_short = any(e["event_type"] == "society_ended" and e["tick"] < config.run.total_ticks for e in events)
     presidential = statistics.mean(row["turnout"] for row in trajectory["elections"])
-    return count, change, trajectory["plausibility_failed"], presidential
+    return count, None if cut_short else turnout_change(turnout), trajectory["plausibility_failed"], presidential
 
 
 def share(part: int, whole: int) -> str:
@@ -106,13 +128,17 @@ def main() -> None:
         for seed, (count, change, failed, presidential) in zip(seeds, pool.map(functools.partial(read_run, args.set), seeds)):
             total.update(count)
             checks.update(failed)
-            changes.append(change)
-            in_band += not failed
+            if change is not None:
+                changes.append(change)
+                in_band += not failed
             rows.append({"seed": seed, **count, "r3": change, "failed": failed, "presidential_turnout": presidential})
     print(f"R1 executive bills enacted: {share(total['enacted'], total['bills'])}")
     print(f"R2 eligible presidents re-elected when running: {share(total['won'], total['ran'])}")
     print(f"   (reported) eligible presidents who run: {share(total['ran'], total['eligible'])}")
-    print(f"R3 turnout change, last two against first two legislative elections, median: {statistics.median(changes):+.3f}")
+    print("R3 turnout change, last two against first two legislative elections, median: "
+          + (f"{statistics.median(changes):+.3f}" if changes else "n/a"))
+    if len(changes) < args.seeds:
+        print(f"   runs cut short by bankruptcy: {args.seeds - len(changes)}/{args.seeds} (not in R3, not inside the band)")
     print(f"   runs inside the plausibility band: {in_band}/{args.seeds}")
     print("   runs failing each check: " + ", ".join(f"{name} {checks[name]}" for name in PLAUSIBILITY_BAND))
     if args.out:

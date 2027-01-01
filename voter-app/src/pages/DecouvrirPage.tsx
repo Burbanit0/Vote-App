@@ -9,14 +9,10 @@ import { RevealSection, RiseWords, Slip } from '@/components/ui/slip';
 import { useMetaTags } from '../hooks/useMetaTags';
 import { useReveal } from '../hooks/useReveal';
 import CuriosityQuestions from '../components/shared/common/CuriosityQuestions';
-import { ruleWinnerFromRanks, type Rule } from '../lib/playgroundVoting';
-import {
-  GROUPS,
-  RANKS,
-  FOOD_COUNT,
-  approvalScores,
-  approvalCountsForK,
-} from '../lib/discoverVoteAnim';
+import type { Rule } from '../lib/playgroundVoting';
+import { countWithLot } from '../lib/lotDraws';
+import LotDraws from '../components/playground/LotDraws';
+import { GROUPS, RANKS, FOOD_COUNT, approvalScores } from '../lib/discoverVoteAnim';
 import DiscoverVoteAnimation, {
   FoodIcon,
   type Food,
@@ -28,9 +24,9 @@ import { CANDIDATES } from '../lib/home/scenario';
 // uses. Four beats: Anchor (you already know one way to vote) → Rupture (same
 // ballots, a different winner, counted before your eyes) → Map (three families,
 // plain words) → Play (go do it on a real electorate). The rupture demo runs the
-// SAME client engine the Playground uses (ruleWinnerFromRanks over fixed ballots)
-// and its animation frames are computed from the same ballots, so the "aha" is
-// computed, never illustrated — if a rule changes, the demo changes with it.
+// SAME client engine the Playground uses (countWithLot over fixed ballots) and its
+// animation frames are computed from the same ballots, so the "aha" is computed,
+// never illustrated — if a rule changes, the demo changes with it.
 //
 // Dressed like the homepage ("Bureau de vote"): the twelve friends' ballots are
 // ballot slips, the count is a hand tally, the result is stamped in violet. The
@@ -56,7 +52,7 @@ const WHY_KEY: Record<string, string> = {
   condorcet: 'discover.why.condorcet',
 };
 // Approval cutoffs offered by the interactive threshold: approve your favourite
-// (= plurality), your two favourites (the compromise wins), or everyone (a tie).
+// (= plurality), your two favourites (the compromise wins), or everyone (a tie, drawn by lot).
 const APPROVAL_STOPS = [
   { k: '1', labelKey: 'discover.approve.k1' },
   { k: '2', labelKey: 'discover.approve.k2' },
@@ -169,16 +165,10 @@ const DecouvrirPage: React.FC = () => {
 
   useMetaTags({ title: `Vote Lab — ${t('discover.title')}`, description: t('discover.lede') });
 
-  // Under approval, everyone approving everyone is a dead tie — surface it as such
-  // rather than letting the argmax tie-break crown an arbitrary "winner".
-  const approvalTie = React.useMemo(
-    () => activeIsApproval && new Set(approvalCountsForK(approvalK)).size === 1,
-    [activeIsApproval, approvalK]
-  );
-
-  const winner = React.useMemo(
+  // Approve-everyone is a dead tie: the engine draws it by lot, and the draw is told.
+  const { winner, draws } = React.useMemo(
     () =>
-      ruleWinnerFromRanks(
+      countWithLot(
         RANKS,
         FOOD_COUNT,
         rule,
@@ -187,7 +177,7 @@ const DecouvrirPage: React.FC = () => {
       ),
     [rule, approvalK]
   );
-  const win = FOODS[winner] ?? FOODS[0];
+  const win = FOODS[winner];
 
   return (
     <div data-style="tailwind">
@@ -310,39 +300,36 @@ const DecouvrirPage: React.FC = () => {
                 {t('discover.winnerLabel')}: {tp(`rules.${rule}`)}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-4">
-                {!approvalTie && (
-                  <win.Icon
-                    aria-hidden
-                    className="h-10 w-10"
-                    strokeWidth={1.5}
-                    style={{ color: win.color }}
-                  />
-                )}
+                <win.Icon
+                  aria-hidden
+                  className="h-10 w-10"
+                  strokeWidth={1.5}
+                  style={{ color: win.color }}
+                />
                 {/* The new winner rises out of its mask each time it changes. */}
                 <span className="-mb-[0.08em] overflow-hidden pb-[0.08em]">
                   <span
                     key={`${rule}-${approvalK}`}
                     data-testid="discover-winner"
                     className="home-rise block font-display text-[48px] leading-none font-extrabold"
-                    style={{ color: approvalTie ? undefined : win.color }}
+                    style={{ color: win.color }}
                   >
-                    {approvalTie ? t('discover.approve.tie') : win.name}
+                    {win.name}
                   </span>
                 </span>
                 {/* The result, stamped: the one violet on the page. Keyed so it lands again
                     each time the winner changes. */}
-                {!approvalTie && (
-                  <span key={`${rule}-${approvalK}`} className="relative">
-                    <span
-                      aria-hidden="true"
-                      className="home-bleed absolute inset-0 rounded border-[2.5px] border-ballot-stamp"
-                    />
-                    <span className="home-stamp block rounded border-[2.5px] border-ballot-stamp px-2.5 pt-px pb-0.5 font-display text-[19px] leading-[1.2] font-extrabold tracking-[0.08em] text-ballot-stamp uppercase">
-                      {t('discover.stamp')}
-                    </span>
+                <span key={`${rule}-${approvalK}`} className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="home-bleed absolute inset-0 rounded border-[2.5px] border-ballot-stamp"
+                  />
+                  <span className="home-stamp block rounded border-[2.5px] border-ballot-stamp px-2.5 pt-px pb-0.5 font-display text-[19px] leading-[1.2] font-extrabold tracking-[0.08em] text-ballot-stamp uppercase">
+                    {t('discover.stamp')}
                   </span>
-                )}
+                </span>
               </div>
+              <LotDraws draws={draws} className="mt-2 text-[15px] font-semibold" />
 
               {/* Approval's defining knob: how many each friend approves. Sliding it
                   slides the winner (favourite-only = plurality = Pizza). */}
@@ -367,7 +354,13 @@ const DecouvrirPage: React.FC = () => {
 
               {/* Key on the rule so switching methods restarts the animation; the
                   approval threshold re-tallies in place (no remount). */}
-              <DiscoverVoteAnimation key={rule} rule={rule} foods={FOODS} approvalK={approvalK} />
+              <DiscoverVoteAnimation
+                key={rule}
+                rule={rule}
+                foods={FOODS}
+                winner={winner}
+                approvalK={approvalK}
+              />
 
               {!activeIsApproval && (
                 <p className="mt-4 border-t border-border pt-4 text-[15px] text-muted-foreground">

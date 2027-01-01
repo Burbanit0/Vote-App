@@ -2,7 +2,7 @@ from functools import partial
 from itertools import permutations
 from math import factorial
 import random
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, TypeVar
 
 from .simulation_voting_utils import calculate_utility
 from .simulation_ranked_utils import (
@@ -15,7 +15,9 @@ from .simulation_score_utils import (
 )
 from .method_registry import RANKED_RULES, SCORE_RULES, rankings_from_utilities
 from .quadratic_voting import apply_quadratic_voting
-from .tie_lot import best
+from .tie_lot import best, recording
+
+_T = TypeVar("_T")
 
 # Maximum number of voters sampled when computing strategic_vulnerability.
 # Kept low because each call reruns the full election for every permutation.
@@ -78,6 +80,7 @@ def compare_all_methods(
     compute_strategic: bool = False,
     *,
     seed: object = 0,
+    report_draws: bool = False,
 ) -> Dict[str, Any]:
     """
     Run every available voting method on the same population and return a
@@ -102,6 +105,7 @@ def compare_all_methods(
                     "condorcet_consistent": bool | None,
                     "majority_satisfaction": float | None,
                     "strategic_vulnerability": float | None,
+                    "lot_draws": [...],   # with report_draws, when the count drew by lot
                 }, ...
             }
         }
@@ -310,11 +314,18 @@ def compare_all_methods(
     # ------------------------------------------------------------------
     methods_result: Dict[str, Dict[str, Any]] = {}
 
+    # The draws each method's own count made; not those of the probes and metrics around it.
+    lots: Dict[str, List[Dict[str, Any]]] = {}
+
+    def _counted(name: str, count: Callable[[], _T]) -> _T:
+        with recording() as lots[name]:
+            return count()
+
     for name, rule in RANKED_RULES.items():
         # The request's seed reaches a ranked rule's tie lot too, and the strategic probe reruns
         # the same rule with the same seed.
-        ranked = partial(rule, seed=seed)
-        winner = ranked(rankings)
+        ranked = partial(rule, blank_candidate_name=blank_candidate_name, seed=seed)
+        winner = _counted(name, partial(ranked, rankings))
         entry = _build_metrics_ranked(ranked, winner)
         if name == "kemeny_young":
             # Informative on the polity path only. Every request schema caps
@@ -331,7 +342,7 @@ def compare_all_methods(
             continue   # reads raw utilities, not 0-5 ballots -- run just below
         # Seeded once, so the strategic probe reruns the rule with the same lot.
         seeded = partial(fn, seed=seed)
-        raw = seeded(score_votes)
+        raw = _counted(name, partial(seeded, score_votes))
         winner = raw.get("winner") if isinstance(raw, dict) else raw
         methods_result[name] = _build_metrics_score(seeded, winner, score_votes)
 
@@ -340,7 +351,7 @@ def compare_all_methods(
         utilities[v["id"]].copy() for v in voters
     ]
     mj_rule = partial(SCORE_RULES["majority_judgment"], seed=seed)
-    mj_raw: Dict[str, Any]   = mj_rule(mj_utility_scores)
+    mj_raw: Dict[str, Any]   = _counted("majority_judgment", partial(mj_rule, mj_utility_scores))
     mj_winner: Optional[str] = str(mj_raw["winner"]) if mj_raw.get("winner") else None
     # The real rule on the ballots it grades: a stub here pinned MJ/EV at 0.0.
     mj_entry = _build_metrics_score(mj_rule, mj_winner, mj_utility_scores)
@@ -352,7 +363,7 @@ def compare_all_methods(
 
     # ── Evaluative voting (+1 / 0 / −1) — uses raw float utilities ───────────
     ev_rule = partial(get_evaluative_winner, seed=seed)
-    ev_raw: Dict[str, Any]    = ev_rule(mj_utility_scores)
+    ev_raw: Dict[str, Any]    = _counted("evaluative", partial(ev_rule, mj_utility_scores))
     ev_winner: Optional[str]  = str(ev_raw["winner"]) if ev_raw.get("winner") else None
     ev_entry = _build_metrics_score(
         ev_rule, ev_winner, mj_utility_scores,
@@ -365,9 +376,10 @@ def compare_all_methods(
     qv_utilities: List[Dict[str, float]] = [
         utilities[v["id"]].copy() for v in voters
     ]
-    qv_result = apply_quadratic_voting(
-        qv_utilities, budget=100, seed=seed, voter_ids=[v["id"] for v in voters]
-    )
+    qv_result = _counted("quadratic", partial(
+        apply_quadratic_voting,
+        qv_utilities, budget=100, seed=seed, voter_ids=[v["id"] for v in voters],
+    ))
     qv_winner: Optional[str] = qv_result.get("winner")
     methods_result["quadratic"] = {
         "winner":                qv_winner,
@@ -402,6 +414,10 @@ def compare_all_methods(
             "strategic_vulnerability": 0.0,   # strategyproof (Gibbard, 1977)
             "rb_probabilities":      {c: round(p, 4) for c, p in rb_probs.items()},
         }
+
+    for name, draws in lots.items():
+        if report_draws and draws:
+            methods_result[name]["lot_draws"] = draws
 
     output: Dict[str, Any] = {
         "condorcet_winner": condorcet_winner,

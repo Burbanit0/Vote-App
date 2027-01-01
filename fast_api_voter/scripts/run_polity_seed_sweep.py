@@ -45,7 +45,8 @@ Usage:
 
     # resume a sweep that was interrupted partway through (skips any seed whose
     # run_dir already has a digest.json; re-launches an incomplete one with
-    # --resume automatically)
+    # --resume automatically). Refused, before anything runs, when a run already in
+    # the folder was begun under other settings or another profile version.
     python fast_api_voter/scripts/run_polity_seed_sweep.py \\
         --population 100 --years 8 --seeds 1,2,3,4,5,6,7,8,9,10 \\
         --output-dir scripts/seed_sweep_runs --resume-sweep
@@ -54,6 +55,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import statistics
 import subprocess
 import sys
@@ -64,6 +66,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from api.domain.polity.checkpoint import config_hash  # noqa: E402
 from api.domain.polity.config import ARTICLES  # noqa: E402
 from api.domain.polity.decision_audit import audit_run, render_audit  # noqa: E402
 from api.domain.polity.run_digest import read_journal_tolerant  # noqa: E402
@@ -82,6 +85,7 @@ from api.domain.polity.sweep_statistics import (  # noqa: E402
 )
 from llm_test_harness import registration, report, trial  # noqa: E402
 from api.domain.polity.profiles import PROFILES, WITHOUT  # noqa: E402
+from run_polity_flagship import config_from_argv  # noqa: E402
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
 _FAST_API_VOTER_DIR = _SCRIPTS_DIR.parent
@@ -95,6 +99,10 @@ def _run_id_for(years: int, population: int, seed: int, repeat: int = 1) -> str:
 
 def _digest_path(output_dir: Path, run_id: str) -> Path:
     return output_dir / run_id / "run" / run_id / "digest.json"
+
+
+def _completed(digest_path: Path) -> bool:
+    return digest_path.exists() and json.loads(digest_path.read_text(encoding="utf-8")).get("outcome") == "completed"
 
 
 def _run_flags(args: argparse.Namespace) -> list[str]:
@@ -123,6 +131,72 @@ def _claim_output_dir(output_dir: Path, run_flags: Sequence[str]) -> None:
         record.write_text(json.dumps(list(run_flags)), encoding="utf-8")
 
 
+def _flagship_args(
+    *, years: int, population: int, seed: int, repeat: int, seats: int, output_dir: Path, max_batch_replays: int,
+    run_flags: Sequence[str], model: str | None = None,
+) -> list[str]:
+    """The arguments run_polity_flagship.py gets for one run of the sweep."""
+    return [
+        *run_flags,
+        "--years", str(years),
+        "--population", str(population),
+        "--seats", str(seats),
+        "--seed", str(seed),
+        "--run-id", _run_id_for(years, population, seed, repeat),
+        "--output-dir", str(output_dir),
+        "--max-batch-replays", str(max_batch_replays),
+        *(["--model", model] if model is not None else []),
+    ]
+
+
+def _refuse_other_settings(
+    *, years: int, population: int, seats: int, output_dir: Path,
+    max_batch_replays: int, run_flags: Sequence[str], model: str | None = None,
+) -> None:
+    """One folder is one way of counting. Every run of these years and population that the folder would keep,
+    finished or with a checkpoint to resume from, must have been begun under the config it would get now: the same
+    `config_hash` a single run's checkpoint is refused on, which holds the profile, its version and every setting. A
+    run that recorded none cannot be told apart and is refused too. Seeds not asked for this time are compared as
+    well: a later call, or a script reading the whole folder, counts them. Checked before anything runs; nothing is
+    deleted or rerun."""
+    others = []
+    name = re.compile(rf"sweep-{years}y-p{population}-seed(-?\d+)(?:-rep(\d+))?")
+    held = [m for path in output_dir.glob("sweep-*") if path.is_dir() and (m := name.fullmatch(path.name))]
+    for seed, repeat in sorted((int(m[1]), int(m[2] or 1)) for m in held):
+        run_id = _run_id_for(years, population, seed, repeat)
+        digest_path = _digest_path(output_dir, run_id)
+        if not (digest_path.with_name("checkpoint.json").exists() or _completed(digest_path)):
+            continue  # not started, or died before its first checkpoint: nothing to count, --resume-sweep restarts it
+        try:
+            then = json.loads(digest_path.with_name("run_metadata.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):  # missing or torn: what it ran under is unknown
+            then = {}
+        now = config_from_argv(_flagship_args(
+            years=years, population=population, seed=seed, repeat=repeat, seats=seats, output_dir=output_dir,
+            max_batch_replays=max_batch_replays, run_flags=run_flags, model=model,
+        ))
+        if then.get("config_hash") == config_hash(now):
+            continue
+        ran = (
+            f"profile {then['profile']} version {then['profile_version']}"
+            if "profile_version" in then else "no profile version recorded"
+        )
+        same = (then.get("profile"), then.get("profile_version")) == (now.run.profile, now.run.profile_version)
+        others.append(
+            f"  {run_id}: {ran} (commit {str(then.get('git_sha') or 'not recorded')[:8]}); "
+            f"now profile {now.run.profile} version {now.run.profile_version}"
+            + (", other settings (pass the same --seats, --model and --max-batch-replays as before; "
+               "see its run_metadata.json)" if same else "")
+        )
+    if others:
+        raise SystemExit(
+            f"{output_dir} holds runs that this batch would not repeat as they are, so they are not counted together:\n"
+            + "\n".join(others)
+            + "\nNothing was run or deleted. Use a new --output-dir for this batch, or finish the old one from the "
+            "commit it began on."
+        )
+
+
 def _run_one_seed(
     *, years: int, population: int, seed: int, repeat: int, seats: int, output_dir: Path, max_batch_replays: int,
     resume_sweep: bool, run_flags: Sequence[str], model: str | None = None,
@@ -131,22 +205,15 @@ def _run_one_seed(
     run_dir = output_dir / run_id
     digest_path = _digest_path(output_dir, run_id)
 
-    if resume_sweep and digest_path.exists():
-        digest = json.loads(digest_path.read_text(encoding="utf-8"))
-        if digest.get("outcome") == "completed":
-            return trial.TrialResult(ok=True, detail=f"already completed (skipped): {run_id}")
+    if resume_sweep and _completed(digest_path):
+        return trial.TrialResult(ok=True, detail=f"already completed (skipped): {run_id}")
 
     args = [
         sys.executable, str(_FLAGSHIP_SCRIPT),
-        *run_flags,
-        "--years", str(years),
-        "--population", str(population),
-        "--seats", str(seats),
-        "--seed", str(seed),
-        "--run-id", run_id,
-        "--output-dir", str(output_dir),
-        "--max-batch-replays", str(max_batch_replays),
-        *(["--model", model] if model is not None else []),
+        *_flagship_args(
+            years=years, population=population, seed=seed, repeat=repeat, seats=seats, output_dir=output_dir,
+            max_batch_replays=max_batch_replays, run_flags=run_flags, model=model,
+        ),
     ]
     checkpoint_path = run_dir / "run" / run_id / "checkpoint.json"
     if resume_sweep and run_dir.exists():
@@ -492,6 +559,10 @@ def main(argv: list[str] | None = None) -> int:
     if not seeds:
         parser.error("--seeds must name at least one seed")
     _claim_output_dir(args.output_dir, run_flags)
+    _refuse_other_settings(
+        years=args.years, population=args.population, seats=args.seats or 75, output_dir=args.output_dir,
+        max_batch_replays=args.max_batch_replays, run_flags=run_flags, model=args.model,
+    )
 
     hypothesis = args.hypothesis or (
         f"office_occupancy and the per-type LLM fallback rate at population={args.population}, "

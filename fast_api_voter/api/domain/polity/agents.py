@@ -527,9 +527,10 @@ def _campaign_rules() -> str:
     )
 
 
-def nominee_system_prompt(nominee: Citizen, config: PolityConfig) -> str:
-    """A presidential nominee's rules of the campaign and who they are -- stable for the
-    election, so a prefix. As for the president: the rules, never what to do (C4)."""
+def nominee_system_prompt(nominee: Citizen, config: PolityConfig, *, outsider: bool = False) -> str:
+    """A presidential candidate's rules of the campaign and who they are -- stable for the
+    election, so a prefix. As for the president: the rules, never what to do (C4). `outsider`
+    (ADR-056): the candidate stands without a party's nomination."""
     inst, campaign = config.institutions, config.campaign
     rules = [
         f"The president is elected by {inst.presidential_method.replace('_', ' ')} until the next scheduled election, held "
@@ -548,10 +549,16 @@ def nominee_system_prompt(nominee: Citizen, config: PolityConfig) -> str:
     ]
     if config.campaign.salience_step > 0:
         rules.append(_campaign_rules())
+        if outsider:
+            rules.append("No party stands behind you, so a campaign addressed to \"base\" reaches nobody.")
+    standing = (
+        "You are a candidate for president in your own name, without a party's nomination." if outsider
+        else "You are your party's nominee for president."
+    )
     return (
         "You are playing a citizen of a simulated democracy, in the first person.\n\n"
         f"{persona(nominee, config.agents.ambition_goal)}\n\n"
-        "You are your party's nominee for president. You want to win and to govern by your convictions; how you "
+        f"{standing} You want to win and to govern by your convictions; how you "
         "weigh the two is yours to decide.\n\nThe rules of the campaign:\n"
         + "\n".join(f"- {rule}" for rule in rules)
         + f"\n\n{answer_rule(leader_turn_model(NOMINEE_TURN, config)[1])} {_ANSWER_FORMAT} There is no agenda to set during a campaign: leave \"bill\" empty."

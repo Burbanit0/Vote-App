@@ -355,7 +355,7 @@ def institutional_timeline(events: list[dict[str, Any]]) -> list[dict[str, Any]]
             "tick": e["tick"],
             "event_type": e["event_type"],
             "citizen_id": e.get("citizen_id"),
-            "payload": e["payload"],
+            "payload": {k: v for k, v in e["payload"].items() if k != "why"},  # ADR-058: per citizen, not a digest's
         }
         for e in events
         if e["event_type"] in _INSTITUTIONAL_EVENT_TYPES
@@ -371,6 +371,11 @@ def _read_json(path: Path) -> dict[str, Any] | None:
     except (OSError, json.JSONDecodeError):
         return None
     return loaded if isinstance(loaded, dict) else None
+
+
+def _ended(events: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """ADR-053: `ended`, only for a society that ended (bankruptcy), so a short run is not read as a truncated one."""
+    return {"ended": {"tick": e["tick"], **e["payload"]} for e in events if e["event_type"] == "society_ended"}
 
 
 def build_digest(
@@ -402,6 +407,7 @@ def build_digest(
     return {
         "run_id": run_id,
         "outcome": outcome,
+        **_ended(events),
         "error": None if error is None else {"type": type(error).__name__, "message": str(error)},
         "resumed_attempt": resume,
         "elapsed_seconds": None if elapsed_seconds is None else round(elapsed_seconds, 1),

@@ -23,21 +23,26 @@ import {
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useStoreCtx, useJourneyCtx } from './PlaygroundController';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { StoryQuestionBlock, StoryVerdict } from './StoryGuess';
+import { questionAt } from '../../lib/storyGuess';
 import { storiesForMode, storyById, type Story, type StoryStep } from '../../lib/stories';
 import { track } from '../../lib/analytics';
-import type {
-  ElectionConfig,
-  PlaygroundMode,
-  PlaygroundState,
+import {
+  DEFAULT_CONFIG,
+  DEFAULT_PLAYGROUND,
+  holdSettings,
+  isSpatialSource,
+  releaseSettings,
+  type PlaygroundMode,
 } from '../../stores/useElectionStore';
-import type { Rule } from '../../lib/playgroundVoting';
-import type { MomentId } from '../../lib/journeyTypes';
 
 // StoryPlayer — the "histoires" surface. A story is scripted data (lib/stories.ts);
 // this component is the thin player that applies each beat's patch through the SAME
 // context setters the user drives by hand, so a story is just a guided tour of the
-// live instrument (never a parallel mock). On start it snapshots the sandbox; on
-// quit it restores it, so a story never eats the visitor's own setup.
+// live instrument (never a parallel mock). While it plays, the visitor's own settings
+// are held aside and unsaved; quitting or leaving the page puts them back, so a story
+// never eats their setup.
 
 const ICONS: Record<string, LucideIcon> = {
   Ghost,
@@ -56,12 +61,9 @@ const ICONS: Record<string, LucideIcon> = {
   ThumbsUp,
 };
 
-interface Snapshot {
-  config: ElectionConfig;
-  playground: PlaygroundState;
-  rule: Rule;
-  moment: MomentId;
-}
+/** Phones, and short windows where the story bar is capped (under lg): a question would push
+ * its "Next" button out of it. */
+const NO_ROOM = '(max-width: 639.98px), (max-width: 1023.98px) and (max-height: 799.98px)';
 
 const StoryPlayer: React.FC = () => {
   // Only the store + journey slices: a story patches settings, the rule and
@@ -74,12 +76,21 @@ const StoryPlayer: React.FC = () => {
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [active, setActive] = React.useState<Story | null>(null);
   const [stepIdx, setStepIdx] = React.useState(0);
-  const snapshot = React.useRef<Snapshot | null>(null);
+  // The visitor's guess about the scene it opened; forgotten on leaving it. Never stored.
+  const [guess, setGuess] = React.useState<{ scene: number; name: string } | null>(null);
+  const noRoom = useMediaQuery(NO_ROOM);
   // One completion event per playthrough, however often the user scrubs the end.
   const completed = React.useRef(false);
 
-  // Apply one beat: patch only what the step declares, via the live setters.
-  const applyStep = (step: StoryStep) => {
+  // Apply one beat: patch only what the step declares, via the live setters. The first one
+  // starts from the default settings, not the visitor's: a story's winners are checked from
+  // those (stories.test.ts), and composed blocs or a strategic share left on would change them.
+  const applyStep = (story: Story, idx: number) => {
+    const step: StoryStep = story.steps[idx];
+    if (idx === 0) {
+      ctx.setConfig({ description: undefined, phenomenon: undefined, ...DEFAULT_CONFIG });
+      ctx.setPlayground({ ...DEFAULT_PLAYGROUND, mode: story.mode });
+    }
     if (step.mode) ctx.setMode(step.mode);
     if (step.config) ctx.setConfig(step.config);
     if (step.playground) ctx.setPlayground(step.playground);
@@ -88,19 +99,14 @@ const StoryPlayer: React.FC = () => {
   };
 
   const start = (story: Story) => {
-    // Snapshot the current sandbox once, so quitting restores it verbatim.
-    snapshot.current = {
-      config: ctx.config,
-      playground: ctx.playground,
-      rule: ctx.leaderRule,
-      moment: ctx.activeMoment,
-    };
+    holdSettings({ rule: ctx.leaderRule, moment: ctx.activeMoment, lens: ctx.lens });
     setActive(story);
     setStepIdx(0);
+    setGuess(null);
     setPickerOpen(false);
     completed.current = false;
     track('story_started', { story: story.id });
-    applyStep(story.steps[0]);
+    applyStep(story, 0);
   };
 
   const goto = (idx: number) => {
@@ -111,23 +117,31 @@ const StoryPlayer: React.FC = () => {
       track('story_completed', { story: active.id });
     }
     setStepIdx(clamped);
-    applyStep(active.steps[clamped]);
+    setGuess(null);
+    applyStep(active, clamped);
   };
 
-  // `mode` lives inside PlaygroundState, so restoring the snapshot restores the
+  // `mode` lives inside PlaygroundState, so releasing the settings restores the
   // instrument too. `keepMode` overrides that for the one case where it would be
   // wrong: the user flipped the Dirigeant/Assemblée toggle themselves.
   const quit = (keepMode?: PlaygroundMode) => {
-    const s = snapshot.current;
-    if (s) {
-      ctx.setConfig(s.config);
-      ctx.setPlayground(keepMode ? { ...s.playground, mode: keepMode } : s.playground);
-      ctx.setLeaderRule(s.rule);
-      ctx.setActiveMoment(s.moment);
+    const view = releaseSettings();
+    if (keepMode) ctx.setMode(keepMode);
+    // Nothing held: a scenario link has taken the instrument, and its rule and moment stay.
+    if (view) {
+      ctx.setLeaderRule(view.rule);
+      ctx.setActiveMoment(view.moment);
     }
-    snapshot.current = null;
     setActive(null);
   };
+
+  // Leaving the page ends the story without Quit. (A reload needs nothing: see holdSettings.)
+  React.useEffect(
+    () => () => {
+      releaseSettings();
+    },
+    []
+  );
 
   // Switching instrument abandons the story it was narrating — its beats describe
   // the other mode. The sandbox comes back, but on the mode the user just picked.
@@ -135,9 +149,9 @@ const StoryPlayer: React.FC = () => {
     if (active && active.mode !== ctx.mode) quit(ctx.mode);
   }, [ctx.mode]);
 
-  // A scenario link opened mid-story replaces the sandbox the story narrates: the story ends and
-  // the link's scenario stays (`quit` is not called, so nothing is restored over it). The render in which a story itself
-  // began does not count, whatever else changed in it, hence "was active before this render".
+  // A scenario link opened mid-story (or the way back from one) replaces the sandbox the story
+  // narrates: the story ends and that scenario stays (nothing is restored over it). The render
+  // in which a story itself began does not count, whatever else changed in it, hence "was active before this render".
   const wasActive = React.useRef(false);
   React.useEffect(() => {
     if (!wasActive.current) return;
@@ -146,6 +160,33 @@ const StoryPlayer: React.FC = () => {
   React.useEffect(() => {
     wasActive.current = active !== null;
   });
+
+  // The next scene's question, while this one is on screen as the story set it: under another
+  // rule the screen no longer shows it, and a tactical result trails its count.
+  const next = active ? questionAt(active, stepIdx) : null;
+  const question =
+    next &&
+    !noRoom &&
+    ctx.mode === 'leader' &&
+    ctx.behavior === 'sincere' &&
+    isSpatialSource(ctx.prefSource) &&
+    ctx.leaderRule === next.current
+      ? next
+      : null;
+  // Before paint: the other methods' winners must not show for a frame.
+  const open = question !== null;
+  React.useLayoutEffect(() => ctx.setGuessOpen(open), [open]);
+  React.useEffect(() => () => ctx.setGuessOpen(false), []);
+
+  // Tactical voting makes the verdict moot: forget the guess, so it is not judged again.
+  React.useEffect(() => {
+    if (ctx.behavior !== 'sincere') setGuess(null);
+  }, [ctx.behavior]);
+
+  const answer = (name: string) => {
+    goto(stepIdx + 1);
+    setGuess({ scene: stepIdx + 1, name });
+  };
 
   // Homepage hand-off: "/playground?story=<id>" auto-starts that story on mount.
   // Mount-only — `start` captures the pre-story sandbox as the restore point.
@@ -170,6 +211,7 @@ const StoryPlayer: React.FC = () => {
         // inside, so a long beat on a short or landscape screen leaves room for the map.
         // tailwind.css pads page scrolling by the same amount (`[data-story-bar]`).
         data-story-bar
+        data-scene={stepIdx + 1}
         className="mb-3 rounded-xl border border-primary/40 bg-primary/5 p-3 shadow-sm max-lg:sticky max-lg:top-12 max-lg:z-20 max-lg:max-h-[40svh] max-lg:overflow-y-auto max-lg:bg-card"
       >
         <div className="flex items-start justify-between gap-3">
@@ -191,12 +233,16 @@ const StoryPlayer: React.FC = () => {
           </Button>
         </div>
 
+        {guess?.scene === stepIdx && ctx.behavior === 'sincere' && (
+          <StoryVerdict key={`${active.id}-${stepIdx}`} guess={guess.name} story={active.id} />
+        )}
         <p data-testid="story-beat" className="mt-2 text-sm leading-relaxed text-foreground">
           {t(step.beatKey)}
         </p>
         <p className="mt-1">
           <ReportContentError where={`story:${active.id}/${step.id}`} />
         </p>
+        {question && <StoryQuestionBlock question={question} onGuess={answer} />}
 
         {/* On a phone the buttons are 44 px tall (W3.6); their negative margin keeps this row,
             and so the sticky bar, as high as before, so the map still fits under it (W3.4). */}

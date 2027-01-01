@@ -220,6 +220,9 @@ class CitizensConfig:
     """ADR-035: the standard deviation, per latent factor, of how far a newcomer's views fall from the average of
     the circle they grew up in (their social ties). Too little and generations collapse toward consensus, too
     much and the population disperses."""
+    orient_issues: bool = False
+    """ADR-055: the ends the owner grouped (citizen.ISSUE_DIRECTIONS) go together in every run, on the economy and the
+    society latent factor. The drawn strengths stay. Needs `position_dist: factor_structure` and the named issues."""
 
 
 @dataclass(frozen=True)
@@ -367,7 +370,14 @@ class BudgetConfig:
     interest_covered: float
     """The share of the year's interest the budget must find on top of its drafter's own draft: 0 (none), 0.5 and 1 are tested."""
     cohabitation_block: bool
-    """Under cohabitation the president may block the yearly budget, as a bill. Off; the second arm of the test."""
+    """Under cohabitation the president may block the yearly budget, as a bill. Off by default; on in the scenario profile's rule runs."""
+    cut_reaction: str
+    """Who judges a cut of a spending line: "none" (off), every citizen, as any policy; "weak", only those who put
+    simple_rules.CARES or more on the line, as they judge any policy; "strong", only they, and the cut counts three times.
+    Raises and taxation are judged as before under all three."""
+    bankruptcy_debt: float
+    """A debt above this, in years of the starting budget, bankrupts the state and ends the run. 5 (the owner's): 200% of
+    GDP with a budget of 40% of GDP."""
 
 
 @dataclass(frozen=True)
@@ -460,6 +470,9 @@ class CampaignConfig:
     """ADR-023: how much of the weight an issue does not already hold a campaign on it takes, for
     the citizens the nominee reaches (`salience.raise_salience`). 0 leaves nobody's priorities
     touched, which is every run before campaigning existed."""
+    outsiders: bool = False
+    """ADR-056: candidates without a party's nomination are in the vote-intention poll and take the nominees' campaign
+    turns. Off, only the parties' nominees are."""
 
 
 @dataclass(frozen=True)
@@ -700,6 +713,8 @@ class JournalConfig:
     output_dir: str
     index_after_run: bool
     decode_codebook_on_index: bool
+    reasons: bool = False
+    """ADR-058: journal what each choice was made from (the `wake_check` event and the `why` keys). It records only."""
 
 
 @dataclass(frozen=True)
@@ -1079,6 +1094,7 @@ def _parse_citizens(raw: dict[str, Any]) -> CitizensConfig:
         memory_window_terms=_get(s, "citizens", "memory_window_terms", int),
         replacement_per_year=_get_ratio(s, "citizens", "replacement_per_year"),
         newcomer_spread=_get_nonneg_float(s, "citizens", "newcomer_spread"),
+        orient_issues=_get(s, "citizens", "orient_issues", bool),
     )
 
 
@@ -1145,6 +1161,13 @@ def _parse_legislation(raw: dict[str, Any]) -> LegislationConfig:
     )
 
 
+def _parse_bankruptcy_debt(s: dict[str, Any]) -> float:
+    debt = float(_get(s, "budget", "bankruptcy_debt", (int, float)))
+    if not 0.0 < debt < math.inf:
+        raise PolityConfigError(f"'budget.bankruptcy_debt': must be a positive finite number, got {debt}")
+    return debt
+
+
 def _parse_budget(raw: dict[str, Any]) -> BudgetConfig:
     s = _section(raw, "budget")
     return BudgetConfig(
@@ -1155,6 +1178,8 @@ def _parse_budget(raw: dict[str, Any]) -> BudgetConfig:
         interest_per_year_of_debt=_get_ratio(s, "budget", "interest_per_year_of_debt"),
         interest_covered=_get_ratio(s, "budget", "interest_covered"),
         cohabitation_block=_get(s, "budget", "cohabitation_block", bool),
+        cut_reaction=_get_enum(s, "budget", "cut_reaction", {"none", "weak", "strong"}),
+        bankruptcy_debt=_parse_bankruptcy_debt(s),
     )
 
 
@@ -1207,6 +1232,7 @@ def _parse_campaign(raw: dict[str, Any]) -> CampaignConfig:
         max_positioning_shifts=_get_positive_int(s, "campaign", "max_positioning_shifts"),
         salience_step=_get_ratio(s, "campaign", "salience_step"),
         max_reached=_get_nonneg_int(s, "campaign", "max_reached"),
+        outsiders=_get(s, "campaign", "outsiders", bool),
     )
 
 
@@ -1443,6 +1469,7 @@ def _parse_journal(raw: dict[str, Any]) -> JournalConfig:
         output_dir=_get(s, "journal", "output_dir", str),
         index_after_run=_get(s, "journal", "index_after_run", bool),
         decode_codebook_on_index=_get(s, "journal", "decode_codebook_on_index", bool),
+        reasons=_get(s, "journal", "reasons", bool),
     )
 
 
@@ -1824,6 +1851,12 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         f"'citizens.issue_count' ({c.citizens.issue_count}) -- a bill moves policy on real issues (S4.2)"
     ) if c.legislation.max_bill_dimensions > c.citizens.issue_count else None,
     lambda c: (
+        "'citizens.orient_issues' requires 'citizens.position_dist: factor_structure' and 'citizens.issue_count' "
+        f"{ISSUE_COUNT_NAMED} (ADR-055): it orients the latent loadings of the named issues"
+    ) if c.citizens.orient_issues and (
+        c.citizens.position_dist != "factor_structure" or c.citizens.issue_count != ISSUE_COUNT_NAMED
+    ) else None,
+    lambda c: (
         "'dynamics.enabled' requires 'citizens.position_dist: factor_structure' (S4.3): citizens move "
         "on the latent factors their positions are built from, and a uniform population has none"
     ) if c.dynamics.enabled and c.citizens.position_dist != "factor_structure" else None,
@@ -1835,6 +1868,13 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "'campaign.salience_step' > 0 requires 'agents.nominees' (ADR-023: campaigning is a field of "
         "the nominee's turn, so without agent nominees nothing can ask for it)"
     ) if c.campaign.salience_step > 0 and not c.agents.nominees else None,
+    lambda c: (
+        "'campaign.outsiders' requires 'agents.nominees' (ADR-056): only an agent's campaign turn takes the poll"
+    ) if c.campaign.outsiders and not c.agents.nominees else None,
+    lambda c: (
+        "'campaign.outsiders' cannot be on with 'institutions.staggered_election' (ADR-056): the staggered campaign "
+        "runs before the field is closed, so a candidate declaring after it would get no turn"
+    ) if c.campaign.outsiders and c.institutions.staggered_election else None,
     lambda c: (
         "'regime.enabled' requires 'agents.amendments' (the act is a field of the president's turn) "
         "and a finite 'institutions.president_term_limit' (else there is no last term to refuse to leave)"

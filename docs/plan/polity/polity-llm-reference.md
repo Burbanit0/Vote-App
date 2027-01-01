@@ -237,7 +237,8 @@ has, or deliberately lacks, a deterministic counterpart, and that choice is docu
   chamber's amendment votes. `agent_turn`, `forum_post` and `amendment_vote` are LLM decisions in the events
   registry, so the generated table in §8 lists twelve. The switches that turn a turn on (`president`, `nominees`, `amendments`,
   `amendment_stakes`, `forum`, `party_moves`, `coalition`) are off in the shipped config; `forward_stakes` and
-  `ambition_goal` (ADR-027, ADR-028) default to true.
+  `ambition_goal` (ADR-027, ADR-028) default to true. With `campaign.outsiders` (ADR-056, scenario profile) the
+  candidates without a party's nomination take the nominee's turn too.
 - **`llm.crowd`** (default true). False, as the `scenario` profile sets it, means the rules decide for the crowd and
   the nine batch decisions below do not run.
 - **The counted ballot is not `vote_cast`.** `vote.mode: utility` is the shipped default (ADR-011): the kernel's
@@ -608,12 +609,12 @@ cog.outl("")
 for label, names in (("institutional", institutional), ("LLM decisions", decisions), ("other", other)):
     cog.outl(f"- {label} ({len(names)}): " + ", ".join(f"`{n}`" for n in names))
 ]]] -->
-**66 event types** can be journaled -- generated from the registry in
+**68 event types** can be journaled -- generated from the registry in
 `api/domain/polity/events.py` (S3.3), checked by `scripts/check_generated_docs.sh`:
 
-- institutional (26): `amendment_proposed`, `amendment_resolved`, `bill_blocked`, `bill_enacted`, `bill_proposed`, `campaign_run`, `coalition_failed`, `coalition_formed`, `coalition_ruptured`, `confidence_vote_result`, `confidence_vote_triggered`, `constitution_amended`, `economic_shock_tick`, `elected`, `election_invalidated`, `election_no_winner`, `extra_legal_act`, `legislative_result`, `party_dissolved`, `party_founded`, `petition_expired`, `petition_launched`, `recalled`, `referendum_held`, `scandal_occurred`, `snap_election_triggered`
+- institutional (27): `amendment_proposed`, `amendment_resolved`, `bill_blocked`, `bill_enacted`, `bill_proposed`, `campaign_run`, `coalition_failed`, `coalition_formed`, `coalition_ruptured`, `confidence_vote_result`, `confidence_vote_triggered`, `constitution_amended`, `economic_shock_tick`, `elected`, `election_invalidated`, `election_no_winner`, `extra_legal_act`, `legislative_result`, `party_dissolved`, `party_founded`, `petition_expired`, `petition_launched`, `recalled`, `referendum_held`, `scandal_occurred`, `snap_election_triggered`, `society_ended`
 - LLM decisions (15): `agent_turn`, `amendment_vote`, `campaign_positioning`, `candidacy_considered`, `chamber_deliberation`, `coalition_decision`, `forum_post`, `party_nomination_choice`, `press_chosen`, `press_news`, `pressure_action`, `reaction_to_event`, `representative_response`, `stakeholder_turn`, `vote_cast`
-- other (25): `bill_reviewed`, `bill_voted`, `budget_proposed`, `budget_status`, `budget_voted`, `candidacy_declared`, `citizen_replaced`, `clamped_at_bound`, `emotions_updated`, `engagement_updated`, `legitimacy_updated`, `mandate_deviation_recorded`, `mandate_pledge_declared`, `nomination_lost`, `opinion_dynamics_step`, `party_repositioned`, `petition_signed`, `policy_status`, `president_repositioned`, `press_story`, `private_message`, `sortition_rotation`, `stakeholders_drawn`, `ties_rewired`, `vote_intention_poll`
+- other (26): `bill_reviewed`, `bill_voted`, `budget_proposed`, `budget_status`, `budget_voted`, `candidacy_declared`, `citizen_replaced`, `clamped_at_bound`, `emotions_updated`, `engagement_updated`, `legitimacy_updated`, `mandate_deviation_recorded`, `mandate_pledge_declared`, `nomination_lost`, `opinion_dynamics_step`, `party_repositioned`, `petition_signed`, `policy_status`, `president_repositioned`, `press_story`, `private_message`, `sortition_rotation`, `stakeholders_drawn`, `ties_rewired`, `vote_intention_poll`, `wake_check`
 <!-- [[[end]]] -->
 
 The digest reports a count for every one of them, per year, including zeros — so "this did not

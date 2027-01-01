@@ -194,6 +194,9 @@ citizens:
                               #      scalaire par citoyen, pas encore un
                               #      persona (§9 différé, voir Lot 1 v4)
   static_population: true     # [v0] pas de mortalité/natalité (D1 de l'audit)
+  orient_issues: false        # [ADR-055] les pôles groupés par le propriétaire vont ensemble à chaque run (économie
+                              #   et société, citizen.ISSUE_DIRECTIONS) ; les forces tirées restent ; requiert
+                              #   position_dist: factor_structure et 20 enjeux
   replacement_per_year: 0.0   # [ADR-035] part des citoyens ordinaires remplacés chaque année, sur place
                               #   (même id, mêmes liens, même résidu d'enjeux ; le reste est neuf) ;
                               #   hors élus et chambre ; requiert static_population: false et dynamics
@@ -287,6 +290,9 @@ campaign:
   max_reached: 0                # [ADR-023] combien de citoyens de l'audience entendent la campagne,
                                #   tires au sort (0 = tous -- OBS-036 : sature l'electorat)
                                 #      complet à issue_count dimensions
+  outsiders: false             # [ADR-056] true = les candidats sans investiture d'un parti sont dans le
+                               #   sondage et jouent le meme tour de campagne que les investis ;
+                               #   requiert agents.nominees
 
 # =============================================================================
 # VOTE DE LA POPULATION (S4.1, D2 — docs/adr/ADR-011-utility-vote-with-turnout.md)
@@ -380,8 +386,15 @@ budget:
   interest_covered: 0.0         # part des intérêts de l'année que le budget doit trouver en plus du
                                 #   projet de son auteur (baisse d'une ligne ou hausse de la fiscalité) ;
                                 #   0 (aucune), 0.5 et 1 (tout) seront testés
+  bankruptcy_debt: 5.0          # dette au-delà de laquelle l'État est en faillite et la simulation
+                                #   s'arrête (fin de la société), en années du budget de départ.
+                                #   5 = 200 % du PIB, budget à 40 % du PIB (choix du propriétaire)
   cohabitation_block: false     # true = en cohabitation, le président peut bloquer le budget
                                 #   (second bras du test ; la chambre ne l'examine jamais)
+  cut_reaction: none            # qui juge la baisse d'une ligne de dépense. none = tous les citoyens,
+                                #   comme toute politique ; weak = seuls ceux qui portent 0,10 ou plus de
+                                #   leur attention à cette ligne (les autres l'ignorent) ; strong = les
+                                #   mêmes, et la baisse compte trois fois. Hausses et fiscalité inchangées
 
 # =============================================================================
 # CITOYENS DYNAMIQUES (S4.3 — docs/adr/ADR-012-dynamic-citizens.md)
@@ -749,6 +762,8 @@ journal:
   decode_codebook_on_index: true   # [v2] le journal brut reste EN CODES ;
                                    #      décodage uniquement à l'indexation
                                    #      post-run (§3.7.4)
+  reasons: false              # [ADR-058] true = le journal dit aussi de quoi chaque choix a été fait
+                              #   (distances, seuils, bulletins) ; ne change rien à la simulation
 
 # =============================================================================
 # MÉTRIQUES (§10)

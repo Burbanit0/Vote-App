@@ -231,16 +231,25 @@ def candidate_utility(
     `platform` replaces the pledge as what the distance judges (approval judges conduct).
     ADR-049: voters are unsure where a candidate who never held the office stands; with a
     quadratic loss their distance to that candidate is hypot(distance, that uncertainty)."""
+    return _judged(voter, candidate, vote, incumbent, valence, platform)[0]
+
+
+def _judged(
+    voter: Citizen, candidate: Citizen, vote: VoteConfig,
+    incumbent: IncumbentRecord | None, valence: Mapping[int, float] | None, platform: tuple[float, ...] | None,
+) -> tuple[float, float]:
+    """(candidate_utility, the distance it counted)."""
     valence_term = vote.valence * valence.get(candidate.citizen_id, 0.0) if valence else 0.0
     distance = weighted_distance(voter, platform if platform is not None else _candidate_platform(candidate))
     if vote.newcomer_uncertainty and candidate.mandates_served == 0:
         distance = math.hypot(distance, vote.newcomer_uncertainty)
-    return (
+    utility = (
         -distance
         + _partisan_term(voter, candidate, vote)
         + _retrospective_term(voter, candidate, vote, incumbent)
         + valence_term
     )
+    return utility, distance
 
 
 def abstains(voter: Citizen, utilities: Sequence[float], turnout_cost: float) -> bool:
@@ -254,20 +263,31 @@ def abstains(voter: Citizen, utilities: Sequence[float], turnout_cost: float) ->
     return abs(max(utilities) + voter.blank_threshold) < turnout_cost
 
 
+def scored_candidates(
+    voter: Citizen, candidates: list[Citizen], vote: VoteConfig, incumbent: IncumbentRecord | None,
+    valence: Mapping[int, float] | None, trace: dict[str, list[float]] | None,
+) -> list[tuple[float, Citizen]]:
+    """(utility, candidate) in the candidates' order, noted in `trace` with the distances when one is given."""
+    judged = [_judged(voter, c, vote, incumbent, valence, None) for c in candidates]
+    if trace is not None:
+        trace["score"] = [utility for utility, _ in judged]
+        trace["distance"] = [distance for _, distance in judged]
+    return [(utility, c) for (utility, _), c in zip(judged, candidates)]
+
+
 def utility_ballot(
     voter: Citizen, candidates: list[Citizen], vote: VoteConfig, *,
     incumbent: IncumbentRecord | None = None, valence: Mapping[int, float] | None = None, blank_label: str = BLANK_LABEL,
+    trace: dict[str, list[float]] | None = None,
 ) -> list[str] | None:
     """S4.1: build_ranking with utility in place of distance, or None for a voter who
     abstains. Candidates whose utility reaches minus the voter's blank threshold rank above
     blank, highest utility first, ties to the lowest citizen_id. With every weight in
-    `vote` at zero this returns exactly build_ranking's ballot (property-tested)."""
+    `vote` at zero this returns exactly build_ranking's ballot (property-tested).
+    `trace`, when given, receives the "distance" and "score" of each candidate, in the candidates' order."""
     if not voter.engaged:
         return None
-    scored = sorted(
-        ((candidate_utility(voter, c, vote, incumbent, valence), c) for c in candidates),
-        key=lambda item: (-item[0], item[1].citizen_id),
-    )
+    scored = sorted(scored_candidates(voter, candidates, vote, incumbent, valence, trace), key=lambda item: (-item[0], item[1].citizen_id))
     if abstains(voter, [utility for utility, _ in scored], vote.turnout_cost):
         return None
     names = [candidate_label(c) for _, c in scored]
@@ -492,14 +512,31 @@ class PolicyRecord:
     then: tuple[float, ...]
     now: tuple[float, ...]
     economy: float = 0.0
+    cut_lines: tuple[int, ...] = ()
+    """ADR-053: the issues whose cut only those who care judge (budget.cut_reaction); none: every issue is judged alike."""
+    cut_weight: float = 1.0
+    """ADR-053: how many times a cut counts to those who judge it."""
+
+
+CARES = 0.10
+"""ADR-053: the priority on a budget line from which a citizen judges its cut."""
 
 
 def policy_gain(voter: Citizen, record: PolicyRecord, priorities: tuple[float, ...] | None = None) -> float:
     """How much closer policy came to the voter over the term (negative: farther); 0 with no policy record.
-    `priorities` replaces the voter's issue weights."""
+    `priorities` replaces the voter's issue weights.
+    ADR-053: of the `cut_lines` the term lowered, a citizen judges those they put CARES or more on and sees the others as they
+    stood; what those cuts do to the judgement, on top of everything else that moved, counts `cut_weight` times."""
     if not record.then:
         return 0.0
-    return weighted_distance(voter, record.then, priorities) - weighted_distance(voter, record.now, priorities)
+    before = weighted_distance(voter, record.then, priorities)
+    if not record.cut_lines:
+        return before - weighted_distance(voter, record.now, priorities)
+    weights = voter.issue_priorities if priorities is None else priorities
+    uncut = tuple(max(record.then[d], v) if d in record.cut_lines else v for d, v in enumerate(record.now))
+    seen = tuple(v if weights[d] >= CARES else uncut[d] for d, v in enumerate(record.now))
+    rest = before - weighted_distance(voter, uncut, priorities)
+    return rest + record.cut_weight * (before - weighted_distance(voter, seen, priorities) - rest)
 
 
 @dataclass(frozen=True)

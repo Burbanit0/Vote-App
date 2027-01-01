@@ -140,7 +140,7 @@ def export_institutional(events: Iterable[Mapping[str, Any]]) -> list[dict[str, 
                 "event_type": event["event_type"],
                 "citizen_id": event.get("citizen_id"),
                 "motif": event.get("motif"),
-                "payload": event["payload"],
+                "payload": {k: v for k, v in event["payload"].items() if k != "why"},  # ADR-058, as in the run digest
             })
     return timeline
 

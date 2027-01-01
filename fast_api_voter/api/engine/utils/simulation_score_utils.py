@@ -3,7 +3,7 @@ from typing import Any, Dict, List, Optional
 import math
 import statistics
 
-from api.engine.utils.tie_lot import best, draw
+from api.engine.utils.tie_lot import best, draw, finalists
 
 
 def get_simple_score_winner(all_scores: Any, *, seed: object = 0) -> Dict[str, Any]:
@@ -67,8 +67,7 @@ def get_star_voting_winner(all_scores: Any, *, seed: object = 0) -> Dict[str, An
 
     # The two finalists by average score; a tie for a place is drawn by lot.
     mean = dict(averages)
-    candidate1 = best(mean, mean.__getitem__, seed)
-    candidate2 = best([c for c in mean if c != candidate1], mean.__getitem__, seed)
+    candidate1, candidate2 = finalists(mean, mean.__getitem__, seed)
     # By average score (descending), the first finalist first among any tied with it.
     averages.sort(key=lambda a: (-a[1], a[0] != candidate1))
 

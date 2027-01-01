@@ -160,3 +160,62 @@ describe('BlankVoteDivergencePanel', () => {
     });
   });
 });
+
+// ── Winners drawn by lot ──
+
+const LOT = [{ tied: ['Alice', 'Bob'], picked: 'Alice', place: 'winner' as const }];
+const SENTENCE = 'Alice and Bob tied; Alice was drawn by lot.';
+
+it('says in its own column which of the two counts was drawn by lot', async () => {
+  fetchDivergence.mockResolvedValue({
+    ...MOCK_NO_EFFECT,
+    without_blank: {
+      ...MOCK_NO_EFFECT.without_blank,
+      methods: {
+        plurality: { winner: 'Alice', lot_draws: LOT },
+        schulze: { winner: 'Alice', lot_draws: LOT },
+      },
+    },
+  });
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  const said = await screen.findByTestId('lot-draw');
+  expect(said).toHaveTextContent(`${SENTENCE} (plurality, schulze)`);
+  expect(screen.getAllByTestId('lot-draw')).toHaveLength(1);
+});
+
+it('says no draw when neither count had one', async () => {
+  fetchDivergence.mockResolvedValue(MOCK_NO_EFFECT);
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  await screen.findByTestId('bar-chart');
+  expect(screen.queryByTestId('lot-draw')).not.toBeInTheDocument();
+});
+
+it('names no winner in the blank column where the rule cancelled the election', async () => {
+  fetchDivergence.mockResolvedValue({
+    ...MOCK_NO_EFFECT,
+    with_blank: {
+      ...MOCK_NO_EFFECT.with_blank,
+      methods: {
+        plurality: { winner: 'Alice', winner_after_rule: null, blank_triggered: true },
+        schulze: { winner: null, winner_after_rule: null, blank_triggered: false },
+      },
+    },
+  });
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  await screen.findByTestId('bar-chart');
+  expect(screen.getAllByText('Election invalidated')).toHaveLength(1);
+  // Alice: the two "without blank" rows and no other (the Condorcet lines aside).
+  const rows = screen.getAllByText('Alice').filter((e) => e.tagName === 'SPAN');
+  expect(rows).toHaveLength(2);
+});
+
+it('says nothing was invalidated when the rule did not fire', async () => {
+  fetchDivergence.mockResolvedValue(MOCK_NO_EFFECT);
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+  await screen.findByTestId('bar-chart');
+  expect(screen.queryByText('Election invalidated')).not.toBeInTheDocument();
+});

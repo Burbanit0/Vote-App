@@ -5,10 +5,12 @@ import { useInstrumentCtx } from '../playground/PlaygroundController';
 import { useVotingLabels } from '../../hooks/useVotingLabels';
 import { useVoteReplay, SPEEDS } from '../../hooks/useVoteReplay';
 import ReplayStage from '../playground/ReplayStage';
-import { LEADER_RULES, EXTRA_RULES, hasFixedWinner } from '../../lib/scorecard';
+import { LEADER_RULES, EXTRA_RULES, hasFixedWinner, winnersByRule } from '../../lib/scorecard';
+import { drawsByRule, type LotDraw } from '../../lib/lotDraws';
+import LotDraws from '../playground/LotDraws';
 import NoFixedWinner from '../playground/NoFixedWinner';
 import { sampleVoters } from '../../lib/voteTrace';
-import { ruleWinner, type Rule, type Pt, type NamedPt } from '../../lib/playgroundVoting';
+import type { Rule, Pt, NamedPt } from '../../lib/playgroundVoting';
 import { candidateColor as candColor, textTone } from '../../lib/palette';
 
 // MethodDuel — the face-à-face. Two voting methods, each on its OWN rule but the
@@ -56,11 +58,24 @@ const DuelSide: React.FC<{
   rule: Rule;
   onRule: (r: Rule) => void;
   winnerIdx: number;
+  draws?: LotDraw[];
   seed: number;
   speedIdx: number;
   playToken: number;
   labels: Record<string, string>;
-}> = ({ side, voters, candidates, rule, onRule, winnerIdx, seed, speedIdx, playToken, labels }) => {
+}> = ({
+  side,
+  voters,
+  candidates,
+  rule,
+  onRule,
+  winnerIdx,
+  draws,
+  seed,
+  speedIdx,
+  playToken,
+  labels,
+}) => {
   const { t } = useTranslation('playground');
   const { trace, frame } = useVoteReplay(voters, candidates, rule, {
     speedIdx,
@@ -68,6 +83,10 @@ const DuelSide: React.FC<{
     restartKey: playToken,
   });
   const winner = winnerIdx >= 0 ? candidates[winnerIdx] : null;
+  // The header tells a draw until the replay's beat does, so it is never said twice at once.
+  const untold = drawsByRule([rule], { [rule]: draws }, trace?.frames[frame]?.lot).map(
+    (d) => d.draw
+  );
 
   return (
     <div
@@ -99,6 +118,8 @@ const DuelSide: React.FC<{
         )}
       </div>
 
+      <LotDraws draws={untold} className="m-0 text-xs font-semibold" />
+
       {trace ? (
         <ReplayStage trace={trace} frame={frame} candidates={candidates} compact />
       ) : (
@@ -127,14 +148,16 @@ const MethodDuel: React.FC = () => {
     [votingVoters, speedIdx, seed]
   );
   const ready = sample.length > 0 && leaderCandidates.length >= 2;
-  const winA = useMemo(
-    () => (ready && hasFixedWinner(left) ? ruleWinner(sample, leaderCandidates, left) : -1),
-    [ready, sample, leaderCandidates, left]
-  );
-  const winB = useMemo(
-    () => (ready && hasFixedWinner(right) ? ruleWinner(sample, leaderCandidates, right) : -1),
-    [ready, sample, leaderCandidates, right]
-  );
+  const [a, b] = useMemo(() => {
+    const count = (rule: Rule) => {
+      const lots: Partial<Record<Rule, LotDraw[]>> = {};
+      const winners = ready ? winnersByRule(sample, leaderCandidates, [rule], undefined, lots) : {};
+      return { winner: winners[rule] ?? -1, draws: lots[rule] };
+    };
+    return [count(left), count(right)];
+  }, [ready, sample, leaderCandidates, left, right]);
+  const winA = a.winner;
+  const winB = b.winner;
   const differ = winA >= 0 && winB >= 0 && winA !== winB;
 
   return (
@@ -172,6 +195,7 @@ const MethodDuel: React.FC = () => {
           rule={left}
           onRule={setLeft}
           winnerIdx={winA}
+          draws={a.draws}
           seed={seed}
           speedIdx={speedIdx}
           playToken={playToken}
@@ -184,6 +208,7 @@ const MethodDuel: React.FC = () => {
           rule={right}
           onRule={setRight}
           winnerIdx={winB}
+          draws={b.draws}
           seed={seed}
           speedIdx={speedIdx}
           playToken={playToken}

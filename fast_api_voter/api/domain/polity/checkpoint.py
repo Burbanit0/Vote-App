@@ -78,7 +78,15 @@ def config_hash(config: PolityConfig) -> str:
     payload.pop("raw", None)
     if not payload["budget"]["enabled"]:
         del payload["budget"]  # ADR-053: off, its settings do nothing, so a run hashes (and resumes) as before them
+    elif payload["budget"]["cut_reaction"] == "none":
+        del payload["budget"]["cut_reaction"]  # the same for a budget run begun before the setting
+    if not payload["citizens"]["orient_issues"]:
+        del payload["citizens"]["orient_issues"]  # ADR-055: the same, so hashes and profile versions stand
+    if not payload["campaign"]["outsiders"]:
+        del payload["campaign"]["outsiders"]  # ADR-056: the same
     payload["journal"].pop("output_dir", None)
+    if not payload["journal"]["reasons"]:
+        del payload["journal"]["reasons"]  # ADR-058: off, hashes and profile versions stand; on, a resume keeps it on
     if payload["run"]["profile"] == "custom" and payload["run"]["profile_version"] == 0:
         # A config built by hand names no profile, and hashes as it did before profiles were versioned: the hashes
         # committed beside a fixture stay valid. A run built by the runner is stamped with its profile and version,

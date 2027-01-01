@@ -8,6 +8,7 @@ import {
   randomBallotProbGrid,
   randomBallotShares,
   computeRanks,
+  condorcetWinnerIdx,
   type Dims,
   type NamedPt,
   type Pt,
@@ -27,7 +28,7 @@ import {
   type Behavior,
   type StrategicOutcome,
 } from '../../lib/playgroundSincerity';
-import { condorcetFromRanks, hasFixedWinner, LEADER_RULES } from '../../lib/scorecard';
+import { hasFixedWinner, LEADER_RULES } from '../../lib/scorecard';
 import { summarizeMap } from '../../lib/mapSummary';
 import NoFixedWinner from './NoFixedWinner';
 import { criteriaMatrix, CRITERIA, type CriteriaRow } from '../../lib/playgroundCriteria';
@@ -157,6 +158,9 @@ export interface LeaderCanvasProps {
    * with the Strategy moment's selector. Default: auto (any beneficial lie), 0.2. */
   manipTactic?: 'auto' | 'compromise' | 'burying';
   manipShare?: number;
+  /** A story's guess is open: drop what tells another method's winner (the Condorcet ring and
+   * the criteria table of the criteria lens). */
+  hideOtherResults?: boolean;
 }
 
 const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
@@ -179,6 +183,7 @@ const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
   strategicOutcome,
   manipTactic = 'auto',
   manipShare = MANIP_BLOC_SHARE,
+  hideOtherResults = false,
 }) => {
   const { t, i18n } = useTranslation('playground');
   const { ruleLabels } = useVotingLabels();
@@ -253,9 +258,9 @@ const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
   // two must not disagree through sampling noise alone. Ranking is O(n·m log m) —
   // cheap; the cap exists for the O(n²)/grid work.
   const cwIndex = useMemo(() => {
-    if (lens !== 'criteria' || candidates.length === 0) return -1;
-    return condorcetFromRanks(computeRanks(voters, candidates), candidates.length);
-  }, [lens, voters, candidates]);
+    if (lens !== 'criteria' || hideOtherResults || candidates.length === 0) return -1;
+    return condorcetWinnerIdx(computeRanks(voters, candidates), candidates.length);
+  }, [lens, hideOtherResults, voters, candidates]);
 
   // Current field's lottery (existing candidates' first-preference shares).
   const lotteryShares = useMemo(
@@ -411,14 +416,17 @@ const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
                   {t('canvas.winnerLabel')} <strong>{winner ?? '—'}</strong>
                 </span>
               )}
-              <button
-                type="button"
-                data-testid="replay-open"
-                onClick={() => setReplayOpen(true)}
-                className="flex items-center gap-1 rounded-md border border-primary px-2 py-0.5 text-xs text-primary hover:bg-primary/10"
-              >
-                <Play className="h-3 w-3" /> {t('canvas.replayCta')}
-              </button>
+              {/* The replay counts by any method: not while a story's question is open. */}
+              {!hideOtherResults && (
+                <button
+                  type="button"
+                  data-testid="replay-open"
+                  onClick={() => setReplayOpen(true)}
+                  className="flex items-center gap-1 rounded-md border border-primary px-2 py-0.5 text-xs text-primary hover:bg-primary/10"
+                >
+                  <Play className="h-3 w-3" /> {t('canvas.replayCta')}
+                </button>
+              )}
             </div>
           </div>
           {sampleAtSeed && baseSeed != null && hasFixedWinner(rule) && (
@@ -874,7 +882,7 @@ const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
       )}
 
       {/* Criteria lens — the empirical methods × criteria matrix on this electorate. */}
-      {lens === 'criteria' && criteriaRows && (
+      {lens === 'criteria' && criteriaRows && !hideOtherResults && (
         <div
           data-testid="criteria-matrix"
           className="overflow-x-auto rounded-md border border-border p-2 text-[0.7rem]"
@@ -990,7 +998,10 @@ const LeaderCanvas: React.FC<LeaderCanvasProps> = ({
       )}
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+      <div
+        data-testid="map-legend"
+        className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground"
+      >
         {candidates.map((c, i) => (
           <span key={i} className="flex items-center gap-1">
             <span

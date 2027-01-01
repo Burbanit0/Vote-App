@@ -20,7 +20,9 @@ describe('DiscoverVoteAnimation', () => {
   it('draws each stroke in turn, and the eliminated pile drifts off undrawn', () => {
     vi.useFakeTimers();
     fakeMedia({});
-    const { container } = render(<DiscoverVoteAnimation rule="two_round" foods={FOODS} />);
+    const { container } = render(
+      <DiscoverVoteAnimation rule="two_round" foods={FOODS} winner={1} />
+    );
     // First round: Pizza's five strokes are drawn 45 ms apart.
     const delays = [...container.querySelectorAll('.stroke-draw')]
       .slice(0, 5)
@@ -35,7 +37,9 @@ describe('DiscoverVoteAnimation', () => {
 
   it('under reduced motion, shows the final count with nothing to draw', () => {
     fakeMedia({ 'prefers-reduced-motion': true });
-    const { container } = render(<DiscoverVoteAnimation rule="two_round" foods={FOODS} />);
+    const { container } = render(
+      <DiscoverVoteAnimation rule="two_round" foods={FOODS} winner={1} />
+    );
     expect(container.querySelectorAll('line').length).toBeGreaterThan(0);
     expect(container.querySelector('.stroke-draw, .home-up')).toBeNull();
   });

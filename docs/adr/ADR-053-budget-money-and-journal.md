@@ -1,11 +1,13 @@
 # ADR-053: the budget's money and its journal
 
-**Status**: Accepted — built, off by default (`budget.enabled` false) in every profile. Rule engine only. The money, the
-yearly vote and the interest a budget must cover; no citizen reads any of it.
+**Status**: Accepted. Built. **On in the scenario profile's rule runs since 2026-12-31 (version 23)**, the owner's call
+([below](#turned-on-the-owners-2026-12-31)); off by default (`budget.enabled` false), in the flagship and exploration
+profiles, and on the model engine, which refuses it. No citizen reads the money or the debt.
 **Date**: 2026-12-28
 **Context**: a law costs nothing: there are positions on taxes and spending, and no money behind them. The
 [page of studies](../plan/polity/budget.md) holds the counts, the studies, the designs and the expected effects (E1 to E9);
-the owner chose design B and answered its six questions the same day. This records the first two of its pull requests.
+the owner chose design B and answered its six questions the same day. This records the first three of its pull requests, and
+the bankruptcy ending (the owner, 2026-12-28).
 
 ## Decision
 
@@ -72,6 +74,82 @@ As built, `interest_covered` is 0 (none, the default), 0.5 or 1, and any share b
   `budget_proposed` says how much is `unmet`. Nothing is carried to the next year except through the debt.
 - **Debt at 0 or below** (savings) has no interest: nothing is found, and the three settings give the same budget.
 
+## The bankruptcy ending (the owner, 2026-12-28; built 2026-12-30)
+
+The owner's rule: debt works as in real life, the interest rate is the rate of trust and rises with the debt, and above
+200% of GDP the state is bankrupt; a state that has lost its autonomy is the end of the society, and of the run. It
+replaces the earlier "debt has no fixed limit" (2026-12-25).
+
+- **The ceiling.** `budget.bankruptcy_debt`, **5** years of the starting budget: 200% of GDP with a budget of 40% of GDP, the
+  page's assumption. The model has no growth, so GDP stays what it was when the run began. A debt **above** the ceiling
+  bankrupts; a debt at it does not.
+- **When.** At the books, the only moment the debt moves: the first tick of the next year. No year is cut in the middle.
+- **What the end means.** `society_ended` (`year`, `cause` "bankruptcy", `debt`, `ceiling`) is the journal's last line. What
+  came before it in that tick has happened, an election included; no budget or bill is voted and no later phase runs. The
+  checkpoint is written, and a resume runs no further tick, since the debt it holds is above the ceiling.
+- **Readers.** The digest says `ended`; terms, office occupancy and coalition lifespans stop at that tick; the journal
+  invariants expect no election after it; the yearly pressure series has no reading for the year that never started.
+  The pages do not read the ending yet: the run list shows such a run as unfinished (ticks reached short of ticks
+  planned), and the timeline names the event `society_ended` as it is.
+- **The interest rate** already rose with the debt (the formula above). Nothing else moves it: "trust" here is the price of
+  the debt, not the citizens' trust in anyone.
+
+## Who reacts to a cut (third pull request, 2026-12-30)
+
+The page's words: "A citizen with 0.10 or more on a line judges its cut; the others ignore it. Weak: as they judge any
+policy today. Strong: a cut counts three times. Raises are judged as today." `budget.cut_reaction` is `none` (the default:
+every citizen judges a cut as any other move), `weak` or `strong`. The 0.10 and the three times are constants
+(`simple_rules.CARES`, `budget.CUT_WEIGHTS`): the owner answered Q6 and the test's arms are weak and strong only.
+
+**What judging a policy is today.** `simple_rules.policy_gain`: how much closer the policy came to the citizen, over the
+sitting president's term or since the assembly was elected, on their priorities. The reaction changes that one function,
+for those two records, so it changes exactly what reads them:
+
+- the vote for a sitting president, and in part for their party's candidate (`vote.policy_retrospection`);
+- approval, hence legitimacy, hence a floor recall or a confidence vote;
+- the legislative vote for the governing parties, and so who deserts to another party (ADR-024).
+
+Not changed: how far a candidate's or a party's platform is from a citizen; anger, petitions, street pressure and the
+ballot of a confidence vote, which read the president's own positions and not the policy; press stories, which tell bills
+and pledges and never a budget; the sortition chamber, which reviews no budget. No new channel, no new journal field.
+At `none` a run is byte for byte as before the setting, and a budget run's config hash is the same too.
+
+**Working choices** (the page leaves them open; the reading closest to its words):
+
+- **A cut** is a spending line that stands lower than where the judged record begins: the net move over the term, not each
+  budget's. A line cut and then raised back is no cut.
+- **Lines** here are the five spending lines. A fall of taxation is not a cut: it is judged as today, as raises are.
+- **"Ignore it"**: that citizen sees the line where it stood.
+- **"Counts three times"**: what the cuts do to the citizen's judgement, the judgement with them less the judgement with
+  those lines left where they stood, is multiplied by three. It is three times for a citizen who wanted more, and also
+  three times the other way for one who wanted less. **Confirmed by the owner** (2026-12-30): asked whether the cut
+  should also count three times in the government's favour with those who wanted less, he answered "Both, as built".
+- **Who cares** is read on the priorities the judgement itself uses at that moment, the press's raised attention included.
+
+## Turned on (the owner's, 2026-12-31)
+
+The [test on seeds](../plan/polity/budget-test.md#results) had all six settings pass, proposed `half-weak` by the order
+agreed beforehand, and passed it too with the president's block. Asked by question tool, the owner chose **"On, with the
+block"**, described to him as: "Same setting, but the president can block budgets. It also passed; the government's
+budgets then pass 34% of the time instead of 80%, with fewer cuts and tax rises."
+
+| setting | in the scenario profile's rule runs |
+|---|---|
+| `budget.enabled` | true |
+| `budget.interest_covered` | 0.5 (half) |
+| `budget.cut_reaction` | `weak` |
+| `budget.cohabitation_block` | true |
+| the rest (`committed_share` 0.7, `tax_weight` 0.3, `interest_rate` 0.02, `interest_per_year_of_debt` 0.015, `bankruptcy_debt` 5) | the config file's, as tested |
+
+- **A blocked budget is overridden as a bill is** (ADR-048: two thirds of the seats), as the test ran it.
+- **Version 23** of the scenario profile. Its rule fingerprint in `golden/polity_profiles.json` moves; the model one does
+  not. The profile gives the arm tested, run for run (seeds 1-30 and 4001-4200).
+- **Rule runs of version 22 and 23 differ**: in the tested arm every run's yearly series differs from the budget off (230
+  of 230 seeds). Figures read at version 22 describe that version.
+- **What it was not turned on for**: the test showed no gain in realism ([seeds 1-30 included](../plan/polity/budget-test.md#after-the-results-the-owners-choice-and-the-block-on-seeds-1-30)).
+- **Model runs, the flagship and the exploration profiles keep it off.** Under `--compare` the two sides now differ, which
+  is [not decided](ADR-057-rule-against-model-comparison.md#the-budget-version-23-the-two-sides-differ-not-decided).
+
 ## Alternatives set aside
 
 - **Ignoring the setting on a model run**: a run whose config says "budget" and has none.
@@ -86,16 +164,21 @@ As built, `interest_covered` is 0 (none, the default), 0.5 or 1, and any share b
 - **Proposing nothing in a year that changes nothing**: the journal would not say whether the year had a budget.
 - **Reading the policy at the year's opening**: the last record would open a thirty-first year that is never run.
 - **Averaging the policy over the year**: more state to carry, and the budget vote sets a year's lines at its start.
+- **Three times only for those a cut harms**, **three times the depth of the cut** or **three times the line's weight**:
+  none is what "a cut counts three times" says.
+- **Playing the ending tick out**: a bankrupt state would still vote a budget and a law.
 
 ## Not settled
 
-- **Debt has no ceiling** (the owner's choice), and the rate is linear in it, so interest compounds quadratically: a
-  deficit before interest held at 0.1 of the starting budget gives about 10 years of budget of debt after 30 years, at 0.2
-  about 1,200. The page already says a run with very high debt is outside what the model can say; nothing stops one. On a
-  longer run it overflows: at 0.2 held, the debt is infinite by year 38, and the journal then holds `Infinity`, which a
-  strict JSON reader rejects. No cap is set, since that would be a limit on the debt.
+- **How often the ending is reached** was measured on that test's settings only (30 years, 100 citizens): at most 4 runs
+  in 200. The rate is linear in the debt, so interest compounds quadratically: a deficit before interest held at 0.1 of
+  the starting budget passes 5 years of budget before year 30. The ceiling also keeps the debt finite, unless it is set
+  very high.
+- **Ensembles.** The readings that compare runs year by year cut to the shortest one (`trajectory.py`), so one early
+  bankruptcy shortens the comparison of all. The test counts a bankrupt run apart, and so does `polity_realism.py`; the
+  other measurement scripts do not ([how a bankrupt run is read](../plan/polity/budget-test.md#how-a-bankrupt-run-is-read)),
+  and since version 23 they run with a budget.
 - **The committed share sets a slope, not a floor.** A society whose five lines start above 0.5 on average and are all cut
   to 0 would spend less than the committed share. The counts see nothing near such cuts.
-- **No diversity measurement yet** (the page's E9), and nothing shows that the vote gives plausible results: that is the
-  test's work, whose rules are still to be written.
-- Who reacts, the screen, the test's rules and the bankruptcy ending: the pull requests that follow.
+- **The reaction to a cut shows nothing visible** in the test (the page's E6): presidents whose term cut more are not
+  visibly re-elected less, with either reaction. Whether a governing party loses members or votes was not read.

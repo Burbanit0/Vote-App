@@ -8,7 +8,7 @@ method-comparison wrapper, and a lightweight winners-only snapshot.
 """
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 
 from api.engine.constants import DEFAULT_ISSUES
@@ -96,8 +96,10 @@ def _apply_blank_contagion(
     num_voters: int,
     seed: int,
 ) -> Dict[str, Any]:
-    """Run the SIS blank-vote contagion model and reduce each voter's
-    `blank_threshold` in place by 0.4x the resulting final blank rate.
+    """Run the SIS blank-vote contagion model and raise each voter's
+    `blank_threshold` in place by 0.4x the resulting final blank rate: a voter
+    casts blank when no candidate reaches the threshold, so a spreading blank
+    vote asks more of the candidates.
 
     Extracted from the identical block duplicated across
     `election_service.py` and 4 workers in `workers.py`
@@ -108,7 +110,7 @@ def _apply_blank_contagion(
     which voters list to mutate (the live electorate, or a `copy.deepcopy`
     of it) — only the identical inner computation moved here.
 
-    Returns `{"final_blank_rate", "beta", "gamma"}` for the one call site
+    Returns `{"final_blank_rate" (a fraction), "beta", "gamma"}` for the one call site
     (`_simulate_pipeline_worker`) that reports these back in its own
     response; other callers can ignore the return value.
     """
@@ -126,12 +128,32 @@ def _apply_blank_contagion(
         network_type=net,
         seed=seed,
     )
-    final_blank_rate = contagion_result.get("final_blank_rate", 0.05)
-    reduction = final_blank_rate * 0.4
+    final_blank_rate = contagion_result["final_blank_rate"] / 100  # the model reports percent
     for v in voters:
-        v["blank_threshold"] = max(0.05, v["blank_threshold"] - reduction)
+        v["blank_threshold"] = min(1.0, v["blank_threshold"] + final_blank_rate * 0.4)
 
     return {"final_blank_rate": final_blank_rate, "beta": beta, "gamma": gamma}
+
+
+def elected_winner(entry: Dict[str, Any]) -> Optional[str]:
+    """A method's winner once the blank rule is applied: None when the rule cancelled it.
+
+    Not `winner_after_rule or winner`: that would name the cancelled candidate again.
+    """
+    return entry.get("winner_after_rule", entry.get("winner"))
+
+
+def _apply_rule_to_entry(
+    entry: Dict[str, Any], blank_pct: float, blank_rule: BlankVoteRule,
+) -> None:
+    """Add the rule's outcome to a method's entry. A cancelled winner was not
+    elected, so the draw by lot that gave it the win is not reported either."""
+    result = apply_blank_rule(winner=entry["winner"], blank_pct=blank_pct, rule=blank_rule)
+    entry["winner_after_rule"] = result["winner"]
+    entry["blank_triggered"] = result["blank_triggered"]
+    if result["winner"] is None:
+        kept = [d for d in entry["lot_draws"] or [] if d["place"] != "winner"]
+        entry["lot_draws"] = kept or None
 
 
 def _run_methods_on_electorate(
@@ -152,6 +174,7 @@ def _run_methods_on_electorate(
         blank_vote=blank_enabled,
         override_utilities=utilities,
         seed=seed,
+        report_draws=True,
     )
     condorcet_winner = result.get("condorcet_winner")
     blank_pct        = result.get("blank_pct") or 0.0
@@ -159,12 +182,9 @@ def _run_methods_on_electorate(
 
     methods_out: Dict[str, Any] = {}
     for method_name, md in methods_data.items():
-        winner = md.get("winner")
-        entry: Dict[str, Any] = {"winner": winner}
+        entry: Dict[str, Any] = {"winner": md.get("winner"), "lot_draws": md.get("lot_draws")}
         if blank_enabled:
-            rule_result = apply_blank_rule(winner=winner, blank_pct=blank_pct, rule=blank_rule)
-            entry["winner_after_rule"] = rule_result.get("winner")
-            entry["blank_triggered"]   = rule_result.get("blank_triggered", False)
+            _apply_rule_to_entry(entry, blank_pct, blank_rule)
         methods_out[method_name] = entry
 
     return {
@@ -210,22 +230,20 @@ def _snapshot_election_winners(
         # a default in another module.
         compute_strategic=False,
         seed=seed,
+        report_draws=True,
     )
     blank_pct = report.get("blank_pct") or 0.0
 
     methods_out: Dict[str, Dict[str, Any]] = {}
     for method, md in report.get("methods", {}).items():
-        winner = md.get("winner")
         entry: Dict[str, Any] = {
-            "winner":     winner,
+            "winner":     md.get("winner"),
             # None when no winner; the copy reported 0.0, so keep that.
             "vote_share": md.get("majority_satisfaction") or 0.0,
+            "lot_draws":  md.get("lot_draws"),
         }
         if blank_enabled:
-            rule_res = apply_blank_rule(
-                winner=winner, blank_pct=blank_pct, rule=blank_rule
-            )
-            entry["winner_after_rule"] = rule_res.get("winner")
+            _apply_rule_to_entry(entry, blank_pct, blank_rule)
         methods_out[method] = entry
 
     return methods_out

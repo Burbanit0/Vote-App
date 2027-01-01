@@ -28,6 +28,8 @@ import { useElection } from '../../../stores/useElectionStore';
 
 import { numericTooltipFormatter } from '@/lib/rechartsFormatters';
 import { colorByName, LAB_PALETTE_PINK } from '@/lib/palette';
+import LotDraws from '../../playground/LotDraws';
+import type { LotDraw } from '../../../lib/lotDraws';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -38,6 +40,7 @@ interface VoterProfile {
 }
 interface ElectionResult {
   winner: string | null;
+  lot_draws?: LotDraw[];
   vote_shares: Record<string, number>;
   actual_turnout?: number;
   voter_profile?: VoterProfile;
@@ -351,6 +354,12 @@ const DemographicTurnoutPanel: React.FC = () => {
             <Badge variant="info" data-testid="turnout-badge">
               {t('demo.turnout')}: {Math.round(data.biased_result.actual_turnout! * 100)}%
             </Badge>
+          </div>
+
+          {/* Either count's winner, when a lot drew it. */}
+          <div className="mb-2 text-xs">
+            <LotDraws draws={data.biased_result.lot_draws} suffix={t('demo.biasedResult')} />
+            <LotDraws draws={data.corrected_result.lot_draws} suffix={t('demo.correctedResult')} />
           </div>
 
           {/* Ideology drift visualisation */}

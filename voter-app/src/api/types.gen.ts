@@ -1597,6 +1597,11 @@ export interface components {
         AbstentionRound: {
             /** Abstention Map */
             abstention_map: components["schemas"]["AbstentionVoter"][];
+            /**
+             * Lot Draws
+             * @description The draws by lot behind winner_fptp; empty when there was none.
+             */
+            lot_draws?: components["schemas"]["LotDraw"][] | null;
             /** Round */
             round: number;
             /** Turnout */
@@ -1789,6 +1794,13 @@ export interface components {
             }[];
             /** Affective Cw */
             affective_cw?: string | null;
+            /**
+             * Affective Lot Draws
+             * @description Per method, the draws by lot behind affective_results.
+             */
+            affective_lot_draws?: {
+                [key: string]: components["schemas"]["LotDraw"][];
+            } | null;
             /** Affective Results */
             affective_results: {
                 [key: string]: unknown;
@@ -1811,6 +1823,13 @@ export interface components {
             pedagogical_note: string;
             /** Sincere Cw */
             sincere_cw?: string | null;
+            /**
+             * Sincere Lot Draws
+             * @description Per method, the draws by lot behind sincere_results.
+             */
+            sincere_lot_draws?: {
+                [key: string]: components["schemas"]["LotDraw"][];
+            } | null;
             /** Sincere Results */
             sincere_results: {
                 [key: string]: unknown;
@@ -2973,6 +2992,11 @@ export interface components {
             information_model: boolean;
             /** Inter Method Agreement */
             inter_method_agreement: number;
+            /**
+             * Lot Draws
+             * @description The draws by lot behind plurality_winner; null when there was none.
+             */
+            lot_draws?: components["schemas"]["LotDraw"][] | null;
             /** Plurality Winner */
             plurality_winner: string | null;
             /** Winner Differs From Base */
@@ -4814,6 +4838,28 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * LotDraw
+         * @description One exact tie a count settled by the seeded lot (engine/utils/tie_lot.py).
+         */
+        LotDraw: {
+            /**
+             * Picked
+             * @description The name the lot drew.
+             */
+            picked: string;
+            /**
+             * Place
+             * @description What the draw gave: the election, or a place in the runoff.
+             * @enum {string}
+             */
+            place: "winner" | "runoff";
+            /**
+             * Tied
+             * @description The names that tied.
+             */
+            tied: string[];
+        };
+        /**
          * MajorityTyrannyRequest
          * @description Tocqueville's tyranny of the majority across decision rules.
          */
@@ -5004,6 +5050,11 @@ export interface components {
              * @description Did the method elect the Condorcet winner?
              */
             condorcet_consistent?: boolean | null;
+            /**
+             * Lot Draws
+             * @description The draws by lot this method's count made. Filled by /simulate, /profile-simulate and /campaign-sensitivity. Null when there was no draw between names: ranked pairs and River report none where the lot only ordered equal duels.
+             */
+            lot_draws?: components["schemas"]["LotDraw"][] | null;
             /**
              * Majority Satisfaction
              * @description Share of voters satisfied (0..1).
@@ -5509,6 +5560,103 @@ export interface components {
             /** Votes */
             votes: components["schemas"]["PolityBiographyEntry"][];
         };
+        /** PolityBudget */
+        PolityBudget: {
+            /** Books */
+            books: components["schemas"]["PolityBudgetBooks"][];
+            /**
+             * Ceiling
+             * @description The debt above which the state is bankrupt, in years of the starting budget.
+             */
+            ceiling?: number | null;
+            ended?: components["schemas"]["PolityEnding"] | null;
+            /**
+             * Lines
+             * @description The budget's issues, taxation first.
+             */
+            lines: number[];
+            /** Votes */
+            votes: components["schemas"]["PolityBudgetVote"][];
+        };
+        /** PolityBudgetBooks */
+        PolityBudgetBooks: {
+            /**
+             * Debt
+             * @description Owed after this year; below 0, savings.
+             */
+            debt: number;
+            /** Interest */
+            interest: number;
+            /**
+             * Levels
+             * @description Each budget line's level (0-1) as the year closed, in the order of `lines`.
+             */
+            levels: number[];
+            /** Revenue */
+            revenue: number;
+            /**
+             * Spending
+             * @description In years of the run's starting budget, as revenue, interest and debt.
+             */
+            spending: number;
+            /** Tick */
+            tick: number;
+            /**
+             * Year
+             * @description The year these books close; 0 for the opening.
+             */
+            year: number;
+        };
+        /** PolityBudgetMove */
+        PolityBudgetMove: {
+            /** After */
+            after: number;
+            /** Before */
+            before: number;
+            /**
+             * Issue
+             * @description 0-indexed issue dimension.
+             */
+            issue: number;
+        };
+        /** PolityBudgetVote */
+        PolityBudgetVote: {
+            /**
+             * Agenda Setter
+             * @enum {string}
+             */
+            agenda_setter: "president" | "government";
+            /**
+             * Blocked
+             * @description The president blocked it: last year's lines carry on.
+             */
+            blocked: boolean;
+            /**
+             * Moves
+             * @description What was proposed; applied only if passed and not blocked.
+             */
+            moves: components["schemas"]["PolityBudgetMove"][];
+            /** No Seats */
+            no_seats: number;
+            /** Overridden */
+            overridden: boolean;
+            /** Passed */
+            passed: boolean;
+            /** Tick */
+            tick: number;
+            /**
+             * Unmet
+             * @description Money of the interest to cover that the lines could not find.
+             */
+            unmet?: number | null;
+            /**
+             * Year
+             * @description The year the budget is for.
+             */
+            year: number;
+            /** Yes Seats */
+            yes_seats: number;
+        };
         /** PolityCensusParties */
         PolityCensusParties: {
             /**
@@ -5584,6 +5732,19 @@ export interface components {
             turnout?: number | null;
             /** Winner */
             winner?: number | null;
+        };
+        /** PolityEnding */
+        PolityEnding: {
+            /** Cause */
+            cause: string;
+            /** Ceiling */
+            ceiling: number;
+            /** Debt */
+            debt: number;
+            /** Tick */
+            tick: number;
+            /** Year */
+            year: number;
         };
         /** PolityFrame */
         PolityFrame: {
@@ -5927,6 +6088,8 @@ export interface components {
         };
         /** PolityRunOverview */
         PolityRunOverview: {
+            /** @description The yearly budget (ADR-053); null for a run without one. */
+            budget?: components["schemas"]["PolityBudget"] | null;
             /**
              * Citizen Parties
              * @description Each census year's party of every citizen.
@@ -5997,6 +6160,11 @@ export interface components {
         };
         /** PolityRunSummary */
         PolityRunSummary: {
+            /**
+             * Ended
+             * @description Why the simulated society ended (bankruptcy); null when it did not.
+             */
+            ended?: string | null;
             /**
              * Engine
              * @description llm or deterministic.

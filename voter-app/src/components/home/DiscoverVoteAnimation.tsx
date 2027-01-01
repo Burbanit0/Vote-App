@@ -16,8 +16,8 @@ import type { Rule } from '../../lib/playgroundVoting';
 // re-appear as an abstract number. Its ballots travel into the survivor's pile and
 // stay there in the eliminated option's colour, with its icon — so the winning
 // pile reads as "our ballots + the ones that came over," which is exactly
-// what a redistribution is. The final frame flags the leading pile so "the biggest
-// pile wins" is shown, not asserted. Honours prefers-reduced-motion (jumps to the
+// what a redistribution is. The final frame flags the winner's pile so the result
+// is shown, not asserted. Honours prefers-reduced-motion (jumps to the
 // final still, nothing in flight).
 
 /** A restaurant: its icon and its colour, which its strokes are counted in. */
@@ -85,9 +85,11 @@ export const FoodIcon: React.FC<{ food: Food }> = ({ food }) => (
 const DiscoverVoteAnimation: React.FC<{
   rule: Rule;
   foods: readonly Food[];
+  /** The engine's winner, drawn by lot on a tie: the pile the last still flags. */
+  winner: number;
   /** Approval only: how many options each voter approves. Sliding it re-counts. */
   approvalK?: number;
-}> = ({ rule, foods, approvalK = 2 }) => {
+}> = ({ rule, foods, winner, approvalK = 2 }) => {
   const { t } = useTranslation();
   const frames = React.useMemo(() => voteFrames(rule, approvalK), [rule, approvalK]);
   const [idx, setIdx] = React.useState(0);
@@ -118,14 +120,8 @@ const DiscoverVoteAnimation: React.FC<{
     return prevFrame.bars.find((b) => b.food === food)?.value ?? 0;
   };
 
-  // The leading pile of the final still — flagged so "the biggest pile wins" is
-  // shown. A tie (e.g. approve-everyone) has no unique lead and stays unflagged.
-  const leadFood = React.useMemo(() => {
-    if (!isLast || frame.kind !== 'tally') return -1;
-    const max = Math.max(...frame.bars.map((b) => b.value));
-    const leaders = frame.bars.filter((b) => b.value === max);
-    return leaders.length === 1 ? leaders[0].food : -1;
-  }, [isLast, frame]);
+  // The winning pile of the final still — flagged so "the winner" is shown.
+  const leadFood = isLast ? winner : -1;
 
   return (
     <div className="mt-3">

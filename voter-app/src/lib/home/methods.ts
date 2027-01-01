@@ -10,7 +10,12 @@ import { TALLY, type RuleId } from './scenario';
 
 const [ALICE, CAROL, BOB] = [0, 1, 2];
 
-export const METHOD_WINNERS: { rule: Rule; winner: number }[] = [
+export const METHOD_WINNERS: {
+  rule: Rule;
+  winner: number;
+  /** Who tied, where the winner was drawn by lot. */
+  tied?: number[];
+}[] = [
   { rule: 'plurality', winner: BOB },
   { rule: 'two_round', winner: ALICE },
   { rule: 'irv', winner: ALICE },
@@ -20,7 +25,7 @@ export const METHOD_WINNERS: { rule: Rule; winner: number }[] = [
   { rule: 'star', winner: CAROL },
   { rule: 'majority_judgment', winner: CAROL },
   { rule: 'cumulative', winner: CAROL },
-  { rule: 'maximin', winner: CAROL },
+  { rule: 'maximin', winner: CAROL, tied: [ALICE, BOB, CAROL] },
   { rule: 'nash', winner: CAROL },
   { rule: 'bucklin', winner: CAROL },
   { rule: 'coombs', winner: CAROL },

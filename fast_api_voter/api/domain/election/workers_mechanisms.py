@@ -741,7 +741,8 @@ def _abstention_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
         total_active = len(active) or 1
         vote_shares = {n: round(fc.get(n, 0) / total_active, 4) for n in cand_names}
 
-        winner_fptp      = _run_round_fptp(active)
+        with tie_lot.recording() as fptp_draws:
+            winner_fptp  = _run_round_fptp(active)
         winner_condorcet = _run_round_condorcet(active)
 
         # Build abstention_map (max 300 voters for performance)
@@ -760,6 +761,7 @@ def _abstention_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]:
             "turnout":        round(len(active) / (len(voters) or 1), 4),
             "vote_shares":    vote_shares,
             "winner_fptp":    winner_fptp,
+            "lot_draws":      fptp_draws,
             "winner_condorcet": winner_condorcet,
             "abstention_map": abs_map,
         })
