@@ -153,10 +153,11 @@
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-98d5f6ff5a",
     "dependabot/pip/fast_api_voter/polity/patch-and-minor-a253a3a5bb",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-bb1a5c1bf1"
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-bb1a5c1bf1",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-eb7db3d9b9"
    ],
    "category": "code",
-   "count": 47,
+   "count": 49,
    "example": {
     "job": "Backend: Tests + Coverage + Security",
     "lines": [
@@ -164,13 +165,13 @@
      "##[error]Process completed with exit code 1."
     ],
     "pr": [
-     1269
+     1379
     ],
-    "sha": "b4e5f59920e05e3cdca81a8ae259b139bc667f3b",
+    "sha": "aa49f68c5dbbb50e4c5d009deac4120e36169dbd",
     "step": "Install production + dev dependencies (from the lockfile)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/51743612002"
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53106112785"
    },
-   "last_seen": "2026-12-25T06:58:48Z",
+   "last_seen": "2027-01-01T07:20:12Z",
    "signature": "code: error: No solution found when resolving dependencies",
    "workflows": [
     "Backend CI",
@@ -193,7 +194,7 @@
     "fix/i18next-27-react-i18next-18"
    ],
    "category": "test-flaky",
-   "count": 23,
+   "count": 22,
    "example": {
     "job": "CI health check",
     "lines": [
@@ -271,7 +272,7 @@
     "polity"
    ],
    "category": "advisory",
-   "count": 17,
+   "count": 16,
    "example": {
     "job": "Dependencies, Containers & Misconfig",
     "lines": [
@@ -426,6 +427,40 @@
   },
   {
    "branches": [
+    "claude/project-thread-3lr4rw",
+    "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-37c2404df4",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
+    "develop",
+    "feat/polity-record",
+    "feat/tie-lot-other-pages",
+    "polity"
+   ],
+   "category": "code",
+   "count": 7,
+   "example": {
+    "job": "Visual regression (screenshots)",
+    "lines": [
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "    Error: expect(page).toHaveScreenshot(expected) failed",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1377
+    ],
+    "sha": "8fe40f18d20c118188ad784df19b4d3d0a31bb37",
+    "step": "Run visual regression tests",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53105852775"
+   },
+   "last_seen": "2027-01-01T07:17:44Z",
+   "signature": "code: Error: expect(page).toHaveScreenshot(expected) failed",
+   "workflows": [
+    "E2E Tests"
+   ]
+  },
+  {
+   "branches": [
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-835cda3e7a",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-b96dc1eafa",
     "dependabot/npm_and_yarn/voter-app/polity/patch-and-minor-cdfb8cfb81",
@@ -448,37 +483,6 @@
    },
    "last_seen": "2026-12-25T06:56:05Z",
    "signature": "code: ##[error]Playwright version mismatch: voter-app/package-lock.json installs @playwright/test@#.#, but this workflow pins mcr.microsoft.com/pl",
-   "workflows": [
-    "E2E Tests"
-   ]
-  },
-  {
-   "branches": [
-    "claude/project-thread-3lr4rw",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-58828e53fa",
-    "develop",
-    "feat/polity-record",
-    "feat/tie-lot-other-pages",
-    "polity"
-   ],
-   "category": "code",
-   "count": 6,
-   "example": {
-    "job": "Visual regression (screenshots)",
-    "lines": [
-     "    Error: expect(page).toHaveScreenshot(expected) failed",
-     "    Error: expect(page).toHaveScreenshot(expected) failed",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1345
-    ],
-    "sha": "6489b44eecef3e6526e8a66b614027f5c67af113",
-    "step": "Run visual regression tests",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/52761489471"
-   },
-   "last_seen": "2026-12-30T13:38:05Z",
-   "signature": "code: Error: expect(page).toHaveScreenshot(expected) failed",
    "workflows": [
     "E2E Tests"
    ]
@@ -516,6 +520,38 @@
   },
   {
    "branches": [
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-03f5b7e829",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-280f2a4efc",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-98d5f6ff5a",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-a253a3a5bb",
+    "dependabot/pip/fast_api_voter/polity/patch-and-minor-eb7db3d9b9"
+   ],
+   "category": "code",
+   "count": 5,
+   "example": {
+    "job": "Code Quality (dead code, duplication & complexity)",
+    "lines": [
+     "ERROR: Cannot install -r requirements-dev.lock.txt (line 3141) and jsonschema-rs==0.66.1 because these package versions have conflicting dependencies.",
+     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1.",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1379
+    ],
+    "sha": "aa49f68c5dbbb50e4c5d009deac4120e36169dbd",
+    "step": "Install backend dependencies (hashed lockfile)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53106112538"
+   },
+   "last_seen": "2027-01-01T07:20:12Z",
+   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and jsonschema-rs==#.# because these package versions have conflicting dependencies.",
+   "workflows": [
+    "Security Audit"
+   ]
+  },
+  {
+   "branches": [
     "feat/polity-bankruptcy-ending",
     "feat/polity-budget-ledger",
     "feat/polity-coalition-agreement",
@@ -544,37 +580,6 @@
    "signature": "code: Checking .claude/skills/voter-ci/SKILL.md",
    "workflows": [
     "Generated Artifacts Contract"
-   ]
-  },
-  {
-   "branches": [
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-03f5b7e829",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-280f2a4efc",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-98d5f6ff5a",
-    "dependabot/pip/fast_api_voter/polity/patch-and-minor-a253a3a5bb"
-   ],
-   "category": "code",
-   "count": 4,
-   "example": {
-    "job": "Code Quality (dead code, duplication & complexity)",
-    "lines": [
-     "ERROR: Cannot install -r requirements-dev.lock.txt (line 2982) and jsonschema-rs==0.64.1 because these package versions have conflicting dependencies.",
-     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1.",
-     "##[error]Process completed with exit code 1."
-    ],
-    "pr": [
-     1217
-    ],
-    "sha": "5f2a8f955015e0fb3b47124a69ad63c7885ce52b",
-    "step": "Install backend dependencies (hashed lockfile)",
-    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/50328897639"
-   },
-   "last_seen": "2026-12-18T15:39:16Z",
-   "signature": "code: ERROR: Cannot install -r requirements-dev.lock.txt (#) and jsonschema-rs==#.# because these package versions have conflicting dependencies.",
-   "workflows": [
-    "Security Audit"
    ]
   },
   {
@@ -1210,6 +1215,32 @@
   },
   {
    "branches": [
+    "dependabot/pip/fast_api_voter/polity/types-pyyaml-6.0.12.20261223"
+   ],
+   "category": "code",
+   "count": 1,
+   "example": {
+    "job": "Playwright E2E (shard 2/2)",
+    "lines": [
+     "    Error: expect(received).toEqual(expected) // deep equality",
+     "    Error: expect(received).toEqual(expected) // deep equality",
+     "##[error]Process completed with exit code 1."
+    ],
+    "pr": [
+     1380
+    ],
+    "sha": "706bd0da56c93695a88cd6eb89ef0daa80022b8e",
+    "step": "Run E2E tests (shard 2/2)",
+    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53106120491"
+   },
+   "last_seen": "2027-01-01T07:20:16Z",
+   "signature": "code: Error: expect(received).toEqual(expected) // deep equality",
+   "workflows": [
+    "E2E Tests"
+   ]
+  },
+  {
+   "branches": [
     "claude/project-thread-3lr4rw"
    ],
    "category": "code",
@@ -1531,11 +1562,11 @@
   }
  ],
  "failures_by_category": {
-  "advisory": 34,
-  "code": 163,
-  "test-flaky": 44
+  "advisory": 33,
+  "code": 168,
+  "test-flaky": 43
  },
- "generated_at": "2027-01-01T01:48:43Z",
+ "generated_at": "2027-01-01T08:14:32Z",
  "grid": {
   "Backend CI": {
    "2026-12-09": {
@@ -1718,7 +1749,7 @@
   },
   "CI Dashboard": {
    "2026-12-02": {
-    "success": 2
+    "success": 1
    },
    "2026-12-03": {
     "success": 4
@@ -1809,13 +1840,10 @@
     "success": 53
    },
    "2027-01-01": {
-    "success": 7
+    "success": 8
    }
   },
   "CI Health Watchdog": {
-   "2026-12-02": {
-    "failure": 1
-   },
    "2026-12-03": {
     "failure": 1
    },
@@ -2110,7 +2138,7 @@
     "success": 41
    },
    "2027-01-01": {
-    "success": 1
+    "success": 8
    }
   },
   "E2E Tests": {
@@ -2334,9 +2362,6 @@
    }
   },
   "Human review attestation": {
-   "2026-12-02": {
-    "skipped": 1
-   },
    "2026-12-03": {
     "skipped": 1
    },
@@ -2427,7 +2452,7 @@
     "success": 5
    },
    "2027-01-01": {
-    "skipped": 1,
+    "skipped": 11,
     "success": 1
    }
   },
@@ -2464,9 +2489,6 @@
    }
   },
   "OpenSSF Scorecard": {
-   "2026-12-02": {
-    "success": 1
-   },
    "2026-12-08": {
     "success": 1
    },
@@ -2713,10 +2735,6 @@
    }
   },
   "polity red alert": {
-   "2026-12-02": {
-    "skipped": 6,
-    "success": 1
-   },
    "2026-12-03": {
     "skipped": 6,
     "success": 3
@@ -2846,7 +2864,7 @@
     "success": 115
    },
    "2027-01-01": {
-    "skipped": 6,
+    "skipped": 48,
     "success": 12
    }
   },
@@ -2898,9 +2916,9 @@
   "CI Dashboard": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2027-01-01T01:40:43Z",
+   "created_at": "2027-01-01T01:48:31Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53070661630"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53071528349"
   },
   "CI Health Watchdog": {
    "branch": "develop",
@@ -2933,9 +2951,9 @@
   "Diff Mutation comment": {
    "branch": "develop",
    "conclusion": "success",
-   "created_at": "2027-01-01T01:20:06Z",
+   "created_at": "2027-01-01T07:20:55Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53068312789"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53106193668"
   },
   "E2E Tests": {
    "branch": "polity",
@@ -2961,9 +2979,9 @@
   "Human review attestation": {
    "branch": "develop",
    "conclusion": "skipped",
-   "created_at": "2027-01-01T01:19:16Z",
+   "created_at": "2027-01-01T07:33:03Z",
    "event": "issue_comment",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53068219377"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53107461558"
   },
   "Mutation Testing": {
    "branch": "polity",
@@ -3009,10 +3027,10 @@
   },
   "polity red alert": {
    "branch": "develop",
-   "conclusion": "success",
-   "created_at": "2027-01-01T01:48:31Z",
+   "conclusion": "skipped",
+   "created_at": "2027-01-01T07:34:32Z",
    "event": "workflow_run",
-   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53071528325"
+   "url": "https://github.com/Burbanit0/Vote-App/actions/runs/53107614297"
   },
   "zizmor online": {
    "branch": "develop",
@@ -3022,11 +3040,10 @@
    "url": "https://github.com/Burbanit0/Vote-App/actions/runs/52535517326"
   }
  },
- "runs": 14527,
+ "runs": 14649,
  "speed": {
   "Backend CI": {
    "daily_p50_s": {
-    "2026-12-02": 9,
     "2026-12-03": 10,
     "2026-12-04": 185.0,
     "2026-12-05": 9,
@@ -3053,12 +3070,12 @@
     "2026-12-29": 453.5,
     "2026-12-30": 467,
     "2026-12-31": 512,
-    "2027-01-01": 615.0
+    "2027-01-01": 547.0
    },
    "p50_s": 410,
-   "p95_s": 611,
+   "p95_s": 616,
    "queue_p50_s": 0,
-   "runs": 599
+   "runs": 604
   },
   "Backend Flaky Test Hunt": {
    "daily_p50_s": {
@@ -3100,7 +3117,6 @@
   },
   "Branch Policy": {
    "daily_p50_s": {
-    "2026-12-02": 10,
     "2026-12-03": 10,
     "2026-12-04": 10,
     "2026-12-05": 11,
@@ -3125,16 +3141,16 @@
     "2026-12-29": 23.5,
     "2026-12-30": 22,
     "2026-12-31": 20.5,
-    "2027-01-01": 18
+    "2027-01-01": 17.5
    },
    "p50_s": 20,
-   "p95_s": 66,
+   "p95_s": 65,
    "queue_p50_s": 0,
-   "runs": 547
+   "runs": 553
   },
   "CI Dashboard": {
    "daily_p50_s": {
-    "2026-12-02": 208.0,
+    "2026-12-02": 202,
     "2026-12-03": 183.5,
     "2026-12-04": 185,
     "2026-12-05": 172.5,
@@ -3164,7 +3180,7 @@
     "2026-12-29": 268,
     "2026-12-30": 293.5,
     "2026-12-31": 288,
-    "2027-01-01": 317
+    "2027-01-01": 303.5
    },
    "p50_s": 210,
    "p95_s": 373,
@@ -3173,7 +3189,6 @@
   },
   "CI Health Watchdog": {
    "daily_p50_s": {
-    "2026-12-02": 12,
     "2026-12-03": 11,
     "2026-12-04": 12,
     "2026-12-05": 17,
@@ -3198,12 +3213,12 @@
     "2026-12-29": 15,
     "2026-12-30": 16,
     "2026-12-31": 15,
-    "2027-01-01": 32
+    "2027-01-01": 20.0
    },
    "p50_s": 15,
    "p95_s": 50,
    "queue_p50_s": 0,
-   "runs": 485
+   "runs": 491
   },
   "Citation Check": {
    "daily_p50_s": {
@@ -3279,7 +3294,6 @@
   },
   "Dependency Review": {
    "daily_p50_s": {
-    "2026-12-02": 10,
     "2026-12-03": 9,
     "2026-12-04": 11,
     "2026-12-05": 9,
@@ -3304,12 +3318,12 @@
     "2026-12-29": 18.0,
     "2026-12-30": 16.0,
     "2026-12-31": 16.5,
-    "2027-01-01": 23
+    "2027-01-01": 17.0
    },
    "p50_s": 15,
    "p95_s": 52,
    "queue_p50_s": 0,
-   "runs": 483
+   "runs": 489
   },
   "Diff Mutation": {
    "daily_p50_s": {
@@ -3332,12 +3346,12 @@
     "2026-12-29": 18.0,
     "2026-12-30": 19,
     "2026-12-31": 23,
-    "2027-01-01": 9
+    "2027-01-01": 22.5
    },
    "p50_s": 15,
    "p95_s": 175,
    "queue_p50_s": 0,
-   "runs": 456
+   "runs": 463
   },
   "Diff Mutation comment": {
    "daily_p50_s": {
@@ -3360,16 +3374,15 @@
     "2026-12-29": 15.0,
     "2026-12-30": 17.0,
     "2026-12-31": 20,
-    "2027-01-01": 15
+    "2027-01-01": 30.0
    },
    "p50_s": 17,
-   "p95_s": 77,
+   "p95_s": 80,
    "queue_p50_s": 0,
-   "runs": 461
+   "runs": 468
   },
   "E2E Tests": {
    "daily_p50_s": {
-    "2026-12-02": 11,
     "2026-12-03": 11,
     "2026-12-04": 603,
     "2026-12-05": 10,
@@ -3396,16 +3409,15 @@
     "2026-12-29": 448,
     "2026-12-30": 440.0,
     "2026-12-31": 442.0,
-    "2027-01-01": 526.0
+    "2027-01-01": 516
    },
    "p50_s": 444,
    "p95_s": 599,
    "queue_p50_s": 0,
-   "runs": 603
+   "runs": 607
   },
   "Frontend CI": {
    "daily_p50_s": {
-    "2026-12-02": 11,
     "2026-12-03": 17,
     "2026-12-04": 10.0,
     "2026-12-05": 14,
@@ -3432,16 +3444,15 @@
     "2026-12-29": 239,
     "2026-12-30": 51.0,
     "2026-12-31": 225.5,
-    "2027-01-01": 152.0
+    "2027-01-01": 42
    },
    "p50_s": 28,
-   "p95_s": 334,
+   "p95_s": 336,
    "queue_p50_s": 0,
-   "runs": 635
+   "runs": 641
   },
   "Generated Artifacts Contract": {
    "daily_p50_s": {
-    "2026-12-02": 9,
     "2026-12-03": 10,
     "2026-12-04": 55.0,
     "2026-12-05": 10,
@@ -3468,16 +3479,15 @@
     "2026-12-29": 104.5,
     "2026-12-30": 96,
     "2026-12-31": 98,
-    "2027-01-01": 92.5
+    "2027-01-01": 49.0
    },
    "p50_s": 93,
-   "p95_s": 166,
+   "p95_s": 164,
    "queue_p50_s": 0,
-   "runs": 651
+   "runs": 656
   },
   "Human review attestation": {
    "daily_p50_s": {
-    "2026-12-02": 21,
     "2026-12-09": 9.5,
     "2026-12-11": 29,
     "2026-12-12": 21.0,
@@ -3497,12 +3507,12 @@
     "2026-12-29": 31.0,
     "2026-12-30": 36.0,
     "2026-12-31": 36.5,
-    "2027-01-01": 19.5
+    "2027-01-01": 31
    },
-   "p50_s": 30,
-   "p95_s": 94,
+   "p50_s": 31,
+   "p95_s": 91,
    "queue_p50_s": 0,
-   "runs": 707
+   "runs": 713
   },
   "Mutation Testing": {
    "daily_p50_s": {
@@ -3524,7 +3534,6 @@
   },
   "OpenSSF Scorecard": {
    "daily_p50_s": {
-    "2026-12-02": 42,
     "2026-12-08": 46,
     "2026-12-11": 41.5,
     "2026-12-16": 50,
@@ -3536,10 +3545,10 @@
     "2026-12-28": 57,
     "2026-12-29": 51
    },
-   "p50_s": 48,
+   "p50_s": 49,
    "p95_s": 57,
    "queue_p50_s": 0,
-   "runs": 14
+   "runs": 13
   },
   "Playwright Image Watch": {
    "daily_p50_s": {
@@ -3553,7 +3562,6 @@
   },
   "Red on base": {
    "daily_p50_s": {
-    "2026-12-02": 30,
     "2026-12-03": 29,
     "2026-12-04": 27,
     "2026-12-05": 25,
@@ -3578,12 +3586,12 @@
     "2026-12-29": 67.0,
     "2026-12-30": 66,
     "2026-12-31": 76.5,
-    "2027-01-01": 66
+    "2027-01-01": 60.5
    },
    "p50_s": 55,
    "p95_s": 149,
    "queue_p50_s": 0,
-   "runs": 476
+   "runs": 482
   },
   "Schemathesis Contract Fuzzing": {
    "daily_p50_s": {
@@ -3636,16 +3644,15 @@
     "2026-12-29": 177.5,
     "2026-12-30": 151.5,
     "2026-12-31": 154,
-    "2027-01-01": 138.5
+    "2027-01-01": 138.0
    },
    "p50_s": 155,
-   "p95_s": 240,
+   "p95_s": 234,
    "queue_p50_s": 0,
-   "runs": 606
+   "runs": 612
   },
   "Workflow Lint": {
    "daily_p50_s": {
-    "2026-12-02": 9,
     "2026-12-03": 11,
     "2026-12-04": 14,
     "2026-12-05": 9,
@@ -3672,16 +3679,15 @@
     "2026-12-29": 16,
     "2026-12-30": 20,
     "2026-12-31": 25,
-    "2027-01-01": 25.0
+    "2027-01-01": 23
    },
    "p50_s": 23,
    "p95_s": 80,
    "queue_p50_s": 0,
-   "runs": 677
+   "runs": 683
   },
   "polity red alert": {
    "daily_p50_s": {
-    "2026-12-02": 27,
     "2026-12-03": 30,
     "2026-12-04": 29.5,
     "2026-12-05": 23,
@@ -3716,7 +3722,7 @@
    "p50_s": 29,
    "p95_s": 64,
    "queue_p50_s": 0,
-   "runs": 1515
+   "runs": 1514
   },
   "zizmor online": {
    "daily_p50_s": {
