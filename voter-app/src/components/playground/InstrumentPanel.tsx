@@ -87,6 +87,12 @@ const InstrumentPanel: React.FC<InstrumentPanelProps> = ({ forceShowRuleUi = fal
   // field under a scorecard, a strategy or a campaign.
   const canAddHere = activeMoment === 'electorate';
 
+  // On one axis the parties are drawn on it: a move must not write a y no one sees.
+  const moveParty = React.useCallback(
+    (index: number, x: number, y: number) => moveCandidate(index, x, dims === 1 ? 0 : y),
+    [moveCandidate, dims]
+  );
+
   // While the rate loads, the same words with dots for the number. The readout is monospace, so
   // it keeps its width and wraps the same before and after: the shorter `· · ·` it replaced fitted
   // on one line on a phone, and the rate arriving wrapped it onto a second one, pushing the map a
@@ -281,7 +287,7 @@ const InstrumentPanel: React.FC<InstrumentPanelProps> = ({ forceShowRuleUi = fal
                 result={assemblyResult}
                 loading={assemblyLoading}
                 nominalSeats={assembly.seats}
-                onMoveParty={moveCandidate}
+                onMoveParty={moveParty}
               />
               <Collapsible
                 title={t('instrument.democracyTitle')}

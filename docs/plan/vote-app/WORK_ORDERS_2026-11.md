@@ -344,9 +344,11 @@ change.
   `/profile-simulate`. They draw 24 and 120 electorates of up to 1000 voters each, too many
   points to send in a request. Open there: they are statistics about the generator, and their
   generator is not the client's, so a scorecard can disagree with the hemicycle beside it.
-  Computing them in the browser would close that.
+  Computing them in the browser would close that. On one axis the scorecard is also still in two
+  dimensions, while the hemicycle is on the line.
 - Still differs in Assembly mode, as before this change: the map and its text summary count every
   voter, the assembly only those who turned out.
+- On one axis the assembly's mirror names everyone "conservative": its four regions need two axes.
 - Not decided: `/election/simulate` (the Playground's full results). It builds voters from issue
   positions, not map points, so sending the map changes its utility model.
 - No client electorate to send: the Lab fiches and the Socket.IO Monte-Carlo.
