@@ -210,11 +210,13 @@ const LN=LD;
 /* ── the run and its state, replayed from the journal ── */
 let lawsNew=true;let run,byTick,totals,lastTick,legit,shifts,S,marks,terms,HEMI;
 const home=e=>e[1]===T.candidacy_declared&&e[3]?'rupture':mech[e[1]];
-function load(data){run=data;types=run.types;mech=run.mech;T=Object.fromEntries(types.map((t,i)=>[t,i]));N=run.n;R=run.rules;NEED=Math.ceil(R.signatureShare*N-1e-9);HEMI=layHemi(R.assemblySeats);lastTick=run.lastTick;byTick=Array.from({length:lastTick+1},()=>[]);totals={};legit=[];shifts=[];marks=[];terms=[];
+function load(data){run=data;types=run.types;mech=run.mech;T=Object.fromEntries(types.map((t,i)=>[t,i]));N=run.n;R=run.rules;HEMI=layHemi(R.assemblySeats);lastTick=run.lastTick;byTick=Array.from({length:lastTick+1},()=>[]);totals={};legit=[];shifts=[];marks=[];terms=[];
  for(const e of run.ev){byTick[e[0]].push(e);totals[home(e)]=1;if(e[1]===T.legitimacy_updated)legit[e[0]]=e[3];if(e[1]===T.opinion_dynamics_step)shifts[e[0]]=e[3];
   if([T.elected,T.confidence_vote_result,T.recalled,T.legislative_result].includes(e[1]))marks.push(e);if(e[1]===T.elected){if(terms.length)terms.at(-1)[1]??=e[0];terms.push([e[0]])}if(e[1]===T.recalled&&terms.length)terms.at(-1)[1]=e[0];if((e[1]===T.election_no_winner||e[1]===T.election_invalidated)&&terms.length)terms.at(-1)[1]??=e[0]}
  PN=Math.max(1,R.parties,...marks.filter(e=>e[1]===T.legislative_result).map(e=>e[3].length))}
 const fresh=()=>({L:null,pres:-1,emo:[0,0,0],eng:[0,0],seats:Array(PN).fill(0),coal:[],chamber:[],laws:0,sig:0,open:false,vote:null,shift:0,cand:0,rup:0,scandals:[],acts:[0,0,0,0,0],woke:new Set(),reacted:new Set(),elected:false,recalled:false,done:false,passed:false,bl:{}});
+/* the rules in force at the tick on screen: the run's founding ones, with every amendment up to it laid over them */
+function inForce(){R=Object.assign({},run.rules,...run.amended.filter(([at])=>at<=tick).map(([,rule,v])=>({[rule]:v})));NEED=Math.ceil(R.signatureShare*N-1e-9)}
 function newTick(){if(S.done){S.cand=S.rup=0;S.done=false}S.acts=[0,0,0,0,0];S.woke=new Set();S.reacted=new Set();S.vote=null;S.elected=S.recalled=S.passed=false;Object.keys(G).forEach(m=>dirty.add(m))}
 function apply(e){const[t,ty,c,x]=e,shut=()=>{S.sig=0;S.open=false;dirty.add('petitions')};dirty.add(home(e));if(e[6]){S.bl[e[6]]=(S.bl[e[6]]||0)+1;lawsNew=true}switch(types[ty]){
  case'elected':S.pres=c;S.elected=S.done=true;shut();break;case'recalled':S.pres=-1;S.recalled=true;S.elected=false;dirty.add('presidential');shut();break;
@@ -271,7 +273,7 @@ const UP={
  candidacy:q=>strokes(q('.t'),S.cand,20),rupture:q=>strokes(q('.t'),S.rup,20),legislation:q=>strokes(q('.t'),S.laws,50),
  presidential:(q,_,w)=>{at(q('.p'),{opacity:S.pres<0?0:1});at(q('.r'),{'stroke-dasharray':S.pres<0?'3 4':'none'});stamp(w.querySelector('.stp'),S.elected?'ELECTED':'')},
  legislative:(q,a)=>{let k=0;const c=a('circle');S.seats.forEach((n,p)=>{for(let i=0;i<n&&k<c.length;i++)c[k++].setAttribute('fill',PARTY[p%5])});while(k<c.length)c[k++].setAttribute('fill','var(--line)')},
- coalition:(q,a)=>{let x=0;a('.b').forEach((r,p)=>{const w=S.coal.includes(p)?(S.seats[p]||0)*120/R.assemblySeats:0;at(r,{x});r.style.width=w+'px';r.style.x=x+'px';x+=w})},
+ coalition:(q,a)=>{let x=0;a('.b').forEach((r,p)=>{const w=S.coal.includes(p)?(S.seats[p]||0)*120/sum(S.seats):0;at(r,{x});r.style.width=w+'px';r.style.x=x+'px';x+=w})},
  petitions:(q,_,w)=>{const v=S.vote,k=v?v[0]/v[1]*120:Math.min(1,S.sig/NEED)*120;q('.a').style.width=(v?k-1:k)+'px';q('.a').setAttribute('fill',v?'var(--green)':'var(--orange)');q('.z').style.width=(v?119-k:0)+'px';q('.z').style.x=(v?k+1:120)+'px';at(q('.k'),{opacity:v?1:0});stamp(w.querySelector('.stp'),v?v[2]?'RETAINED':'RECALLED':'')},
  chamber:(q,a,w)=>{const key=S.chamber.join();if(w._k===key)return;w._k=key;a('rect').forEach((r,i)=>{r.setAttribute('fill',S.chamber.length?'var(--green)':'var(--wash)');if(S.chamber.length&&!still)r.animate([{opacity:.12},{opacity:1}],{duration:420,delay:i*45,fill:'backwards',easing:'ease-out'})})},
  opinion:(q,a)=>a('.b').forEach((r,i)=>{const t=tick-19+i,v=t===tick?S.shift:shifts[t]||0,h=clamp(v/.4)*32;r.style.height=h+'px';r.style.y=34-h+'px';r.setAttribute('opacity',t===tick?1:.4)}),
@@ -298,10 +300,10 @@ function wire(){if(document.body.classList.contains('flow')){flow?.size();strip(
   h+=`${!tall&&lab&&!via.length?`<path class="case" d="M${A[0]+24} ${A[1]}H${E[0]-24}"/>`:''}<path pathLength="1" id="l-${a}-${b}" d="${d}"/><polygon id="a-${a}-${b}" points="${T} ${K[0]-uy*5},${K[1]+ux*5} ${K[0]+uy*5},${K[1]-ux*5}"/>`;
   if(lab){const sg=seg<0?0:seg,u=P[sg],v=P[sg+1],x=u[0]+(v[0]-u[0])*at0,y=u[1]+(v[1]-u[1])*at0,vert=Math.abs(u[0]-v[0])<1;top+=tall?`<text id="t-${a}-${b}" x="${x-10}" y="${y+4}" text-anchor="end">${lab}</text>`:`<text id="t-${a}-${b}" x="${x}" y="${vert?y+4:y-8}" text-anchor="middle">${lab}</text>`}}
  $('wires').innerHTML=h+top;for(const[a,b]of LN){const e=$(`l-${a}-${b}`);e.removeAttribute('pathLength');const n=e.getTotalLength(),N=96,o=rep2(N,i=>{const p=e.getPointAtLength(n*i/(N-1));return[p.x,p.y]});o.len=n;e.setAttribute('pathLength',1);paths[a+'>'+b]=o;const r=[...o].reverse();r.len=n;paths[b+'>'+a]=r}
- light();const s=$('lg'),w=s.clientWidth,hh=s.clientHeight;lgw=w;lgh=hh;s.setAttribute('viewBox',`0 0 ${w} ${hh}`);s.querySelector('.fl').setAttribute('d',`M0 ${ly(R.floor)}H${w}`);curve();strip();resolve()}
+ light();const s=$('lg'),w=s.clientWidth,hh=s.clientHeight;lgw=w;lgh=hh;s.setAttribute('viewBox',`0 0 ${w} ${hh}`);curve();strip();resolve()}
 const rep2=(n,f)=>Array.from({length:n},(_,i)=>f(i));
 let lgw=1,lgh=1,Lv=0;const ly=v=>lgh-3-v*(lgh-8);
-function curve(){const n=lgw<260?40:Math.max(1,lastTick),f=Math.max(0,tick-n),X=t=>(t-f)/n*(lgw-6);let d='',x0=null;for(let t=f;t<tick;t++)if(legit[t]!==undefined){const x=X(t);d+=(d?'L':'M')+x.toFixed(1)+' '+ly(legit[t]).toFixed(1);x0??=x}const x=X(tick),y=ly(Lv);d+=(d?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);const s=$('lg');s.querySelector('.ln').setAttribute('d',d);s.querySelector('.ar').setAttribute('d',d+`L${x} ${lgh}L${x0??x} ${lgh}Z`);at(s.querySelector('.pt'),{cx:x,cy:y})}
+function curve(){const n=lgw<260?40:Math.max(1,lastTick),f=Math.max(0,tick-n),X=t=>(t-f)/n*(lgw-6);let d='',x0=null;for(let t=f;t<tick;t++)if(legit[t]!==undefined){const x=X(t);d+=(d?'L':'M')+x.toFixed(1)+' '+ly(legit[t]).toFixed(1);x0??=x}const x=X(tick),y=ly(Lv);d+=(d?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);const s=$('lg');s.querySelector('.fl').setAttribute('d',`M0 ${ly(R.floor)}H${lgw}`);s.querySelector('.ln').setAttribute('d',d);s.querySelector('.ar').setAttribute('d',d+`L${x} ${lgh}L${x0??x} ${lgh}Z`);at(s.querySelector('.pt'),{cx:x,cy:y})}
 
 /* ── what travels: a dot is one citizen's recorded event, a pulse is one about the whole society ── */
 let movers=[],C={};const cx=$('dots').getContext('2d');
@@ -336,10 +338,10 @@ function fly(dt){if(flow){movers=[];return}cx.setTransform(dpr,0,0,dpr,0,0);cx.c
 const SP=[.3,1,3,10];let tick=0,ph=0,phT=0,list=[],emitted=0,playing=false,one=false,sp0=1,shown='';
 const dur=n=>flow?flow.dur(ph,n):n?.85+Math.sqrt(n)*.27:.1,hn=(e,t)=>e[1]===T[t];
 function enter(){list=byTick[tick].filter(e=>e[4]===ph+1);emitted=0;phT=0;say();mark();$('rail').children[ph].append(bar)}
-function seek(t,p=0){tick=clamp(t,0,lastTick);ph=p;S=fresh();lawsNew=true;movers=[];$('log').replaceChildren();let cur=0;for(const e of run.ev){if(e[0]>tick||(e[0]===tick&&e[4]>p))break;if(e[0]!==cur){newTick();cur=e[0]}apply(e);if(e[0]===tick&&e[5]&&!quiet(e))log(e,1)}if(cur!==tick)newTick();Lv=S.L??0;Object.keys(G).forEach(m=>dirty.add(m));flush();clock();enter();curve()}
+function seek(t,p=0){tick=clamp(t,0,lastTick);inForce();ph=p;S=fresh();lawsNew=true;movers=[];$('log').replaceChildren();let cur=0;for(const e of run.ev){if(e[0]>tick||(e[0]===tick&&e[4]>p))break;if(e[0]!==cur){newTick();cur=e[0]}apply(e);if(e[0]===tick&&e[5]&&!quiet(e))log(e,1)}if(cur!==tick)newTick();Lv=S.L??0;Object.keys(G).forEach(m=>dirty.add(m));flush();clock();enter();curve()}
 function advance(dt){phT+=dt*SP[sp0];const d=dur(list.length),n=Math.min(list.length,Math.ceil(phT/(d*.7)*list.length)),was=emitted;while(emitted<n)act(list[emitted++]);if(emitted!==was)say();
  if(phT>=d){while(emitted<list.length)act(list[emitted++]);if(one&&list.length){one=false;say();return pause()}next()}}
-function next(){if(++ph>=NPH){if(tick>=lastTick){ph=NPH-1;return pause()}ph=0;tick++;newTick();$('log').replaceChildren();clock()}enter()}
+function next(){if(++ph>=NPH){if(tick>=lastTick){ph=NPH-1;return pause()}ph=0;tick++;inForce();newTick();$('log').replaceChildren();clock()}enter()}
 const IP='<svg class="ic" viewBox="0 0 16 16"><path d="M3 1.5l11 6.5-11 6.5z"/></svg>',IS='<svg class="ic" viewBox="0 0 16 16"><path d="M3 2h3.6v12H3zM9.4 2H13v12H9.4z"/></svg>';
 function pause(){playing=false;$('go').innerHTML=IP;$('go').setAttribute('aria-label','Play')}
 function play(){if(tick>=lastTick&&ph>=NPH-1)seek(0);playing=true;$('go').innerHTML=IS;$('go').setAttribute('aria-label','Pause')}
@@ -408,7 +410,7 @@ $('log').onclick=e=>{const b=e.target.closest('[data-law]');if(b)openLaw(+b.data
 /* ── the Flow view (flow.js) ── */
 function show(on,keep=true){document.body.classList.toggle('flow',on);$('view').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='3')===on));$('view').firstElementChild.style.transform=`translateX(${on?0:100}%)`;if(keep)try{localStorage.setItem('atlas-view',on?3:2)}catch{}movers=[];
  if(!on){flow?.destroy();flow=null;wire();return}if(flow)return;
- flow=makeFlow({run:()=>run,tick:()=>tick,clock:()=>[ph,clamp(phT/dur(list.length))],playing:()=>playing,still,check:AT.accountability-1,cit:()=>cit,pick:i=>choose(i===cit?null:i),colours:()=>C,events:()=>byTick[tick].map(e=>[run.types[e[1]],e[3],e[4]])},$('board'));wire();mark();wkey=''}
+ flow=makeFlow({run:()=>run,tick:()=>tick,clock:()=>[ph,clamp(phT/dur(list.length))],playing:()=>playing,still,check:AT.accountability-1,rules:()=>R,cit:()=>cit,pick:i=>choose(i===cit?null:i),colours:()=>C,events:()=>byTick[tick].map(e=>[run.types[e[1]],e[3],e[4]])},$('board'));wire();mark();wkey=''}
 $('view').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v==='3')};
 /* ── why: what the journal holds of each decision. What it does not hold is said so, never worked out. ── */
 let wr=null;function whyRun(){if(wr?.run===run)return wr;const E=Object.fromEntries(run.elections.map(e=>[e.t,e])),acts={};for(const t in run.acts)acts[t]=new Map(run.acts[t].map(a=>[a[0],a]));
@@ -422,7 +424,7 @@ const card=(c,q,a,body)=>`<section class="cd" style="--c:${c}"><h3>${q}</h3><div
 const S1=(n,a,b)=>`${n} ${n===1?a:b||a+'s'}`,colourOfParty=p=>p===null||p===undefined?'var(--ink)':PARTY[p%PARTY.length],unrec=t=>`<p class="m">${t}</p>`;
 /* the bills that moved this quarter, those under way the longest first */
 function lawCards(){return run.bills.map(b=>[b,b.st.filter(x=>x[0]===tick),b.st.findIndex(x=>x[0]===tick)]).filter(x=>x[1].length).sort((a,b)=>b[2]-a[2]).map(([b,s])=>{const v=s.find(x=>x[1]==='voted');if(!v)return'';const r=s.find(x=>x[1]==='reviewed'),en=s.some(x=>x[1]==='enacted'),bk=s.some(x=>x[1]==='blocked'),[,,reading,yes,no,yesP,deal,seats,passed]=v,c=en?'var(--green)':bk||!passed?'var(--red)':'var(--orange)';
- return card(c,`Bill ${b.id}: ${ttl(b)}`,en?'Becomes law':bk?'Blocked by the president':!passed?'Rejected':r?.[4]?'Sent back':'Passes the assembly',`<p>${reading===2?'Second vote. ':''}${yes} seats for, ${no} against; more than ${Math.floor(R.assemblySeats*R.majority)} were needed.</p><p class="m">${seats.map((n,p)=>n?`Party ${p} (${n}): ${yesP.includes(p)?deal.includes(p)?'yes, only because of the coalition deal':'yes':'no'}.`:'').filter(Boolean).join('<br>')}<br>The journal does not record why each party voted so.</p>${r?`<p>Citizen chamber: ${r[2]} for, ${r[3]} against. ${r[4]?`More against than for, so it waits ${S1(r[5]-r[0],'quarter')} and is voted on again.`:'Not more against than for, so it goes through.'}</p>`:''}<div class="lk"><button data-law="${b.id}">What the bill changes</button></div>`)}).join('')}
+ return card(c,`Bill ${b.id}: ${ttl(b)}`,en?'Becomes law':bk?'Blocked by the president':!passed?'Rejected':r?.[4]?'Sent back':'Passes the assembly',`<p>${reading===2?'Second vote. ':''}${yes} seats for, ${no} against; more than ${Math.floor(sum(seats)*R.majority)} were needed.</p><p class="m">${seats.map((n,p)=>n?`Party ${p} (${n}): ${yesP.includes(p)?deal.includes(p)?'yes, only because of the coalition deal':'yes':'no'}.`:'').filter(Boolean).join('<br>')}<br>The journal does not record why each party voted so.</p>${r?`<p>Citizen chamber: ${r[2]} for, ${r[3]} against. ${r[4]?`More against than for, so it waits ${S1(r[5]-r[0],'quarter')} and is voted on again.`:'Not more against than for, so it goes through.'}</p>`:''}<div class="lk"><button data-law="${b.id}">What the bill changes</button></div>`)}).join('')}
 function ballots(E){const n={};for(const v of Object.values(E.votes))n[v]=(n[v]||0)+1;return Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([c,k])=>`${c<0?'blank':'no. '+c} ${k}`).join(', ')}
 function whyPanel(){if(!flow)return;const k=[run.key,tick,cit,ph>=AT.election].join();if(k===wkey)return;wkey=k;const w=whyRun(),q=w.t(tick),E=w.e(tick),hd=$('why').querySelector('.hd'),C=$('cards'),model=run.modelMechanics.includes('pressure');let h='';
  const c=cit===null?null:w.c(tick,cit);

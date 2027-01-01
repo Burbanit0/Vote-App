@@ -100,13 +100,13 @@ const along = (pts, f) => {
 };
 
 /* api: run(), tick(), clock() = [phase, progress in it], playing(), still, check = the accountability phase's place,
-   cit() = the followed citizen, pick(i), colours(), events() = what was journaled this quarter, as [type, value, phase]. */
+   rules() = the ones in force this quarter, cit() = the followed citizen, pick(i), colours(), events() = what was journaled this quarter, as [type, value, phase]. */
 window.makeFlow = (api, host) => {
   let built = '', painted = '', walking = false, q = null, L = null, T = STR.en, shown = [];
 
   /* who ended where, as the journal tells it */
   function quarter() {
-    const run = api.run(), t = api.tick(), row = run.ticks[t], R = run.rules, N = run.n, h = row.h;
+    const run = api.run(), t = api.tick(), row = run.ticks[t], R = api.rules(), N = run.n, h = row.h;
     const acts = (run.acts[t] || []), need = Math.ceil(R.signatureShare * N - 1e-9);
     const woke = new Set(acts.map((a) => a[0])), ids = (test) => acts.filter(test).map((a) => a[0]);
     /* [citizen, the engine's act, where it led (0 put up with it, 1 signed, 2 started the petition, 3 street), why not] */

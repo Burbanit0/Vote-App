@@ -591,7 +591,7 @@ def _census(snapshots: Sequence[Mapping[str, Any]], population: int) -> list[lis
 
 
 def _rules(config: Mapping[str, Any]) -> dict[str, Any]:
-    """The settings the page's forks compare against, from the run's own config."""
+    """The settings the page's forks compare against, as the run's own config founded them (_amended: what changed)."""
     run, institutions, petition, legitimacy, legislation, chamber = (
         config.get(section) or {}
         for section in ("run", "institutions", "petition", "legitimacy", "legislation", "sortition_chamber")
@@ -614,6 +614,20 @@ def _rules(config: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+_AMENDABLE_RULES = {"petition.signature_threshold": "signatureShare", "legitimacy.recall_floor": "floor"}
+"""The constitution's articles (config.ARTICLES) among the settings of `_rules`. Not the assembly's size: an amendment
+to it holds from the next election on, so the page counts the sitting assembly's seats instead."""
+
+
+def _amended(events: Sequence[Event]) -> list[list[Any]]:
+    """[tick, setting, value] for each amendment of one of the page's settings, in force from that tick on."""
+    return [
+        [e["tick"], _AMENDABLE_RULES[e["payload"]["article"]], e["payload"]["new"]]
+        for e in events
+        if e["event_type"] == "constitution_amended" and e["payload"]["article"] in _AMENDABLE_RULES
+    ]
+
+
 def flow_run(run_dir: Path, lanes: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """Everything the Flow page draws of one run. A run still being written is read up to its last whole line."""
     view = RunView.load(run_dir)
@@ -634,6 +648,7 @@ def flow_run(run_dir: Path, lanes: Sequence[Mapping[str, Any]]) -> dict[str, Any
         "model": llm.get("model") if llm.get("enabled") else None,
         "ended": {"year": ended["year"], "cause": ended["cause"]} if ended else None,
         "rules": _rules(config),
+        "amended": _amended(view.events),
         "types": types,
         "mech": [mechanics.get(name, "") for name in types],
         "modelMechanics": sorted(model),

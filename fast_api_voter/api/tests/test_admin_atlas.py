@@ -172,6 +172,21 @@ def test_a_floor_vote_leaves_the_petition_open_and_a_model_s_reasons_ride_along(
     assert run["elections"][-1]["win"] == -1 and run["elections"][-1]["votes"] is None
 
 
+def test_an_amended_threshold_is_listed_from_its_tick_and_the_founding_one_stays(tmp_path: Path) -> None:
+    def amended(tick: int, article: str, old: float, new: float) -> dict[str, Any]:
+        return _event(tick, "constitution_amended", None, article=article, old=old, new=new, version=tick, source="vote")
+
+    run = flow_run(_write_run(tmp_path, [
+        *_president(),
+        amended(1, "petition.signature_threshold", 0.25, 0.15),
+        amended(1, "institutions.assembly_seats", 100, 40),  # holds from the next election: not one of these
+        amended(2, "legitimacy.recall_floor", 0.2, 0.3),
+    ]), _lanes())
+
+    assert run["amended"] == [[1, "signatureShare", 0.15], [2, "floor", 0.3]]
+    assert run["rules"]["signatureShare"] == 0.25 and run["rules"]["floor"] == 0.2
+
+
 def test_an_entry_that_names_nobody_changes_nothing(tmp_path: Path) -> None:
     run = flow_run(_write_run(tmp_path, [
         *_president(),

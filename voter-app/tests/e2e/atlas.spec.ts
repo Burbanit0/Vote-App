@@ -51,6 +51,11 @@ function writeRun(dir: string) {
   // Quarter 1: the petition expires. Quarter 2: a confidence vote removes the
   // president. Quarter 3: nobody in office.
   const expired = { signatures: 3, signed_ratio: 0.006 };
+  // The same quarter, the constitution is amended: fewer signatures, a higher floor.
+  const amend = (article: string, old: number, value: number) =>
+    add(1, 'constitution_amended', null, { article, old, new: value, version: 1, source: 'vote' });
+  amend('petition.signature_threshold', 0.25, 0.15);
+  amend('legitimacy.recall_floor', 0.2, 0.3);
   add(1, 'petition_expired', 0, expired);
   add(2, 'confidence_vote_triggered', 0, { office: 'president' });
   add(2, 'confidence_vote_result', 0, { keep: 100, ballots: 300, retained: false });
@@ -60,7 +65,10 @@ function writeRun(dir: string) {
   writeFileSync(join(dir, 'events.jsonl'), events.map((e) => JSON.stringify(e) + '\n').join(''));
   writeFileSync(
     join(dir, 'config.json'),
-    JSON.stringify({ run: { seed: 1, population_size: N, ticks_per_year: 4, duration_years: 1 } })
+    JSON.stringify({
+      run: { seed: 1, population_size: N, ticks_per_year: 4, duration_years: 1 },
+      legitimacy: { recall_floor: 0.2, floor_calls_vote: true },
+    })
   );
   writeFileSync(
     join(dir, 'snapshots.jsonl'),
@@ -155,8 +163,13 @@ test.describe('reduced motion', () => {
     expect(errors).toEqual([]);
   });
 
-  test('an expiry, a removal, then no president', async ({ page }) => {
-    const errors = await open(page, 1);
+  test('an expiry under amended rules, a removal, then no president', async ({ page }) => {
+    const errors = await open(page, 0);
+    const force = page.getByTestId('flow-q').nth(3);
+    await expect(force).toContainText('125 needed, or legitimacy under 0.20');
+    // The rules in force at the quarter on screen, not the ones the run started with.
+    await page.goto(`${atlas}?run=${run}&tick=1`);
+    await expect(force).toContainText('75 needed, or legitimacy under 0.30');
     // The signatures the petition held when it expired are still shown.
     await expect(page.getByTestId('flow-count')).toHaveText(['499', '0', '0', '3', 'None']);
     await page.goto(`${atlas}?run=${run}&tick=2`);
