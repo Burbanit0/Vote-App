@@ -37,6 +37,7 @@ const StrategyMoment: React.FC = () => {
     youPos,
     setYouPos,
     prefSource,
+    guessOpen,
   } = usePlaygroundCtx();
 
   const strat =
@@ -343,7 +344,7 @@ const StrategyMoment: React.FC = () => {
           panels (nothing mounts at first paint); once open it judges every method for the position
           you drag the diamond to, or set with the sliders. The same state the Lab's sincerity fiche
           reads. ── */}
-      {mode === 'leader' && isSpatialSource(prefSource) && (
+      {mode === 'leader' && isSpatialSource(prefSource) && !guessOpen && (
         <Collapsible
           title={t('strategy.youTitle')}
           subtitle={t('strategy.youSubtitle')}

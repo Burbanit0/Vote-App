@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { useStoreCtx } from '../PlaygroundController';
+import { useStoreCtx, useJourneyCtx } from '../PlaygroundController';
 import { Field, selectCls } from '../playgroundFields';
 import Collapsible from '../Collapsible';
 import ScenarioInfo from '../ScenarioInfo';
@@ -50,6 +50,8 @@ const ElectorateMoment: React.FC = () => {
     composed,
     electorate,
   } = useStoreCtx();
+  // A preset's tooltip and popover say who wins it: not while a story's question is open.
+  const { guessOpen } = useJourneyCtx();
   const pointWord = mode === 'leader' ? t('common.candidates') : t('common.parties');
   const param = SOURCE_PARAM[prefSource];
 
@@ -78,11 +80,15 @@ const ElectorateMoment: React.FC = () => {
                         className={cn(
                           'flex-1 rounded-md border border-border bg-background px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground'
                         )}
-                        title={t(`presets.${p.id}.desc`, { defaultValue: p.description })}
+                        title={
+                          guessOpen
+                            ? undefined
+                            : t(`presets.${p.id}.desc`, { defaultValue: p.description })
+                        }
                       >
                         {t(`presets.${p.id}.label`, { defaultValue: p.label })}
                       </button>
-                      <ScenarioInfo scenario={p.id} />
+                      {!guessOpen && <ScenarioInfo scenario={p.id} />}
                     </div>
                   ))}
               </div>
