@@ -7,9 +7,11 @@ on the same electorate.
 
 > Full theory reference: [THEORY.md](THEORY.md) · User guide: [GUIDE_UTILISATEUR.md](GUIDE_UTILISATEUR.md) · Project status: [docs/STATUS.md](docs/STATUS.md) · Architecture, diagrams and glossary: [docs/overview/](docs/overview/README.md)
 
-> **No hosted instance.** This is a personal, public-source research project, not a
-> deployed product — there's no live demo URL. See **Quick Start** below to run it
-> yourself; **Deploy** documents how you could self-host a copy.
+> **Live demo:** <https://burbanit0.github.io/Vote-App/> — a static build of the latest
+> release, with the voting engine running in your browser, so it can lag behind the
+> code here. This is a personal, public-source research project, not a product. See
+> **Quick Start** below to run it yourself; **Deploy** documents how you could
+> self-host a copy.
 
 ---
 
@@ -28,7 +30,7 @@ complete election and watch it through several lenses at once:
   (spoiler effect, monotonicity failure, later-no-harm, blank-vote regimes…)
 - Study strategic voting, blank-vote contagion, campaign trajectories, valence, and
   real-election backtests (France 2002, USA 1992, Germany 2021…) as analytical panels
-- **Vote yourself** in a real 41-voter election under 5 ballot languages at
+- **Vote yourself** in a 41-voter election under 5 ballot languages at
   `/a-vous-de-jouer`
 
 The **Laboratoire** (`/laboratoire`) gathers 63 fiches of deeper, on-demand content
@@ -42,12 +44,12 @@ explore in depth.
 
 | Layer | Technology |
 |---|---|
-| Backend | FastAPI (uvicorn) — **stateless**, no SQL DB, no auth · Redis (compute cache only) |
+| Backend | FastAPI (uvicorn) — **stateless**, no SQL DB, no auth · Redis (optional: compute cache, rate-limit counters) |
 | WebSockets | python-socketio (ASGI, Monte Carlo streaming) |
 | Frontend | React 19 · TypeScript · React Router v8 · Vite |
 | Data/State | TanStack Query + openapi-fetch (typed) · Zustand stores |
 | UI | Tailwind v4 + shadcn/ui (hand-written primitives in `src/components/ui/`) |
-| Charts | SVG-native (playground) · Recharts · D3 (Voronoi, hexbin) |
+| Charts | SVG-native (playground) · Recharts · D3 (Voronoi, globe) |
 | i18n | i18next (FR / EN toggle, persisted, lazy-loaded) |
 | PWA | vite-plugin-pwa · Workbox (offline, installable) |
 | Tests | Vitest (unit) · Playwright (E2E + axe-core a11y) |
@@ -69,7 +71,7 @@ npm run dev     # backend (uvicorn :4434) + frontend (Vite :3000), colour-prefix
 database — so this is the full experience. Ctrl+C once stops both. Run a single side
 with `npm run dev:backend` or `npm run dev:frontend`.
 
-**Prerequisites:** [Node.js](https://nodejs.org/) 24+ and
+**Prerequisites:** [Node.js](https://nodejs.org/) 24.15+ and
 [Python](https://www.python.org/) 3.14+. [Docker](https://www.docker.com/) only if you
 want the containerised stack below.
 
@@ -79,7 +81,7 @@ want the containerised stack below.
 git clone https://github.com/Burbanit0/Vote-App.git
 cd Vote-App
 cp fast_api_voter/.env.example fast_api_voter/.env   # defaults work locally
-cd fast_api_voter && docker-compose up --build       # FastAPI :4434 · Redis :6379 (cache only)
+cd fast_api_voter && docker-compose up --build       # FastAPI :4434 · Redis :6379
 cd ../voter-app && npm install && npm start           # Vite → :3000
 ```
 
@@ -103,8 +105,8 @@ fly deploy               # builds the Dockerfile and ships it
 
 No env vars are required. The container scales to zero when idle (free allowance);
 set `min_machines_running = 1` in `fly.toml` for an always-warm demo, or `REDIS_URL`
-if you later add a cache. `fly launch` picks its own `<app>.fly.dev` URL — there is
-no pre-existing hosted instance to link to (see the note at the top of this file).
+if you later add a cache. `fly launch` picks its own `<app>.fly.dev` URL; the
+live demo at the top of this file is a separate static build on GitHub Pages.
 
 ---
 
@@ -124,7 +126,7 @@ ruff check .                                   # F (pyflakes) + NPY002, plus tes
 npm test                 # Vitest unit tests
 npm run test:e2e         # Playwright (chromium + firefox + webkit + mobile + static; the static build needs Python)
 npm run test:a11y        # axe-core WCAG 2.1 AA audit
-npm run build            # tsc --noEmit && vite build (PWA manifest + service worker)
+npm run build            # tsc --noEmit && vite build (PWA manifest + service worker) && size-limit
 npm run lint             # eslint (0 errors is gating)
 ```
 
@@ -141,7 +143,7 @@ and privacy posture: [`analytics/README.md`](analytics/README.md).
 
 ## Routes
 
-The app is anonymous (no accounts), with six real destinations:
+The app is anonymous (no accounts), with seven real destinations:
 
 | Route | Description |
 |---|---|
@@ -149,14 +151,16 @@ The app is anonymous (no accounts), with six real destinations:
 | `/decouvrir` | Two-minute on-ramp for visitors who only know one voting method |
 | `/playground` | **The instrument** — 5-moment rail, ideological map + lenses, Dirigeant/Assemblée |
 | `/laboratoire` | Everything deeper — theory, paradoxes, mechanisms, systems, behavioural realism (reads the same electorate state as the Playground) |
-| `/a-vous-de-jouer` | Vote yourself in a real election under 5 ballot languages |
+| `/a-vous-de-jouer` | Vote yourself in a small election under 5 ballot languages |
 | `/polity` | Polity: a simulated democracy told a presidency at a time |
 | `/polity/explorer` | Polity's run explorer: every run in detail (population map, elections, events, the record) |
 
-All retired routes (`/theory`, `/what-if`, `/quiz`, `/quadratic-funding`,
+Retired routes (`/theory`, `/what-if`, `/quiz`, `/quadratic-funding`,
 `/tech-democracy`, `/regimes-internationaux`, `/election-lab`, `/campagne`,
-`/galerie`, `/scenario-builder`, `/simulation/compare`, old account routes) redirect
-to `/playground` or `/laboratoire` — their content was folded into those two. The
+`/galerie`, `/scenario-builder`, `/simulation`, `/simulation/compare`, `/sortition`,
+`/party-dynamics`, `/api-docs`) redirect to `/playground` or `/laboratoire` — their
+content was folded into those two. Old account routes (`/login`, `/register`,
+`/profile`…) redirect to `/`. The
 former teacher-mode slide export was removed outright (no route, no redirect).
 
 ---
@@ -177,20 +181,22 @@ deterministic).
 
 | Rule | Effect |
 |---|---|
-| `symbolic` | Counted but never affects outcome (current French law) |
+| `symbolic` | Blank cannot be elected: if it comes first, there is no winner |
 | `competitive` | Blank is a full candidate — can win |
-| `threshold_30` | Election invalidated if blank > 30 % |
-| `majority_required` | Winner must beat blank in a pairwise duel |
+| `threshold_30` | Election invalidated if blank ≥ 30 % |
+| `majority_required` | Winner must beat blank in a pairwise duel (no route computes that duel yet, so the rule changes nothing) |
 
 ---
 
 ## Public API (`/api/v1/`)
 
-Rate-limited per endpoint (5-120 req/min depending on route), no authentication.
+No authentication. Rate limits per IP: 10 req/min on `/api/v1/simulate`, 5 on
+`/api/v1/compare`, 120 on the `/api/v2` compute routes; the `/api/v1` `GET` routes are
+not limited.
 
 ```
-GET  /api/v1/methods           # method list with descriptions
-GET  /api/v2/openapi.json      # OpenAPI 3.0 spec
+GET  /api/v1/methods           # method list (name, family, reference)
+GET  /api/v2/openapi.json      # OpenAPI 3.1 spec
 POST /api/v2/election/...      # authoritative election + simulation endpoints
 ```
 
@@ -248,9 +254,10 @@ evidence, not just a claim.
   conventions turned into blocking gates, two of which caught real, unfixed
   debt; and, from Polity, an LLM-decision audit whose answer did not depend on the
   question.
-- **[22 tool trials, each closed with an argued verdict](docs/exploration/README.md)**
-  — adopt, reject, or suspend, backed by real findings and real cost rather
-  than "we added X."
+- **[34 experiments, each closed with a written verdict](docs/exploration/README.md)**
+  — tool and method trials, then later measurements: adopted, rejected, suspended,
+  mixed or only measured, backed by real findings and real cost rather than "we
+  added X."
 - **[`RETROSPECTIVE.md`](docs/plan/vote-app/RETROSPECTIVE.md)** (French) — did
   the plan behind all this survive contact with the actual work? What got
   added mid-flight, what disappointed, what two independent `EXP-*` numbering
