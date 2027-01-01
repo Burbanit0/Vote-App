@@ -355,7 +355,7 @@ def institutional_timeline(events: list[dict[str, Any]]) -> list[dict[str, Any]]
             "tick": e["tick"],
             "event_type": e["event_type"],
             "citizen_id": e.get("citizen_id"),
-            "payload": e["payload"],
+            "payload": {k: v for k, v in e["payload"].items() if k != "why"},  # ADR-058: per citizen, not a digest's
         }
         for e in events
         if e["event_type"] in _INSTITUTIONAL_EVENT_TYPES

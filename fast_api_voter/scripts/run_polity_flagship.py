@@ -320,6 +320,7 @@ def run_flagship(
     stakeholders: int = 0,
     told: bool = False,
     compare: bool = False,
+    reasons: bool = False,
 ) -> Path:
     config = flagship_config(
         engine=engine,
@@ -344,6 +345,7 @@ def run_flagship(
         stakeholders=stakeholders,
         told=told,
         compare=compare,
+        reasons=reasons,
     )
     validate_config(config)
 
@@ -597,6 +599,10 @@ def _parser() -> argparse.ArgumentParser:
              "to compare one --engine deterministic run with one --engine llm run; give both the same other options, "
              "except --without forum and --stakeholders, which only the model side has something to turn off or on",
     )
+    parser.add_argument(
+        "--reasons", action="store_true",
+        help="ADR-058: journal what each choice was made from (a bigger journal, the same run); --resume needs it again",
+    )
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--force", action="store_true", help="delete an existing run dir instead of refusing")
     parser.add_argument(
@@ -664,6 +670,7 @@ def main(argv: list[str] | None = None) -> int:
         stakeholders=args.stakeholders,
         told=args.told,
         compare=args.compare,
+        reasons=args.reasons,
     )
     return 0
 
