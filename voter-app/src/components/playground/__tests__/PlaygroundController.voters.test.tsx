@@ -14,13 +14,15 @@ let seen: {
   body: ReturnType<typeof toProfilePayload>;
 };
 let set: ReturnType<typeof usePlayground>['setPlaygroundDeep'];
+let setCandidates: ReturnType<typeof useElection>['setConfig'];
 
 function Capture() {
   const { votingVoters } = useInstrumentCtx();
-  const { config } = useElection();
+  const { config, setConfig } = useElection();
   const { playground, setPlaygroundDeep } = usePlayground();
   seen = { shown: votingVoters, body: toProfilePayload(config, playground) };
   set = setPlaygroundDeep;
+  setCandidates = setConfig;
   return null;
 }
 
@@ -46,6 +48,24 @@ describe('the profile request carries the voters the playground shows', () => {
     act(() => set('space.dims', 1));
     expect(seen.body.voters).toEqual(points(seen.shown));
     expect(seen.body.voters!.every((v) => v.y === 0 && v.z === 0)).toBe(true);
+  });
+
+  // The scores follow from the voters and the candidates, valence included.
+  it('sends the valence of each candidate', () => {
+    render(
+      <PlaygroundProvider>
+        <Capture />
+      </PlaygroundProvider>
+    );
+    act(() =>
+      setCandidates({
+        candidates: [
+          { name: 'A', x: -0.5, y: 0, valence: 0.3 },
+          { name: 'B', x: 0.5, y: 0 },
+        ],
+      })
+    );
+    expect(seen.body.candidates.map((c) => c.valence)).toEqual([0.3, 0]);
   });
 
   it('sends none for a statistical culture, which has no positions', () => {

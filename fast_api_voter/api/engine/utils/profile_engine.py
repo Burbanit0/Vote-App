@@ -594,11 +594,13 @@ def cycle_rate(
     return round(cycles / replications, 4)
 
 
-def _spatial_has_condorcet(cand_pts: np.ndarray, voter_pts: np.ndarray) -> bool:
+def _spatial_has_condorcet(
+    cand_pts: np.ndarray, voter_pts: np.ndarray, valences: np.ndarray
+) -> bool:
     """True iff some candidate beats every other in pairwise majority, where each
-    voter prefers the spatially nearer candidate (utility = −distance)."""
+    voter's utility is −distance + the candidate's valence."""
     m = cand_pts.shape[0]
-    dist = np.linalg.norm(voter_pts[:, None, :] - cand_pts[None, :, :], axis=2)  # V×M
+    dist = np.linalg.norm(voter_pts[:, None, :] - cand_pts[None, :, :], axis=2) - valences  # V×M
     for a in range(m):
         wins_all = True
         for b in range(m):
@@ -621,6 +623,7 @@ def spatial_cycle_rate(
     seed: int,
     dims: int = 2,
     replications: int = 120,
+    valence: bool = False,
 ) -> float:
     """Real spatial paradox rate for a COMPOSED electorate.
 
@@ -636,6 +639,9 @@ def spatial_cycle_rate(
     cand_pts = np.array(
         [[float(c.get(ax, 0.0)) for ax in axes] for c in candidates], dtype=float
     )
+    valences = np.array(
+        [float(c.get("valence", 0.0)) if valence else 0.0 for c in candidates], dtype=float
+    )
     rho = float(electorate.get("correlation", 0.0))
     noise = float(electorate.get("noise", 0.0))
     cycles = 0
@@ -643,7 +649,7 @@ def spatial_cycle_rate(
         pts = community_voters(comms, rho, noise, num_voters, seed + r * 7919, dims)
         if pts.shape[0] < 2:
             continue
-        if not _spatial_has_condorcet(cand_pts, pts):
+        if not _spatial_has_condorcet(cand_pts, pts, valences):
             cycles += 1
     return round(cycles / replications, 4)
 
@@ -707,8 +713,9 @@ def build_profile(
     candidate_points: Optional[List[List[float]]] = None
 
     # Single-peaked = the spatial model collapsed to one axis (Black's theorem:
-    # a Condorcet winner always exists), so candidates keep a position.
-    if source == "single_peaked":
+    # a Condorcet winner always exists), so candidates keep a position. Sent voters
+    # keep the dimensions of the map they are shown on.
+    if source == "single_peaked" and not voters:
         dims = 1
 
     if source in ("spatial", "single_peaked"):

@@ -224,7 +224,8 @@ def _profile_simulate_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any], int]
     # genuine majority cycles); otherwise the statistical-culture estimator (0 for
     # the single-Gaussian spatial source).
     if source == "spatial" and composed:
-        paradox_rate = spatial_cycle_rate(cand_specs, electorate or {}, min(num_voters, 200), seed)
+        paradox_rate = spatial_cycle_rate(
+            cand_specs, electorate or {}, min(num_voters, 200), seed, valence=valence)
     else:
         paradox_rate = cycle_rate(source, names, min(num_voters, 200), source_params, seed)
 

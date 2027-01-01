@@ -13,7 +13,8 @@ import {
 /** The voters the playground shows (sampled, then thinned by turnout), which the backend reads
  *  instead of sampling its own. Null for the statistical cultures, which have no positions. */
 function shownVoters(config: ElectionConfig, pg: PlaygroundState) {
-  if (!isSpatialSource(pg.prefSource)) return null;
+  // Over 1000 the backend refuses the request on num_voters: do not upload the points too.
+  if (!isSpatialSource(pg.prefSource) || config.num_voters > 1000) return null;
   const { voters } = applyTurnout(
     buildBaseVoters(config, pg),
     projectCandidates(config.candidates, pg.space.dims),

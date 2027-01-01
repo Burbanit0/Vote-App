@@ -136,6 +136,14 @@ This is enforced, not just written down: `.claude/settings.json`'s `PreToolUse`
 hook blocks any Edit/Write/MultiEdit targeting the file, and a `PostToolUse`
 hook reminds to regenerate parity whenever either side of the engine changes.
 
+`truncatedBallots.json` (same folder) is a second generated fixture: the **backend's** answers
+on short ballots and equal ranks. After a backend rule change, run `PYTHONHASHSEED=0 python
+fast_api_voter/scripts/gen_truncated_ballots.py`. The client's side is computed in
+`truncatedBallots.test.ts`, which also checks the tables of `docs/spec/truncated-ballots.md`, so
+run it after a client change too. Never hand-edit the fixture either: no hook blocks that, and
+`test_truncated_ballots_fixture.py`, which would catch it, does not run in CI for a PR that only
+touches `voter-app/`.
+
 **Which electorate the backend reads** (D5 of `docs/plan/vote-app/WORK_ORDERS_2026-11.md`: one
 sampler, the client's, and no second fixture). `/profile-simulate`, on the spatial sources, reads
 the request's `voters`: the Playground's own points, after its turnout (`profilePayload.ts`), and
@@ -144,14 +152,6 @@ for a request without `voters`, and for a composed electorate's paradox rate. Ev
 endpoint still samples its own electorate, the parliament side included (`/assembly`,
 `/assembly-scorecard`, `/issue-voting`, `/structural-fairness`), with its own generator, so its
 voters are not the ones on the map.
-
-`truncatedBallots.json` (same folder) is a second generated fixture: the **backend's** answers
-on short ballots and equal ranks. After a backend rule change, run `PYTHONHASHSEED=0 python
-fast_api_voter/scripts/gen_truncated_ballots.py`. The client's side is computed in
-`truncatedBallots.test.ts`, which also checks the tables of `docs/spec/truncated-ballots.md`, so
-run it after a client change too. Never hand-edit the fixture either: no hook blocks that, and
-`test_truncated_ballots_fixture.py`, which would catch it, does not run in CI for a PR that only
-touches `voter-app/`.
 
 ## Playground architecture
 
