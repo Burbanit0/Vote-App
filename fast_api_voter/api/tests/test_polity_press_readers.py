@@ -255,10 +255,10 @@ def test_the_standing_story_reaches_the_approval_and_every_vote(tmp_path: Path, 
         held(context, state)
         standing[0] = next((c.press_news for c in state.citizens if c.office == sim.Office.PRESIDENT), None)
 
-    def ballots(citizens: Any, nominees: Any, cfg: Any, journal: Any, tick: int, client: Any, incumbent: Any) -> Any:
+    def ballots(citizens: Any, nominees: Any, cfg: Any, journal: Any, tick: int, client: Any, incumbent: Any, why: Any) -> Any:
         if incumbent is not None:
             judged["president"].append((incumbent.story, standing[0]))
-        return presidential(citizens, nominees, cfg, journal, tick, client, incumbent)
+        return presidential(citizens, nominees, cfg, journal, tick, client, incumbent, why)
 
     def assembly(*args: Any, governing: Any = None, **kwargs: Any) -> Any:
         if governing is not None:
