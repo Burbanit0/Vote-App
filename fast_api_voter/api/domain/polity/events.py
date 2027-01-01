@@ -162,6 +162,7 @@ class ElectionInvalidated(Event):
     # No `abstained` count here: a new whole number on a public event reaches the agents' prompts.
     abstained_by: dict[str, int] = OMIT
     returned_blank: int = OMIT  # ADR-051, as on Elected
+    why: dict[str, Any] = OMIT  # ADR-058, under journal.reasons
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -175,6 +176,7 @@ class Elected(Event):
     abstained: int = OMIT  # S4.1: voters who stayed home, present once any did
     abstained_by: dict[str, int] = OMIT  # why, present with `abstained`; see _abstention_causes
     returned_blank: int = OMIT  # ADR-051: those who gave up or left and came back to vote blank, present once any did
+    why: dict[str, Any] = OMIT  # ADR-058, under journal.reasons
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -189,6 +191,7 @@ class ElectionNoWinner(Event):
     abstained: int = OMIT
     abstained_by: dict[str, int] = OMIT
     returned_blank: int = OMIT  # ADR-051, as on Elected
+    why: dict[str, Any] = OMIT  # ADR-058, under journal.reasons
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -384,6 +387,24 @@ class PressureAction(Event):
 
 
 @dataclass(frozen=True, kw_only=True)
+class WakeChecked(Event):
+    """ADR-058, under journal.reasons: the awakening gate over the whole population, and what each woken citizen met
+    on the way to their act (choice_reasons.WakeNotes). Columns are indexed by citizen_id."""
+
+    EVENT_TYPE = "wake_check"
+    holder: int
+    distance: list[float | None]
+    base: list[float | None]
+    threshold: list[float | None]
+    moved: dict[str, Any]
+    woken: list[int]
+    limit: list[float | None] = OMIT
+    scale: Any = OMIT
+    no_sign: dict[str, list[int]] = OMIT
+    no_launch: dict[str, list[int]] = OMIT
+
+
+@dataclass(frozen=True, kw_only=True)
 class PetitionLaunched(Event):
     EVENT_TYPE = "petition_launched"
     INSTITUTIONAL = True
@@ -436,6 +457,7 @@ class ConfidenceVoteResult(Event):
     keep_ratio: float
     retained: bool
     averted_recall: bool
+    why: dict[str, Any] = OMIT  # ADR-058, under journal.reasons
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -505,6 +527,7 @@ class BillVoted(Event):
     yes_parties: list[int]
     passed: int
     conceded: list[int] = OMIT  # ADR-042: partners voting yes only because the agreement binds them, present under an agreement
+    why: dict[str, Any] = OMIT  # ADR-058, under journal.reasons
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -524,6 +547,7 @@ class BillReviewed(Event):
     no: int
     veto: int
     returns_at_tick: int = OMIT  # present when the veto suspended the bill
+    why: dict[str, Any] = OMIT  # ADR-058, under journal.reasons
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -602,6 +626,7 @@ class BudgetVoted(Event):
     conceded: list[int] = OMIT  # ADR-042: as on bill_voted
     blocked: int = OMIT  # 1 when the president blocked it (budget.cohabitation_block)
     overridden: int = OMIT  # ADR-048: 1 when the assembly carried it past the president's block
+    why: dict[str, Any] = OMIT  # ADR-058, under journal.reasons
 
 
 # ── dynamic citizens (S4.3) ───────────────────────────────────────────────
@@ -897,7 +922,7 @@ EVENT_CLASSES: tuple[type[Event], ...] = (
     ClampedAtBound, VoteCast, ElectionInvalidated, Elected, ElectionNoWinner, MandatePledgeDeclared,
     SnapElectionTriggered, LegislativeResult, CoalitionFormed, CoalitionFailed, CoalitionDecision, CoalitionRuptured,
     ScandalOccurred, EconomicShockTick, ReactionToEvent, RepresentativeResponse, MandateDeviationRecorded,
-    PressureAction, PetitionLaunched, PetitionSigned, LegitimacyUpdated, ConfidenceVoteTriggered,
+    PressureAction, WakeChecked, PetitionLaunched, PetitionSigned, LegitimacyUpdated, ConfidenceVoteTriggered,
     ConfidenceVoteResult, PetitionExpired, Recalled, SortitionRotation, ChamberDeliberation,
     OpinionDynamicsStep, CitizenReplaced, TiesRewired, EmotionsUpdated, BillProposed, BillVoted, BillBlocked, BillReviewed, BillEnacted, PolicyStatus, BudgetStatus, SocietyEnded, BudgetProposed, BudgetVoted,
     AgentTurn, VoteIntentionPoll, ConstitutionAmended, AmendmentProposed, AmendmentVote, AmendmentResolved, ForumPost,

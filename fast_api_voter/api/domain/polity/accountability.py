@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
+from typing import NamedTuple
 
 from api.domain.polity.citizen import Citizen, Office
 from api.domain.polity.codebook import PressureAct
@@ -246,6 +247,7 @@ def awakening_threshold(
     neighbors_acting: float = 0.0,
     emotion_pull: float = 0.0,
     config: AwakeningConfig,
+    moved: dict[str, float] | None = None,
 ) -> float:
     """§7bis.9c: base_threshold * f(context), f bounded to [1-amp, 1+amp].
     Visible mandate deviation LOWERS the threshold (easier to trigger);
@@ -272,17 +274,22 @@ def awakening_threshold(
     emotion_pull (S4.3, emotions.awakening_pull) lowers it the same way: anger and anxiety
     pull the threshold down, enthusiasm pushes it up, inside the same bound."""
     amp = config.modulation_amplitude
-    f = 1.0
+    terms: dict[str, float] = {}
     if config.context_modulation.mandate_deviation:
-        f -= amp * mandate_dev
+        terms["mandate"] = -amp * mandate_dev
     if config.context_modulation.ticks_to_election:
-        f += amp * proximity
+        terms["election"] = amp * proximity
     if config.context_modulation.event_salience:
-        f -= amp * citizen.event_salience
+        terms["events"] = -amp * citizen.event_salience
     if config.context_modulation.neighbors_acting:
-        f -= amp * neighbors_acting
+        terms["contacts"] = -amp * neighbors_acting
     if emotion_pull:
-        f -= amp * emotion_pull
+        terms["emotions"] = -amp * emotion_pull
+    if moved is not None:
+        moved.update(terms)
+    f = 1.0
+    for term in terms.values():  # in this order: float addition is not associative
+        f += term
     f = max(1.0 - amp, min(1.0 + amp, f))
     return citizen.base_threshold * f
 
@@ -325,6 +332,17 @@ def neighbors_acting(
     return result
 
 
+class WakeCheck(NamedTuple):
+    """One citizen at the awakening gate: woken when `distance` is over `threshold`."""
+
+    citizen_id: int
+    distance: float
+    base: float
+    threshold: float
+    moved: dict[str, float]
+    """What each term added to the factor on `base`, before its bounds."""
+
+
 def select_consulted(
     citizens: list[Citizen],
     holder: Citizen,
@@ -335,6 +353,7 @@ def select_consulted(
     awakening: AwakeningConfig,
     neighbors_acting: Mapping[int, float] | None = None,
     emotions: EmotionsConfig | None = None,
+    checks: list[WakeCheck] | None = None,
 ) -> list[tuple[Citizen, float]]:
     """§7bis.9d: the awakening gate -- a sampling GATE, never a decision. A
     citizen is consulted iff self_gap > their own awakening_threshold
@@ -361,10 +380,14 @@ def select_consulted(
             continue
         gap = self_gap(citizen, holder)
         frac = neighbors_acting.get(citizen.citizen_id, 0.0) if neighbors_acting else 0.0
+        moved: dict[str, float] = {}
         threshold = awakening_threshold(
             citizen, mandate_dev=mandate_dev, proximity=proximity, neighbors_acting=frac,
             emotion_pull=awakening_pull(citizen, emotions) if emotions is not None else 0.0, config=awakening,
+            moved=moved,
         )
+        if checks is not None:
+            checks.append(WakeCheck(citizen.citizen_id, gap, citizen.base_threshold, threshold, moved))
         if gap > threshold:
             consulted.append((citizen, gap))
     return sorted(consulted, key=lambda pair: pair[0].citizen_id)
@@ -434,9 +457,15 @@ def petition_is_launchable(holder: Citizen, tick: int) -> bool:
     cooldown and an open petition never coexist (resolve_petition only
     ever sets the cooldown at the same moment it clears the petition), so
     this reduces to just the cooldown check whenever a petition IS open."""
+    return launch_block(holder, tick) is None
+
+
+def launch_block(holder: Citizen, tick: int) -> str | None:
+    """Why no petition can be launched against `holder` now: "open", "cooldown", or None when one can."""
     if holder.petition_open_since_tick is not None:
-        return False
-    return holder.petition_cooldown_until_tick is None or tick >= holder.petition_cooldown_until_tick
+        return "open"
+    cooldown = holder.petition_cooldown_until_tick
+    return None if cooldown is None or tick >= cooldown else "cooldown"
 
 
 def launch_petition(holder: Citizen, launcher: Citizen, tick: int) -> None:

@@ -2,7 +2,8 @@
 
 Everything here is what the run recorded: its journal, its config and its yearly census. Nothing is recomputed
 with the engine's rules. In particular the journal holds none of a rule decision's inputs (distances, limits,
-how each citizen voted), so the page says they are not recorded rather than working them out again.
+how each citizen voted), so the page says they are not recorded rather than working them out again. A run with
+`journal.reasons` (ADR-058) does hold them; the page does not read them yet.
 """
 from __future__ import annotations
 
@@ -44,7 +45,7 @@ PHASE_EVENTS: dict[str, tuple[str, ...]] = {
     "_phase_emotions": ("emotions_updated", "engagement_updated"),
     "_phase_accountability": (
         "reaction_to_event", "representative_response", "mandate_deviation_recorded", "press_story", "press_chosen",
-        "pressure_action", "petition_launched", "petition_signed", "petition_expired", "confidence_vote_triggered",
+        "pressure_action", "wake_check", "petition_launched", "petition_signed", "petition_expired", "confidence_vote_triggered",
         "confidence_vote_result", "recalled", "legitimacy_updated", "clamped_at_bound",
     ),
     "_phase_snap_election": ("snap_election_triggered",),
@@ -53,7 +54,7 @@ PHASE_EVENTS: dict[str, tuple[str, ...]] = {
 }
 """What each phase of a tick journals, by the phase's function name: its number is its place in TICK_PHASES."""
 
-_QUIET = frozenset({"pressure_action", "petition_signed", "legitimacy_updated", "reaction_to_event", "vote_cast"})
+_QUIET = frozenset({"pressure_action", "petition_signed", "legitimacy_updated", "reaction_to_event", "vote_cast", "wake_check"})
 """Too many to write a sentence each: the page's log leaves them out."""
 
 

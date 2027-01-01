@@ -85,6 +85,8 @@ def config_hash(config: PolityConfig) -> str:
     if not payload["campaign"]["outsiders"]:
         del payload["campaign"]["outsiders"]  # ADR-056: the same
     payload["journal"].pop("output_dir", None)
+    if not payload["journal"]["reasons"]:
+        del payload["journal"]["reasons"]  # ADR-058: off, hashes and profile versions stand; on, a resume keeps it on
     if payload["run"]["profile"] == "custom" and payload["run"]["profile_version"] == 0:
         # A config built by hand names no profile, and hashes as it did before profiles were versioned: the hashes
         # committed beside a fixture stay valid. A run built by the runner is stamped with its profile and version,
