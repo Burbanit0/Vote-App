@@ -121,14 +121,16 @@ def _release_slot(loop: asyncio.AbstractEventLoop, sem: asyncio.Semaphore) -> No
         sem.release()
 
 
-def _run_worker(
-    job: cancellation.Job, fut: asyncio.Future[Any], loop: asyncio.AbstractEventLoop,
-    fn: Callable[..., Any], args: tuple[Any, ...], kwargs: dict[str, Any],
-) -> None:
-    def settle(setter: Callable[[Any], None], value: Any) -> None:
-        if not fut.done():  # the request gave up first
-            setter(value)
+def _settle(fut: asyncio.Future[Any], setter: Callable[[Any], None], value: Any) -> None:
+    if not fut.done():  # the request gave up first
+        setter(value)
 
+
+def _run_worker(
+    job: cancellation.Job, fut: asyncio.Future[Any],
+    fn: Callable[..., Any], args: tuple[Any, ...], kwargs: dict[str, Any],
+) -> tuple[Callable[[Any], None], Any]:
+    """How the worker ended: the future's setter and the value to give it."""
     try:
         job.attach()
         cancellation.bind(job)
@@ -137,10 +139,10 @@ def _run_worker(
         raise
     except BaseException as exc:  # noqa: BLE001 — handed to the caller, as to_thread does
         job.detach()
-        _to_loop(loop, settle, fut.set_exception, exc)
+        return fut.set_exception, exc
     else:
         job.detach()
-        _to_loop(loop, settle, fut.set_result, result)
+        return fut.set_result, result
 
 
 def _thread_main(
@@ -150,15 +152,21 @@ def _thread_main(
     """The worker's thread. A cancellation raised into it can land anywhere, so it is caught here
     and the slot is given back whatever happened; at most one is ever posted, so the second
     `detach` is the only other place it can arrive."""
+    outcome = None
     try:
-        _run_worker(job, fut, loop, fn, args, kwargs)
+        outcome = _run_worker(job, fut, fn, args, kwargs)
     except cancellation.WorkCancelled:
         pass
     try:
         job.detach()
     except cancellation.WorkCancelled:
         job.detach()
+    # The slot goes back before the result goes out. The loop runs the two callbacks in order, so
+    # a request resumes with its slot already free. The other way round, a loop could take the
+    # release after its last turn and close without running it: that slot was lost for good.
     _release_slot(loop, sem)
+    if outcome is not None:
+        _to_loop(loop, _settle, fut, *outcome)
 
 
 async def run_bounded(fn: Callable[..., _T], *args: Any, **kwargs: Any) -> _T:
