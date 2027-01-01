@@ -88,6 +88,9 @@ def test_a_party_move_is_said_in_french_with_its_party(move: str, said: str) -> 
 @pytest.mark.parametrize("kind, payload, said", [
     ("campaign_run", {"audience": "undecided"}, "auprès des indécis"),
     ("campaign_run", {"audience": "base"}, "auprès de la base du parti"),
+    ("campaign_run", {"audience": "base", "citizens": 1}, "1 citoyen touché"),
+    ("legislative_result", {"seats": {"0": 2, "1": 1}}, "parti 1 1 siège"),
+    ("party_founded", {"party_id": 3, "members": 4}, "4 membres"),
     ("coalition_formed", {"coalition": [0], "rounds_used": 1}, "en 1 tour"),
     ("coalition_formed", {"coalition": [0, 2], "rounds_used": 2}, "en 2 tours"),
     ("constitution_amended", {"version": 2, "article": "a", "old": 0.25, "new": 0.15}, "a 0,25 -> 0,15"),

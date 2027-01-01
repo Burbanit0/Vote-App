@@ -57,9 +57,10 @@ def _drafter(p: Mapping[str, Any]) -> str:
     return f"le citoyen {p.get('proposer')}, président"
 
 
-def _members(p: Mapping[str, Any]) -> str:
-    n = p.get("members")
-    return f"{n} membre{'s' if isinstance(n, int) and n > 1 else ''}"
+def _count(n: Any, *words: str) -> str:
+    """"1 siège", "2 citoyens touchés": each word takes the plural from two up."""
+    end = "s" if isinstance(n, int) and n > 1 else ""
+    return " ".join([str(n), *(word + end for word in words)])
 
 
 def _move(move: str) -> str:
@@ -98,8 +99,8 @@ SENTENCES: dict[str, _Say] = {
     ),
     "president_repositioned": lambda e, p, cid, who: f"{who} s’est rapproché des électeurs de {_n(p.get('shift', 0), 3)}",
     "press_news": lambda e, p, cid, who: f"la presse publie un article sur {_STORIES.get(p.get('kind', ''), p.get('kind'))}",
-    "party_founded": lambda e, p, cid, who: f"parti {p.get('party_id')} fondé ({_members(p)})",
-    "party_dissolved": lambda e, p, cid, who: f"parti {p.get('party_id')} dissous ({_members(p)})",
+    "party_founded": lambda e, p, cid, who: f"parti {p.get('party_id')} fondé ({_count(p.get('members'), 'membre')})",
+    "party_dissolved": lambda e, p, cid, who: f"parti {p.get('party_id')} dissous ({_count(p.get('members'), 'membre')})",
     "chamber_deliberation": lambda e, p, cid, who: (
         f"membre de la chambre {cid}{_NBSP}: motif {e.get('motif')} (écart {_n(p.get('chamber_deviation', 0))})"
     ),
@@ -113,7 +114,7 @@ SENTENCES: dict[str, _Say] = {
         + (f", réponse de son chef, le citoyen {p['leader']}" if p.get("leader") is not None else "")
     ),
     "legislative_result": lambda e, p, cid, who: (
-        f"assemblée{_NBSP}: " + ", ".join(f"parti {k} {v} sièges" for k, v in _top_seats(p))
+        f"assemblée{_NBSP}: " + ", ".join(f"parti {k} {_count(v, 'siège')}" for k, v in _top_seats(p))
     ),
     "bill_voted": lambda e, p, cid, who: (
         f"projet de loi {p.get('bill_id')} {'adopté' if p.get('passed') else 'rejeté'}{_NBSP}: "
@@ -149,7 +150,7 @@ SENTENCES: dict[str, _Say] = {
     ),
     "campaign_run": lambda e, p, cid, who: (
         f"le candidat {cid} fait campagne sur l’enjeu {p.get('issue')} auprès {_AUDIENCES.get(p.get('audience', ''), f"de {p.get('audience')}")} "
-        f"({p.get('citizens')} citoyens touchés)"
+        f"({_count(p.get('citizens'), 'citoyen', 'touché')})"
     ),
     "agent_turn": lambda e, p, cid, who: (
         f"tour {_ROLES.get(p.get('role', ''), 'de l’agent')} {cid}"
