@@ -1,4 +1,5 @@
 import type { ElectionConfig, PlaygroundState } from '../stores/useElectionStore';
+import { shownVoters } from './shownVoters';
 
 // The /assembly request body, and the composed-electorate payload every parliament-side
 // endpoint shares. Its own module so the live-assembly hook, which keys its refetch on exactly
@@ -31,6 +32,7 @@ export function electoratePayload(pg: PlaygroundState) {
 export function toAssemblyPayload(config: ElectionConfig, pg: PlaygroundState) {
   return {
     parties: config.candidates.map((c) => ({ name: c.name, x: c.x, y: c.y })),
+    voters: shownVoters(config, pg),
     num_voters: config.num_voters,
     ideology: config.ideology,
     seed: config.seed,

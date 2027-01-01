@@ -178,7 +178,7 @@ promise: read the "Decide whether the PR is held for review" job on your own PR.
 | P3-4 | Hotelling, identity voting, apportionment comparison; close #926 | no, unless D3 changes an engine file | done: PR #1092 (merged) |
 | P3-5 | Truncated ballots: write down and pin what each rule does today | yes (`docs/spec/`) | done: PR #1095 (merged) |
 | P3-6 | Truncated ballots: one convention, one pairwise-defeat definition, Hypothesis strategies | yes (engine) | duels, points, last place and the client's voter ties: PRs #1285, #1286, #1289, #1310 (merged); the field (already both engines' reading once named) and the Hypothesis strategies: branch `chore/truncated-field` |
-| P3-7 | One electorate for both engines | yes | open: `/profile-simulate` reads the client's voters (branch `feat/one-electorate`); the rest is listed in the work order |
+| P3-7 | One electorate for both engines | yes | open: `/profile-simulate` reads the client's voters (PR #1394), then the parliament endpoints (branch `feat/one-electorate-parliament`); the rest is listed in the work order |
 | P3-8 | Validate the three one-string UI keys | no | done: PR #1097 (merged) |
 | P4-1 | Throttle the Socket.IO Monte-Carlo | yes if it edits `ratelimit.py` | done: PR #1098 (merged) |
 | P4-2 | Key the rate limiter on the real client address | yes (`ratelimit.py`) | done: PR #1100 (merged) |
@@ -334,19 +334,23 @@ change.
 - Done when: the request carries the client's voters, so the backend reads the same voters,
   turnout and scores instead of sampling its own, and a test proves it; `CLAUDE.md`'s
   dual-engine section updated (held).
-- What samples its own voters (checked 2027-01-01): every endpoint the client calls that takes a
+- What sampled its own voters (checked 2027-01-01): every endpoint the client calls that takes a
   number of voters; none received the client's. The client samples only in the Playground.
-  First slice: `/profile-simulate` reads the Playground's `voters` on the spatial sources.
-  Left:
-  - `/assembly`, `/issue-voting`, `/structural-fairness`: move them together, they share one
-    cloud. Needs the owner's yes: the three parliament stories' copy quotes `/assembly`'s
-    figures on the backend's sample, and some of them move.
-  - `/assembly-scorecard`, and the composed paradox rate of `/profile-simulate`: they draw 24
-    and 120 electorates, too many points to send. Keep them on the backend's sampler, or compute
-    them on the client.
-  - `/election/simulate` (the Playground's full results) builds voters from issue positions, not
-    map points: sending the map changes its utility model.
-  - The Lab fiches and the Socket.IO Monte-Carlo show no client electorate.
+  - Slice 1 (#1394): `/profile-simulate` reads the Playground's `voters` on the spatial sources.
+  - Slice 2: `/assembly`, `/issue-voting` and `/structural-fairness`, moved together because
+    they share one cloud. The owner agreed on 2027-01-01, figures of the parliament stories
+    included.
+- Left as is, on the backend's sampler: `/assembly-scorecard` and the composed paradox rate of
+  `/profile-simulate`. They draw 24 and 120 electorates of up to 1000 voters each, too many
+  points to send in a request. Open there: they are statistics about the generator, and their
+  generator is not the client's, so a scorecard can disagree with the hemicycle beside it.
+  Computing them in the browser would close that.
+- Still differs in Assembly mode, as before this change: the map and its text summary count every
+  voter, the assembly only those who turned out; on one axis, turnout places the parties on the
+  line while the vote and the map keep their hidden second coordinate.
+- Not decided: `/election/simulate` (the Playground's full results). It builds voters from issue
+  positions, not map points, so sending the map changes its utility model.
+- No client electorate to send: the Lab fiches and the Socket.IO Monte-Carlo.
 
 **P3-8. Validate the three one-string UI keys.**
 - Request: `From PLAN_GLOBAL_2026-11.md, Phase 3: the three one-string UI keys in localStorage (theme, plain language, language) are still cast as read. Check each against its allowed values and fall back to the default.`

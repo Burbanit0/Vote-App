@@ -1,6 +1,7 @@
 import { apiPost } from '../api/client';
 import { ElectionConfig, PlaygroundState } from '../stores/useElectionStore';
 import { electoratePayload } from './assemblyApi';
+import { shownVoters } from './shownVoters';
 
 // Frontier FB-2 — issue voting & the bundling paradoxes (Ostrogorski /
 // discursive dilemma): issue-by-issue majorities vs the bundled platform vote.
@@ -40,6 +41,7 @@ export async function runIssueVoting(
   return apiPost<IssueVotingResult>('/api/v2/election/issue-voting', {
     mode: 'spatial',
     parties: config.candidates.map((c) => ({ name: c.name, x: c.x, y: c.y })),
+    voters: pg ? shownVoters(config, pg) : null,
     num_voters: config.num_voters,
     ideology: config.ideology,
     seed: config.seed,
