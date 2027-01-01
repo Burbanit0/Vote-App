@@ -57,6 +57,12 @@ def _members(p: Mapping[str, Any]) -> str:
     return f"{n} membre{'s' if isinstance(n, int) and n > 1 else ''}"
 
 
+def _move(move: str) -> str:
+    """The journal writes the party after the verb: "join 2", "found 5", "leave"."""
+    verb, _, party = move.partition(" ")
+    return _MOVES.get(verb, verb) + (f" le parti {party}" if party else "")
+
+
 def _passes(p: Mapping[str, Any]) -> str:
     return "bloqué" if p.get("blocked") else "adopté" if p.get("passed") else "rejeté"
 
@@ -70,7 +76,7 @@ SENTENCES: dict[str, _Say] = {
         f"{who} {'se déclare' if p.get('outcome') else 'renonce'} (motif {e.get('motif')})"
     ),
     "forum_post": lambda e, p, cid, who: (
-        f"{who} publie{_NBSP}; mouvement de parti{_NBSP}: {_MOVES.get(p.get('party_move') or 'none', p.get('party_move'))}"
+        f"{who} publie{_NBSP}; mouvement de parti{_NBSP}: {_move(p.get('party_move') or 'none')}"
         + (f"{_NBSP}; change d’avis sur l’enjeu {p['shift_issue']}" if p.get("shift_issue") not in (-1, None) else "")
     ),
     "citizen_replaced": lambda e, p, cid, who: (

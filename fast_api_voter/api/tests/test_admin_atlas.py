@@ -78,6 +78,13 @@ def test_every_journal_sentence_has_a_french_one() -> None:
     assert set(atlas_flow_fr.NAMES) <= kinds
 
 
+@pytest.mark.parametrize("move, said", [("join 2", "rejoindre le parti 2"), ("found 5", "fonder le parti 5"),
+                                        ("leave", "quitter"), ("", "aucun")])
+def test_a_party_move_is_said_in_french_with_its_party(move: str, said: str) -> None:
+    said_of = atlas_flow_fr.summary({"event_type": "forum_post", "citizen_id": 7, "payload": {"party_move": move}})
+    assert said_of.endswith(f"mouvement de parti\u00a0: {said}")
+
+
 def test_the_fixture_run_is_read_whole_and_nothing_is_added() -> None:
     events = [json.loads(line) for line in (FIXTURE_RUN / "events.jsonl").read_text().splitlines()]
     run = flow_run(FIXTURE_RUN, _lanes())

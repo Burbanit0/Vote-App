@@ -164,7 +164,7 @@ body.open .slip{opacity:.34}body.open .slip.rel{opacity:1}body.open .slip.me{opa
 @media(max-width:860px){.low{grid-template-columns:minmax(0,1fr)}}@media(max-width:620px){#log li{grid-template-columns:7.4em minmax(0,1fr);font-size:15px}}
 </style>
 <div class="low">
-  <section><h2 data-t="journal"></h2><p data-t="journalSub"></p><ul id="log"></ul></section>
+  <section><h2 data-t="journal"></h2><p data-t="journalSub"></p><ul id="log" data-testid="journal"></ul></section>
   <section><h2 data-t="atRest"></h2><p id="restp"></p><div id="rest"></div><p id="alsop" hidden data-t="also"></p><div id="also"></div></section>
 </div>
 </main>
@@ -180,7 +180,7 @@ body.open .slip{opacity:.34}body.open .slip.rel{opacity:1}body.open .slip.me{opa
 .set{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}#sheet ul{padding-left:18px;margin:0}#sheet a{color:var(--petrol)}
 @media(max-width:860px){#sheet{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:52vh}}
 </style>
-<aside id="sheet" tabindex="-1" data-ta="mechanic" inert></aside>
+<aside id="sheet" data-testid="sheet" tabindex="-1" data-ta="mechanic" inert></aside>
 
 <script src="atlas/flow.js"></script>
 <script>
@@ -249,7 +249,7 @@ const VIEW=()=>({ // the drawing of each slip, built for the run; UP moves it
  presidential:['0 0 120 30',`<circle class="r" cx="14" cy="15" r="13" fill="none" stroke="var(--blue)" stroke-width="2"/><circle class="p" cx="14" cy="15" r="8" fill="var(--blue)"/>`],
  calendar:['0 0 120 60',rep(16,i=>{const a=i/16*Math.PI*2-Math.PI/2;return`<circle cx="${60+Math.cos(a)*25}" cy="${30+Math.sin(a)*25}" r="${i%8?1.7:3.6}" fill="${i?i===8?'var(--green)':'var(--mute)':'var(--blue)'}"/>`})+`<g class="live hand" style="transform-origin:60px 30px"><path d="M60 30V11" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="60" cy="30" r="3" fill="var(--ink)"/>`],
  legislative:['0 0 120 64',''],
- coalition:['0 0 120 30',`<rect width="120" height="13" rx="3" y="8" fill="var(--wash)"/>`+rep(PN,i=>`<rect class="b" y="8" height="13" width="0" fill="${PARTY[i%5]}"/>`)+`<path d="M60 3v23" stroke="var(--ink)" stroke-width="1.6"/>`],
+ coalition:['0 0 120 30',`<rect width="120" height="13" rx="3" y="8" fill="var(--wash)"/>`+rep(PN,i=>`<rect class="b" data-testid="coalition-share" y="8" height="13" width="0" fill="${PARTY[i%5]}"/>`)+`<path d="M60 3v23" stroke="var(--ink)" stroke-width="1.6"/>`],
  petitions:['0 0 120 30',`<rect width="120" height="11" y="5" rx="5.5" fill="var(--wash)"/><rect class="a" width="0" height="11" y="5" rx="5.5" fill="var(--orange)"/><rect class="z" width="0" x="120" height="11" y="5" rx="5.5" fill="var(--red)"/><path class="k" d="M66 0v21" stroke="var(--ink)" stroke-width="2" opacity="0"/>`],
  chamber:['0 0 120 40',(([c,rows])=>{const dx=Math.min(17,119/c),dy=Math.min(18,38/rows);return rep(R.chamberSeats,i=>`<rect x="${i%c*dx+2}" y="${(i/c|0)*dy+2}" width="${dx*13/17}" height="${dy*13/18}" rx="${Math.min(3,dy/4)}" fill="var(--wash)" style="transition-delay:${i*Math.min(45,630/R.chamberSeats)}ms"/>`)})(chamber())],
  legislation:['0 0 140 46',`<g class="t" stroke="var(--green)"></g>`],
@@ -261,7 +261,7 @@ const VIEW=()=>({ // the drawing of each slip, built for the run; UP moves it
  engagement:['0 0 120 30',`<rect width="120" height="13" y="8" rx="3" fill="var(--line)"/><rect class="d" y="8" height="13" width="120" rx="3" fill="var(--petrol)" opacity=".38"/><rect class="a" y="8" height="13" width="120" rx="3" fill="var(--petrol)"/>`],
  legitimacy:['0 0 1 1','']});
 function build(){const tall=isTall(),V=VIEW();let i=0;const KEY=`<li><svg viewBox="0 0 30 12"><circle cx="15" cy="6" r="4" fill="var(--orange)"/></svg>${L10N.oneCitizen}</li><li><svg viewBox="0 0 30 12"><path d="M2 6h26" stroke="var(--green)" stroke-width="3.4" stroke-linecap="round"/></svg>${L10N.society}</li><li><svg viewBox="0 0 30 12"><path d="M1 6h20" stroke="var(--mute)" stroke-width="1.8"/><path d="M20 1l9 5-9 5z" fill="var(--mute)"/></svg>${L10N.leadsTo}</li>`;
- const card=([m,[u,v,w=1]])=>m==='keys'?`<ul class="keys" style="grid-column:${u};grid-row:${v+1}">${KEY}</ul>`:(i++,`<button class="slip" id="w-${m}" data-m="${m}" style="--c:${FAM[M[m].fam]};--i:${i};grid-column:${u}/span ${w};grid-row:${v+1}"><span class="fold"></span><span class="nm">${NAME[m]}</span><span class="rd"><strong></strong><span class="un"></span></span>${m==='legitimacy'?`<svg class="live" id="lg"><path class="ar" fill="var(--orange)" opacity=".14"/><path class="fl" data-testid="floor-line" stroke="var(--red)" stroke-width="1.3" stroke-dasharray="4 4" fill="none"/><path class="ln" fill="none" stroke="var(--orange)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle class="pt" r="4.5" fill="var(--orange)" stroke="var(--card)" stroke-width="2"/></svg>`:`<svg viewBox="${V[m][0]}" preserveAspectRatio="${m==='petitions'?'xMinYMin':'xMinYMid'} meet" aria-hidden="true">${V[m][1]}</svg>`}${m==='presidential'||m==='petitions'?'<span class="stp"></span>':''}</button>`);
+ const card=([m,[u,v,w=1]])=>m==='keys'?`<ul class="keys" style="grid-column:${u};grid-row:${v+1}">${KEY}</ul>`:(i++,`<button class="slip" id="w-${m}" data-testid="slip-${m}" data-m="${m}" style="--c:${FAM[M[m].fam]};--i:${i};grid-column:${u}/span ${w};grid-row:${v+1}"><span class="fold"></span><span class="nm">${NAME[m]}</span><span class="rd"><strong></strong><span class="un"></span></span>${m==='legitimacy'?`<svg class="live" id="lg"><path class="ar" fill="var(--orange)" opacity=".14"/><path class="fl" data-testid="floor-line" stroke="var(--red)" stroke-width="1.3" stroke-dasharray="4 4" fill="none"/><path class="ln" fill="none" stroke="var(--orange)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle class="pt" r="4.5" fill="var(--orange)" stroke="var(--card)" stroke-width="2"/></svg>`:`<svg viewBox="${V[m][0]}" preserveAspectRatio="${m==='petitions'?'xMinYMin':'xMinYMid'} meet" aria-hidden="true">${V[m][1]}</svg>`}${m==='presidential'||m==='petitions'?'<span class="stp"></span>':''}</button>`);
  $('grid').innerHTML=(tall?[...POLES].sort((a,b)=>(a.o||0)-(b.o||0)):POLES).map(p=>`<section class="pole" id="p-${p.id}" style="--pc:${p.c};--n:${p.n}"><header><h3>${p.t}</h3><p>${p.p}</p></header>${Object.entries(tall?p.t2:p.d).map(card).join('')}</section>`).join('');
  $('jump').innerHTML=[...POLES].sort((a,b)=>(a.o||0)-(b.o||0)).map(p=>`<button data-p="${p.id}" style="--pc:${p.c}">${p.s}</button>`).join('');
  Object.keys(G).forEach(m=>dirty.add(m))}

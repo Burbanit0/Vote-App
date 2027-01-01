@@ -228,9 +228,9 @@ test.describe('reduced motion', () => {
       await page.evaluate(`window.atlas.show(false); window.atlas.seek(${tick}, 16)`);
       await drawn(page);
     };
-    const seats = page.locator('#w-legislative circle');
-    const governing = page.locator('#w-coalition strong span');
-    const bar = page.locator('#w-coalition rect.b').first();
+    const seats = page.getByTestId('slip-legislative').locator('circle');
+    const governing = page.getByTestId('slip-coalition').locator('strong span');
+    const bar = page.getByTestId('coalition-share').first();
     await at(0);
     await expect(seats).toHaveCount(100);
     await expect(governing).toHaveAttribute('aria-label', '60');
@@ -315,10 +315,12 @@ test.describe('the app’s settings', () => {
     await expect(page.getByTestId('why-cards')).toContainText('Qui devient président');
     // The journal's sentences come from the server, a mechanic's text from content.json.
     await page.evaluate('window.atlas.seek(0, 16); window.atlas.show(false)');
-    await expect(page.locator('#log')).toContainText('est élu président');
+    await expect(page.getByTestId('journal')).toContainText('est élu président');
     await page.evaluate("window.atlas.open('petitions')");
-    await expect(page.locator('#sheet')).toContainText('Pétitions, votes de confiance et rappel');
-    await expect(page.locator('#sheet')).toContainText('La règle');
+    await expect(page.getByTestId('sheet')).toContainText(
+      'Pétitions, votes de confiance et rappel'
+    );
+    await expect(page.getByTestId('sheet')).toContainText('La règle');
     const [en, fr] = await page.evaluate(() => {
       const keys = (node: object, path = ''): string[] =>
         Object.entries(node).flatMap(([k, v]) =>
