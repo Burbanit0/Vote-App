@@ -156,35 +156,42 @@ and otherwise the seeds cannot tell. No seed is added after this.
 withdrawn were redrawn at random at each census (withdrawn share times unheard share). The laws are then the same
 in both, which the control run does not guarantee.
 
+**Why a control at all** (line added after the first run, from the code review). Runs are compared with each other,
+not with a control arm. This one tests the instrument, as the damaged society above does, not a mechanism; the owner
+picked it from the Inbox on 2027-01-02.
+
 **What no outcome shows.** That being unheard makes anyone withdraw: anger follows the distance to the president,
 and the law follows those who govern, so a link between the two is partly built in.
 
 ### Results of the control
 
-2027-01-02, rule engine, scenario profile **version 23**, 30 years, 100 citizens, the script at commit 756e5ca8.
+2027-01-02, rule engine, scenario profile **version 23**, 30 years, 100 citizens, the script at commit e9c60dd6.
 
 | | seeds 1-30 | seeds 7001-7030 |
 |---|---:|---:|
 | sign 1, mean: real run | 0.153 | 0.152 |
-| sign 1, mean: control run | 0.115 | 0.120 |
-| **real less control, 95% interval (decides)** | **+0.037 [+0.026, +0.048]** | **+0.032 [+0.023, +0.041]** |
-| seeds where the real run reads higher | 26 of 30 | 27 of 30 |
+| sign 1, mean: control run | 0.114 | 0.123 |
+| **real less control, 95% interval (decides)** | **+0.038 [+0.027, +0.049]** | **+0.029 [+0.019, +0.039]** |
+| seeds where the real run reads higher | 28 of 30 | 27 of 30 |
 | real less chance, same run (described) | +0.044 [+0.037, +0.051] | +0.041 [+0.034, +0.047] |
 | withdrawn share of citizens: real, control | 0.256, 0.257 | 0.250, 0.251 |
-| unheard share of citizens: real, control | 0.421, 0.423 | 0.431, 0.426 |
-| bills enacted: real, control | 726 of 1386, 723 of 1383 | 796 of 1330, 693 of 1375 |
+| unheard share of citizens: real, control | 0.421, 0.423 | 0.431, 0.427 |
+| bills enacted: real, control | 726 of 1386, 732 of 1385 | 796 of 1330, 702 of 1383 |
 
 **The sign moves, on both blocks: it reads the citizens.** Those who withdraw are unheard more often than citizens
 drawn at random. The match held: on no seed do the withdrawn shares differ by more than 0.013.
 
-- **Most of the sign's level is still arithmetic.** Random withdrawal already gives about three quarters of it
-  (0.115 of 0.153, 0.120 of 0.152): how many withdraw times how many are unheard. Who withdraws adds the rest.
+- **Most of the sign's level is still arithmetic.** Random withdrawal already gives three quarters to four fifths of
+  it (0.114 of 0.153, 0.123 of 0.152): how many withdraw times how many are unheard. Who withdraws adds the rest.
 - **This does not make the sign usable.** It still fails its pass rule above, which was read on an earlier profile and
   was not run again here.
-- The control runs of 7001-7030 enacted fewer bills (50% against 60%); those of 1-30 did not (52% in both). The
+- The control runs of 7001-7030 enacted fewer bills (51% against 60%); those of 1-30 did not (53% against 52%). The
   difference was not tested and is not read.
+- **One correction after the first run.** The script could bring a citizen back and withdraw them again in the same
+  tick, so fewer came back than the rules say. Found by the code review, fixed, and both blocks run again; the table is
+  the second run. The first gave +0.037 [+0.026, +0.048] and +0.032 [+0.023, +0.041], the same reading.
 
-Rows and output: `/data/polity-runs/failure-sign-control-2027-01-02/`, with checksums.
+Rows and output of both runs: `/data/polity-runs/failure-sign-control-2027-01-02/`, with checksums.
 
 ## What the prototype showed
 
