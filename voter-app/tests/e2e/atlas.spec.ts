@@ -10,6 +10,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, expect, test, type Page } from '@playwright/test';
 
+// The page takes the app's language, else the browser's: English here.
+test.use({ locale: 'en-US' });
+
 const N = 500;
 let server: ChildProcess;
 let root: string;
@@ -38,6 +41,11 @@ function writeRun(dir: string) {
   // 4 to 13 put up with the president, 14 to 17 go to the street.
   add(0, 'candidacy_declared', 0, { path: 'rupture' });
   add(0, 'elected', 0, { office: 'president' });
+  const assembly = (tick: number, first: number, second: number) => {
+    add(tick, 'legislative_result', null, { seats: { '0': first, '1': second } });
+    add(tick, 'coalition_formed', null, { coalition: [0] });
+  };
+  assembly(0, 60, 40);
   act(0, 1, 2);
   add(0, 'petition_launched', 1, { signatures: 1, expires_at_tick: 9 });
   for (const id of [2, 3]) {
@@ -56,7 +64,26 @@ function writeRun(dir: string) {
     add(1, 'constitution_amended', null, { article, old, new: value, version: 1, source: 'vote' });
   amend('petition.signature_threshold', 0.25, 0.15);
   amend('legitimacy.recall_floor', 0.2, 0.3);
+  // And a larger assembly, from the next election on: the one elected in quarter 2, which passes a bill.
+  amend('institutions.assembly_seats', 100, 200);
   add(1, 'petition_expired', 0, expired);
+  assembly(2, 120, 80);
+  add(2, 'bill_proposed', null, {
+    bill_id: 1,
+    proposer: 0,
+    agenda_setter: 'president',
+    dimensions: [0],
+    status_quo: [0.5],
+    proposal: [0.6],
+  });
+  add(2, 'bill_voted', null, {
+    bill_id: 1,
+    reading: 1,
+    yes_seats: 120,
+    no_seats: 80,
+    yes_parties: [0],
+    passed: true,
+  });
   add(2, 'confidence_vote_triggered', 0, { office: 'president' });
   add(2, 'confidence_vote_result', 0, { keep: 100, ballots: 300, retained: false });
   add(2, 'recalled', 0, { office: 'president', trigger: 'confidence_vote' });
@@ -192,6 +219,36 @@ test.describe('reduced motion', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the seats follow the sitting assembly, and the coalition and the majority with them', async ({
+    page,
+  }) => {
+    const errors = await open(page, 0);
+    const at = async (tick: number) => {
+      // The quarter's last phase, with everything it journaled.
+      await page.evaluate(`window.atlas.show(false); window.atlas.seek(${tick}, 16)`);
+      await drawn(page);
+    };
+    const seats = page.getByTestId('slip-legislative').locator('circle');
+    const governing = page.getByTestId('slip-coalition').locator('strong span');
+    const bar = page.getByTestId('coalition-share').first();
+    await at(0);
+    await expect(seats).toHaveCount(100);
+    await expect(governing).toHaveAttribute('aria-label', '60');
+    // Amended to 200, but the sitting assembly keeps its 100 until the next election.
+    await at(1);
+    await expect(seats).toHaveCount(100);
+    await at(2);
+    await expect(seats).toHaveCount(200);
+    await expect(governing).toHaveAttribute('aria-label', '120');
+    // Three fifths of the seats, whatever their number: 72 of the bar's 120 units.
+    await expect(bar).toHaveCSS('width', '72px');
+    await page.evaluate('window.atlas.show(true)');
+    await expect(page.getByTestId('why-cards')).toContainText('more than 100 were needed');
+    await at(0);
+    await expect(seats).toHaveCount(100);
+    expect(errors).toEqual([]);
+  });
+
   test('a phone gets one column', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, 0);
@@ -225,11 +282,85 @@ test.describe('in motion', () => {
   });
 });
 
+// The app keeps its language and theme in localStorage, which this page shares when one server serves both.
+test.describe('the app’s settings', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' }, colorScheme: 'dark' });
+
+  const save = (page: Page, lang: string, theme: string) =>
+    page.evaluate(
+      ([l, t]) => {
+        localStorage.setItem('votelab_lang', l);
+        localStorage.setItem('votelab_theme', t);
+      },
+      [lang, theme]
+    );
+  const background = (page: Page) =>
+    page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+  test('French and dark when the app is, from the next load', async ({ page }) => {
+    const errors = await open(page, 0);
+    const html = page.locator('html');
+    // Nothing saved: the browser's language, and the app's light theme whatever the system's.
+    await expect(html).toHaveAttribute('lang', 'en');
+    await expect(html).toHaveAttribute('data-theme', 'light');
+    expect(await background(page)).toBe('rgb(246, 247, 244)');
+
+    await save(page, 'fr', 'dark');
+    await page.goto(`${atlas}?run=${run}&tick=0`);
+    await expect(page.getByTestId('flow')).toBeVisible();
+    await expect(html).toHaveAttribute('lang', 'fr');
+    expect(await background(page)).toBe('rgb(15, 23, 34)');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Atlas du moteur');
+    await expect(page.getByTestId('flow-q').first()).toContainText('Assez loin pour réagir');
+    await expect(page.getByTestId('why-cards')).toContainText('Qui devient président');
+    // The journal's sentences come from the server, a mechanic's text from content.json.
+    await page.evaluate('window.atlas.seek(0, 16); window.atlas.show(false)');
+    await expect(page.getByTestId('journal')).toContainText('est élu président');
+    await page.evaluate("window.atlas.open('petitions')");
+    await expect(page.getByTestId('sheet')).toContainText(
+      'Pétitions, votes de confiance et rappel'
+    );
+    await expect(page.getByTestId('sheet')).toContainText('La règle');
+    // The laws: quarter 2 has a bill, voted and not yet enacted.
+    await page.evaluate('window.atlas.open(null); window.atlas.seek(2, 16)');
+    await expect(page.getByTestId('laws')).toContainText('Les lois jusqu’ici');
+    await expect(page.getByTestId('laws')).toContainText('1 en attente');
+    await page.evaluate('window.atlas.openLaw(1)');
+    await expect(page.getByTestId('sheet')).toContainText('Projet de loi 1');
+    await expect(page.getByTestId('sheet')).toContainText('Vote de l’assemblée : adopté');
+    const [en, fr] = await page.evaluate(() => {
+      const keys = (node: object, path = ''): string[] =>
+        Object.entries(node).flatMap(([k, v]) =>
+          v && typeof v === 'object' && !Array.isArray(v) ? keys(v, `${path}${k}.`) : [path + k]
+        );
+      const { STR } = (window as unknown as { atlasI18n: { STR: Record<'en' | 'fr', object> } })
+        .atlasI18n;
+      // Run statuses are the engine's words, which English shows as they are.
+      return [STR.en, STR.fr].map((table) =>
+        keys(table)
+          .filter((k) => !k.startsWith('statuses.'))
+          .sort()
+      );
+    });
+    expect(fr).toEqual(en);
+    expect(errors).toEqual([]);
+  });
+
+  test('a saved value the app does not know gives its default', async ({ page }) => {
+    await open(page, 0);
+    await save(page, 'de', 'sepia');
+    await page.reload();
+    await expect(page.getByTestId('flow')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+});
+
 // Its own Chromium, whatever the project: the switches that turn WebGL off are Chromium's.
 test('Flow opens in a browser that cannot start WebGL', async () => {
   const browser = await chromium.launch({ args: ['--disable-webgl', '--disable-3d-apis'] });
   try {
-    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    const page = await browser.newPage({ reducedMotion: 'reduce', locale: 'en-US' });
     const errors = await open(page, 0);
     expect(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl'))).toBe(
       false
