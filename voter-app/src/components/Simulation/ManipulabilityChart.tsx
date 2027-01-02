@@ -86,7 +86,7 @@ function ManipTooltip({ active, payload }: TooltipContentProps) {
         {rate.toFixed(1)} % — {rateLabel(rate)}
       </div>
       <div className="text-muted-foreground" style={{ lineHeight: 1.5 }}>
-        {rate.toFixed(1)} % des électeurs échantillonnés peuvent améliorer leur résultat en ne
+        Au moins {rate.toFixed(1)} % des électeurs testés peuvent améliorer leur résultat en ne
         votant pas sincèrement.
       </div>
       {d.average_gain > 0 && (
@@ -173,11 +173,13 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
         className="mb-3"
         style={{ fontSize: '0.85rem', borderLeft: '3px solid #0d6efd' }}
       >
-        <strong>Le théorème de Gibbard-Satterthwaite</strong> démontre qu'aucune méthode de vote ne
-        peut être complètement résistante à la manipulation. Ce graphique montre, pour{' '}
-        <strong>chaque méthode</strong>, la part d'électeurs qui peuvent améliorer leur résultat en
-        mentant sur leurs préférences : plus le taux est faible, plus la méthode résiste au vote
-        stratégique.
+        <strong>Le théorème de Gibbard-Satterthwaite</strong> dit qu'à partir de trois candidats,
+        toute méthode sans tirage au sort ni dictateur peut parfois récompenser un mensonge. Ce
+        graphique montre, pour <strong>chaque méthode</strong>, la part des électeurs testés (200 au
+        plus, tirés au hasard) pour qui on en a trouvé un. Chacun change son bulletin seul, et
+        n'essaie que d'échanger deux candidats voisins, parmi ses quatre premiers. Les autres
+        mensonges ne sont pas essayés : sur ces électeurs, c'est une{' '}
+        <strong>estimation basse</strong>.
       </Alert>
 
       {/* ── Error ── */}
@@ -189,7 +191,7 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
           <CardHeader className="block space-y-0 border-b border-border px-4 py-2">
             <strong>Taux de manipulabilité par méthode</strong>
             <span className="text-muted-foreground ms-2" style={{ fontSize: '0.82rem' }}>
-              — % d'électeurs qui peuvent améliorer leur résultat en votant stratégiquement
+              — % des électeurs testés pour qui un mensonge payant a été trouvé
             </span>
           </CardHeader>
           <CardBody>
