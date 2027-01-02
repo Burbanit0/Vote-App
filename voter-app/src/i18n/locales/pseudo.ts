@@ -365,6 +365,35 @@ const pseudo: TranslationKeys = {
     licence: '⟦Vóté~~ Láb~~ ést~~ úñ~ lógíçíél~~~ líbré,~~~ sóús~~ líçéñçé~~~ MÍT.~~⟧',
   },
   simulation: {
+    manip: {
+      run: '⟦▶~ Áñálysér~~~ lá~ máñípúlábílíté~~~~~⟧',
+      running: '⟦Áñálysé…~~~⟧',
+      failed: "⟦Érréúr~~~ lórs~~ dé~ l'áñálysé~~~~⟧",
+      sample_one:
+        '⟦{{count}} méthódé~~~ ·~ {{voters}} éléçtéúrs~~~~ ·~ móyéññé~~~ dé~ {{elections}} éléçtíóñs,~~~~ {{tried}} éléçtéúrs~~~~ éssáyés~~~ dáñs~~ çháçúñé~~~⟧',
+      sample_other:
+        '⟦{{count}} méthódés~~~ ·~ {{voters}} éléçtéúrs~~~~ ·~ móyéññé~~~ dé~ {{elections}} éléçtíóñs,~~~~ {{tried}} éléçtéúrs~~~~ éssáyés~~~ dáñs~~ çháçúñé~~~⟧',
+      what: "⟦<stróñg>Lé~~~~ théórèmé~~~ dé~ Gíbbárd-Sáttérthwáíté</stróñg>~~~~~~~~~~~ dít~~ qú'à~~ pártír~~~ dé~ tróís~~ çáñdídáts,~~~~ tóúté~~ méthódé~~~ sáñs~~ tírágé~~~ áú~ sórt~~ ñí~ díçtátéúr~~~~ péút~~ párfóís~~~ réçómpéñsér~~~~ úñ~ méñsóñgé.~~~~ Cé~ gráphíqúé~~~~ móñtré,~~~ póúr~~ <stróñg>çháqúé~~~~~ méthódé</stróñg>,~~~~~~ lá~ párt~~ dés~~ éléçtéúrs~~~~ éssáyés~~~ póúr~~ qúí~~ óñ~ éñ~ á~ tróúvé~~~ úñ,~~ éñ~ móyéññé~~~ súr~~ dé~ ñómbréúsés~~~~ éléçtíóñs~~~~ tíréés~~~ áú~ sórt.~~ Lés~~ éléçtéúrs~~~~ sóñt~~ tírés~~ súr~~ lá~ çárté~~ dés~~ ópíñíóñs~~~ à~ déúx~~ díméñsíóñs,~~~~ sélóñ~~ lé~ séúl~~ préréglágé~~~~ d'ídéólógíé~~~~ (ñí~~ éléçtórát~~~~ çómpósé,~~~ ñí~ váléñçé,~~~ ñí~ pártíçípátíóñ),~~~~~~ ét~ çlásséñt~~~ lés~~ çáñdídáts~~~~ dú~ plús~~ próçhé~~~ áú~ plús~~ lóíñtáíñ.~~~~ Cháçúñ~~~ çháñgé~~~ sóñ~~ búllétíñ~~~ séúl~~ :~ íl~ éçháñgé~~~ déúx~~ çáñdídáts~~~~ vóísíñs~~~ pármí~~ sés~~ qúátré~~~ prémíérs,~~~~ óú~ pláçé~~ úñ~ çáñdídát~~~ tóút~~ éñ~ háút~~ óú~ tóút~~ éñ~ bás.~~ Lés~~ áútrés~~~ méñsóñgés~~~~ ñé~ sóñt~~ pás~~ éssáyés~~~ :~ ç'ést~~ úñé~~ <stróñg>éstímátíóñ~~~~~~~ bássé</stróñg>.~~~~~~⟧",
+      howToRead:
+        "⟦Úñé~~ bárré~~ ést~~ lá~ móyéññé~~~ ét~ lé~ tráít~~ áútóúr~~~ d'éllé~~~ sóñ~~ íñtérvállé~~~~ à~ 95~ %.~ Lés~~ méthódés~~~ sóñt~~ çómpáréés~~~~ éléçtíóñ~~~ pár~~ éléçtíóñ~~~ ét~ répártíés~~~~ éñ~ gróúpés~~~ :~ çháqúé~~~ méthódé~~~ d'úñ~~ gróúpé~~~ díffèré~~~ dé~ tóútés~~~ çéllés~~~ dés~~ gróúpés~~~ íñféríéúrs,~~~~ lé~ gróúpé~~~ 1~ áyáñt~~ lés~~ móyéññés~~~ lés~~ plús~~ bássés.~~~ Né~ líséz~~ áúçúñ~~ çlásséméñt~~~~ à~ l'íñtéríéúr~~~~ d'úñ~~ gróúpé.~~~ Déúx~~ tráíts~~~ péúvéñt~~~ sé~ çhéváúçhér~~~~ ét~ áppártéñír~~~~ à~ dés~~ gróúpés~~~ dífféréñts.~~~~ Ávéç~~ dés~~ çéñtáíñés~~~~ d'éléçtéúrs,~~~~~ úñ~ búllétíñ~~~ séúl~~ çháñgé~~~ ráréméñt~~~ lé~ résúltát,~~~~ dóñç~~ lá~ plúpárt~~~ dés~~ éléçtíóñs~~~~ ñé~ réçómpéñséñt~~~~~ áúçúñ~~ méñsóñgé~~~ ;~ 0~ %~ véút~~ díré~~ qú'áúçúñé~~~~ dés~~ éléçtíóñs~~~~ tíréés~~~ ñ'éñ~~ á~ móñtré,~~~ pás~~ qúé~~ lá~ méthódé~~~ ést~~ à~ l'ábrí.~~~⟧",
+      chartTitle:
+        '⟦Párt~~ dés~~ éléçtéúrs~~~~ póúr~~ qúí~~ úñ~ méñsóñgé~~~ páíé,~~ pár~~ méthódé~~~⟧',
+      chartSubtitle: '⟦—~ móyéññé~~~ dé~ {{elections}} éléçtíóñs~~~~⟧',
+      noneApart:
+        '⟦Cés~~ éléçtíóñs~~~~ ñé~ sépáréñt~~~ pás~~ çés~~ méthódés~~~ éñ~ gróúpés~~~ :~ ñé~ líséz~~ áúçúñ~~ çlásséméñt~~~~ dáñs~~ lés~~ bárrés.~~~⟧',
+      group: '⟦gróúpé~~~ {{n}}⟧',
+      axis: '⟦Táúx~~ dé~ máñípúlátíóñ~~~~~ (%)~~⟧',
+      table: '⟦Détáíl~~~ pár~~ méthódé~~~⟧',
+      method: '⟦Méthódé~~~⟧',
+      groupColumn: '⟦Gróúpé~~~⟧',
+      rate: '⟦Móyéññé~~~ ét~ íñtérvállé~~~~ à~ 95~ %~⟧',
+      elections: '⟦Éléçtíóñs~~~~ ávéç~~ úñ~ méñsóñgé~~~ tróúvé~~~⟧',
+      gainColumn: '⟦Gáíñ~~ móyéñ~~ (ráñgs)~~~⟧',
+      found: '⟦Úñ~ méñsóñgé~~~ tróúvé~~~ dáñs~~ {{found}} éléçtíóñs~~~~ súr~~ {{elections}}⟧',
+      gain: '⟦Gáíñ~~ móyéñ~~ :~ {{gain}} ráñg(s)~~~⟧',
+      prompt:
+        '⟦Clíqúéz~~~ súr~~ <stróñg>Áñálysér~~~~~~ lá~ máñípúlábílíté</stróñg>~~~~~~~~~ póúr~~ çómpárér~~~ lés~~ méthódés~~~ súr~~ dé~ ñómbréúsés~~~~ éléçtíóñs~~~~ tíréés~~~ áútóúr~~~ dé~ vótré~~ çárté.~~~ Qúélqúés~~~ séçóñdés,~~~~ dáváñtágé~~~~ ávéç~~ béáúçóúp~~~ dé~ çáñdídáts.~~~~⟧',
+    },
     recalculating: '⟦Réçálçúl…~~~~⟧',
     bayesianRegret: '⟦Régrét~~~ báyésíéñ~~~⟧',
     runningEllipsis: '⟦Símúlátíóñ…~~~~⟧',

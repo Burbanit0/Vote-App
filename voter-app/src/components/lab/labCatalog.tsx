@@ -161,6 +161,8 @@ const useBaseParams = () => {
   return {
     num_candidates: config.candidates.length,
     candidates: config.candidates.map((c) => c.name),
+    candidate_x: config.candidates.map((c) => c.x),
+    candidate_y: config.candidates.map((c) => c.y),
     num_voters: config.num_voters,
     ideology_distribution: config.ideology,
     seed: config.seed,
