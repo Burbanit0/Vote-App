@@ -45,3 +45,17 @@ def test_a_log_with_no_raw_answer_is_not_a_pass(tmp_path: Path, capsys: pytest.C
 
     assert check.main(["repeats", str(run / "llm_calls.jsonl")]) == 2
     assert "no raw answer, not checked" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("left_unread", ["silent log", "run with no call log", "mistyped root"])
+def test_one_seed_left_unread_is_not_a_pass(tmp_path: Path, left_unread: str) -> None:
+    roots = [_log(tmp_path / "seeds" / "seed1", content='{"vote": 1}').parent]
+    if left_unread == "silent log":
+        _log(tmp_path / "seeds" / "seed2", kind="budget_probe")
+    elif left_unread == "run with no call log":
+        (tmp_path / "seeds" / "seed2").mkdir()
+        (tmp_path / "seeds" / "seed2" / "events.jsonl").write_text("", encoding="utf-8")
+    else:
+        roots.append(tmp_path / "sedes")
+
+    assert check.main(["repeats", *map(str, roots)]) == 2
