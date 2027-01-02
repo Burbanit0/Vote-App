@@ -33,8 +33,8 @@ the faithful president more than the follower.
 ## Seeds
 
 **6001-6240.** No run under `/data/polity-runs/` and no tracked file of a remote branch was found to use a seed from
-6000 to 6999 on 2027-01-02. They are outside 5001-5120, which are kept for reading versions
-([PR #1418](https://github.com/Burbanit0/Vote-App/pull/1418)).
+6000 to 6999 on 2027-01-02. They are outside 5001-5120, which are kept for
+[reading versions](realism-targets.md#amendment-2027-01-02-one-block-of-120-seeds).
 
 **Why 240.** Version 22 reads 51% re-elected on 120 seeds, and about 54% with version 23's budget settings
 ([budget test](budget-test.md#stage-2-half-weak-passes-under-all-five-variations)): 6 to 9 points under the target. The
