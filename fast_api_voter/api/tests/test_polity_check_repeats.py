@@ -30,14 +30,14 @@ def test_a_made_up_answer_of_slashes_is_found(tmp_path: Path, capsys: pytest.Cap
 
     out = capsys.readouterr().out
     assert "call made-up" in out and "reasoning: '/' x 12" in out
-    assert "1 logs, 1 calls, 1 with an answer or reasoning, 1 runs" in out
+    assert "1 logs, 1 calls, 1 with an answer or reasoning, 1 repeats" in out
 
 
 def test_an_ordinary_answer_passes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _log(tmp_path / "seed1", content="{\n" + " " * 40 + '"vote": 1}', reasoning="/" * 11)
 
     assert check.main(["repeats", str(tmp_path)]) == 0
-    assert "0 runs of one character" in capsys.readouterr().out
+    assert "0 repeats of one character" in capsys.readouterr().out
 
 
 def test_a_log_with_no_raw_answer_is_not_a_pass(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

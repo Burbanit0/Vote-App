@@ -117,7 +117,7 @@ client is the vLLM one; `vllm_version` is empty.
 `length`), and the server log has no `truncated = 1`, no "non-consecutive token position" and
 no "empty grammar stack". No answer repeats one character many times, a possible sign of a corrupted cache (llama.cpp
 [#34963](https://github.com/ggml-org/llama.cpp/pull/34963), open): from `fast_api_voter/`,
-`python scripts/check_observations.py repeats <output folder>` exits 0 (1: a run was found; 2: no raw answer to read).
+`python scripts/check_observations.py repeats <output folder>` exits 0 (1: it found one, and prints where; 2: no raw answer to read).
 
 **Back to vLLM**: start the vLLM server as before, give the run that server's `--model` and `--base-url` (port 8000), and
 leave `POLITY_LLM_STRUCTURED_OUTPUT` unset. The commands above do not work against vLLM as they are: they name the

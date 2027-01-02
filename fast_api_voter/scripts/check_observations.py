@@ -77,7 +77,7 @@ def longest_repeat(text: str) -> tuple[str, int] | None:
 
 
 def repeats(roots: list[Path]) -> int:
-    """0: no run found. 1: found. 2: no raw answer to read, so nothing was checked."""
+    """0: no repeat. 1: a repeat. 2: no raw answer to read, so nothing was checked."""
     logs = sorted({log for root in roots for log in ([root] if root.is_file() else root.rglob("llm_calls.jsonl"))})
     calls = answers = found = 0
     silent = []
@@ -98,7 +98,7 @@ def repeats(roots: list[Path]) -> int:
             silent.append(log)
     for log in silent:
         print(f"no raw answer, not checked: {log}")
-    print(f"{len(logs)} logs, {calls} calls, {answers} with an answer or reasoning, {found} runs of one character")
+    print(f"{len(logs)} logs, {calls} calls, {answers} with an answer or reasoning, {found} repeats of one character")
     return 1 if found else 0 if answers else 2
 
 
