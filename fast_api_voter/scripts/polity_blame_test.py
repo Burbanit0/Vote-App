@@ -143,6 +143,11 @@ def effects(arms: dict[str, list[Run]]) -> None:
     for before, after in zip(names, names[1:]):
         mean, low, high = change(approval[after] - approval[before])
         print(f"  approval, {after} less {before}: {mean:+.4f} [{low:+.4f}, {high:+.4f}]")
+    r2 = next(read for name, read, *_ in OUTCOMES if name == "R2 re-elected when running")
+    picks = picks_of(len(arms["off"]))
+    for before, after in zip(names, names[1:]):
+        low, high = interval(r2(arms[after], picks) - r2(arms[before], picks))
+        print(f"  re-elected, {after} less {before}: {won[after] - won[before]:+.1%} [{low:+.1%}, {high:+.1%}]")
     for name in STRENGTHS:
         mean, low, high = change(recalls[name] - recalls["off"])
         print(f"  recalls, {name} less off: {mean:+.3f} [{low:+.3f}, {high:+.3f}]")

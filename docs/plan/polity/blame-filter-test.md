@@ -66,7 +66,7 @@ profile; seeds 6001-6004 of both give the same rows as recorded.
 | # | reading | result |
 |---|---|---|
 | E2 | mean approval | **held**: 0.673, 0.686, 0.698, 0.711; each step +0.012 to +0.013, its interval above 0 |
-| E3 | re-elected higher at 0.65 than at 0.33 than off | **held** |
+| E3 | re-elected higher at 0.65 than at 0.33 than off | **held**: +5.4 [+2.8, +7.9] points from off to 0.33, +8.8 [+6.0, +11.6] from 0.33 to 0.65 |
 | E4 | terms lost lower at 0.65 than off | **held** |
 | E5 | recalls not higher at any strength | **held**: 0.037 a run off, 0.033 at each strength (-0.004 [-0.013, 0.000]) |
 
@@ -84,7 +84,7 @@ president still loses more.
 | 0.65 | +0.29 | -0.108 [-0.263, +0.046] |
 | 1 | +0.35 | -0.050 [-0.208, +0.108] |
 
-## For you to decide, before anything runs
+## The choices, approved before the run
 
 | # | choice made here | what else it could be |
 |---|---|---|
