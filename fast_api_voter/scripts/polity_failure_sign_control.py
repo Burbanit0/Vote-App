@@ -1,13 +1,14 @@
 """Sign 1 of docs/plan/polity/failure-signs.md against its control: as many citizens withdraw, drawn at random.
 
 Each seed runs twice: as the scenario profile has it (anger decides who withdraws, ADR-021), then with that one rule
-replaced by a random draw that keeps the first run's numbers at every tick. The engine is not changed.
+replaced by a random draw that keeps the first run's moves, kind by kind, at every tick. The engine is not changed.
 
 Usage (from fast_api_voter/):  PYTHONHASHSEED=0 python scripts/polity_failure_sign_control.py --first-seed 1 --out rows.json
 """
 from __future__ import annotations
 
 import argparse
+import collections
 import concurrent.futures
 import json
 import random
@@ -15,7 +16,7 @@ import statistics
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -29,47 +30,56 @@ from scripts import polity_failure_signs as signs  # noqa: E402
 
 MARGIN = 0.02  # a difference inside this is no move: a fifth of what the sign's damage did to it
 DRAWS = 10_000
-# one tick of the real run: disengaged, exited, and how many came back, after the engagement update
-Tick = tuple[int, int, int]
 Update = Callable[[Sequence[Citizen], EmotionsConfig], dict[str, int]]
+MOVES = ("new_stops", "returns", "left_active", "left_gave_up")
 
 
-def recording(ticks: list[Tick]) -> Update:
-    """The engine's own update, noting each tick's numbers."""
-    def update(citizens: Sequence[Citizen], config: EmotionsConfig) -> dict[str, int]:
-        gave_up = [c for c in citizens if c.engagement == DISENGAGED]
-        counts = update_engagement(citizens, config)
-        ticks.append((counts[DISENGAGED], counts[EXITED], sum(c.engagement == ACTIVE for c in gave_up)))
+class Tick(NamedTuple):
+    """One tick's engagement update: who moved where, and how many are withdrawn after it."""
+    new_stops: int  # active to disengaged
+    returns: int  # disengaged to active
+    left_active: int  # active to exited
+    left_gave_up: int  # disengaged to exited
+    withdrawn: int
+
+
+def recording(ticks: list[Tick], update: Update = update_engagement) -> Update:
+    """`update` (the engine's own by default), noting what it did."""
+    def recorded(citizens: Sequence[Citizen], config: EmotionsConfig) -> dict[str, int]:
+        before = [c.engagement or ACTIVE for c in citizens]
+        counts = update(citizens, config)
+        moved = collections.Counter(zip(before, (c.engagement for c in citizens)))
+        ticks.append(Tick(moved[ACTIVE, DISENGAGED], moved[DISENGAGED, ACTIVE], moved[ACTIVE, EXITED],
+                          moved[DISENGAGED, EXITED], counts[DISENGAGED] + counts[EXITED]))
         return counts
-    return update
+    return recorded
 
 
 def at_random(ticks: Sequence[Tick], rng: random.Random) -> Update:
-    """The control: as many withdrawn at each tick as in the real run, drawn without looking at anyone's anger.
-    Leaving stays final; those who gave up come back in the real run's numbers, also drawn at random."""
+    """The control: the real run's moves at each tick, each kind in its numbers, made by citizens drawn without looking
+    at anyone's anger, no one moving twice. Leaving stays final."""
     queue = iter(ticks)
 
     def update(citizens: Sequence[Citizen], config: EmotionsConfig) -> dict[str, int]:
-        disengaged, exited, returns = next(queue)
+        real = next(queue)
         for citizen in citizens:
             citizen.engagement = citizen.engagement or ACTIVE
+        active, gave_up = ([c for c in citizens if c.engagement == state] for state in (ACTIVE, DISENGAGED))
+        rng.shuffle(active)
+        rng.shuffle(gave_up)
 
-        def move(source: tuple[str, ...], state: str, count: int, spare: Sequence[Citizen] = ()) -> list[Citizen]:
-            pool = [c for c in citizens if c.engagement in source and all(c is not kept for kept in spare)]
-            drawn = rng.sample(pool, max(0, min(count, len(pool))))
-            for citizen in drawn:
-                citizen.engagement = state
-            return drawn
+        def move(pool: list[Citizen], state: str, count: int) -> None:
+            for _ in range(max(0, min(count, len(pool)))):
+                pool.pop().engagement = state
 
         def held(state: str) -> int:
             return sum(c.engagement == state for c in citizens)
 
-        move((ACTIVE, DISENGAGED), EXITED, exited - held(EXITED))
-        back = move((DISENGAGED,), ACTIVE, returns)
-        # a generation change can leave the two runs with other numbers of leavers: the total withdrawn is what is kept
-        target = disengaged + exited - held(EXITED)
-        move((ACTIVE,), DISENGAGED, target - held(DISENGAGED), spare=back)  # who just came back stays back
-        move((DISENGAGED,), ACTIVE, held(DISENGAGED) - target)
+        move(gave_up, EXITED, real.left_gave_up)
+        move(active, EXITED, real.left_active)
+        move(gave_up, ACTIVE, real.returns)
+        # a generation change can leave the two runs with other numbers withdrawn: only the new stops make up for it
+        move(active, DISENGAGED, real.withdrawn - held(DISENGAGED) - held(EXITED))
         return {state: held(state) for state in (DISENGAGED, EXITED)}
 
     return update
@@ -94,11 +104,15 @@ READ_SIGNS = signs.read_signs
 
 def run_seed(seed: int) -> dict[str, Any]:
     ticks: list[Tick] = []
+    drawn: list[Tick] = []
     with mock.patch.object(signs, "read_signs", read_with_chance):
         with mock.patch.object(simulation, "update_engagement", recording(ticks)):
             real = signs.run_one([], ("", seed))
-        with mock.patch.object(simulation, "update_engagement", at_random(ticks, random.Random(f"{seed}:control"))):
+        control_update = recording(drawn, at_random(ticks, random.Random(f"{seed}:control")))
+        with mock.patch.object(simulation, "update_engagement", control_update):
             control = signs.run_one([], ("", seed))
+    for arm, moves in ((real, ticks), (control, drawn)):
+        arm.update({name: sum(getattr(t, name) for t in moves) for name in MOVES})
     return {"seed": seed, "real": real, "control": control}
 
 
@@ -138,6 +152,11 @@ def main() -> None:
     for name in ("resigned", "stopped_share", "ignored"):
         print(f"{name}: real {statistics.fmean(r['real'][name] for r in rows):.3f},"
               f" control {statistics.fmean(r['control'][name] for r in rows):.3f}")
+    for name in MOVES:
+        gap = max(abs(r["real"][name] - r["control"][name]) for r in rows)
+        print(f"{name}, all seeds: real {sum(r['real'][name] for r in rows)}, control {sum(r['control'][name] for r in rows)}"
+              f" (largest gap on a seed {gap})")
+    print(f"withdrawn share, largest gap on a seed: {max(abs(r['real']['stopped_share'] - r['control']['stopped_share']) for r in rows):.3f}")
     for label, arm, name in (("decides: real less control run", "control", "resigned"),
                              ("described: real less chance in the real run", "real", "chance")):
         gaps = [r["real"]["resigned"] - r[arm][name] for r in rows]

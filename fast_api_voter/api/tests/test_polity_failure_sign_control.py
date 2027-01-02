@@ -1,4 +1,4 @@
-"""scripts/polity_failure_sign_control.py: the random draw keeps the real run's numbers, and the page's rule."""
+"""scripts/polity_failure_sign_control.py: the random draw keeps the real run's moves, and the page's rule."""
 from __future__ import annotations
 
 import random
@@ -9,35 +9,41 @@ from typing import cast
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from polity_failure_sign_control import at_random, interval, verdict  # noqa: E402
+from polity_failure_sign_control import Tick, Update, at_random, interval, recording, verdict  # noqa: E402
 
-from api.domain.polity.citizen import ACTIVE, DISENGAGED, EXITED, Citizen  # noqa: E402
+from api.domain.polity.citizen import DISENGAGED, EXITED, Citizen  # noqa: E402
 from api.domain.polity.config import EmotionsConfig  # noqa: E402
 
 
-def test_the_control_holds_the_real_numbers_and_never_brings_a_leaver_back() -> None:
-    citizens = cast(list[Citizen], [SimpleNamespace(engagement=None) for _ in range(20)])
-    update = at_random([(5, 2, 0), (3, 4, 2)], random.Random(1))
-    unused = cast(EmotionsConfig, None)
-
-    assert update(citizens, unused) == {DISENGAGED: 5, EXITED: 2}
-    left = [i for i, c in enumerate(citizens) if c.engagement == EXITED]
-    assert update(citizens, unused) == {DISENGAGED: 3, EXITED: 4}
-    assert all(citizens[i].engagement == EXITED for i in left)
-    assert sum(c.engagement == ACTIVE for c in citizens) == 13
+def _control(count: int, ticks: list[Tick], seed: int) -> tuple[list[Citizen], list[Tick], Update]:
+    citizens = cast(list[Citizen], [SimpleNamespace(engagement=None) for _ in range(count)])
+    made: list[Tick] = []
+    return citizens, made, recording(made, at_random(ticks, random.Random(seed)))
 
 
-def test_who_comes_back_is_not_withdrawn_again_in_the_same_tick() -> None:
-    citizens = cast(list[Citizen], [SimpleNamespace(engagement=None) for _ in range(6)])
-    update = at_random([(4, 0, 0), (4, 0, 2)], random.Random(3))
-    unused = cast(EmotionsConfig, None)
+def test_the_control_makes_each_kind_of_move_in_the_real_numbers() -> None:
+    # stops; two who gave up leave; returns with new stops in the same tick; an active citizen leaves
+    real = [Tick(10, 0, 0, 0, 10), Tick(0, 0, 0, 2, 10), Tick(3, 4, 0, 0, 9), Tick(0, 0, 2, 0, 11)]
+    citizens, made, update = _control(100, real, 1)
+    left: set[int] = set()
 
-    update(citizens, unused)
-    before = [c.engagement for c in citizens]
-    update(citizens, unused)
+    for _ in real:
+        update(citizens, cast(EmotionsConfig, None))
+        now = {i for i, c in enumerate(citizens) if c.engagement == EXITED}
+        assert left <= now  # a leaver never comes back
+        left = now
 
-    assert sum(b == DISENGAGED and c.engagement == ACTIVE for b, c in zip(before, citizens)) == 2
-    assert sum(c.engagement == DISENGAGED for c in citizens) == 4
+    assert made == real
+
+
+def test_a_run_with_more_withdrawn_than_the_real_one_brings_no_one_extra_back() -> None:
+    citizens, made, update = _control(20, [Tick(5, 0, 0, 0, 2)], 3)
+    for citizen in citizens[:4]:
+        citizen.engagement = DISENGAGED  # what a generation change could leave over
+
+    update(citizens, cast(EmotionsConfig, None))
+
+    assert made == [Tick(0, 0, 0, 0, 4)]
 
 
 def test_the_rule_separates_no_move_a_move_and_too_few_seeds() -> None:
