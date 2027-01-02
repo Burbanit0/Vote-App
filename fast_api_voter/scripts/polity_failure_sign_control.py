@@ -54,19 +54,21 @@ def at_random(ticks: Sequence[Tick], rng: random.Random) -> Update:
         for citizen in citizens:
             citizen.engagement = citizen.engagement or ACTIVE
 
-        def move(source: tuple[str, ...], state: str, count: int) -> None:
-            pool = [c for c in citizens if c.engagement in source]
-            for citizen in rng.sample(pool, max(0, min(count, len(pool)))):
+        def move(source: tuple[str, ...], state: str, count: int, spare: Sequence[Citizen] = ()) -> list[Citizen]:
+            pool = [c for c in citizens if c.engagement in source and all(c is not kept for kept in spare)]
+            drawn = rng.sample(pool, max(0, min(count, len(pool))))
+            for citizen in drawn:
                 citizen.engagement = state
+            return drawn
 
         def held(state: str) -> int:
             return sum(c.engagement == state for c in citizens)
 
         move((ACTIVE, DISENGAGED), EXITED, exited - held(EXITED))
-        move((DISENGAGED,), ACTIVE, returns)
+        back = move((DISENGAGED,), ACTIVE, returns)
         # a generation change can leave the two runs with other numbers of leavers: the total withdrawn is what is kept
         target = disengaged + exited - held(EXITED)
-        move((ACTIVE,), DISENGAGED, target - held(DISENGAGED))
+        move((ACTIVE,), DISENGAGED, target - held(DISENGAGED), spare=back)  # who just came back stays back
         move((DISENGAGED,), ACTIVE, held(DISENGAGED) - target)
         return {state: held(state) for state in (DISENGAGED, EXITED)}
 
@@ -126,6 +128,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     seeds = range(args.first_seed, args.first_seed + args.seeds)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
     with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as pool:
         rows = list(pool.map(run_seed, seeds))
     args.out.write_text(json.dumps({"profile": "scenario", "version": PROFILE_VERSIONS["scenario"], "rows": rows}, indent=1))
