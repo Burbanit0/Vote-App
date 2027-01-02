@@ -202,10 +202,54 @@ describe('stories — load-bearing outcomes hold on the seeded electorate', () =
     expect(winnerAt('paradox', 'condorcet')).toBe('Carol');
   });
 
-  it('utile: plurality is spoiler-prone here (differs from a Condorcet-consistent rule)', () => {
-    expect(winnerWithRule('utile', 'sincere', 'plurality')).not.toBe(
-      winnerWithRule('utile', 'sincere', 'condorcet')
+  // The lesser-evil copy names a favourite to drop: it has to be the weaker left candidate, or
+  // the advice is backwards. Every other sentence of the story follows from that one.
+  it('utile: drop the weaker left candidate for the stronger, and the later beats hold', () => {
+    const { voters, cands } = stateAt('utile', 'sincere');
+    const ranks = computeRanks(voters, cands);
+    const first = pluralityCounts(
+      ranks,
+      cands.map(() => true),
+      cands.length
     );
+    const [weak, strong] = ['Gauche', 'Écolo'].map((n) => cands.findIndex((c) => c.name === n));
+    // Plurality elects the Right, and would not if the weaker side's voters moved over.
+    expect(first[weak]).toBeLessThan(first[strong]);
+    expect(winnerAt('utile', 'tempt')).toBe('Droite');
+    expect(first[weak] + first[strong]).toBeGreaterThan(voters.length / 2);
+    // "You approve both": every voter with that favourite does (a score of at least 0.5).
+    const mine = computeScores(voters, cands).filter((_, i) => ranks[i][0] === weak);
+    expect(mine.every((s) => s[weak] >= 0.5 && s[strong] >= 0.5)).toBe(true);
+    // "If she is eliminated, your vote slides to" the other: she goes first, all go to it.
+    expect(Math.min(...first)).toBe(first[weak]);
+    expect(ranks.filter((r) => r[0] === weak).every((r) => r[1] === strong)).toBe(true);
+    expect(winnerAt('utile', 'irv')).toBe('Écolo');
+    expect(winnerAt('utile', 'approval')).toBe('Écolo');
+    // The opening names the weaker one as the favourite, and only that one.
+    for (const bundle of [pgEn, pgFr]) {
+      expect(bundle.stories.utile.steps.sincere).toContain('Gauche');
+      expect(bundle.stories.utile.steps.sincere).not.toContain('Écolo');
+    }
+    expect(pgEn.stories.utile.steps.tempt).toContain('drop Gauche for the sturdier Écolo');
+    expect(pgFr.stories.utile.steps.tempt).toContain('abandonner Gauche pour Écolo');
+    for (const bundle of [pgEn, pgFr]) {
+      const steps = bundle.stories.utile.steps;
+      // The favourite is named first in the approval and instant-runoff beats.
+      for (const beat of [steps.approval, steps.irv]) {
+        expect(beat.indexOf('Gauche')).toBeGreaterThan(-1);
+        expect(beat.indexOf('Gauche')).toBeLessThan(beat.indexOf('Écolo'));
+      }
+    }
+  });
+
+  // The seats are the backend's (test_story_parliament_figures.py): here, the copy states them.
+  it('structures: the copy says who gets no seat under PR, and how many districts the Greens win', () => {
+    const { pr, fptp } = pgEn.stories.structures.steps;
+    expect(pr).toContain('the Sovereignists, on 4.1 %, get no seat');
+    expect(fptp).toContain('winning only 8 of the 100 districts');
+    const fr = pgFr.stories.structures.steps;
+    expect(fr.pr).toContain('les Souverainistes, à 4,1 %, n’ont aucun siège');
+    expect(fr.fptp).toContain('ne remportant que 8 des 100 circonscriptions');
   });
 
   it('valence: position elects the incumbent; quality (valence on) elects the reformer', () => {

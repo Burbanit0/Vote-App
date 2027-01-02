@@ -49,6 +49,11 @@ def _utils_from_rankings(rankings: List[List[str]], names: List[str]) -> Utility
 # ── Generators ──────────────────────────────────────────────────────────────
 
 
+def _valences(candidates: List[Dict[str, Any]], enabled: bool) -> np.ndarray:
+    """Each candidate's off-ideology bonus, all zero when valence is off."""
+    return np.array([float(c.get("valence", 0.0)) * enabled for c in candidates], dtype=float)
+
+
 def spatial_profile(
     candidates: List[Dict[str, Any]],
     num_voters: int,
@@ -58,6 +63,7 @@ def spatial_profile(
     turnout_model: str = "full",
     turnout_intensity: float = 0.0,
     electorate: Optional[Dict[str, Any]] = None,
+    voters: Optional[List[Dict[str, float]]] = None,
 ) -> Tuple[UtilityMatrix, np.ndarray, np.ndarray, List[str]]:
     """Voters & candidates as vectors in ℝ^dims; utility = -distance (+ valence).
 
@@ -67,6 +73,9 @@ def spatial_profile(
     it instead of a single Gaussian, so the map matches the parliament.
     Returns (matrix, voter_points, candidate_points, names) over the voters who
     actually vote.
+
+    `voters` are the client's own points, already thinned by its turnout: when
+    given they are the electorate, and nothing is sampled or removed here.
     """
     rng = np.random.default_rng(seed)
     names = [str(c["name"]) for c in candidates]
@@ -74,7 +83,9 @@ def spatial_profile(
     cand_pts = np.array(
         [[float(c.get(ax, 0.0)) for ax in axes] for c in candidates], dtype=float
     )
-    if electorate and electorate.get("communities"):
+    if voters:
+        voter_pts = np.array([[float(v.get(ax, 0.0)) for ax in axes] for v in voters], dtype=float)
+    elif electorate and electorate.get("communities"):
         voter_pts = community_voters(
             electorate["communities"],
             float(electorate.get("correlation", 0.0)),
@@ -85,13 +96,9 @@ def spatial_profile(
             voter_pts = np.clip(rng.normal(0.0, 0.4, size=(num_voters, dims)), -1.0, 1.0)
     else:
         voter_pts = np.clip(rng.normal(0.0, 0.4, size=(num_voters, dims)), -1.0, 1.0)
-    mask = turnout_mask(voter_pts, cand_pts, turnout_model, turnout_intensity)
-    voter_pts = voter_pts[mask]
-    valences = (
-        np.array([float(c.get("valence", 0.0)) for c in candidates], dtype=float)
-        if valence
-        else np.zeros(len(names), dtype=float)
-    )
+    if not voters:
+        voter_pts = voter_pts[turnout_mask(voter_pts, cand_pts, turnout_model, turnout_intensity)]
+    valences = _valences(candidates, valence)
     matrix: UtilityMatrix = {}
     for i in range(voter_pts.shape[0]):
         dist = np.linalg.norm(cand_pts - voter_pts[i], axis=1)
@@ -588,11 +595,13 @@ def cycle_rate(
     return round(cycles / replications, 4)
 
 
-def _spatial_has_condorcet(cand_pts: np.ndarray, voter_pts: np.ndarray) -> bool:
+def _spatial_has_condorcet(
+    cand_pts: np.ndarray, voter_pts: np.ndarray, valences: np.ndarray
+) -> bool:
     """True iff some candidate beats every other in pairwise majority, where each
-    voter prefers the spatially nearer candidate (utility = −distance)."""
+    voter's utility is −distance + the candidate's valence."""
     m = cand_pts.shape[0]
-    dist = np.linalg.norm(voter_pts[:, None, :] - cand_pts[None, :, :], axis=2)  # V×M
+    dist = np.linalg.norm(voter_pts[:, None, :] - cand_pts[None, :, :], axis=2) - valences  # V×M
     for a in range(m):
         wins_all = True
         for b in range(m):
@@ -615,6 +624,7 @@ def spatial_cycle_rate(
     seed: int,
     dims: int = 2,
     replications: int = 120,
+    valence: bool = False,
 ) -> float:
     """Real spatial paradox rate for a COMPOSED electorate.
 
@@ -630,6 +640,7 @@ def spatial_cycle_rate(
     cand_pts = np.array(
         [[float(c.get(ax, 0.0)) for ax in axes] for c in candidates], dtype=float
     )
+    valences = _valences(candidates, valence)
     rho = float(electorate.get("correlation", 0.0))
     noise = float(electorate.get("noise", 0.0))
     cycles = 0
@@ -637,7 +648,7 @@ def spatial_cycle_rate(
         pts = community_voters(comms, rho, noise, num_voters, seed + r * 7919, dims)
         if pts.shape[0] < 2:
             continue
-        if not _spatial_has_condorcet(cand_pts, pts):
+        if not _spatial_has_condorcet(cand_pts, pts, valences):
             cycles += 1
     return round(cycles / replications, 4)
 
@@ -688,26 +699,28 @@ def build_profile(
     turnout_model: str = "full",
     turnout_intensity: float = 0.0,
     electorate: Optional[Dict[str, Any]] = None,
+    voters: Optional[List[Dict[str, float]]] = None,
 ) -> Dict[str, Any]:
     """Build a profile from the chosen source, apply the behaviour transform, and
     return the utility matrix plus a 2D display embedding and the candidate names.
 
     A composed `electorate` only affects the spatial source (the map); the
-    statistical cultures keep their own samplers.
+    statistical cultures keep their own samplers. Nor do the client's `voters`.
 
     Returns: {matrix, names, display_points (n×2), candidate_points (m×2 | None)}.
     """
     candidate_points: Optional[List[List[float]]] = None
 
     # Single-peaked = the spatial model collapsed to one axis (Black's theorem:
-    # a Condorcet winner always exists), so candidates keep a position.
-    if source == "single_peaked":
+    # a Condorcet winner always exists), so candidates keep a position. Sent voters
+    # keep the dimensions of the map they are shown on.
+    if source == "single_peaked" and not voters:
         dims = 1
 
     if source in ("spatial", "single_peaked"):
         matrix, voter_pts, cand_pts, names = spatial_profile(
             candidates, num_voters, dims, valence, seed,
-            turnout_model, turnout_intensity, electorate,
+            turnout_model, turnout_intensity, electorate, voters,
         )
         num_voters = voter_pts.shape[0]
         display = voter_pts[:, :2] if dims >= 2 else np.column_stack(

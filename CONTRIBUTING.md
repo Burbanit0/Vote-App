@@ -97,7 +97,7 @@ Aujourd'hui : 16 sur `polity`, 16 sur `develop`, 14 sur `main`,
 | Vérification | Bloque la PR si... |
 |---|---|
 | Branch Policy | Branche source sans préfixe valide, titre hors Conventional Commits, ou un motif de chemin protégé de `.mergify.yml` qui ne correspond plus à aucun fichier |
-| High-risk review gate | La PR touche un chemin à risque (workflows, `.claude/`, moteur de vote, baselines…) ou affaiblit la suite de tests, tant que le propriétaire n'a pas commenté `/reviewed <sha>` sur le commit de tête (voir plus bas) |
+| High-risk review gate | La PR touche un chemin à risque (workflows, `.claude/`, moteur de vote, baselines…) ou affaiblit la suite de tests, ou partage son commit de tête avec une PR ouverte vers l'autre branche protégée, tant que le propriétaire n'a pas commenté `/reviewed <sha>` sur le commit de tête (voir plus bas) |
 | Workflow lint | actionlint (+ shellcheck), zizmor `--offline` (medium et plus) ou les tests des hooks `.claude/hooks/tests` échouent ; le job est sauté si aucun workflow ni hook ne change |
 | CI health check | Instantané `.github/ci-health.json` périmé, workflow surveillé en échec ou inerte, ou protection de branche en dérive |
 | Frontend CI | Tests échouent, coverage sous les seuils, ou eslint rapporte une erreur |
@@ -185,7 +185,10 @@ parité, golden polity, contrat OpenAPI, baselines, captures), le résumé du ru
 du gate explique ce qui a changé (`scripts/oracle_diff_report.py` : quelle
 règle élit qui, quelles valeurs ont bougé) : c'est ce changement de
 comportement qu'il faut relire. Seul le propriétaire du repo peut
-approuver ; un agent ne doit jamais le faire. Si vous renommez un fichier
+approuver ; un agent ne doit jamais le faire. Une PR est aussi retenue quand
+une PR ouverte vers l'autre branche (`polity`/`develop`) a le même commit de
+tête, car un statut appartient au commit : fermez l'une puis modifiez le titre
+de l'autre ; une approbation du commit vaut pour les deux. Si vous renommez un fichier
 protégé, mettez son motif à jour dans la même PR (`branch-policy.yml` échoue
 sinon, via `scripts/check_mergify_protected_paths.py`). Les PR mergées sont retestées contre
 l'état à jour de la branche cible avant de vraiment merger (évite la classe de
@@ -283,7 +286,7 @@ ou un gate, mettez cette table à jour dans la même PR. Sauf mention contraire,
 |---|---|---|---|---|
 | `backend-ci-cd-pipeline.yml` (Backend CI) | push/PR, toujours (le filtre `paths` vit maintenant dans un job `changes` interne, pas au niveau du déclencheur) + `workflow_call` (depuis `release.yml`, le gate de release ; `changes` ne tourne que sur push/PR, un appel de release teste tout) | Oui, quand `fast_api_voter/**` a changé — sinon le job `test` est `skipped` | Oui | ~12-14 min (skip quasi instantané sinon) |
 | `frontend-ci-cd-pipeline.yml` (Frontend CI) | push/PR, toujours (même schéma `changes`) + `workflow_call` (depuis `release.yml`, comme Backend CI) | Oui, quand `voter-app/**` a changé — sinon `skipped` | Oui | ~2-3 min (skip quasi instantané sinon) |
-| `e2e.yml` (E2E Tests) | push (`develop`, `polity`, `polity-ui`) / PR + `workflow_dispatch` + `workflow_call` (depuis `release.yml`), toujours (même schéma `changes` ; dispatch/call ignorent le filtre) | Oui, quand `voter-app/**`/`fast_api_voter/**` a changé (hors scripts, tests backend et `.md`), ou toujours pour dispatch/call — sinon `skipped`. Deux jobs requis : `Playwright E2E` (qui fusionne les rapports des deux shards `Playwright E2E (shard 1/2)` et `(shard 2/2)`, et échoue si l'un d'eux n'a pas réussi) et `Playwright/Docker image version sync` (tag de l'image Docker = version de `@playwright/test`, image épinglée aussi par digest, vérifié auprès du registre quand `e2e.yml` ou `package.json` change) ; `Visual regression` ne l'est pas | Oui (les deux) | ~11 min avant le découpage en shards, ~6-7 min visés après (timeout : 20 min par shard) |
+| `e2e.yml` (E2E Tests) | push (`develop`, `polity`, `polity-ui`) / PR + `workflow_dispatch` + `workflow_call` (depuis `release.yml`), toujours (même schéma `changes` ; dispatch/call ignorent le filtre) | Oui, quand `voter-app/**`/`fast_api_voter/**` a changé (hors scripts, sauf `scripts/engine_atlas/` et `scripts/build_engine_atlas.py`, tests backend et `.md`), ou toujours pour dispatch/call — sinon `skipped`. Deux jobs requis : `Playwright E2E` (qui fusionne les rapports des deux shards `Playwright E2E (shard 1/2)` et `(shard 2/2)`, et échoue si l'un d'eux n'a pas réussi) et `Playwright/Docker image version sync` (tag de l'image Docker = version de `@playwright/test`, image épinglée aussi par digest, vérifié auprès du registre quand `e2e.yml` ou `package.json` change) ; `Visual regression` ne l'est pas | Oui (les deux) | ~11 min avant le découpage en shards, ~6-7 min visés après (timeout : 20 min par shard) |
 | `branch-policy.yml` (Branch Policy) | PR | Oui : préfixe de branche, nommage des PR vers `polity`/`polity-ui`, format du titre (Conventional Commits), source pour les PR vers `main` (`Check source is develop`), motifs de chemins protégés de `.mergify.yml` et tests `scripts/tests` | Oui | ~10-30 s |
 | `openapi-contract.yml` (Generated Artifacts Contract) | push/PR, toujours (même schéma `changes`) | Oui, quand un fichier du contrat a changé — sinon `skipped` | Oui | ~1 min (skip quasi instantané sinon) |
 | `dependency-review.yml` (Dependency Review) | PR | Oui — sévérité `high`+ introduite par la PR | Oui | ~15-30 s |
@@ -404,7 +407,7 @@ pendant deux mois, chaque test brûlant son timeout de 60 s jusqu'à ce que le j
 soit tué à 25 min sans rapport. Trois garde-fous, dans l'ordre d'efficacité :
 
 1. **Elle tourne sur chaque PR** (`e2e.yml`, déclenché par tout changement dans
-   `voter-app/` ou `fast_api_voter/`, hors scripts, tests backend et `.md`). Une dérive se voit en une PR, pas en deux
+   `voter-app/` ou `fast_api_voter/`, hors scripts (sauf `scripts/engine_atlas/` et `scripts/build_engine_atlas.py`), tests backend et `.md`). Une dérive se voit en une PR, pas en deux
    mois. C'est 90 % du sujet.
 2. **Les routes sont des données.** `voter-app/src/routes.ts` liste les surfaces
    et les redirections ; `App.tsx` en dérive ses `<Route>` et
