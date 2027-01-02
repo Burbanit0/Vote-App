@@ -115,7 +115,8 @@ def run_git(args: Sequence[str], check: bool, **kwargs: Any) -> subprocess.Compl
         return subprocess.run(["git", *args], check=check, capture_output=True, **kwargs)
     except subprocess.CalledProcessError as error:
         stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else error.stderr
-        error.add_note(f"git stderr: {stderr.strip()}")
+        if hasattr(error, "add_note"):  # Python 3.11
+            error.add_note(f"git stderr: {stderr.strip()}")
         raise
 
 

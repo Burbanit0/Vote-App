@@ -182,7 +182,7 @@ class ValidateTest(Repo):
 
     def test_a_failing_git_call_says_why(self) -> None:
         with self.assertRaises(subprocess.CalledProcessError) as caught:
-            et.git(self.root, "cat-file", "-e", "no-such-commit")
+            et.git(self.root, "cat-file", "-e", "no-such-commit", env={"LC_ALL": "C"})  # git translates "fatal:"
         self.assertIn("git stderr: fatal: Not a valid object name no-such-commit", caught.exception.__notes__)
 
     def test_tasks_can_be_replayed_in_parallel(self) -> None:
