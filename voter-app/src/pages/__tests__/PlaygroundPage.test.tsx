@@ -83,6 +83,8 @@ import {
   __flushPersistedStoreForTests,
 } from '../../stores/useElectionStore';
 import { scenarioHash } from '../../lib/scenarioLink';
+import { useChallenges } from '../../components/playground/Challenges';
+import { isByHand } from '../../lib/challenges';
 
 const LS_PG = 'votelab_playground';
 
@@ -1180,5 +1182,29 @@ describe('PlaygroundPage — guessing the winner inside a story (P7-2a)', () => 
     expect(screen.getByTestId('winner-strip-others')).toBeInTheDocument();
     click('story-next');
     expect(screen.queryByTestId('story-question')).not.toBeInTheDocument();
+  });
+});
+
+// The card on the real page: what stubbed contexts cannot show (P7-2b).
+describe('PlaygroundPage — the challenges', () => {
+  const field = () => useElectionStore.getState().config.candidates;
+  beforeEach(() => useChallenges.setState({ done: {}, added: [] }));
+
+  it('marks a keyboard move as the visitor’s, and still knows who they added after a story', () => {
+    renderPage();
+    expect(screen.getByTestId('challenges')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByTestId('candidate-0'), { key: 'ArrowRight' });
+    expect(isByHand(field())).toBe(true);
+
+    fireEvent.click(screen.getByTestId('module-candidates-toggle'));
+    fireEvent.click(screen.getByTestId('candidate-add'));
+    expect(useChallenges.getState().added).toEqual(['Candidate 4']);
+
+    fireEvent.click(screen.getByTestId('story-launch'));
+    fireEvent.click(screen.getByTestId('story-pick-spoiler'));
+    expect(screen.queryByTestId('challenges')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('story-quit'));
+    expect(screen.getByTestId('challenges')).toBeInTheDocument();
+    expect(useChallenges.getState().added).toEqual(['Candidate 4']);
   });
 });
