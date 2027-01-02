@@ -13,9 +13,11 @@ when the routes themselves move to FastAPI.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Literal, Optional, Union, cast
+from typing import Annotated, Any, Dict, List, Literal, Optional, Union, cast
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator, BaseModel, ConfigDict, Field, ValidationInfo, field_validator,
+)
 
 from .common import (
     BlankVoteConfig,
@@ -102,6 +104,28 @@ class VoterPoint(BaseModel):
     z: float = Field(0.0, ge=-1.0, le=1.0)
 
 
+def _within_num_voters(
+    voters: Optional[List[VoterPoint]], info: ValidationInfo
+) -> Optional[List[VoterPoint]]:
+    # num_voters is declared before `voters` on every request, so it is already checked.
+    if voters is not None and len(voters) > info.data.get("num_voters", len(voters)):
+        raise ValueError("more voters than num_voters")
+    return voters
+
+
+#: The client's voters: 2 to 1000 points, at most the request's num_voters.
+ClientVoters = Annotated[
+    Optional[Annotated[List[VoterPoint], Field(min_length=2, max_length=1000)]],
+    AfterValidator(_within_num_voters),
+]
+
+_PARLIAMENT_VOTERS = (
+    "The client's voters, after its turnout: at most num_voters of them. When given they "
+    "are the electorate: nothing is sampled, and `ideology`, `electorate` and any "
+    "`turnout` are ignored. Absent: sampled here."
+)
+
+
 class ProfileSimulateRequest(BaseModel):
     """POST /api/v2/election/profile-simulate — the profile-as-interface core.
 
@@ -140,8 +164,8 @@ class ProfileSimulateRequest(BaseModel):
         None, description="Composed electorate (community mixture); shapes the spatial "
                           "voter cloud and the paradox rate when mode='composed'.",
     )
-    voters: Optional[List[VoterPoint]] = Field(
-        None, min_length=2, max_length=1000,
+    voters: ClientVoters = Field(
+        None,
         description="The client's voters, after its turnout: at most num_voters of them. "
                     "For the spatial sources they are the electorate (nothing is sampled, "
                     "`turnout` is ignored, `electorate` only shapes the paradox rate); "
@@ -154,12 +178,6 @@ class ProfileSimulateRequest(BaseModel):
                     "Caps num_voters at 500 (the response's num_voters says how many ran).",
     )
     seed: int = Field(42, ge=0)
-
-    @model_validator(mode="after")
-    def _voters_within_num_voters(self) -> "ProfileSimulateRequest":
-        if self.voters is not None and len(self.voters) > self.num_voters:
-            raise ValueError("more voters than num_voters")
-        return self
 
 
 class ProfileSimulateResponse(BaseModel):
@@ -238,6 +256,7 @@ class AssemblyRequest(BaseModel):
                     "for their nearest viable party.",
     )
     turnout: TurnoutConfig = Field(default_factory=TurnoutConfig)  # pyright: ignore[reportArgumentType]
+    voters: ClientVoters = Field(None, description=_PARLIAMENT_VOTERS)
     electorate: Optional[ElectorateConfig] = Field(
         None, description="Composed electorate (community mixture); overrides `ideology` when mode='composed'."
     )
@@ -375,6 +394,7 @@ class IssueVotingRequest(BaseModel):
     ideology:   str = Field("random")
     seed:       int = Field(42, ge=0)
     num_issues: int = Field(4, ge=2, le=7)
+    voters: ClientVoters = Field(None, description=_PARLIAMENT_VOTERS)
     electorate: Optional[ElectorateConfig] = Field(
         None, description="Composed electorate (community mixture) for spatial mode; "
                           "overrides `ideology` when mode='composed'."
@@ -433,6 +453,7 @@ class StructuralFairnessRequest(BaseModel):
     malapportionment: float = Field(0.6, ge=0.0, le=1.0,
                                     description="0 = equal districts; 1 = strongly unequal (≈4:1).")
     at_large_seats: int = Field(5, ge=3, le=9)
+    voters: ClientVoters = Field(None, description=_PARLIAMENT_VOTERS)
     electorate: Optional[ElectorateConfig] = Field(
         None, description="Composed electorate (community mixture); overrides `ideology` when mode='composed'."
     )

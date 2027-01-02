@@ -218,11 +218,11 @@ const pgPseudo: PlaygroundKeys = {
       tagline:
         '⟦Úñé~~ bárré~~ à~ 5~ %~ ñé~ rétíré~~~ pás~~ qúé~~ dés~~ síègés~~~ :~ éllé~~ dépláçé~~~ lés~~ vóíx.~~⟧',
       steps: {
-        pur: '⟦Própórtíóññéllé~~~~~~ íñtégrálé,~~~~ 100~~ síègés,~~~ áúçúñ~~ séúíl.~~~ Cíñq~~ pártís,~~~ ét~ lés~~ Sóúvéráíñístés~~~~~ —~ 3,4~~ %~ dés~~ vóíx~~ —~ óbtíéññéñt~~~~ 3~ síègés.~~~ L’ássémbléé~~~~ ést~~ úñ~ míróír~~~ présqúé~~~ éxáçt~~ dé~ l’éléçtórát.~~~~~⟧',
+        pur: '⟦Própórtíóññéllé~~~~~~ íñtégrálé,~~~~ 100~~ síègés,~~~ áúçúñ~~ séúíl.~~~ Cíñq~~ pártís,~~~ ét~ lés~~ Sóúvéráíñístés~~~~~ —~ 4,1~~ %~ dés~~ vóíx~~ —~ óbtíéññéñt~~~~ 4~ síègés.~~~ L’ássémbléé~~~~ ést~~ úñ~ míróír~~~ présqúé~~~ éxáçt~~ dé~ l’éléçtórát.~~~~~⟧',
         barre:
-          '⟦Áçtívéz~~~ lé~ séúíl~~ dé~ 5~ %~ :~ lés~~ Sóúvéráíñístés~~~~~ tómbéñt~~~ à~ zéró~~ síègé.~~~ Léúrs~~ 3,4~~ %~ dévíéññéñt~~~~ dés~~ vóíx~~ pérdúés,~~~ ét~ léúrs~~ síègés~~~ sóñt~~ rédístríbúés~~~~~ áúx~~ pártís~~~ déjà~~ répréséñtés.~~~~~⟧',
+          '⟦Áçtívéz~~~ lé~ séúíl~~ dé~ 5~ %~ :~ lés~~ Sóúvéráíñístés~~~~~ tómbéñt~~~ à~ zéró~~ síègé.~~~ Léúrs~~ 4,1~~ %~ dévíéññéñt~~~~ dés~~ vóíx~~ pérdúés,~~~ ét~ léúrs~~ síègés~~~ sóñt~~ rédístríbúés~~~~~ áúx~~ pártís~~~ déjà~~ répréséñtés.~~~~~⟧',
         desertion:
-          '⟦Ájóútéz~~~ lé~ vóté~~ strátégíqúé~~~~ :~ sáçháñt~~~ léúr~~ pártí~~ çóñdámñé~~~ pár~~ lé~ séúíl,~~~ çés~~ éléçtéúrs~~~~ sé~ répórtéñt~~~~ súr~~ lá~ Dróíté,~~~ qúí~~ pássé~~ dé~ 21~ %~ à~ 25~ %.~ Lé~ séúíl~~ ñ’á~~ pás~~ séúléméñt~~~~ éffáçé~~~ úñ~ pártí~~ —~ íl~ á~ fábríqúé~~~ úñé~~ májóríté~~~ áílléúrs.~~~~⟧',
+          '⟦Ájóútéz~~~ lé~ vóté~~ strátégíqúé~~~~ :~ sáçháñt~~~ léúr~~ pártí~~ çóñdámñé~~~ pár~~ lé~ séúíl,~~~ çés~~ éléçtéúrs~~~~ sé~ répórtéñt~~~~ súr~~ lá~ Dróíté,~~~ qúí~~ pássé~~ dé~ 22~ %~ à~ 26~ %.~ Lé~ séúíl~~ ñ’á~~ pás~~ séúléméñt~~~~ éffáçé~~~ úñ~ pártí~~ —~ íl~ á~ fábríqúé~~~ úñé~~ májóríté~~~ áílléúrs.~~~~⟧',
       },
     },
     structures: {
@@ -231,7 +231,7 @@ const pgPseudo: PlaygroundKeys = {
         '⟦Mêmés~~ búllétíñs,~~~~ mêmés~~ pártís~~~ :~ própórtíóññéllé,~~~~~~ úñíñómíñál~~~~ óú~ míxté~~ ?~⟧',
       steps: {
         pr: '⟦Própórtíóññéllé~~~~~~ ñátíóñálé~~~~ :~ çháqúé~~~ pártí~~ réçóít~~~ à~ péú~~ près~~ sá~ párt~~ dé~ vóíx.~~ L’íñdíçé~~~ dé~ Gállághér~~~~ (lá~~ dístórsíóñ~~~~ vóíx→síègés)~~~~~ ést~~ très~~ bás.~~⟧',
-        fptp: '⟦Pásséz~~~ áú~ sçrútíñ~~~ úñíñómíñál~~~~ pár~~ çírçóñsçríptíóñ~~~~~~ :~ lé~ Céñtré,~~~ 35~ %~ dés~~ vóíx,~~ ráflé~~ 44~ %~ dés~~ síègés,~~~ táñdís~~~ qúé~~ lés~~ Vérts~~ —~ póúrtáñt~~~ à~ 19~ %~ —~ tómbéñt~~~ à~ 9~ %,~ fáúté~~ d’êtré~~~ májórítáírés~~~~~ qúélqúé~~~ párt.~~ Près~~ d’úñ~~ tíérs~~ dés~~ vóíx~~ ñé~ pèsé~~ plús~~ ríéñ.~~⟧',
+        fptp: '⟦Pásséz~~~ áú~ sçrútíñ~~~ úñíñómíñál~~~~ pár~~ çírçóñsçríptíóñ~~~~~~ :~ lé~ Céñtré,~~~ 36~ %~ dés~~ vóíx,~~ ráflé~~ 42~ %~ dés~~ síègés,~~~ táñdís~~~ qúé~~ lés~~ Vérts~~ —~ póúrtáñt~~~ à~ 18,5~~ %~ —~ tómbéñt~~~ à~ 8~ %,~ fáúté~~ d’êtré~~~ májórítáírés~~~~~ qúélqúé~~~ párt.~~ Près~~ d’úñ~~ tíérs~~ dés~~ vóíx~~ ñé~ pèsé~~ plús~~ ríéñ.~~⟧',
         mmp: '⟦Éñ~ sçrútíñ~~~ míxté~~ çómpéñsátóíré,~~~~~ lés~~ élús~~ lóçáúx~~~ sóñt~~ çóñsérvés~~~~ máís~~ dés~~ síègés~~~ dé~ çómpéñsátíóñ~~~~~ rétáblísséñt~~~~~ lés~~ própórtíóñs~~~~ :~ óñ~ rétróúvé~~~ lá~ fídélíté~~~ dé~ lá~ própórtíóññéllé~~~~~~ sáñs~~ pérdré~~~ l’áñçrágé~~~~ térrítóríál.~~~~~⟧',
       },
     },

@@ -2142,6 +2142,11 @@ export interface components {
              */
             threshold: number;
             turnout?: components["schemas"]["TurnoutConfig"];
+            /**
+             * Voters
+             * @description The client's voters, after its turnout: at most num_voters of them. When given they are the electorate: nothing is sampled, and `ideology`, `electorate` and any `turnout` are ignored. Absent: sampled here.
+             */
+            voters?: components["schemas"]["VoterPoint"][] | null;
         };
         /** AssemblyResponse */
         AssemblyResponse: {
@@ -4568,6 +4573,11 @@ export interface components {
             seed: number;
             /** Voter Stances */
             voter_stances?: number[][] | null;
+            /**
+             * Voters
+             * @description The client's voters, after its turnout: at most num_voters of them. When given they are the electorate: nothing is sampled, and `ideology`, `electorate` and any `turnout` are ignored. Absent: sampled here.
+             */
+            voters?: components["schemas"]["VoterPoint"][] | null;
         };
         /** IssueVotingResponse */
         IssueVotingResponse: {
@@ -7222,6 +7232,11 @@ export interface components {
              * @default 42
              */
             seed: number;
+            /**
+             * Voters
+             * @description The client's voters, after its turnout: at most num_voters of them. When given they are the electorate: nothing is sampled, and `ideology`, `electorate` and any `turnout` are ignored. Absent: sampled here.
+             */
+            voters?: components["schemas"]["VoterPoint"][] | null;
         };
         /** StructuralFairnessResponse */
         StructuralFairnessResponse: {
