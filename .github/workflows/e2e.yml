@@ -52,8 +52,12 @@ jobs:
             relevant:
               - 'voter-app/**'
               - '.github/workflows/e2e.yml'
+              # The only files under scripts/ listed here: /admin/atlas serves its
+              # page from the folder and loads the builder, and atlas.spec.ts drives it.
+              - 'fast_api_voter/scripts/engine_atlas/**'
+              - 'fast_api_voter/scripts/build_engine_atlas.py'
       # The backend counts only where the running app can change: a change confined to
-      # backend scripts, backend tests or Markdown cannot alter what the e2e suite drives.
+      # backend scripts (the atlas's aside, above), backend tests or Markdown cannot alter what the e2e suite drives.
       # `every` makes a file match only when it passes all four patterns -- inside
       # fast_api_voter/ and outside each exclusion. On `polity` most PRs touch only
       # scripts, results docs or tests, and the e2e run (~10 min of tests, in two
