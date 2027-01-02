@@ -122,6 +122,12 @@ vi.mock('../../shared/analysis/AssumptionTesterPanel', () => ({
   ),
 }));
 
+vi.mock('../../Simulation/ManipulabilityChart', () => ({
+  default: (p: { baseParams: object }) => (
+    <div data-testid="stub-manipulability" data-params={JSON.stringify(p.baseParams)} />
+  ),
+}));
+
 import { ALL_EXPERIMENTS } from '../labCatalog';
 import { PlaygroundProvider } from '../../playground/PlaygroundController';
 import { DEFAULT_CONFIG } from '../../../stores/useElectionStore';
@@ -194,6 +200,16 @@ describe('Laboratoire fiches read the right playground context slices', () => {
     expect(stub).toHaveAttribute('data-num-voters', String(DEFAULT_CONFIG.num_voters));
     expect(stub).toHaveAttribute('data-seed', String(DEFAULT_CONFIG.seed));
     expect(stub).toHaveAttribute('data-ideology', DEFAULT_CONFIG.ideology);
+  });
+
+  it('ana-manipulability: the map positions and the seed reach the chart', async () => {
+    renderFiche('ana-manipulability');
+    const stub = await screen.findByTestId('stub-manipulability');
+    expect(JSON.parse(stub.getAttribute('data-params') ?? '{}')).toMatchObject({
+      candidate_x: DEFAULT_CONFIG.candidates.map((c) => c.x),
+      candidate_y: DEFAULT_CONFIG.candidates.map((c) => c.y),
+      seed: DEFAULT_CONFIG.seed,
+    });
   });
 
   it('lab-duel renders against the real instrument context', async () => {
