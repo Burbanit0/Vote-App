@@ -395,7 +395,8 @@ Types valides : `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `ci`, `secur
 ## Tests E2E (Playwright) — et comment ils restent à jour
 
 ```bash
-cd fast_api_voter && uvicorn api.main:app --port 4434   # Assemblée + 2 fiches du Lab en ont besoin
+# Assemblée + 2 fiches du Lab en ont besoin. Sans limite de débit : la suite dépasse 120 requêtes/min (429).
+cd fast_api_voter && RATELIMIT_ENABLED=false uvicorn api.main:app --port 4434
 cd voter-app && npm run test:e2e                        # chromium + firefox + webkit + mobile
 ```
 
