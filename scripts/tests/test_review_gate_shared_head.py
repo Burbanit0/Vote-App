@@ -55,8 +55,9 @@ def pr(base: str, sha: str = "abc") -> dict:
 
 
 class SharedHead(unittest.TestCase):
-    def gate(self, others: list[dict] | None, reviewed: str = "", update_of_approved: bool = False) -> str:
-        """The state the step posts for a clean PR into polity; others=None: the list fails."""
+    def gate(self, others: list[dict] | None, reviewed: str = "", update_of_approved: bool = False,
+             base: str = "polity") -> str:
+        """The state the step posts for a clean PR into `base`; others=None: the list fails."""
         with tempfile.TemporaryDirectory() as tmp:
             # A stub git whose merge-tree and rev-parse agree: any base update looks clean.
             for name, body in (("gh", GH), ("git", "#!/bin/sh\necho tree\n"), ("python3", "#!/bin/sh\n")):
@@ -67,7 +68,7 @@ class SharedHead(unittest.TestCase):
                    "OPEN_PRS": "" if others is None else json.dumps(others), "REVIEWED": reviewed,
                    "GATE": "gate", "GH_TOKEN": "x", "STATUS_TOKEN": "x", "APP_CONFIGURED": "false",
                    "MINT": "skipped", "APP_BOT": "", "REPO": "o/r", "PR": "1", "HEAD": "abc",
-                   "BASE": "polity", "AUTHOR": "a", "SENDER": "o", "OWNER": "o",
+                   "BASE": base, "AUTHOR": "a", "SENDER": "o", "OWNER": "o",
                    "ACTION": "synchronize" if update_of_approved else "opened",
                    "BEFORE": "old" if update_of_approved else "",
                    "REVIEWED_BEFORE": "success" if update_of_approved else "", "RUN_URL": "u", "RUNNER_TEMP": tmp,
@@ -79,6 +80,13 @@ class SharedHead(unittest.TestCase):
 
     def test_held_when_an_open_pr_into_the_other_branch_has_the_head(self):
         self.assertEqual(self.gate([pr("develop")]), "state=failure")
+
+    def test_the_run_into_develop_is_held_too(self):
+        # whichever of the two runs last, its verdict is red
+        self.assertEqual(self.gate([pr("polity")], base="develop"), "state=failure")
+
+    def test_a_draft_counts_as_open(self):
+        self.assertEqual(self.gate([{**pr("develop"), "draft": True}]), "state=failure")
 
     def test_not_held_for_other_prs(self):
         for others in ([], [pr("polity")], [pr("develop", "def")], [pr("main")]):
