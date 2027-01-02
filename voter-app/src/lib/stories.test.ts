@@ -242,6 +242,16 @@ describe('stories — load-bearing outcomes hold on the seeded electorate', () =
     }
   });
 
+  // The seats are the backend's (test_story_parliament_figures.py): here, the copy states them.
+  it('structures: the copy says who gets no seat under PR, and how many districts the Greens win', () => {
+    const { pr, fptp } = pgEn.stories.structures.steps;
+    expect(pr).toContain('the Sovereignists, on 4.1 %, get no seat');
+    expect(fptp).toContain('winning only 8 of the 100 districts');
+    const fr = pgFr.stories.structures.steps;
+    expect(fr.pr).toContain('les Souverainistes, à 4,1 %, n’ont aucun siège');
+    expect(fr.fptp).toContain('ne remportant que 8 des 100 circonscriptions');
+  });
+
   it('valence: position elects the incumbent; quality (valence on) elects the reformer', () => {
     expect(winnerAt('valence', 'position')).toBe('Sortant');
     expect(winnerAt('valence', 'quality')).toBe('Réformateur');
