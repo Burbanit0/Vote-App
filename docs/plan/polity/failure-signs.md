@@ -115,6 +115,48 @@ Each damage did happen (same 30 seeds):
 
 No threshold was changed after the runs.
 
+## Control for sign 1: withdrawal at random
+
+Rules written on 2027-01-02, before any run (DATA-15). Sign 1's verdict above does not change.
+
+**Question.** Does sign 1 read the citizens: does it matter *which* of them withdraw?
+
+- **Withdraw** means what it means above: a citizen stops voting and signing, for a time (disengaged) or for good
+  (exited), from anger at the sitting president (ADR-021).
+- **The sign** is the one reading that carries sign 1's alarm: the share of citizens both withdrawn and unheard,
+  averaged over the yearly censuses from year 22 on.
+- **The control** replaces that one anger rule with a random draw. Anger is still felt and still acts elsewhere
+  (the mobilisation threshold, the signing tolerance). The engine is not changed: the script
+  `fast_api_voter/scripts/polity_failure_sign_control.py` swaps the function for the length of a run.
+- **Same rate.** Each seed's control takes its numbers from that seed's real run, tick by tick: as many withdrawn
+  (disengaged and exited together), as many leaving for good, and as many coming back. Leaving stays final. The
+  withdrawn share of each arm is printed, to show that the match held.
+
+**Reading.** On each seed, the sign in the real run less the sign in the control run. Their mean over the seeds, with
+a 95% interval from 10,000 resamples of the seeds. Applied in this order:
+
+| the interval and the mean | reading |
+|---|---|
+| the whole interval within 0.02 of 0 | **does not move**: the sign does not read the citizens. It counts how many withdraw and how many are unheard, not whether they are the same people |
+| the whole interval above 0, mean 0.02 or more | **moves**: it reads the citizens. The withdrawn are unheard more often than chance |
+| the whole interval below 0, mean -0.02 or less | **moves**, the other way: the withdrawn are unheard *less* often than chance, and the sign's name misleads |
+| anything else | **these seeds cannot tell** |
+
+0.02 is our choice: a fifth of what sign 1's damage did to its median (0.193 to 0.295). The
+[widths of the realism targets](realism-targets.md#what-30-60-and-120-seeds-can-show) were not computed for this
+reading; its own interval says what 30 seeds can tell.
+
+**Seeds.** 1-30, the question's own, on which sign 1 was tested. Then **7001-7030**, to confirm: no run or page was
+found to use them on 2027-01-02. The answer is the reading of 1-30; it stands only if 7001-7030 give the same one,
+and otherwise the seeds cannot tell. No seed is added after this.
+
+**Also printed, decides nothing:** the same difference against what the sign would read in the *real* run if its
+withdrawn were redrawn at random at each census (withdrawn share times unheard share). The laws are then the same
+in both, which the control run does not guarantee.
+
+**What no outcome shows.** That being unheard makes anyone withdraw: anger follows the distance to the president,
+and the law follows those who govern, so a link between the two is partly built in.
+
 ## What the prototype showed
 
 From the 2026-12-23 handover, on its own mechanisms (not the repository's): about 23% to 41% of citizens
