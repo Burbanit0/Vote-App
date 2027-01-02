@@ -113,6 +113,10 @@ describe('Challenges', () => {
     page.hand([alice, bob, carol, first]);
     page.hand([alice, bob, carol, first, second]);
     page.hand([alice, bob, carol, first]); // removed again
+    // Renaming someone the visitor did not add makes nobody theirs.
+    page.hand([{ ...alice, name: 'Alix' }, bob, carol, first]);
+    page.hand([alice, bob, carol, first]);
+    expect(useChallenges.getState().added).toEqual(['Candidate 4', 'Candidate 5']);
     settle();
     expect(done('spoiler')).toBe('false');
     page.hand([alice, bob, carol, { ...first, name: 'Dana' }]);
