@@ -1120,7 +1120,10 @@ export interface paths {
         /**
          * Gibbard-Satterthwaite manipulability index
          * @description Share of sampled voters found able to gain by swapping two neighbouring candidates in
-         *     their ranking (first three pairs only), one voter at a time: a lower estimate for them.
+         *     their ranking (first four places) or moving one candidate to the top or the bottom, one
+         *     voter at a time: a lower estimate for them. Voters are drawn around the map (`ideology`:
+         *     centrist, polarized, anything else a wide cloud) and rank candidates by distance;
+         *     candidate_x and candidate_y place the candidates and set their number.
          */
         get: operations["manipulability_api_v2_simulations_manipulability_get"];
         put?: never;
@@ -10495,6 +10498,10 @@ export interface operations {
                 num_trials?: number;
                 ideology?: string;
                 methods?: string;
+                /** @description Same seed, same figures. */
+                seed?: number | null;
+                candidate_x?: number[] | null;
+                candidate_y?: number[] | null;
             };
             header?: never;
             path?: never;

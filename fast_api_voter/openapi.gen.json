@@ -16528,7 +16528,7 @@
     },
     "/api/v2/simulations/manipulability": {
       "get": {
-        "description": "Share of sampled voters found able to gain by swapping two neighbouring candidates in\ntheir ranking (first three pairs only), one voter at a time: a lower estimate for them.",
+        "description": "Share of sampled voters found able to gain by swapping two neighbouring candidates in\ntheir ranking (first four places) or moving one candidate to the top or the bottom, one\nvoter at a time: a lower estimate for them. Voters are drawn around the map (`ideology`:\ncentrist, polarized, anything else a wide cloud) and rank candidates by distance;\ncandidate_x and candidate_y place the candidates and set their number.",
         "operationId": "manipulability_api_v2_simulations_manipulability_get",
         "parameters": [
           {
@@ -16579,6 +16579,71 @@
               "default": "all",
               "title": "Methods",
               "type": "string"
+            }
+          },
+          {
+            "description": "Same seed, same figures.",
+            "in": "query",
+            "name": "seed",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Same seed, same figures.",
+              "title": "Seed"
+            }
+          },
+          {
+            "in": "query",
+            "name": "candidate_x",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maximum": 1,
+                    "minimum": -1,
+                    "type": "number"
+                  },
+                  "maxItems": 8,
+                  "minItems": 2,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Candidate X"
+            }
+          },
+          {
+            "in": "query",
+            "name": "candidate_y",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maximum": 1,
+                    "minimum": -1,
+                    "type": "number"
+                  },
+                  "maxItems": 8,
+                  "minItems": 2,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Candidate Y"
             }
           }
         ],

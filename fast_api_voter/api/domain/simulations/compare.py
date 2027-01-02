@@ -23,11 +23,10 @@ from typing import Any, Dict, List, Optional, Tuple
 from api.engine.utils.demographic_data import _seeded_rng_pair, unseeded_rng_pair
 from api.engine.utils.simulation_voting_utils import calculate_utility, create_candidate, create_voter
 from api.engine.utils.tie_lot import best, draw, ranking
-from api.domain.simulations.helpers import (
-    _build_population,
-)
+from api.domain.election.workers_playground import _assembly_voters
 from api.engine.constants import DEFAULT_ISSUES, ECONOMY_ISSUES, ENV_ISSUES, SOCIAL_ISSUES
 from api.engine.utils.error_handling import log_and_error_response
+from api.engine.utils.profile_engine import spatial_profile
 from api.engine.utils.logger import get_logger
 from api.engine.utils.simulation_ranked_utils import (
     _pairwise_wins,
@@ -82,13 +81,25 @@ _MANIPULABILITY_METHODS = [
     "schulze", "coombs", "bucklin", "minimax",
 ]
 
+#: Map positions for a caller who sends none: the playground's three default candidates, then
+#: five more spread around them.
+_DEFAULT_POSITIONS = [
+    (-0.5, -0.2), (0.5, 0.2), (0.0, 0.3), (-0.7, 0.5),
+    (0.7, -0.5), (0.2, -0.6), (-0.2, 0.7), (0.9, 0.1),
+]
+
 
 def _manipulability_worker(params: Dict[str, Any]) -> Tuple[Dict[str, Any], int]:
     """
     Estimate the Gibbard-Satterthwaite manipulability index for multiple
     voting methods on a synthetic population. `params` carries the (string or
     typed) query parameters: num_candidates, num_voters, num_trials, ideology,
-    methods.
+    methods, and optionally seed and candidate_x / candidate_y (map positions,
+    which then set the number of candidates).
+
+    The electorate is the parliament views' own (`_assembly_voters`: centrist,
+    polarized, or a wide cloud for any other ideology) on the spatial model, each
+    voter ranking the candidates by distance.
     """
     try:
         num_candidates  = max(2, min(8,    int(params.get("num_candidates", 4))))
@@ -96,24 +107,34 @@ def _manipulability_worker(params: Dict[str, Any]) -> Tuple[Dict[str, Any], int]
         num_trials_arg  = max(10, min(500,  int(params.get("num_trials",     200))))
         ideology_dist   = params.get("ideology", "random") or "random"
         methods_arg     = params.get("methods", "all") or "all"
+        seed            = params.get("seed")
+        xs, ys          = params.get("candidate_x"), params.get("candidate_y")
     except (TypeError, ValueError) as e:
         return {"error": f"Invalid query parameter: {e}"}, 400
+
+    if xs or ys:
+        if len(xs or ()) != len(ys or ()):
+            return {"error": "candidate_x and candidate_y must have the same length"}, 400
+        positions = list(zip(xs or (), ys or ()))
+        num_candidates = len(positions)
+    else:
+        positions = _DEFAULT_POSITIONS[:num_candidates]
 
     # ── Build synthetic population ─────────────────────────────────────────
     _NAMES = ["Alice", "Bob", "Carol", "Dave", "Eve", "Frank", "Grace", "Hugo"]
     candidate_names = _NAMES[:num_candidates]
-    candidate_configs = [
-        {"name": n, "party": "Independent", "ideology_position": None}
-        for n in candidate_names
-    ]
 
-    # No seed on this endpoint: random either way, but from its own pair.
-    rng, np_rng = unseeded_rng_pair()
+    # Without a seed: random either way, but from its own pair.
+    rng = unseeded_rng_pair()[0] if seed is None else _seeded_rng_pair(int(seed))[0]
+    voter_seed = rng.randrange(2**32) if seed is None else int(seed)
 
     try:
-        voters, candidates, issues = _build_population(
-            candidate_configs, num_voters, ideology_dist, rng=rng, np_rng=np_rng
-        )
+        points = _assembly_voters(num_voters, voter_seed, ideology_dist)
+        utilities = spatial_profile(
+            [{"name": n, "x": x, "y": y} for n, (x, y) in zip(candidate_names, positions)],
+            num_voters, 2, False, voter_seed,
+            voters=[{"x": float(x), "y": float(y)} for x, y in points],
+        )[0]
     except Exception as exc:
         return log_and_error_response(
             log, "simulation.manipulability.population_build_failed",
@@ -121,16 +142,8 @@ def _manipulability_worker(params: Dict[str, Any]) -> Tuple[Dict[str, Any], int]
         )
 
     # ── Build sincere rankings ─────────────────────────────────────────────
-    utilities: Dict[Any, Dict[str, float]] = {
-        v["id"]: {
-            c["name"]: calculate_utility(v, c, issues)["utility"]
-            for c in candidates
-        }
-        for v in voters
-    }
     rankings: list[list[str]] = [
-        ranking(candidate_names, utilities[v["id"]].__getitem__, v["id"])
-        for v in voters
+        ranking(candidate_names, utilities[i].__getitem__, i) for i in utilities
     ]
 
     # ── Select methods ─────────────────────────────────────────────────────

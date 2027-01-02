@@ -8,9 +8,10 @@ a non-sincere ballot.
 
 This module estimates the *empirical* manipulability rate for common voting
 methods: the proportion of sampled voters who can improve their outcome by
-swapping adjacent candidates in their ranking. Other ballots are not tried,
-so for the sampled voters it is a lower estimate. Except `condorcet` with no
-sincere winner, where any swap that creates one counts as a gain.
+swapping adjacent candidates in their ranking, or by moving one candidate to
+the top or the bottom. Other ballots are not tried, so for the sampled voters
+it is a lower estimate. Except `condorcet` with no sincere winner, where any
+ballot that creates one counts as a gain.
 
 Note on ballot format
 ---------------------
@@ -65,6 +66,22 @@ def _get_ranked_method(method_name: str) -> Optional[Callable[..., Optional[str]
     return _RANKED_METHODS.get(method_name)
 
 
+# ── Ballots tried ────────────────────────────────────────────────────────────
+
+def _alternative_ballots(sincere: list[str]) -> list[list[str]]:
+    """The insincere rankings tried: neighbours swapped in the first four places,
+    then any one candidate moved to the top or to the bottom. No duplicates."""
+    swaps = [
+        sincere[:i] + [sincere[i + 1], sincere[i]] + sincere[i + 2:]
+        for i in range(min(3, len(sincere) - 1))
+    ]
+    moves = []
+    for c in sincere:
+        rest = [x for x in sincere if x != c]
+        moves += [[c] + rest, rest + [c]]
+    return [list(b) for b in dict.fromkeys(map(tuple, swaps + moves)) if list(b) != sincere]
+
+
 # ── Core algorithm ───────────────────────────────────────────────────────────
 
 def compute_manipulability_index(
@@ -79,8 +96,8 @@ def compute_manipulability_index(
 
     For each sampled voter *i*, the algorithm:
       1. Computes the sincere winner using all voters' honest rankings.
-      2. Generates up to 3 alternative ballots by swapping adjacent pairs
-         in voter *i*'s ranking (e.g. [A, B, C] → [B, A, C]).
+      2. Generates the alternative ballots of `_alternative_ballots` from voter
+         *i*'s ranking (e.g. [A, B, C] → [B, A, C]).
       3. For each alternative, replaces voter *i*'s ballot and re-runs
          the election.  If the new winner is ranked *higher* in voter *i*'s
          *sincere* preferences, the voter is counted as a potential manipulator.
@@ -147,6 +164,27 @@ def compute_manipulability_index(
     num_manipulators = 0
     total_gain = 0.0
     examples: list[dict[str, Any]] = []
+    # Voters with the same ballot have the same outcomes to reach: no rule here
+    # reads who cast it. So each distinct ballot is searched once.
+    searched: dict[tuple[str, ...], Optional[str]] = {}
+
+    def _first_gain(voter_idx: int) -> Optional[str]:
+        """The first winner voter *i* prefers that an alternative ballot reaches."""
+        sincere_ballot = ballots[voter_idx]
+        sincere_rank = _rank_of(sincere_winner, sincere_ballot)
+        test_ballots = ballots.copy()
+        for alt_ballot in _alternative_ballots(sincere_ballot):
+            # Replace voter's ballot and re-run the election.
+            test_ballots[voter_idx] = alt_ballot
+            new_winner: Optional[str] = safe_call(
+                lambda: method_fn(test_ballots), lambda: None,
+                log=log, event="gibbard_satterthwaite.manipulated_winner_failed",
+                method=method_name, voter_idx=voter_idx, ballot=alt_ballot,
+            )
+            # Does the new winner rank higher in the voter's *sincere* ballot?
+            if new_winner is not None and _rank_of(new_winner, sincere_ballot) < sincere_rank:
+                return new_winner
+        return None
 
     for voter_idx in sample_indices:
         sincere_ballot = ballots[voter_idx]
@@ -158,46 +196,24 @@ def compute_manipulability_index(
         if sincere_rank == 0:
             continue
 
-        # Generate alternative ballots (up to 3) by swapping adjacent pairs.
-        manipulated = False
-        for swap_pos in range(min(3, len(sincere_ballot) - 1)):
-            alt_ballot = sincere_ballot.copy()
-            alt_ballot[swap_pos], alt_ballot[swap_pos + 1] = (
-                alt_ballot[swap_pos + 1],
-                alt_ballot[swap_pos],
-            )
+        key = tuple(sincere_ballot)
+        if key not in searched:
+            searched[key] = _first_gain(voter_idx)
+        gained = searched[key]
+        if gained is None:
+            continue
 
-            # Replace voter's ballot and re-run the election.
-            test_ballots = ballots.copy()
-            test_ballots[voter_idx] = alt_ballot
-
-            new_winner: Optional[str] = safe_call(
-                lambda: method_fn(test_ballots), lambda: None,
-                log=log, event="gibbard_satterthwaite.manipulated_winner_failed",
-                method=method_name, voter_idx=voter_idx, swap_pos=swap_pos,
-            )
-
-            if new_winner is None or new_winner == sincere_winner:
-                continue
-
-            # Does the new winner rank higher in the voter's *sincere* ballot?
-            strategic_rank = _rank_of(new_winner, sincere_ballot)
-            if strategic_rank < sincere_rank:
-                gain = sincere_rank - strategic_rank
-                num_manipulators += 1
-                total_gain += gain
-                if len(examples) < 3:
-                    examples.append({
-                        "voter_id": voter_idx,
-                        "sincere_rank": sincere_rank,
-                        "strategic_rank": strategic_rank,
-                        "sincere_winner": sincere_winner,
-                        "strategic_winner": new_winner,
-                    })
-                manipulated = True
-                break  # Count each voter at most once.
-
-        _ = manipulated  # suppress unused-variable warning
+        strategic_rank = _rank_of(gained, sincere_ballot)
+        num_manipulators += 1
+        total_gain += sincere_rank - strategic_rank
+        if len(examples) < 3:
+            examples.append({
+                "voter_id": voter_idx,
+                "sincere_rank": sincere_rank,
+                "strategic_rank": strategic_rank,
+                "sincere_winner": sincere_winner,
+                "strategic_winner": gained,
+            })
 
     n_sampled = len(sample_indices)
     rate = (num_manipulators / n_sampled * 100) if n_sampled > 0 else 0.0

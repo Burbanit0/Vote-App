@@ -20,10 +20,44 @@ class TestManipulability:
         assert r.status_code == 200, r.text
         assert {m["method"] for m in r.json()["results"]} == {"plurality", "borda"}
 
+    def test_the_same_seed_gives_the_same_figures(self, client):
+        params = {"num_candidates": 4, "num_voters": 60, "seed": 7}
+        first = client.get("/api/v2/simulations/manipulability", params=params)
+        assert first.status_code == 200, first.text
+        assert first.json() == client.get("/api/v2/simulations/manipulability", params=params).json()
+
+    def test_candidate_positions_set_the_electorate(self, client):
+        """Two candidates on one spot and a third elsewhere: the positions are read, and
+        they set the number of candidates over num_candidates."""
+        got = client.get("/api/v2/simulations/manipulability", params={
+            "num_candidates": 8, "num_voters": 60, "seed": 1, "methods": "borda",
+            "candidate_x": [-0.5, 0.5], "candidate_y": [0.0, 0.0],
+        })
+        assert got.status_code == 200, got.text
+        assert got.json()["num_candidates"] == 2
+
+    def test_positions_must_pair_up(self, client):
+        r = client.get("/api/v2/simulations/manipulability",
+                       params={"candidate_x": [0.1, 0.2, 0.3], "candidate_y": [0.1, 0.2]})
+        assert r.status_code == 400, r.text
+
+    def test_the_default_electorate_is_not_of_one_mind(self, client, monkeypatch):
+        """The chart's old population gave nearly every voter the same ranking."""
+        seen = []
+        monkeypatch.setattr(
+            compare_module, "ranking",
+            lambda names, key, voter: seen.append(tuple(sorted(names, key=key))) or list(seen[-1]),
+        )
+        r = client.get("/api/v2/simulations/manipulability",
+                       params={"num_candidates": 3, "num_voters": 300, "seed": 42, "methods": "plurality"})
+        assert r.status_code == 200, r.text
+        assert len(set(seen)) == 6
+        assert max(seen.count(o) for o in set(seen)) < 150
+
     def test_500_and_logs_on_population_build_failure(self, client, monkeypatch, caplog):
         def _boom(*a, **kw):
             raise RuntimeError("engine exploded")
-        monkeypatch.setattr(compare_module, "_build_population", _boom)
+        monkeypatch.setattr(compare_module, "_assembly_voters", _boom)
         with caplog.at_level("WARNING"):
             r = client.get("/api/v2/simulations/manipulability",
                            params={"num_candidates": 3, "num_voters": 60, "num_trials": 10})

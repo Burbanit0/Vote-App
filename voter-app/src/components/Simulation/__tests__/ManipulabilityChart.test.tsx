@@ -89,9 +89,11 @@ function makeResult(rate: number) {
 }
 
 const BASE_PARAMS = {
-  num_candidates: 4,
-  num_voters: 150,
-  ideology_distribution: 'normal',
+  num_voters: 900,
+  ideology_distribution: 'polarized',
+  candidate_x: [-0.5, 0.5],
+  candidate_y: [0, 0.2],
+  seed: 7,
 };
 
 function renderChart() {
@@ -110,7 +112,7 @@ describe('ManipulabilityChart', () => {
 
   it('runs the analysis and renders the chart with formatted axis ticks', async () => {
     apiClient.GET.mockResolvedValue({
-      data: { results: [makeResult(3), makeResult(45)] },
+      data: { num_voters: 150, results: [makeResult(3), makeResult(45)] },
       error: undefined,
     });
     renderChart();
@@ -118,6 +120,25 @@ describe('ManipulabilityChart', () => {
     await waitFor(() => expect(screen.getByTestId('bar-chart')).toBeInTheDocument());
     // numericTickFormatter(v => `${v} %`) applied to a raw axis value of 37.
     expect(screen.getByTestId('manip-x-tick')).toHaveTextContent('37 %');
+  });
+
+  it('sends the map and the seed, and shows the number of voters really used', async () => {
+    apiClient.GET.mockResolvedValue({
+      data: { num_voters: 500, results: [makeResult(3)] },
+      error: undefined,
+    });
+    renderChart();
+    fireEvent.click(screen.getByRole('button', { name: /Analyser la manipulabilité/i }));
+    // 900 were asked of the app, the chart sends at most 500 and reports what came back.
+    await waitFor(() => expect(screen.getByText(/500 électeurs/)).toBeInTheDocument());
+    expect(screen.queryByText(/900/)).not.toBeInTheDocument();
+    expect(apiClient.GET.mock.calls[0][1].params.query).toMatchObject({
+      num_voters: 500,
+      ideology: 'polarized',
+      candidate_x: [-0.5, 0.5],
+      candidate_y: [0, 0.2],
+      seed: 7,
+    });
   });
 
   it('surfaces a failed analysis', async () => {
@@ -132,7 +153,7 @@ describe('ManipulabilityChart', () => {
 
   it('tooltip colour-codes the manipulability rate and renders its label and counts', async () => {
     apiClient.GET.mockResolvedValue({
-      data: { results: [makeResult(3), makeResult(45)] },
+      data: { num_voters: 150, results: [makeResult(3), makeResult(45)] },
       error: undefined,
     });
     renderChart();
@@ -148,6 +169,7 @@ describe('ManipulabilityChart', () => {
   it('excludes methods with a null manipulability_rate from the chart', async () => {
     apiClient.GET.mockResolvedValue({
       data: {
+        num_voters: 150,
         results: [
           makeResult(10),
           {
@@ -171,7 +193,10 @@ describe('ManipulabilityChart', () => {
     // Beginner/Expert used to cut the chart to the 3 most resistant methods and hide the table.
     const methods = ['plurality', 'borda', 'irv', 'approval', 'schulze'];
     apiClient.GET.mockResolvedValue({
-      data: { results: methods.map((m, i) => ({ ...makeResult(5 + i * 7), method: m })) },
+      data: {
+        num_voters: 150,
+        results: methods.map((m, i) => ({ ...makeResult(5 + i * 7), method: m })),
+      },
       error: undefined,
     });
     renderChart();
@@ -191,7 +216,10 @@ describe('ManipulabilityChart', () => {
     // Unsorted from the backend, 14 methods: the old beginner view kept only the first 3 by rate.
     const rates = [31, 4, 18, 9, 44, 2, 27, 13, 36, 7, 22, 40, 15, 25];
     apiClient.GET.mockResolvedValue({
-      data: { results: rates.map((r, i) => ({ ...makeResult(r), method: `m${i}` })) },
+      data: {
+        num_voters: 150,
+        results: rates.map((r, i) => ({ ...makeResult(r), method: `m${i}` })),
+      },
       error: undefined,
     });
     renderChart();
@@ -209,7 +237,7 @@ describe('ManipulabilityChart', () => {
 
   it('labels each bar with its rate to one decimal, and a dash where there is none', async () => {
     apiClient.GET.mockResolvedValue({
-      data: { results: [makeResult(3), makeResult(45)] },
+      data: { num_voters: 150, results: [makeResult(3), makeResult(45)] },
       error: undefined,
     });
     renderChart();

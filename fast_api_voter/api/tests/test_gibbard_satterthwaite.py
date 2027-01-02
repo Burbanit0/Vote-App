@@ -1,7 +1,15 @@
 """Tests for api.engine.utils.gibbard_satterthwaite — manipulability estimation."""
 import random
+from itertools import permutations
 
-from api.engine.utils.gibbard_satterthwaite import compute_manipulability_index
+import pytest
+
+from api.domain.simulations.compare import _MANIPULABILITY_METHODS
+from api.engine.utils.gibbard_satterthwaite import (
+    _alternative_ballots,
+    _get_ranked_method,
+    compute_manipulability_index,
+)
 
 
 def test_manipulability_index_falls_back_and_logs_on_method_failure(monkeypatch, caplog):
@@ -29,3 +37,34 @@ def test_manipulability_index_falls_back_and_logs_on_method_failure(monkeypatch,
     assert result["num_manipulators"] == 0
     assert "gibbard_satterthwaite.sincere_winner_failed" in caplog.text
     assert "gibbard_satterthwaite.manipulated_winner_failed" in caplog.text
+
+
+@pytest.mark.parametrize("method,ballots,gainers", [
+    # Borda: only sending a rival to the bottom pays, which no neighbour swap does.
+    ("borda", ["CABD", "BACD", "ACDB"], 1),
+    # IRV: only lifting a candidate to the top pays, from further down than a swap reaches.
+    ("irv", ["ABC", "BCA", "CBA", "BCA", "CBA", "CBA"], 3),
+])
+def test_a_candidate_moved_to_an_end_is_tried(method, ballots, gainers):
+    result = compute_manipulability_index(method, [list(b) for b in ballots], rng=random.Random(0))
+    assert result["num_manipulators"] == gainers
+
+
+@pytest.mark.parametrize("method", _MANIPULABILITY_METHODS)
+def test_searching_each_distinct_ballot_once_counts_every_voter(method):
+    """The shortcut rests on no rule reading who cast a ballot."""
+    rule = _get_ranked_method(method)
+    draw = random.Random(3)
+    orders = [list(o) for o in permutations("ABC")]
+    for _ in range(40):
+        ballots = [draw.choice(orders) for _ in range(9)]
+        winner = rule(ballots)
+        expected = sum(
+            any(
+                mine.index(rule(ballots[:i] + [alt] + ballots[i + 1:])) < mine.index(winner)
+                for alt in _alternative_ballots(mine)
+            )
+            for i, mine in enumerate(ballots)
+        )
+        result = compute_manipulability_index(method, ballots, rng=random.Random(0))
+        assert result["num_manipulators"] == expected

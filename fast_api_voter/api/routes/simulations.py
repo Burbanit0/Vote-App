@@ -11,9 +11,10 @@ strategic-impact …) when nothing called them any more.
 """
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Annotated, Any, Dict, Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
+from pydantic import Field
 
 from api.core.worker_dispatch import run_passthrough, run_typed
 
@@ -45,6 +46,9 @@ router = APIRouter(
     responses=WORKER_ERROR_RESPONSES,
 )
 
+#: One map coordinate.
+_Axis = Annotated[float, Field(ge=-1, le=1)]
+
 
 # ── simulation_compare (Phase 4.5.a.7) ──────────────────────────────────────
 
@@ -56,15 +60,24 @@ async def manipulability(
     num_trials: int = 200,
     ideology: str = "random",
     methods: str = "all",
+    seed: Annotated[Optional[int], Query(ge=0, description="Same seed, same figures.")] = None,
+    candidate_x: Annotated[Optional[list[_Axis]], Query(min_length=2, max_length=8)] = None,
+    candidate_y: Annotated[Optional[list[_Axis]], Query(min_length=2, max_length=8)] = None,
 ) -> Dict[str, Any]:
     """Share of sampled voters found able to gain by swapping two neighbouring candidates in
-    their ranking (first three pairs only), one voter at a time: a lower estimate for them."""
+    their ranking (first four places) or moving one candidate to the top or the bottom, one
+    voter at a time: a lower estimate for them. Voters are drawn around the map (`ideology`:
+    centrist, polarized, anything else a wide cloud) and rank candidates by distance;
+    candidate_x and candidate_y place the candidates and set their number."""
     return await run_passthrough(_manipulability_worker, {
         "num_candidates": num_candidates,
         "num_voters": num_voters,
         "num_trials": num_trials,
         "ideology": ideology,
         "methods": methods,
+        "seed": seed,
+        "candidate_x": candidate_x,
+        "candidate_y": candidate_y,
     })
 
 

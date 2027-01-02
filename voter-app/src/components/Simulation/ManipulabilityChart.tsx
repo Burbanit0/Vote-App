@@ -44,9 +44,11 @@ type RatedResult = ManipResult & { manipulability_rate: number };
 
 interface Props {
   baseParams: {
-    num_candidates: number;
     num_voters: number;
     ideology_distribution: string;
+    candidate_x: number[];
+    candidate_y: number[];
+    seed: number;
   };
 }
 
@@ -107,6 +109,8 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
   const methodLabels = useMethodLabels();
 
   const [data, setData] = useState<RatedResult[]>([]);
+  // The number of voters the figures were computed on, which is not always the number asked for.
+  const [numVoters, setNumVoters] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -119,7 +123,9 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
         {
           params: {
             query: {
-              num_candidates: baseParams.num_candidates,
+              candidate_x: baseParams.candidate_x,
+              candidate_y: baseParams.candidate_y,
+              seed: baseParams.seed,
               num_voters: Math.min(500, baseParams.num_voters), // cap for speed
               ideology: baseParams.ideology_distribution,
               num_trials: 200,
@@ -129,7 +135,8 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
         }
       );
       if (apiErr || !resp) throw new Error("Erreur lors de l'analyse");
-      const results = (resp as { results: ManipResult[] }).results;
+      const { results, num_voters } = resp as { results: ManipResult[]; num_voters: number };
+      setNumVoters(num_voters);
       // Most resistant first: "the lower, the better" reads as a ranking of every method.
       const rated = results.filter((r): r is RatedResult => r.manipulability_rate !== null);
       setData(rated.sort((a, b) => a.manipulability_rate - b.manipulability_rate));
@@ -161,8 +168,8 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
         </Button>
         {data.length > 0 && (
           <small className="text-muted-foreground">
-            {data.length} méthode{data.length !== 1 ? 's' : ''} ·{' '}
-            {baseParams.num_voters.toLocaleString()} électeurs
+            {data.length} méthode{data.length !== 1 ? 's' : ''} · {numVoters.toLocaleString()}{' '}
+            électeurs
           </small>
         )}
       </div>
@@ -176,10 +183,13 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
         <strong>Le théorème de Gibbard-Satterthwaite</strong> dit qu'à partir de trois candidats,
         toute méthode sans tirage au sort ni dictateur peut parfois récompenser un mensonge. Ce
         graphique montre, pour <strong>chaque méthode</strong>, la part des électeurs testés (200 au
-        plus, tirés au hasard) pour qui on en a trouvé un. Chacun change son bulletin seul, et
-        n'essaie que d'échanger deux candidats voisins, parmi ses quatre premiers. Les autres
-        mensonges ne sont pas essayés : sur ces électeurs, c'est une{' '}
-        <strong>estimation basse</strong>.
+        plus, tirés au hasard) pour qui on en a trouvé un. Les électeurs sont tirés sur la carte des
+        opinions, selon le préréglage d'idéologie, et classent les candidats du plus proche au plus
+        lointain. Chacun change son bulletin seul : il échange deux candidats voisins parmi ses
+        quatre premiers, ou place un candidat tout en haut ou tout en bas. Les autres mensonges ne
+        sont pas essayés : sur ces électeurs, c'est une <strong>estimation basse</strong>. Avec des
+        centaines d'électeurs, un bulletin seul change rarement le résultat : 0 % veut dire qu'aucun
+        électeur testé n'a trouvé mieux dans cette élection-ci, pas que la méthode est à l'abri.
       </Alert>
 
       {/* ── Error ── */}
