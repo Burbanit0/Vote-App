@@ -55,6 +55,31 @@ const pgPseudo: PlaygroundKeys = {
     contentErrorTitle:
       '⟦Úñé~~ áffírmátíóñ~~~~ fáússé~~~ súr~~ lé~ vóté~~ ?~ Óúvré~~ úñ~ fórmúláíré~~~~ GítHúb,~~~ ávéç~~ çét~~ éñdróít~~~ déjà~~ rémplí.~~~⟧',
   },
+  challenges: {
+    title: '⟦Tróís~~ défís~~⟧',
+    hint: '⟦Dépláçéz~~~ lés~~ çáñdídáts~~~~ súr~~ lá~ çárté,~~~ óú~ ájóútéz-éñ~~~~ úñ~ pár~~ úñ~ dóúblé-çlíç~~~~ (étápé~~~ Éléçtórát).~~~~ Ríéñ~~ ñ’ést~~ éñrégístré.~~~~⟧',
+    done: '⟦Réússí~~~ :~⟧',
+    notDone: '⟦À~ fáíré~~ :~⟧',
+    already:
+      '⟦Déjà~~ vráí~~ ávéç~~ çés~~ çáñdídáts~~~~ :~ lé~ défí~~ sé~ çóçhé~~ qúáñd~~ ç’ést~~ vótré~~ gésté~~ qúí~~ lé~ réñd~~ vráí.~~⟧',
+    full: '⟦Íl~ y~ á~ déjà~~ 8~ çáñdídáts,~~~~ lé~ máxímúm~~~ :~ rétíréz-éñ~~~~ úñ~ d’ábórd.~~~⟧',
+    goals: {
+      spoiler:
+        '⟦Ájóútéz~~~ úñ~ çáñdídát~~~ qúí~~ pérd,~~ máís~~ qúí~~ çháñgé~~~ lé~ váíñqúéúr~~~~ à~ lá~ plúrálíté.~~~~⟧',
+      majority:
+        '⟦Fáítés~~~ pérdré~~~ à~ lá~ méthódé~~~ Bórdá~~ úñ~ çáñdídát~~~ qúé~~ plús~~ dé~ lá~ móítíé~~~ dés~~ éléçtéúrs~~~~ pláçéñt~~~ prémíér.~~~⟧',
+      squeeze:
+        '⟦Fáítés~~~ réjétér~~~ pár~~ lé~ vóté~~ áltérñátíf~~~~ úñ~ çáñdídát~~~ qúí~~ bát~~ çháçúñ~~~ dés~~ áútrés~~~ éñ~ dúél,~~ ét~ qúé~~ móíñs~~ d’úñ~~ éléçtéúr~~~ súr~~ qúátré~~~ pláçé~~ prémíér.~~~⟧',
+    },
+    met: {
+      spoiler:
+        '⟦{{spoiler}} ñé~ gágñé~~ pás,~~ máís~~ rétíré~~~ lá~ víçtóíré~~~ à~ {{without}} :~ à~ lá~ plúrálíté,~~~~ ç’ést~~ {{winner}} qúí~~ l’émpórté.~~~~⟧',
+      majority:
+        '⟦{{majority}} ést~~ pláçé~~ prémíér~~~ pár~~ {{pct}} %~ dés~~ éléçtéúrs,~~~~ máís~~ Bórdá~~ élít~~ {{winner}}.~⟧',
+      squeeze:
+        '⟦{{champion}} bát~~ çháçúñ~~~ dés~~ áútrés~~~ éñ~ dúél,~~ ávéç~~ {{pct}} %~ dés~~ prémíérs~~~ çhóíx,~~~ máís~~ lé~ vóté~~ áltérñátíf~~~~ élít~~ {{winner}}.~⟧',
+    },
+  },
   stories: {
     launch: '⟦Hístóírés~~~~⟧',
     launchHint:

@@ -23,7 +23,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useStoreCtx, useJourneyCtx } from './PlaygroundController';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { NOT_A_COMPUTER, useMediaQuery } from '@/hooks/useMediaQuery';
 import { StoryQuestionBlock, StoryVerdict } from './StoryGuess';
 import { questionAt } from '../../lib/storyGuess';
 import { storiesForMode, storyById, type Story, type StoryStep } from '../../lib/stories';
@@ -61,10 +61,6 @@ const ICONS: Record<string, LucideIcon> = {
   ThumbsUp,
 };
 
-/** Phones, and short windows where the story bar is capped (under lg): a question would push
- * its "Next" button out of it. */
-const NO_ROOM = '(max-width: 639.98px), (max-width: 1023.98px) and (max-height: 799.98px)';
-
 const StoryPlayer: React.FC = () => {
   // Only the store + journey slices: a story patches settings, the rule and
   // the moment, never live spatial data -- so it isn't re-rendered by every
@@ -78,7 +74,7 @@ const StoryPlayer: React.FC = () => {
   const [stepIdx, setStepIdx] = React.useState(0);
   // The visitor's guess about the scene it opened; forgotten on leaving it. Never stored.
   const [guess, setGuess] = React.useState<{ scene: number; name: string } | null>(null);
-  const noRoom = useMediaQuery(NO_ROOM);
+  const noRoom = useMediaQuery(NOT_A_COMPUTER);
   // One completion event per playthrough, however often the user scrubs the end.
   const completed = React.useRef(false);
 
@@ -177,6 +173,10 @@ const StoryPlayer: React.FC = () => {
   const open = question !== null;
   React.useLayoutEffect(() => ctx.setGuessOpen(open), [open]);
   React.useEffect(() => () => ctx.setGuessOpen(false), []);
+  // A story narrates its own electorate: the challenges step aside.
+  const playing = active !== null;
+  React.useLayoutEffect(() => ctx.setStoryOpen(playing), [playing]);
+  React.useEffect(() => () => ctx.setStoryOpen(false), []);
 
   // Tactical voting makes the verdict moot: forget the guess, so it is not judged again.
   React.useEffect(() => {

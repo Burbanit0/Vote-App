@@ -15,6 +15,7 @@ const setPlayground = vi.fn();
 const setMode = vi.fn();
 const setLeaderRule = vi.fn();
 const setActiveMoment = vi.fn();
+const setStoryOpen = vi.fn();
 const SNAP_CONFIG = { ...DEFAULT_CONFIG, seed: 999 };
 const SNAP_PLAYGROUND = { ...DEFAULT_PLAYGROUND, behavior: 'strategic' as const };
 // Mutable so a test can flip the Dirigeant/Assemblée toggle between renders.
@@ -35,6 +36,7 @@ const ctxFixture = () => ({
   setLeaderRule,
   setActiveMoment,
   setGuessOpen: vi.fn(),
+  setStoryOpen,
 });
 
 vi.mock('../PlaygroundController', () => ({
@@ -67,6 +69,8 @@ describe('StoryPlayer', () => {
     // The beat sentence renders (English, per the test locale).
     expect(screen.getByTestId('story-beat')).toHaveTextContent('under plurality, Gore beats Bush');
     expect(screen.getByTestId('story-bar')).toHaveTextContent('Scene 1 / 4');
+    // The challenges step aside while it plays.
+    expect(setStoryOpen).toHaveBeenLastCalledWith(true);
   });
 
   it('next applies the following beat', () => {
@@ -110,6 +114,7 @@ describe('StoryPlayer', () => {
     expect(useElectionStore.getState().playground).toBe(SNAP_PLAYGROUND);
     expect(setLeaderRule).toHaveBeenCalledWith('borda');
     expect(setActiveMoment).toHaveBeenCalledWith('campaign');
+    expect(setStoryOpen).toHaveBeenLastCalledWith(false);
     // Back to the idle launcher.
     expect(screen.getByTestId('story-launch')).toBeInTheDocument();
     expect(screen.queryByTestId('story-bar')).not.toBeInTheDocument();

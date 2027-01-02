@@ -39,6 +39,27 @@ const pgEn: PlaygroundKeys = {
     contentErrorTitle:
       'Something wrong about voting? Opens a GitHub form, with this place already filled in.',
   },
+  challenges: {
+    title: 'Three challenges',
+    hint: 'Drag the candidates on the map, or double-click it to add one (Electorate step). Nothing is saved.',
+    done: 'Done:',
+    notDone: 'To do:',
+    already: 'Already true of these candidates: it ticks when your own move makes it true.',
+    full: 'There are already 8 candidates, the maximum: remove one first.',
+    goals: {
+      spoiler: 'Add a candidate who loses, yet changes who wins under plurality.',
+      majority: 'Make Borda reject a candidate that more than half the voters rank first.',
+      squeeze:
+        'Get instant runoff to reject a candidate who beats every other one head-to-head and is ranked first by fewer than one voter in four.',
+    },
+    met: {
+      spoiler:
+        '{{spoiler}} does not win, but takes the win from {{without}}: under plurality, {{winner}} wins.',
+      majority: '{{majority}} is ranked first by {{pct}} % of voters, yet Borda elects {{winner}}.',
+      squeeze:
+        '{{champion}} beats every other candidate head-to-head, with {{pct}} % of first choices, yet instant runoff elects {{winner}}.',
+    },
+  },
   stories: {
     launch: 'Stories',
     launchHint:
