@@ -10,7 +10,7 @@ import '@testing-library/jest-dom';
 // assertions on what the shape test cannot see — render count and render cost.
 //
 // Two assertion styles were tried and only one survived contact with real
-// numbers (see EXP-004 in docs/exploration/ for the full experiment log):
+// numbers (see EXP-005 in docs/exploration/ for the full experiment log):
 //
 // - An ABSOLUTE millisecond ceiling on first paint was rejected outright: the
 //   very first render in a fresh Vitest worker is inflated ~3-5x by JIT/module
@@ -24,7 +24,7 @@ import '@testing-library/jest-dom';
 //   deterministic — the same count across 8+ runs — and it does catch a
 //   real regression class: staged/chained eager effects that aren't gated
 //   behind any user action (verified by deliberately injecting one — see
-//   EXP-004). It does NOT catch an eager DOM mount (that's what the existing
+//   EXP-005). It does NOT catch an eager DOM mount (that's what the existing
 //   shape test in PlaygroundPage.test.tsx is for) or heavy work stuffed inside
 //   a single effect body (React's Profiler only times the render/commit phase,
 //   never the body of an effect callback — also verified empirically).
@@ -172,7 +172,7 @@ describe('PlaygroundPage form-lock — React Profiler invariant', () => {
     const heavyCost = Math.min(...heavy.map(cost));
 
     // 3x is a deliberately conservative floor, not the measured baseline —
-    // see EXP-004 for why an absolute ms figure isn't used here instead.
+    // see EXP-005 for why an absolute ms figure isn't used here instead.
     expect(heavyCost).toBeGreaterThan(cheapCost * 3);
     // The heavy path also always takes more distinct commits (loading → data)
     // than the single synchronous toggle commit — a second, count-based signal

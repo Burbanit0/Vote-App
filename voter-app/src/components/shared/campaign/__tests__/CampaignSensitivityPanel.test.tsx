@@ -231,14 +231,14 @@ describe('CampaignSensitivityPanel and a cancelled winner', () => {
     fireEvent.mouseEnter(cell);
     fireEvent.click(cell);
     expect(screen.getByText(/\(60%\)/)).toBeInTheDocument();
-    expect(screen.getByText(/elected at campaign end by|élu en fin de campagne/i)).toBeVisible();
+    expect(screen.getByTestId('swimlane-selected')).toBeVisible();
     fetchCampaignSensitivity.mockResolvedValue({
       ...MOCK_RESULT,
       snapshots: [...MOCK_RESULT.snapshots],
     });
     fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
     await waitFor(() => expect(screen.queryByText(/\(60%\)/)).not.toBeInTheDocument());
-    expect(screen.queryByText(/elected at campaign end by|élu en fin/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('swimlane-selected')).not.toBeInTheDocument();
   });
 
   it('draws nothing for a day without a winner the rule did not cancel', async () => {
