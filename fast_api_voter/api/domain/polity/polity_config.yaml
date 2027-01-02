@@ -333,8 +333,8 @@ vote:
                                 #   élu président (écart-type, échelle 0-1) : distance = hypot(distance, ceci)
   economic_voting: 0.0          # [ADR-034] poids de x(t), l'économie au moment du scrutin, sur
                                 #   le sortant (et les partis au pouvoir) : bonne conjoncture (x > 0)
-                                #   récompense, mauvaise punit, pareil pour tous ; requiert
-                                #   events.economic_shock_enabled
+                                #   récompense, mauvaise punit, pareil pour tous (avant la
+                                #   remise d'ADR-059) ; requiert events.economic_shock_enabled
   blame_discount: 0.0           # [ADR-059] part d'un mauvais résultat (politique ou économie du mandat,
                                 #   sous 0) qu'un citoyen qui approuvait le président à la dernière
                                 #   lecture ne lui reproche pas ; moteur de règles seul ; requiert

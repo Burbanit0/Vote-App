@@ -7,11 +7,10 @@ import json
 from pathlib import Path
 
 import pytest
-import yaml
 
 from api.domain.polity.checkpoint import _citizen_from_dict, _citizen_to_dict, config_hash
 from api.domain.polity.citizen import Citizen
-from api.domain.polity.config import PolityConfig, PolityConfigError, load_config, validate_config
+from api.domain.polity.config import PolityConfig, broken_rule, load_config, validate_config
 from api.domain.polity.legitimacy import approvers
 from api.domain.polity.profiles import flagship_config
 from api.domain.polity.run_polity_simulation import _record_approvers, run_simulation
@@ -78,12 +77,19 @@ def test_off_it_leaves_the_hash_and_the_checkpoint_as_they_were() -> None:
     assert _citizen_from_dict(_citizen_to_dict(_citizen(1, approved=PRESIDENT))).approved_president == PRESIDENT
 
 
-def _run(tmp_path: Path, discount: float) -> list[dict[str, object]]:
+def _scenario(out: Path, discount: float, engine: str = "deterministic", **sections: dict[str, object]) -> PolityConfig:
     config = flagship_config(
-        engine="deterministic", years=8, population=40, seats=8, seed=3, output_dir=tmp_path,
+        engine=engine, years=8, population=40, seats=8, seed=3, output_dir=out,
         max_batch_replays=0, provider=None, workers=1, profile="scenario",
     )
-    config = dataclasses.replace(config, vote=dataclasses.replace(config.vote, blame_discount=discount))
+    for section, values in {"vote": {"blame_discount": discount}, **sections}.items():
+        changed = dataclasses.replace(getattr(config, section), **values)
+        config = dataclasses.replace(config, **{section: changed})
+    return config
+
+
+def _run(tmp_path: Path, discount: float) -> list[dict[str, object]]:
+    config = _scenario(tmp_path, discount)
     validate_config(config)
     journal = run_simulation(config, run_id=f"blame-{discount}")
     return [json.loads(line) for line in journal.read_text().splitlines()]
@@ -97,18 +103,17 @@ def test_a_rule_run_with_the_discount_reads_more_approval(tmp_path: Path) -> Non
     assert off and on and sum(on) / len(on) > sum(off) / len(off)
 
 
-@pytest.mark.parametrize("changes", [
-    {"llm": {"enabled": True}},
-    {"vote": {"mode": "llm"}},
-    {"legitimacy": {"approval_weight": 0.0}},
+@pytest.mark.parametrize("engine, sections, match", [
+    ("llm", {}, "rule engine only"),
+    ("deterministic", {"legitimacy": {"approval_weight": 0.0}}, "an approval reading"),
+    ("deterministic", {"vote": {"blame_discount": 0.5, "economic_voting": 0.0, "policy_retrospection": 0.0}}, "a result to discount"),
+    # policy gains are judged only while legislation runs
+    ("deterministic", {"vote": {"blame_discount": 0.5, "economic_voting": 0.0}, "legislation": {"enabled": False}},
+     "a result to discount"),
 ])
-def test_it_is_refused_where_it_would_do_nothing_or_a_model_plays(tmp_path: Path, changes: dict[str, dict[str, object]]) -> None:
-    raw = json.loads(json.dumps(load_config().raw))
-    raw["vote"].update(blame_discount=0.5, mode="utility")
-    raw["legitimacy"].update(enabled=True, approval_weight=0.5)
-    for section, values in changes.items():
-        raw[section].update(values)
-    (tmp_path / "c.yaml").write_text(yaml.safe_dump(raw))
-
-    with pytest.raises(PolityConfigError, match="blame_discount"):
-        load_config(tmp_path / "c.yaml")
+def test_it_is_refused_where_it_would_do_nothing_or_a_model_plays(
+    tmp_path: Path, engine: str, sections: dict[str, dict[str, object]], match: str,
+) -> None:
+    assert broken_rule(_scenario(tmp_path, 0.0, engine)) is None  # valid but for the setting
+    broken = broken_rule(_scenario(tmp_path, 0.5, engine, **sections))
+    assert broken is not None and "blame_discount" in broken and match in broken

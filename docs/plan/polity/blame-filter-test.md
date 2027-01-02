@@ -40,8 +40,8 @@ the faithful president more than the follower.
 ([budget test](budget-test.md#stage-2-half-weak-passes-under-all-five-variations)): 6 to 9 points under the target. The
 table of [smallest visible changes](realism-targets.md#what-they-can-show) gives, for re-election on the same seeds with
 every run redrawn, 7 to 9 points at 120 seeds. The width shrinks with the square root of the seeds, so 240 gives about 5
-to 6 (computed from the table, not from new draws). 8 arms × 240 seeds is 1,920 runs, about 1 to 2 hours on 4
-processes.
+to 6 (computed from the table, not from new draws). 8 arms × 240 seeds is 1,920 runs, about 40 minutes on 4
+processes if the machine is otherwise idle (one 30-year development run took 4.4 s).
 
 ## Readings and verdicts (fixed before the first run)
 

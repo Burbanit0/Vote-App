@@ -32,7 +32,8 @@ does not hold that share of a bad result against them.
 - **Who approves:** the citizens the last approval reading counted (`legitimacy.approval_weight` > 0, every tick in
   the scenario profile), noted on each as the president they approve of. Nobody has to be reset: another president's
   approvers are judged with full blame.
-- **Rule engine only**, like the budget (ADR-053): refused with `llm.enabled`, so no prompt or briefing changes.
+- **Rule engine only**, like the budget (ADR-053): refused with `llm.enabled`, so no prompt or briefing changes. It is
+  also refused where it would do nothing: no approval reading, or neither result judged.
 
 ### The loop, and why it stays bounded
 
