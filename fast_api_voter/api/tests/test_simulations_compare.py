@@ -3,6 +3,7 @@
 import pytest
 
 import api.domain.simulations.compare as compare_module
+import api.engine.utils.gibbard_satterthwaite as gibbard
 
 CANDS = ["Alice", "Bob", "Charlie"]
 
@@ -52,6 +53,21 @@ class TestManipulability:
         assert r.status_code == 200, r.text
         last = r.json()["results"][-1]
         assert (last["method"], last["manipulability_rate"], last["group"]) == ("nope", None, None)
+
+    def test_a_method_that_raises_leaves_the_others_standing(self, client, monkeypatch, caplog):
+        real = gibbard.compute_manipulability_index
+        monkeypatch.setattr(
+            gibbard, "compute_manipulability_index",
+            lambda method, *a, **kw: 1 / 0 if method == "borda" else real(method, *a, **kw))
+        with caplog.at_level("WARNING"):
+            r = client.get("/api/v2/simulations/manipulability",
+                           params={"num_voters": 60, "methods": "borda,plurality", "seed": 1})
+        assert r.status_code == 200, r.text
+        first, last = r.json()["results"]
+        assert (first["method"], first["group"]) == ("plurality", 1)
+        assert (last["method"], last["manipulability_rate"]) == ("borda", None)
+        assert "division by zero" in last["error"]
+        assert "simulation.manipulability.method_failed" in caplog.text
 
     def test_the_request_is_held_to_its_limits(self, client):
         r = client.get("/api/v2/simulations/manipulability", params={
