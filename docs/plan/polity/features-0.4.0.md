@@ -54,7 +54,7 @@ Two groups of settings, both built and off when this was written:
 1. **The coalition rules:** read the "main issue ignored" sign again with them on, and check the share of bills on seeds not used so far. If the check on bills holds, turn them on. At 59%, it may not.
 2. **Re-election:** test the two settings that do not make the president move (outsiders may run again, voters unsure about newcomers) together with the coalition rules, a mix never measured.
 
-Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for that, but the failure signs have already used those, so that page needs a dated note if this is accepted. No page of the repository reads bills or re-election on 61-90; other tests may have run those seeds.
+Work on seeds 1-30, then confirm on **61-90**. The targets page names 31-60 for that, but the failure signs have already used those, so that page needs a dated note if this is accepted. *(Pointer, 2027-01-02: it has since been [amended](realism-targets.md#amendment-2027-01-02-one-block-of-120-seeds).)* No page of the repository reads bills or re-election on 61-90; other tests may have run those seeds.
 
 **Two limits.** The code refuses the coalition rules when a model plays the president, because it is not told about them, so this is for rule runs. And, from the owner's todo, turning them on means rerunning the comparison of the four systems.
 
