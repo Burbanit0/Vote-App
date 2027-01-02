@@ -57,11 +57,15 @@ elects Alice, Condorcet elects Carol). The owner agreed to these three on 2027-0
 | Make Borda reject a candidate that more than half rank first | one has over half of the first choices, Borda elects another | drag Carol to (-0.9, -0.9) |
 | Get instant runoff to reject a head-to-head champion ranked first by under one voter in four | a Condorcet champion under 25 %, not the instant-runoff winner | add a fourth at (0.05, 0.1) |
 
-- A card under the map, leader mode, computer screens only, hidden during a story and where the
-  map has no candidates to move (preferences that do not come from positions).
+- A card under the map, leader mode, computer screens only. Hidden during a story, under
+  tactical voting (the goals count sincere ballots) and where the map has no candidates to move
+  (preferences that do not come from positions).
 - A goal ticks when the visitor's own move or added candidate turns it from false to true, once
-  the field has been still for half a second. A preset or a link ticks nothing: a goal that
-  already holds is said so, unticked. With 8 candidates, the first goal says there is no room.
+  the field has been still for half a second. A field loaded whole (a preset, a link) ticks
+  nothing: a goal that already holds is said so, unticked. With 8 candidates none of which the
+  visitor added, the first goal says there is no room.
+- The goals count the voters the page counts: after turnout and blank votes, counted again
+  without the spoiler for the first goal.
 - Nothing is saved: a reload starts over.
 
 ## How it would be tested

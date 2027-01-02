@@ -30,6 +30,7 @@ import {
 } from '../../lib/scorecard';
 import { strategicVote, type StrategicOutcome } from '../../lib/playgroundSincerity';
 import { composeElectorate, COMMUNITY_PALETTE } from '../../lib/playgroundElectorate';
+import { byHand } from '../../lib/challenges';
 import { track } from '../../lib/analytics';
 import { PARLIAMENT_AXES_KEYS, defaultWeights } from '../../lib/playgroundMeta';
 import { useVotingLabels } from '../../hooks/useVotingLabels';
@@ -179,8 +180,10 @@ function useController() {
   const moveCandidate = React.useCallback(
     (index: number, x: number, y: number, z?: number) => {
       setConfig({
-        candidates: config.candidates.map((c, i) =>
-          i === index ? { ...c, x, y, ...(z !== undefined ? { z } : {}) } : c
+        candidates: byHand(
+          config.candidates.map((c, i) =>
+            i === index ? { ...c, x, y, ...(z !== undefined ? { z } : {}) } : c
+          )
         ),
       });
     },

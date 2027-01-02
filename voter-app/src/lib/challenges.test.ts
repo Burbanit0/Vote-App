@@ -12,10 +12,11 @@ const voters = sampleVoters(
 );
 const [alice, bob, carol] = DEFAULT_CONFIG.candidates;
 const dana = (x: number, y: number) => ({ name: 'Dana', x, y });
+const all = () => voters;
 
 describe('checkChallenges', () => {
   it('meets none of the three at load', () => {
-    expect(checkChallenges(voters, DEFAULT_CONFIG.candidates, [])).toEqual({
+    expect(checkChallenges(all, DEFAULT_CONFIG.candidates, [])).toEqual({
       spoiler: null,
       majority: null,
       squeeze: null,
@@ -24,22 +25,34 @@ describe('checkChallenges', () => {
 
   it('spoiler: only a candidate the visitor added, who loses and changes the winner', () => {
     const field = [alice, bob, carol, dana(-0.1, -0.7)];
-    expect(checkChallenges(voters, field, ['Dana']).spoiler).toEqual({
+    expect(checkChallenges(all, field, ['Dana']).spoiler).toEqual({
       spoiler: 'Dana',
       winner: 'Carol',
       without: 'Alice',
     });
     // The same field, as a preset would bring it: nobody was added by the visitor.
-    expect(checkChallenges(voters, field, []).spoiler).toBeNull();
+    expect(checkChallenges(all, field, []).spoiler).toBeNull();
+  });
+
+  it('spoiler: "without them" is counted with the voters who would vote without them', () => {
+    // Without Dana only the first 40 voters turn out, and among those Carol still wins or not:
+    // the sentence has to name that count's winner, never one from the ballots Dana drew.
+    const field = [alice, bob, carol, dana(-0.1, -0.7)];
+    const few = (cands: { name: string }[]) =>
+      cands.length === 4 ? voters : voters.filter((v) => v.x < -0.4);
+    expect(checkChallenges(few, field, ['Dana']).spoiler).toMatchObject({ without: 'Alice' });
+    const other = (cands: { name: string }[]) =>
+      cands.length === 4 ? voters : voters.filter((v) => v.x > 0.4);
+    expect(checkChallenges(other, field, ['Dana']).spoiler).toMatchObject({ without: 'Bob' });
   });
 
   it('majority: over half put one first and Borda elects another', () => {
-    const met = checkChallenges(voters, [alice, bob, { ...carol, x: -0.9, y: -0.9 }], []).majority;
+    const met = checkChallenges(all, [alice, bob, { ...carol, x: -0.9, y: -0.9 }], []).majority;
     expect(met).toEqual({ majority: 'Bob', winner: 'Alice', pct: 51 });
   });
 
   it('squeeze: a champion under a quarter of first choices, rejected by instant runoff', () => {
-    const met = checkChallenges(voters, [alice, bob, carol, dana(0.05, 0.1)], []).squeeze;
+    const met = checkChallenges(all, [alice, bob, carol, dana(0.05, 0.1)], []).squeeze;
     expect(met).toMatchObject({ champion: 'Dana', winner: 'Carol' });
     expect(met?.pct).toBeCloseTo(20.7, 1);
   });

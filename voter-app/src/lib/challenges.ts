@@ -15,13 +15,15 @@ export type ChallengeId = (typeof CHALLENGES)[number];
 /** The names and the share a met goal's sentence quotes. */
 export type Facts = Record<string, string | number>;
 
-/** What each goal finds on this field, or null where it does not hold. `added` names the
- * candidates the visitor added: only one of them can be "the spoiler you add". */
+/** What each goal finds on this field, or null where it does not hold. `counting` gives the
+ * voters the page counts for a field (turnout and blank votes depend on who stands), and `added`
+ * names the candidates the visitor added: only one of them can be "the spoiler you add". */
 export function checkChallenges(
-  voters: Pt[],
+  counting: (field: NamedPt[]) => Pt[],
   cands: NamedPt[],
   added: readonly string[]
 ): Record<ChallengeId, Facts | null> {
+  const voters = counting(cands);
   const ranks = computeRanks(voters, cands);
   const first = pluralityCounts(
     ranks,
@@ -34,11 +36,8 @@ export function checkChallenges(
   let spoiler: Facts | null = null;
   for (const c of cands) {
     if (spoiler || c.name === winner || !added.includes(c.name)) continue;
-    const without = fieldWinnerName(
-      voters,
-      cands.filter((o) => o !== c),
-      'plurality'
-    );
+    const rest = cands.filter((o) => o !== c);
+    const without = fieldWinnerName(counting(rest), rest, 'plurality');
     if (winner && without && without !== winner) spoiler = { spoiler: c.name, winner, without };
   }
 
@@ -63,14 +62,23 @@ export function checkChallenges(
   return { spoiler, majority, squeeze };
 }
 
+/** The fields the visitor's own hands wrote (a drag, a key, an add, a rename, a removal), as
+ * opposed to one loaded whole (a preset, a link): only these can earn a tick. */
+const handMade = new WeakSet<object>();
+export const byHand = <T extends object>(field: T): T => {
+  handMade.add(field);
+  return field;
+};
+export const isByHand = (field: object): boolean => handMade.has(field);
+
 type Placed = { name: string; x: number; y: number; z?: number };
 export type FieldEdit =
   { kind: 'move' | 'add'; name: string } | { kind: 'rename'; from: string; name: string };
 
 const samePlace = (a: Placed, b: Placed) => a.x === b.x && a.y === b.y && (a.z ?? 0) === (b.z ?? 0);
 
-/** The one thing the visitor did between two fields: moved, added or renamed one candidate.
- * Anything else (a preset, a link, a removal, nothing) is null and earns no tick. */
+/** What an edit by hand did: moved, added or renamed one candidate. Anything else (a removal, a
+ * valence, nothing) is null and earns no tick. */
 export function fieldEdit(prev: readonly Placed[], next: readonly Placed[]): FieldEdit | null {
   if (next.length === prev.length + 1) {
     const fresh = next.filter((n) => !prev.some((p) => p.name === n.name && samePlace(p, n)));

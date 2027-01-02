@@ -6,10 +6,12 @@ import { useInstrumentCtx, useJourneyCtx, useStoreCtx } from './PlaygroundContro
 import { NOT_A_COMPUTER, useMediaQuery } from '@/hooks/useMediaQuery';
 import { isSpatialSource } from '../../stores/useElectionStore';
 import { MAX_CANDIDATES } from '../../lib/candidateEditing';
+import { applyBlankVote, applyTurnout, type NamedPt } from '../../lib/playgroundVoting';
 import {
   CHALLENGES,
   checkChallenges,
   fieldEdit,
+  isByHand,
   type ChallengeId,
   type Facts,
 } from '../../lib/challenges';
@@ -24,53 +26,87 @@ export const useChallenges = create<{
 /** The field must have been still this long: dragging through a zone is not meeting a goal. */
 export const SETTLE_MS = 500;
 
-type Seen = {
-  field: Parameters<typeof fieldEdit>[0];
-  met: Record<ChallengeId, Facts | null>;
-};
+type Met = Record<ChallengeId, Facts | null>;
 
 const Challenges: React.FC = () => {
-  const { config, mode, prefSource } = useStoreCtx();
+  const { config, mode, prefSource, behavior, turnout, blank } = useStoreCtx();
   const { storyOpen } = useJourneyCtx();
-  const { leaderCandidates, expressedVoters } = useInstrumentCtx();
+  const { voters, leaderCandidates } = useInstrumentCtx();
   const notAComputer = useMediaQuery(NOT_A_COMPUTER);
   const { t, i18n } = useTranslation('playground');
   const done = useChallenges((s) => s.done);
+  const added = useChallenges((s) => s.added);
   // Met without the visitor having made it so (a preset, say): said, not ticked.
   const [already, setAlready] = React.useState<ChallengeId[]>([]);
-  const last = React.useRef<Seen | null>(null);
-  const shown = mode === 'leader' && !storyOpen && !notAComputer && isSpatialSource(prefSource);
+  const field = React.useRef<typeof config.candidates | null>(null); // the last one seen
+  const held = React.useRef<Met | null>(null); // what held at the last settled look
+  const moved = React.useRef(false); // the visitor has moved or added since that look
+  // Hidden during a story, in the assembly, where nothing is on a map, and under tactical voting
+  // (these goals count sincere ballots, and the winners above would differ).
+  const shown =
+    mode === 'leader' &&
+    !storyOpen &&
+    !notAComputer &&
+    behavior === 'sincere' &&
+    isSpatialSource(prefSource);
 
+  // Every change, as it happens: what it was, and who was added. Two quick edits are two.
   React.useEffect(() => {
-    // Hidden (a story, the assembly): what happens meanwhile is not a move of this field.
-    if (!shown) {
-      last.current = null;
+    const next = config.candidates;
+    const prev = field.current;
+    field.current = shown ? next : null;
+    if (!shown) return;
+    if (!isByHand(next)) {
+      // A field loaded whole: a new starting point, with nobody added by the visitor in it.
+      held.current = null;
+      moved.current = false;
+      useChallenges.setState({ added: [] });
       return;
     }
+    const edit = prev && prev !== next ? fieldEdit(prev, next) : null;
+    if (!edit) return;
+    const names = useChallenges.getState().added;
+    if (edit.kind === 'rename') {
+      if (names.includes(edit.from)) useChallenges.setState({ added: [...names, edit.name] });
+      return;
+    }
+    if (edit.kind === 'add') useChallenges.setState({ added: [...names, edit.name] });
+    moved.current = true;
+  }, [shown, config.candidates]);
+
+  // The goals, once the field has been still.
+  React.useEffect(() => {
+    if (!shown) {
+      held.current = null;
+      moved.current = false;
+      return;
+    }
+    const counting = (cands: NamedPt[]) => {
+      const came = applyTurnout(voters, cands, turnout.model, turnout.intensity).voters;
+      return blank.enabled ? applyBlankVote(came, cands, true, blank.intensity).expressed : came;
+    };
     const settle = () => {
-      const before = last.current;
-      const edit = before && fieldEdit(before.field, config.candidates);
-      let { added, done: ticked } = useChallenges.getState();
-      if (edit?.kind === 'add') added = [...added, edit.name];
-      if (edit?.kind === 'rename' && added.includes(edit.from)) added = [...added, edit.name];
-      const met = checkChallenges(expressedVoters, leaderCandidates, added);
-      if (before && (edit?.kind === 'move' || edit?.kind === 'add')) {
+      const { added: names, done: before } = useChallenges.getState();
+      const met = checkChallenges(counting, leaderCandidates, names);
+      let ticked = before;
+      if (held.current && moved.current) {
         for (const id of CHALLENGES) {
-          if (!ticked[id] && !before.met[id] && met[id]) ticked = { ...ticked, [id]: met[id] };
+          if (!ticked[id] && !held.current[id] && met[id]) ticked = { ...ticked, [id]: met[id] };
         }
       }
-      useChallenges.setState({ added, done: ticked });
-      last.current = { field: config.candidates, met };
+      useChallenges.setState({ done: ticked });
+      held.current = met;
+      moved.current = false;
       setAlready(CHALLENGES.filter((id) => met[id] && !ticked[id]));
     };
     // The first look is the starting point; later ones wait for the field to settle.
-    if (!last.current) {
+    if (!held.current) {
       settle();
       return;
     }
     const timer = window.setTimeout(settle, SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [shown, config.candidates, leaderCandidates, expressedVoters]);
+  }, [shown, config.candidates, leaderCandidates, voters, turnout, blank]);
 
   if (!shown) return null;
 
@@ -95,7 +131,12 @@ const Challenges: React.FC = () => {
       <ul className="mt-3 flex flex-col gap-3">
         {CHALLENGES.map((id) => {
           const facts = done[id];
-          const full = id === 'spoiler' && !facts && config.candidates.length >= MAX_CANDIDATES;
+          // No room to add one, and none of those on the map is the visitor's to drag.
+          const full =
+            id === 'spoiler' &&
+            !facts &&
+            config.candidates.length >= MAX_CANDIDATES &&
+            !config.candidates.some((c) => added.includes(c.name));
           const Icon = facts ? CheckCircle2 : Circle;
           return (
             <li
@@ -116,13 +157,26 @@ const Challenges: React.FC = () => {
                   {t(`challenges.goals.${id}`)}
                 </p>
                 {/* Always there, so that a screen reader reads what arrives in it. */}
-                <p role="status" className="text-muted-foreground">
+                <p
+                  role="status"
+                  data-testid={`challenge-${id}-met`}
+                  className="text-muted-foreground"
+                >
                   {facts && sentence(id, facts)}
                 </p>
                 {!facts && already.includes(id) && (
-                  <p className="text-xs text-muted-foreground">{t('challenges.already')}</p>
+                  <p
+                    data-testid={`challenge-${id}-already`}
+                    className="text-xs text-muted-foreground"
+                  >
+                    {t('challenges.already')}
+                  </p>
                 )}
-                {full && <p className="text-xs text-muted-foreground">{t('challenges.full')}</p>}
+                {full && (
+                  <p data-testid={`challenge-${id}-full`} className="text-xs text-muted-foreground">
+                    {t('challenges.full')}
+                  </p>
+                )}
               </div>
             </li>
           );
