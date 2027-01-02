@@ -194,29 +194,38 @@ def _retrospective_term(voter: Citizen, candidate: Citizen, vote: VoteConfig, in
     if incumbent is None:
         return 0.0
     if candidate.citizen_id == incumbent.citizen_id:
-        return vote.approval * incumbent.record + _policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent) - _press_penalty(voter, vote, incumbent) + _story_term(voter, vote, incumbent)
+        return vote.approval * incumbent.record + _policy_term(voter, vote, incumbent) + _economy_term(voter, vote, incumbent) - _press_penalty(voter, vote, incumbent) + _story_term(voter, vote, incumbent)
     if incumbent.party is not None and candidate.party_affiliation == incumbent.party:
         # A scandal hurts the person it touches (the owner's decision, 2026-12-25), not their party's next candidate
         story_term = 0.0 if incumbent.story is not None and incumbent.story.kind == SCANDAL else _story_term(voter, vote, incumbent)
         return (
             vote.approval * vote.approval_party_carryover * incumbent.record
-            + vote.approval_party_carryover * (_policy_term(voter, vote, incumbent) + _economy_term(vote, incumbent) - _press_penalty(voter, vote, incumbent) + story_term)
+            + vote.approval_party_carryover * (_policy_term(voter, vote, incumbent) + _economy_term(voter, vote, incumbent) - _press_penalty(voter, vote, incumbent) + story_term)
         )
     return 0.0
 
 
-def _economy_term(vote: VoteConfig, incumbent: IncumbentRecord) -> float:
-    """ADR-034: 0.0 exactly unless both an economy record and a nonzero weight exist; the same for every voter."""
+def _blamed(voter: Citizen, vote: VoteConfig, incumbent: IncumbentRecord, result: float) -> float:
+    """ADR-059: what a result of the term costs or brings this voter. A bad one weighs less on a voter who approved of
+    this president at the last approval reading; `result` itself at a discount of 0."""
+    if result < 0 and voter.approved_president == incumbent.citizen_id:
+        return result * (1.0 - vote.blame_discount)
+    return result
+
+
+def _economy_term(voter: Citizen, vote: VoteConfig, incumbent: IncumbentRecord) -> float:
+    """ADR-034: 0.0 exactly unless both an economy record and a nonzero weight exist; the same for every voter, before
+    ADR-059's discount."""
     if incumbent.policy is None or not vote.economic_voting:
         return 0.0
-    return vote.economic_voting * incumbent.policy.economy
+    return _blamed(voter, vote, incumbent, vote.economic_voting * incumbent.policy.economy)
 
 
 def _policy_term(voter: Citizen, vote: VoteConfig, incumbent: IncumbentRecord) -> float:
     """S4.2: 0.0 exactly unless both a policy record and a nonzero weight exist."""
     if incumbent.policy is None or not vote.policy_retrospection:
         return 0.0
-    return vote.policy_retrospection * policy_gain(voter, incumbent.policy)
+    return _blamed(voter, vote, incumbent, vote.policy_retrospection * policy_gain(voter, incumbent.policy))
 
 
 def candidate_utility(
