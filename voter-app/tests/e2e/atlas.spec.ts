@@ -151,7 +151,7 @@ function writeRun(dir: string, reasons = false) {
     keep: 100,
     ballots: 300,
     retained: false,
-    ...why({ keep: ids(1, 101), remove: ids(101, 301) }),
+    ...why({ keep: ids(0, 100), remove: ids(101, 301) }),
   });
   add(2, 'recalled', 0, { office: 'president', trigger: 'confidence_vote' });
   add(3, 'petition_expired', null, expired);
@@ -373,6 +373,12 @@ test.describe('reduced motion', () => {
     await expect(cards).toContainText('Citizen chamber, bill 1');
     await follow(150);
     await expect(cards).toContainText('Votes to remove');
+    await follow(0);
+    await expect(cards).toContainText('Holds the office');
+    await expect(cards).toContainText('Votes to keep');
+    // Quarter 3: nobody in office, so there was nothing to record.
+    await at(3);
+    await expect(gates.nth(0)).not.toContainText('not recorded');
     // In French, on the next load.
     await page.evaluate(() => localStorage.setItem('votelab_lang', 'fr'));
     await page.goto(`${atlas}?run=${runWithReasons}&tick=0`);

@@ -155,7 +155,7 @@ window.makeFlow = (api, host) => {
     const held = last ? last[1] - signed.length : void_ ? 0 : row.s0;
     return {
       run, t, row, R, N, h, need, rest, calm, signed, street, why, noNew, held, v: row.v, ballots,
-      alarms: range(recorded(wake?.threshold)), limits: range(recorded(wake?.limit)), nobodyWoke: wake?.woken.length === 0,
+      alarms: range(recorded(wake?.threshold)), limits: range(recorded(wake?.limit)), nobodyWoke: wake?.woken.length === 0, withReasons: Object.keys(run.reasons.wake).length > 0,
       judges: rest.length + acts.length, total: held + signed.length,
       /* removed by the legitimacy floor: with no vote, or whatever a vote said (runs before ADR-025) */
       gone: today.some(([name]) => name === 'recalled') && !(row.v && !row.v[2]),
@@ -170,7 +170,8 @@ window.makeFlow = (api, host) => {
     const L2 = q.row.L === null ? null : window.atlasI18n.num(q.row.L), floor = R.floorCallsVote ? window.atlasI18n.num(R.floor) : '';
     const card = (i, sub, note, dim, title) => `<div class="fq${dim ? ' off' : ''}" data-i="${i}" data-testid="flow-q"><b>${i}. ${title || T.q[i - 1]}</b><span>${sub}</span>${note || ''}</div>`;
     /* what the card compared: the values when the run recorded them, else that it did not */
-    const values = (range, said, miss) => (off ? `<em>${miss}</em>` : range ? `<small>${said(...range.map((x) => window.atlasI18n.num(x)))}</small>` : `<em>${miss}</em>`);
+    /* with nobody in office a run that records reasons has nothing to record */
+    const values = (range, said, miss) => (off && q.withReasons ? '' : off ? `<em>${miss}</em>` : range ? `<small>${said(...range.map((x) => window.atlasI18n.num(x)))}</small>` : `<em>${miss}</em>`);
     const area = (set) => `<div class="area" data-set="${set}" data-testid="flow-${set}"></div>`;
     const count = (set, n, extra = '') => `<p class="n"><b data-count="${set}" data-testid="flow-count">${n}</b> <span>${extra}</span></p>`;
     const note = (s) => (s ? `<p class="m">${s}</p>` : '');
