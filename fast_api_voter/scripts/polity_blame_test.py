@@ -37,8 +37,9 @@ WORKERS = 4
 STRENGTHS = {"low": 0.33, "survey": 0.65, "ceiling": 1.0}
 PROPOSABLE = ("low", "survey")  # the ceiling cannot be adopted; the weakest that passes is proposed
 FOLLOWER = "candidacy.president_step=0.05"
-ARMS: dict[str, list[str]] = {"off": []} | {name: [f"vote.blame_discount={d}"] for name, d in STRENGTHS.items()}
-ARMS |= {"follow-off": [FOLLOWER]} | {f"follow-{name}": [*ARMS[name], FOLLOWER] for name in STRENGTHS}
+OFF = "vote.blame_discount=0.0"  # set, not inherited: a later profile may turn the filter on
+ARMS: dict[str, list[str]] = {"off": [OFF]} | {name: [f"vote.blame_discount={d}"] for name, d in STRENGTHS.items()}
+ARMS |= {"follow-off": [OFF, FOLLOWER]} | {f"follow-{name}": [*ARMS[name], FOLLOWER] for name in STRENGTHS}
 M2_MARGIN = 0.15
 TARGETS = ("R1 bills enacted", "R2 re-elected when running", "R3 turnout change, median")
 

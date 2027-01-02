@@ -12,7 +12,7 @@ M1 = "R2 re-elected when running"
 
 
 def test_the_eight_arms_of_the_page() -> None:
-    assert ARMS["off"] == [] and ARMS["survey"] == ["vote.blame_discount=0.65"]
+    assert ARMS["off"] == ["vote.blame_discount=0.0"] and ARMS["survey"] == ["vote.blame_discount=0.65"]
     assert ARMS["follow-low"] == ["vote.blame_discount=0.33", "candidacy.president_step=0.05"]
     assert len(ARMS) == 8
 

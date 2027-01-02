@@ -1,7 +1,7 @@
 # ADR-059: a citizen who approves of the president discounts bad results
 
-**Status**: Proposed — built, off by default (`vote.blame_discount` 0). No profile turns it on, and its
-[test](../plan/polity/blame-filter-test.md) has not been run.
+**Status**: Proposed — built, off by default (`vote.blame_discount` 0). No profile turns it on. Its
+[test](../plan/polity/blame-filter-test.md#results-2027-01-02) was run on 2027-01-02: 0.33 passes and is the proposal.
 **Date**: 2027-01-02
 **Context**: a sitting president who runs again wins about half the time, against a
 [realism target](../plan/polity/realism-targets.md) of 60% to 80%. In the model every citizen holds the president to

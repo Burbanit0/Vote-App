@@ -23,6 +23,8 @@ readings and cannot be proposed (B2). Nothing is turned on.
 Scenario profile 23, seeds 6001-6240, 1,920 runs in 59.6 minutes on 4 processes (not the 40 expected), at commit
 `a9096a4f`, which holds the code merged as #1420. Rows and the reading's whole output:
 `/data/polity-runs/blame-filter-test-2027-01-02/`.
+After the run, code review had the runner's two off arms set the discount to 0 instead of inheriting it from the
+profile; seeds 6001-6004 of both give the same rows as recorded.
 
 ### Main figures (faithful president; on less off, 95% interval)
 
@@ -55,6 +57,7 @@ Scenario profile 23, seeds 6001-6240, 1,920 runs in 59.6 minutes on 4 processes 
   say, at 0.65 and 1 it is met. No target met with the setting off stops being met.
 - **Bankrupt:** one run in each of the four faithful arms (seed 6120 off, 6069 at 0.33 and 0.65, 6156 at 1). Turnout,
   parties, R3, the turnout check and the distance are read on 238 runs.
+  A target is read arm by arm, so R3's target leaves out only that arm's own bankrupt run (239 runs).
 - The table's off column is read on all 240 runs or on the 238 of the 0.33 comparison. The other comparisons' off
   figures differ in the last digit.
 
