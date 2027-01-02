@@ -273,6 +273,75 @@ At both versions most runs carry one label. The labels are more alike at version
 on the 120 new seeds; the spreads between runs move both ways. The mean distance is standardised within each set of runs,
 so it does not compare the two versions.
 
+## What 30, 60 and 120 seeds can show
+
+How it is computed, written on 2027-01-02 before computing it. **Not a reading of the targets:** no run is made, no
+version's figure is read, and no target, setting or past verdict changes.
+
+- **The unit is the seed** (one 30-year run): the bills and the presidents of one run are not independent.
+- **Spread:** the [version 22 rows](#results-at-version-22) of 180 seeds (1-30, 61-90, 2121-2240). Groups of 30, 60 and
+  120 seeds are drawn from them with replacement, 10,000 times, and each figure is computed as the page computes it (R1
+  and R2 pooled, R3 a median). The [budget test](budget-test.md)'s rows with version 23's budget settings (seeds 4001-4200) check
+  that the widths still hold with a budget.
+- **One version:** half the width of the middle 95% of the groups' figures.
+- **Two versions**, each on n seeds: the same half-width for the difference. **Different seeds:** two groups drawn apart.
+  **Same seeds:** the same seeds drawn for both, on three changes already run both ways (oriented issues, the budget, the
+  runoff count).
+- **Error and power:** a change that does nothing is called a change 1 time in 20. The smallest change given is the one
+  then seen 4 times in 5, about 1.4 times the half-width; a change as large as the half-width is seen 1 time in 2, which
+  is the figure in the [first comparison's table](first-comparison.md#your-choices).
+
+### What they can show
+
+Computed on 2027-01-02 from the recorded rows, no new run. The script, its output and checksums are in
+`/data/polity-runs/seed-resolution-2027-01-02/`.
+
+**One version on n seeds.** The width is the 95% interval, plus or minus. A target is shown **met** when the whole
+interval is in the range, and shown **not met** when none of it is; in between, the seeds do not say.
+
+| target | | 30 seeds | 60 seeds | 120 seeds |
+|---|---|---:|---:|---:|
+| R1 bills enacted, 60% to 85% | width, points | ±6 | ±4 | ±3 |
+| | shown met if the figure is | 66% to 79% | 64% to 81% | 63% to 82% |
+| | shown not met if under, or over | 54%, 91% | 56%, 89% | 57%, 88% |
+| R2 re-elected when running, 60% to 80% | width, points | ±10 | ±7 | ±5 |
+| | shown met if the figure is | 70% only | 67% to 73% | 65% to 75% |
+| | shown not met if under, or over | 50%, 90% | 53%, 87% | 55%, 85% |
+| R3 legislative turnout change, -0.10 to 0.00 | width | ±0.036 | ±0.025 | ±0.017 |
+| | shown met if the figure is | -0.064 to -0.036 | -0.075 to -0.025 | -0.083 to -0.017 |
+| | shown not met if under, or over | -0.136, +0.036 | -0.125, +0.025 | -0.117, +0.017 |
+
+The page reads two blocks of 30 apart, so each has the 30-seed width. Its verdicts above compare the figures themselves
+with the range and are left as written.
+
+**Two versions, each on n seeds.** The smallest change seen 4 times in 5; in brackets, the one seen 1 time in 2.
+
+| change in | the two versions run on | 30 seeds | 60 seeds | 120 seeds |
+|---|---|---:|---:|---:|
+| bills enacted, points | different seeds | 11 (8) | 8 (6) | 6 (4) |
+| | same seeds, every run redrawn | 9 to 11 (6 to 7) | 6 to 7 (4 to 5) | 4 to 5 (3 to 4) |
+| | same seeds, most runs unchanged | 4 (3) | 3 (2) | 2 (1) |
+| re-elected when running, points | different seeds | 20 (14) | 14 (10) | 10 (7) |
+| | same seeds, every run redrawn | 14 to 17 (10 to 12) | 10 to 12 (7 to 9) | 7 to 9 (5 to 6) |
+| | same seeds, most runs unchanged | 5 (4) | 4 (3) | 3 (2) |
+| legislative turnout change | different seeds | 0.071 (0.050) | 0.054 (0.038) | 0.043 (0.030) |
+| | same seeds, every run redrawn | 0.030 to 0.045 (0.021 to 0.031) | 0.021 to 0.032 (0.015 to 0.022) | 0.014 to 0.025 (0.010 to 0.017) |
+| | same seeds, most runs unchanged | 0.018 (0.012) | 0.014 (0.010) | 0.011 (0.007) |
+
+- **"Every run redrawn"** is the oriented issues and the budget: all rows differ, and pairing takes about a third off the
+  width at most for bills and re-election, more for turnout. **"Most runs unchanged"** is the runoff count alone (29 of 180 rows
+  differ): one example, not a rule.
+- **These say what can be told from chance, not what is large enough to matter.**
+- **Counting each bill apart would be wrong:** at 30 seeds it gives ±3 points on bills, less than half the width by seed.
+  For re-election it changes little.
+- **With a budget (version 23's settings)** the one-version widths for bills and re-election are within 1 point of those above.
+  Legislative turnout's is narrower (±0.029, ±0.019, ±0.010), so its bands above are on the cautious side.
+- **It agrees with the [first comparison's table](first-comparison.md#your-choices)** (AI runs against 200 rule runs,
+  version 19 with the coalition rules). The same draws at 3, 5 and 10 runs give 18, 14 and 10 points on bills and 32, 25
+  and 17 on re-election, against its 19, 15, 10 and 30, 23, 16.
+- **Limits:** the widths are those of version 22's societies; a change that makes runs differ more or less moves them.
+  The 4 times in 5 assumes a roughly normal spread. R3 is a median of figures in steps, so its widths are rough.
+
 ## Rules for reaching them
 
 - A change is a mechanism with a reason that does not mention the target. A setting that fixes the number directly (for

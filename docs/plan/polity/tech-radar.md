@@ -81,6 +81,7 @@ has already decided are worth revisiting later, plus a general-purpose slot for 
 | [TR-016](#tr-016) | 2026-12-29 | project | llama.cpp since the pinned build: what a bump would bring, and what it would cost | watch |
 | [TR-017](#tr-017) | 2026-12-29 | project | vLLM 0.36.0 cheapens batch-invariant mode, but not for AWQ (the 8B) | watch |
 | [TR-018](#tr-018) | 2026-12-29 | project | 0.4.0 includes large runs with a strong model: what that changes in TR-014 to TR-017, and the six probes again | worth a probe |
+| [TR-019](#tr-019) | 2027-01-02 | project | Muse Glimmer 1.5 (a dense 30B): passes the comprehension quiz, one answer under the 27B | worth a probe (probe done 2027-01-02; owner's decision open) |
 
 ## Log
 
@@ -414,3 +415,36 @@ TR-015 is unaffected. TR-017's reading stands for its own reason: it concerns th
 TR-008 and TR-011 say how one model behaves: run them on the model chosen for those runs. A result from another model shows that the method works, not how that model behaves.
 
 **Verdict:** `worth a probe` (TR-008 and TR-011). Each still needs the owner's go for the GPU.
+
+### TR-019
+
+**What it is.** Muse Glimmer 1.5 is a "dense" open model (every weight is used for every token, unlike the "mixture of experts" of TR-005) from Meta, sold as 30B (27.9 billion parameters in the file used here), Apache 2.0 ([card](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B), vendor). It thinks before it answers and cannot be asked not to. TR-014 pointed at it in its TR-013 row; it has its own entry because TR-013 and its test plan are about Gemma 4.
+
+**Why it matters here.** Watch item 6, and the large runs with a strong model that release 0.4.0 includes (TR-018): it is a dense model near the 27B's size that loads on the 16 GB card.
+
+**How to test it.** First the comprehension quiz (`polity_prompt_quiz.py`) on the cases the 27B answered, served as the 27B was then: done, below. A quiz on which the 27B scored 100% can only show another model equal or worse. The next check is polity's frozen decision bank (`bakeoff_cases.py`), with both models thinking: December's 27B was not at 100% on it (candidacy 450 of 500, without thinking). The metric that decides is candidacy accuracy, Glimmer minus the 27B, request by request; the rule is in `polity-runs/bench/glimmer15-bank/PREREGISTRATION.md`; it was running when this entry was written, and its result is to be a later update. A switch would also need ADR-052's four tests ([ADR-052](../../adr/ADR-052-llama-server-for-the-27b-runs.md)).
+
+**Result (2027-01-02, measured on polity).** The rule was fixed before any GPU step, in `polity-runs/bench/glimmer15/PREREGISTRATION.md`: at least 90% on every question type, no type more than 2 cases below the 27B, and no more invalid or unanswered answers than the 27B. The file was ISTA-DASLab's GSQ-RCO [`IQ3_S`](https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF) (3.24 bits per weight without the 2.69 GB token embedding, the table that turns words into numbers, which stays in system RAM, 3.86 with it; the 27B's 3.23 counts all its weights). It was served as the 27B was for the December quiz (llama.cpp b13186, 4 slots of 16K tokens, the KV cache, the model's memory of the text it has read, in 8 bits, no speculation: not ADR-052's setup) with the 27B's client profile. The 27B was not rerun: its answers are those of 2026-12-18.
+
+- **Quiz** (108 unique cases over two draws: 65 president turns, 43 nominee turns, each asked several questions). Neither model gave an invalid or unanswered answer. The 27B was right on every question. Glimmer gave **one wrong answer** (`rival_nearer` 42/43, in the second draw) and was right on the 12 other question types. **The rule passes.** Six of the 13 types have the same correct answer in every case, so they test reading only.
+- **Cost per decision.** It wrote about half as many tokens (median 277 against 547) and a call took 13.4 s on average against 20.3 s (144 calls each, 4 at once), at a similar decode speed (56 against 60 tok/s, one 512-token request each). It used 11,662 MiB of GPU memory after load and 12,031 MiB during the quiz; the 27B's was not recorded then.
+- **Not the same instruction.** `medium` effort renders in Glimmer's template as "Reasoning strength: 32", on a scale of 8 to 512 whose default is 512. The template also adds its own system lines, including today's date, and the two files set a different `top_k`, the number of candidate next tokens the sampler keeps (64 and 20).
+- **Before any run.** For Glimmer on this llama.cpp build, a request's thinking budget is silently ignored: a request given a budget of 32 tokens wrote 1,416. No quiz call went past 436 tokens, so it changes nothing here.
+- **Not done.** No seed run, none of ADR-052's four tests, no other effort level, no vision. The quiz served Glimmer under the 27B's alias, so the server answers with the 27B's name; the file served is in the `/props` answer saved with each draw (the trap of OBS-058).
+
+The 27B stays the model of the runs. The owner wants Glimmer tested further (2027-01-02).
+
+**Verdict:** `worth a probe`. Not `adopt candidate`: the quiz cannot show it better than the 27B, and no run was made.
+
+**Update 2027-01-02 (the decision bank, measured on polity).** The probe above is done. The rule was fixed before any scored GPU call, in `polity-runs/bench/glimmer15-bank/PREREGISTRATION.md`; the figures are from `REPORT.md`, `analysis.txt` and `probes/probes.tsv` next to it. Both models thought at `medium` effort, which is not the same level on the two, on llama.cpp b13186 (not ADR-052's setup).
+
+- **Candidacy: no difference shown, which is not "equal".** Glimmer answered 436 of 500 units correctly (87.2%), the 27B 435 (87.0%). The mean difference per request is +0.2 points, 95% interval -7.9 to +8.3 (20 requests of 25 citizens). The rule needed an interval within 3 points each side to say "equal".
+- **How to read 87%.** Only 98 of the 500 citizens should declare, so answering no to all of them scores 80.4% (402 of 500).
+- **The two models err in opposite directions.** Glimmer under-declares (47 missed, 17 wrong yes), the 27B over-declares (14 missed, 51 wrong yes).
+- **A warning sign, not a measure.** On the reaction-to-a-scandal cases, the model says how much one event adds to a citizen's attention to recent events. The 27B added less when that attention was already high (0.9 against 0.0), under all five ways of writing the same input. Glimmer did the opposite under two of the five (indented, and renumbered). Each way has only 2 requests.
+- **Other counts.** The first-choice votes (40 of 40) and pressure decisions (24 of 24) were right for both. Glimmer gave one invalid answer in 45 representative responses, the 27B none. With the candidates renumbered, Glimmer chose the same nominee 16 times of 23, the 27B 20; and on the renumbered coalition cases Glimmer agreed with its answer on the unchanged case 4 times of 5, the 27B 2. Small counts, no verdict.
+- **The thinking limit, why it is ignored.** In b13186 the Muse Glimmer chat handler (`common/parsers/muse-glimmer.cpp`) does not declare the tags that open and close the thinking block, and the server only counts a budget when it has the closing one. llama.cpp [`5e6424ef9`](https://github.com/ggml-org/llama.cpp/commit/5e6424ef9) (2026-12-21) reworks that handler and sets both tags. Not built or tested here.
+- **The fix without a new build: four fields in each request.** `reasoning_budget_tokens`, `reasoning_budget_start_tag` (`" to=self<|message|>"`), `reasoning_budget_end_tags` (`["<|eom|>"]`) and `reasoning_budget_message` (`""`; without it the budget does nothing). Tried on single probes with budgets of 32 and 300 tokens (56 and 321 written), not at the runs' 6,144 and not in polity's client. With `<|eom|>` alone as the end tag, the model may open a second thinking block with a budget of its own; the end tag `<|eom|><|start|>assistant to=user<|message|>` forces the answer (also tried). The bank sent no budget.
+- **Limits.** One pass per case, 20 requests, one population and one prompt wording, temperature 0 where Glimmer's card recommends 1.0. 4 requests at once, so not bit-repeatable; the image predates llama.cpp's support for Glimmer 1.5. No seed run and none of ADR-052's four tests.
+
+**Open, the owner's decision:** whether to pursue Glimmer as a second model. The 27B stays the model of the runs.

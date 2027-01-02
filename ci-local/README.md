@@ -178,6 +178,8 @@ Semgrep rules (`audit-ci.sh`'s `--config=.semgrep/vote-app-rules.yml`).
 All three now match. Since 2026-10-07 CI's e2e shards run in the pinned
 `mcr.microsoft.com/playwright` image, while `e2e.Dockerfile` still installs the
 same browser builds on bookworm: browsers match, OS libraries and fonts do not.
+`e2e.Dockerfile` also starts its backend with `RATELIMIT_ENABLED=false`, which CI
+does not: a change that makes a CI shard send over 120 requests a minute passes here.
 If a future PR adds a new gating step to any of the
 four mirrored workflows, mirror it here in the same PR — this caveat list
 is the whole point of this file, and it's only honest if it stays current.

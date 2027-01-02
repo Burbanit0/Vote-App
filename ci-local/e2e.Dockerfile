@@ -65,10 +65,11 @@ COPY voter-app/ voter-app/
 ENV FLASK_ENV=testing
 
 # Same sequence as the workflow: boot the backend, wait for /api/v2/health, run
-# the suite (Playwright brings up the frontend itself).
+# the suite (Playwright brings up the frontend itself). No rate limit here: one
+# address and more workers than CI's 2 go over 120 requests a minute (429).
 CMD ["bash","-euo","pipefail","-c","\
 echo '=== Start FastAPI backend (:4434) ==='; \
-(cd /app/fast_api_voter && uvicorn api.main:app --host 0.0.0.0 --port 4434 &) ; \
+(cd /app/fast_api_voter && RATELIMIT_ENABLED=false uvicorn api.main:app --host 0.0.0.0 --port 4434 &) ; \
 for _ in $(seq 30); do curl -sf http://localhost:4434/api/v2/health >/dev/null && ready=1 && break; sleep 1; done; \
 [ -n \"${ready:-}\" ] || { echo 'Backend did not start in time' >&2; exit 1; }; \
 echo 'Backend is ready'; \
