@@ -288,7 +288,8 @@ result.
 
 ### What it adds to the verdict rules
 
-The verdicts against the rule do not change. Each reading is then said with both:
+The verdicts against the rule do not change. The script prints the two verdicts of a reading separately; they are then
+said together, by hand, as fixed here:
 
 | against the rule | against random | what is said |
 |---|---|---|
@@ -296,7 +297,7 @@ The verdicts against the rule do not change. Each reading is then said with both
 | higher or lower | no visible difference | random leaders give the same: the gap comes from leaders acting, or from the other settings, not from what the AI chose |
 | higher or lower | not told apart | a gap with the rule that is **not credited to the AI's choices** |
 | neither | higher or lower | the AI's choices differ from chance, with no visible gap with the rule |
-| neither | neither | nothing shown |
+| neither | neither | nothing shown to differ; a "no visible difference" is still said, as above |
 
 - **What it cannot say:** whether acting as often as the AI does is itself unlike chance (the random side copies that),
   which of the AI's choices made a gap, or anything about its words.
@@ -320,7 +321,7 @@ python scripts/polity_compare_read.py "$O/rule" "$O/ai" --ai-runs 5 --random "$O
   than version 22. Approving it means the commit is not at version 22, so the budget question above must be answered
   first (turning it off on the rule side under `--compare` is one line).
 - **Seen before these rules were written:** random societies on seeds 1 to 10 and 42 (30 years) and a few of 8 years in
-  the tests. Looked at: how often they acted, how many bills passed (123 of 478 on seeds 1 to 10), refused acts (none),
+  the tests. Looked at: how often they acted, how many bills passed (114 of 482 on seeds 1 to 10), refused acts (none),
   failed turns and that a run repeats. Nothing of the 200.
 
 **Yours to decide:** approve the arm or not; the two choices above; whether the rates, measured on runs with other

@@ -20,6 +20,7 @@ import run_polity_flagship  # noqa: E402
 from polity_initiatives import read_initiatives  # noqa: E402
 
 from api.domain.polity import random_leaders  # noqa: E402
+from api.domain.polity.agents import ISSUES  # noqa: E402
 from api.domain.polity.config import ARTICLES, PolityConfig, validate_config  # noqa: E402
 from api.domain.polity.profiles import flagship_config  # noqa: E402
 from api.domain.polity.run_polity_simulation import run_simulation  # noqa: E402
@@ -199,6 +200,26 @@ def test_a_random_leader_is_never_asked_for_what_the_kernel_refuses(monkeypatch:
             engine="llm", years=30, population=100, seats=15, seed=42, output_dir=Path("x"), max_batch_replays=2,
             provider=None, workers=1, profile="scenario", compare=True, random_leaders=True, stakeholders=5,
         )
+
+
+def test_a_random_leader_acts_at_the_recorded_shares_and_a_retry_draws_again() -> None:
+    client = random_leaders.RandomLeaders(1)
+
+    def ask(title: str, fields: dict[str, Any], user: str, **extra: Any) -> dict[str, Any]:
+        schema = {"title": title, "properties": fields}
+        return json.loads(client.complete_json(system_prompt="s", user_prompt=user, json_schema=schema, max_tokens=1, **extra))
+
+    for title, field, share in (("LeaderCoalitionTurn", "join", random_leaders.JOIN), ("AmendmentBallot", "vote", random_leaders.CHAMBER_YES)):
+        said = [ask(title, {field: {"type": "string", "enum": ["yes", "no"]}}, f"Tick {t}.")[field] for t in range(4000)]
+        assert said.count("yes") / len(said) == pytest.approx(share, abs=0.03)
+    assert (random_leaders.JOIN, random_leaders.CHAMBER_YES) == (168 / 374, 176 / 555)
+    table = "issue | policy now | you state\n" + "\n".join(f"{d} x | 0.50 | 0.50" for d in range(len(ISSUES)))
+    turns = [ask("LeaderTurn", {"positions": {}}, f"Tick {t}. The agenda is yours.\n{table}") for t in range(2000)]
+    for key, recorded in (("positions", random_leaders.PRESIDENT_MOVES), ("bill", random_leaders.BILL_ISSUES)):
+        moved = Counter(len(turn[key]) for turn in turns)
+        assert [moved[n] / len(turns) for n in range(len(recorded))] == pytest.approx([n / sum(recorded) for n in recorded], abs=0.04)
+    join = {"join": {"type": "string", "enum": ["yes", "no"]}}
+    assert {ask("LeaderCoalitionTurn", join, "Tick 1.", seed=s, temperature=0.5)["join"] for s in range(40)} == {"yes", "no"}
 
 
 def _arm(tmp_path: Path, name: str, seed: int, *flags: str) -> Path:

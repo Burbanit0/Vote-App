@@ -65,7 +65,7 @@ class RandomLeaders:
         rng = np.random.default_rng(int.from_bytes(key, "big"))
         title, fields = json_schema["title"], json_schema["properties"]
         if "positions" in fields:
-            return json.dumps(_leader_turn(rng, user_prompt, fields))
+            return json.dumps(_leader_turn(rng, system_prompt, user_prompt, fields))
         if title == "LeaderCoalitionTurn":
             return json.dumps(_words(fields) | {"join": "yes" if rng.random() < JOIN else "no"})
         if title == "AmendmentBallot":
@@ -105,7 +105,7 @@ def _moves(
     return targets
 
 
-def _leader_turn(rng: np.random.Generator, prompt: str, fields: Mapping[str, Any]) -> Answer:
+def _leader_turn(rng: np.random.Generator, system: str, prompt: str, fields: Mapping[str, Any]) -> Answer:
     table = _columns(prompt)
     nominee = "your platform" in table
     answer = _words(fields) | {
@@ -114,9 +114,12 @@ def _leader_turn(rng: np.random.Generator, prompt: str, fields: Mapping[str, Any
         "bill": _moves(rng, table["policy now"], BILL_ISSUES, BILL_SIZES) if "The agenda is yours" in prompt else [],
     }
     if "campaign" in fields:
-        answer["campaign"] = {"issue": int(rng.integers(len(ISSUES))), "audience": ["base", "undecided"][int(rng.integers(2))]}
+        # a candidate without a party is told that "base" reaches nobody (ADR-056)
+        audiences = ["undecided"] if 'addressed to "base" reaches nobody' in system else ["base", "undecided"]
+        answer["campaign"] = {"issue": int(rng.integers(len(ISSUES))), "audience": audiences[int(rng.integers(len(audiences)))]}
     if "amendment" in fields:
-        answer["amendment"] = _amendment(rng, prompt, regime="extra_legal" in fields) if rng.random() < AMENDMENT else None
+        proposes = "No amendment can be proposed" not in prompt and rng.random() < AMENDMENT
+        answer["amendment"] = _amendment(rng, prompt, regime="extra_legal" in fields) if proposes else None
     if "extra_legal" in fields:
         refuses = "refusing to leave can be used now" in prompt and rng.random() < REFUSAL
         answer["extra_legal"] = "refuse_to_leave" if refuses else "none"
