@@ -440,16 +440,16 @@ const budgetTitle=()=>tick?L10N.budgetTitle(tick/R.tpy|0):L10N.budgetStart;
 const draftedBy=d=>`<p>${d.agenda_setter==='government'?L10N.draftedByGovernment(d.proposer):L10N.draftedByPresident(L10N.citizen(d.proposer))}</p>`;
 function budgetCard(){const B=run.budgets[tick];if(!B)return'';const{draft:d,vote:v,books:now,before,end}=B;let body='';
  /* the run's closing quarter opens a year that is never run, and a bankrupt one has none: their books alone */
- const over=!!end||(!v&&tick>0&&tick===lastTick);
+ const over=!!end||(!v&&tick>0&&tick===run.planned);
  if(d){/* as many digits as it takes for a small move not to read as none */
   const lines=d.dimensions.map((k,i)=>{const a=d.status_quo[i],z=d.proposal[i];let n=2;while(n<6&&num(a,n)===num(z,n))n++;return L10N.budgetLine(cap(I[k][0]),L10N.fromTo(num(a,n),num(z,n),z>a?I[k][2]:I[k][1]))});
   body+=draftedBy(d)+(lines.length?`<p>${budgetStands(v)?L10N.changes:L10N.wouldChange}<br>${lines.join('<br>')}</p>${unrec(L10N.whyLines)}`:`<p>${L10N.noMoves}</p>`)+(d.unmet?`<p>${(budgetStands(v)?L10N.unmet:L10N.wouldUnmet)(num(d.unmet*100,1))}</p>`:'')}
  if(v){const seats=v.seats,why=v.why?.parties;
   body+=`${budgetStands(v)?'':`<p>${L10N.carried}</p>`}<p>${L10N.ballotLine(false,v.yes_seats,v.no_seats,Math.floor(sum(seats)*R.majority))}</p><p class="m">${why?why.map(([p,quo,next,reason])=>L10N.budgetWhy(p,seats[p]||0,reason,R3(quo),R3(next))).join('<br>'):seats.map((n,p)=>n?L10N.partyLine(p,n,v.yes_parties.includes(p),(v.conceded||[]).includes(p)):'').filter(Boolean).join('<br>')+`<br>${L10N.whyParty}`}</p>`}
  else if(tick&&!over)body+=`<p>${L10N.carried}</p>`;
+ if(B.left)body+=`<p>${L10N.leftOver(L10N.parties(B.left,and(B.left)),B.left.length)}</p>`;
  body+=`<p class="m">${tick?L10N.moneyOf((tick/R.tpy|0)-1):L10N.moneyStart}<br>${now.map((x,i)=>{const name=y=>i===3&&y<0?L10N.savings:L10N.money[i],b=before?.[i],said=pc(Math.abs(x)),turned=before&&name(b)!==name(x);
   return`${name(x)} ${said}${before&&(turned||pc(Math.abs(b))!==said)?` (${L10N.was(`${turned?`${name(b).toLowerCase()} `:''}${pc(Math.abs(b))}`)})`:''}`}).join('<br>')}</p>`;
- if(B.left)body+=`<p>${L10N.leftOver(L10N.parties(B.left,and(B.left)),B.left.length)}</p>`;
  if(end)body+=`<p>${L10N.bankrupt(pc(end.ceiling))}</p>`;
  return card(end||v&&!budgetStands(v)?'var(--red)':v?'var(--green)':'var(--mute)',over?L10N.budgetEnd:budgetTitle(),v?budgetOutcome(v):end?L10N.bankruptcy:over?L10N.runEnds:tick?L10N.noBudget:L10N.balanced,body)}
 /* a citizen's recorded part in it: they drafted it, or as president blocked it, carried or not */

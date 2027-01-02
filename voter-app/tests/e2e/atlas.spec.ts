@@ -298,6 +298,8 @@ test.describe('reduced motion', () => {
     await expect(page.getByTestId('flow-count')).toHaveText(ELECTION);
     // Everyone but the president.
     await expect(page.getByTestId('flow-dots')).toHaveAttribute('data-dots', String(N - 1));
+    // A run without a budget shows no card for one.
+    await expect(page.getByTestId('why-cards')).not.toContainText(/budget/i);
     // Under the drawing: the election's card, and none of the five questions again.
     await expect(page.getByTestId('why-cards').getByRole('heading')).toHaveCount(1);
     // Play walks nobody either.
@@ -423,6 +425,37 @@ test.describe('reduced motion', () => {
     await page.goto(`${atlas}?run=${runWithReasons}&tick=2`);
     await expect(cards).toContainText('Budget de l’année 2');
     await expect(cards).toContainText('Ce qui change');
+    expect(errors).toEqual([]);
+  });
+
+  test('a run that ends in good standing closes on its books, one still going does not', async ({
+    page,
+  }) => {
+    // The same run as served, altered: no bankruptcy, its last budget passed, and a model's pressure acts.
+    let planned = 5;
+    await page.route(/atlas\/run\//, async (route) => {
+      const served = await route.fetch();
+      const body = await served.json();
+      delete body.budgets['5'].end;
+      body.budgets['4'].vote.passed = 1;
+      await route.fulfill({
+        response: served,
+        json: { ...body, planned, modelMechanics: ['pressure'] },
+      });
+    });
+    const errors = await open(page, 4, runWithReasons);
+    const cards = page.getByTestId('why-cards');
+    await expect(cards).toContainText('Passes');
+    await page.evaluate('window.atlas.seek(5, 16)');
+    await expect(cards).toContainText('The budget at the end');
+    await expect(cards).toContainText('The run ends here');
+    await page.evaluate('window.atlas.choose(14); window.atlas.seek(0, 16)');
+    await expect(cards).toContainText('3. Do they sign?');
+    // Planned further: the last quarter written is not the run's end.
+    planned = 9;
+    await page.goto(`${atlas}?run=${runWithReasons}&tick=5`);
+    await expect(cards).toContainText('No budget was voted');
+    await expect(cards).not.toContainText('The run ends here');
     expect(errors).toEqual([]);
   });
 
