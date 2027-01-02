@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from api.domain.polity.atlas_flow import _top_seats
+from api.domain.polity.atlas_flow import _top_seats, listed
 
 Event = Mapping[str, Any]
 _Say = Callable[[Event, Mapping[str, Any], Any, str], str]
@@ -124,10 +124,6 @@ SENTENCES: dict[str, _Say] = {
         f"la société s’arrête à l’année {p.get('year')} ({'faillite' if p.get('cause') == 'bankruptcy' else p.get('cause')})"
         f"{_NBSP}: dette de {_v(round(p.get('debt', 0), 2))} au-dessus de {_v(p.get('ceiling'))}"
     ),
-    "budget_proposed": lambda e, p, cid, who: (
-        f"budget {p.get('bill_id')} proposé par {'le gouvernement' if p.get('agenda_setter') == 'government' else 'le président'}"
-        f" sur les lignes {p.get('dimensions')}"
-    ),
     "budget_voted": lambda e, p, cid, who: (
         f"budget {p.get('bill_id')} {_passes(p)}{_NBSP}: {p.get('yes_seats')} pour / {p.get('no_seats')} contre"
     ),
@@ -179,11 +175,15 @@ def summary(event: Event) -> str:
 
 
 def sentence(event: Event, issues: Sequence[str]) -> str:
-    """summary(), with the bills' sentences naming the issues (`issues`: their French names, by place)."""
+    """summary(), with the bills' and budgets' sentences naming the issues (`issues`: their French names, by place)."""
     p, kind = event.get("payload") or {}, event["event_type"]
+    if kind in ("bill_proposed", "budget_proposed"):
+        named = listed([issues[d] if d < len(issues) else f"enjeu {d}" for d in p.get("dimensions") or []], "et")
     if kind == "bill_proposed":
-        named = " et ".join(issues[d] if d < len(issues) else f"enjeu {d}" for d in p["dimensions"])
         return f"projet de loi {p['bill_id']} proposé par {_drafter(p)}{_NBSP}: {named}"
+    if kind == "budget_proposed":
+        by = "le gouvernement" if p.get("agenda_setter") == "government" else "le président"
+        return f"budget {p.get('bill_id')} proposé par {by}{_NBSP}: {named or 'aucune ligne déplacée'}"
     if kind == "bill_reviewed":
         return f"la chambre examine le projet de loi {p['bill_id']}{_NBSP}: {p['yes']} pour / {p['no']} contre"
     if kind == "bill_enacted":

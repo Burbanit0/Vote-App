@@ -145,7 +145,8 @@ _SENTENCES: dict[str, Callable[[Event, Mapping[str, Any], Any, str], str]] = {
         f"the society ends in year {p.get('year')} ({p.get('cause')}): debt {round(p.get('debt', 0), 2)} above {p.get('ceiling')}"
     ),
     "budget_proposed": lambda e, p, cid, who: (
-        f"budget {p.get('bill_id')} proposed by the {p.get('agenda_setter')} on lines {p.get('dimensions')}"
+        f"budget {p.get('bill_id')} proposed by the {p.get('agenda_setter')}: "
+        f"{_issue_names(p.get('dimensions') or []) or 'no line moved'}"
     ),
     "budget_voted": lambda e, p, cid, who: (
         f"budget {p.get('bill_id')} {'blocked' if p.get('blocked') else 'passes' if p.get('passed') else 'fails'}: "
@@ -337,12 +338,17 @@ def _value(kind: str, p: Mapping[str, Any]) -> Any:
     return values[kind]() if kind in values else None
 
 
+def listed(names: Sequence[str], last: str) -> str:
+    """"a, b and c", `last` being the word before the last name."""
+    return f" {last} ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+
+
 def _issue_names(dimensions: Sequence[int]) -> str:
-    return " and ".join(ISSUES[d].name if d < len(ISSUES) else f"issue {d}" for d in dimensions)
+    return listed([ISSUES[d].name if d < len(ISSUES) else f"issue {d}" for d in dimensions], "and")
 
 
 def _sentence(event: Event) -> str:
-    """summary(), with the bills' sentences naming the issues."""
+    """summary(), with the bills' sentences naming the issues (a budget's already does)."""
     p, kind = event.get("payload") or {}, event["event_type"]
     if kind == "bill_proposed":
         return f"bill {p['bill_id']} proposed by {_drafter(p)}: {_issue_names(p['dimensions'])}"

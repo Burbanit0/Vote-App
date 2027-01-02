@@ -73,7 +73,7 @@ def test_every_journal_sentence_has_a_french_one() -> None:
     # The quiet types get no sentence on the page.
     kinds = {name.split(":")[0] for names in PHASE_EVENTS.values() for name in names} - _QUIET
     # These are written outside the two tables.
-    own = {kind for kind in kinds if kind.startswith("petition_")} | {"bill_proposed", "bill_reviewed", "bill_enacted", "coalition_ruptured"}
+    own = {kind for kind in kinds if kind.startswith("petition_")} | {"bill_proposed", "bill_reviewed", "bill_enacted", "coalition_ruptured", "budget_proposed"}
     assert kinds - own - set(atlas_flow_fr.SENTENCES) - set(atlas_flow_fr.NAMES) == set()
     assert set(atlas_flow_fr.NAMES) <= kinds
 
@@ -112,11 +112,26 @@ def test_a_french_sentence_agrees_with_what_it_counts_and_names(kind: str, paylo
     ("petition_launched", {"target": 5, "signed_ratio": 0.25}, "pétition lancée contre le citoyen 5\u00a0: 25\u00a0% de signataires"),
     ("budget_voted", {"bill_id": 3, "blocked": True, "yes_seats": 40, "no_seats": 60},
      "budget 3 bloqué\u00a0: 40 pour / 60 contre"),
+    ("budget_proposed", {"bill_id": 3, "agenda_setter": "government", "dimensions": [0, 1, 2]},
+     "budget 3 proposé par le gouvernement\u00a0: impôts, dépenses publiques et aide sociale"),
+    ("budget_proposed", {"bill_id": 4, "agenda_setter": "president", "dimensions": []},
+     "budget 4 proposé par le président\u00a0: aucune ligne déplacée"),
     ("a_new_event", {}, "a new event (le citoyen 9)"),
 ])
 def test_the_french_of_the_bills_the_ruptures_and_the_petitions(kind: str, payload: dict[str, Any], said: str) -> None:
     event = {"event_type": kind, "citizen_id": 9, "payload": payload}
-    assert atlas_flow_fr.sentence(event, ["impôts"]) == said
+    issues = ["impôts"] if kind != "budget_proposed" else ["impôts", "dépenses publiques", "aide sociale"]
+    assert atlas_flow_fr.sentence(event, issues) == said
+
+
+@pytest.mark.parametrize("dimensions, said", [
+    ([0, 1, 2], "budget 3 proposed by the president: taxation, public spending and welfare"),
+    ([0, 10], "budget 3 proposed by the president: taxation and healthcare"),
+    ([], "budget 3 proposed by the president: no line moved"),
+])
+def test_the_journal_names_the_lines_of_a_budget(dimensions: list[int], said: str) -> None:
+    payload = {"bill_id": 3, "agenda_setter": "president", "dimensions": dimensions}
+    assert summary({"event_type": "budget_proposed", "citizen_id": 9, "payload": payload}) == said
 
 
 def test_the_recorded_reasons_reach_the_page_as_they_were_written(tmp_path: Path) -> None:

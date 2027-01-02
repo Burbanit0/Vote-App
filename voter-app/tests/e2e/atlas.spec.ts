@@ -405,6 +405,16 @@ test.describe('reduced motion', () => {
     await expect(cards).toContainText('2.0% of the starting budget is borrowed.');
     await expect(cards).toContainText('Party 1 (80): no, the budget is not closer to its platform');
     await expect(cards).toContainText('Over this budget, party 1 left the government.');
+    // The reasons are behind a button, closed until asked for, that the keyboard opens.
+    const why = cards.getByText('no, the budget is not closer');
+    await expect(why).toBeHidden();
+    await cards.getByText('Each party’s vote and reason').focus();
+    await page.keyboard.press('Enter');
+    await expect(why).toBeVisible();
+    // The journal names the lines the draft moves.
+    await expect(page.getByTestId('journal')).toContainText(
+      'Budget 12 proposed by the government: taxation, welfare and healthcare'
+    );
     await expect(cards).toContainText('Savings 3% (debt 6% the year before)');
     await show(2, 0);
     await expect(cards).toContainText('Blocked it, and was overridden');
@@ -425,6 +435,12 @@ test.describe('reduced motion', () => {
     await page.goto(`${atlas}?run=${runWithReasons}&tick=2`);
     await expect(cards).toContainText('Budget de l’année 2');
     await expect(cards).toContainText('Ce qui change');
+    await expect(cards).toContainText('Le vote de chaque parti et sa raison');
+    await drawn(page);
+    await page.evaluate('window.atlas.seek(2, 16)');
+    await expect(page.getByTestId('journal')).toContainText(
+      'Budget 12 proposé par le gouvernement\u00a0: fiscalité, protection sociale et santé'
+    );
     expect(errors).toEqual([]);
   });
 
