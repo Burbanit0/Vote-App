@@ -244,6 +244,7 @@ from api.domain.polity.legislation import (
 )
 from api.domain.polity.legitimacy import (
     approval,
+    approvers,
     compose_ecart,
     crosses_floor,
     initial_legitimacy,
@@ -2980,6 +2981,18 @@ def _approval(citizens: list[Citizen], holder: Citizen, config: PolityConfig, po
     return approval(citizens, holder, config.vote, policy, press_gap=_press_gap(holder, config), press_seed=config.run.seed, story=holder.press_news)
 
 
+def _record_approvers(citizens: list[Citizen], holder: Citizen, config: PolityConfig, policy: PolicyRecord | None) -> float:
+    """ADR-059: the approval reading, noting who approves: until the next one they discount this president's bad results,
+    at the ballot and in that next reading. Judged with what the last reading noted, so it keeps an approver longer and
+    never makes one."""
+    approving = approvers(
+        citizens, holder, config.vote, policy, press_gap=_press_gap(holder, config), press_seed=config.run.seed, story=holder.press_news,
+    )
+    for citizen, approves in zip(citizens, approving):
+        citizen.approved_president = holder.citizen_id if approves else None
+    return sum(approving) / len(citizens)
+
+
 def _judged_incumbent(
     citizens: list[Citizen], incumbent_id: int | None, config: PolityConfig, policy: PolicyRecord | None = None,
 ) -> IncumbentRecord | None:
@@ -4442,7 +4455,11 @@ def _run_accountability_phase(
             street_weight=config.street_pressure.weight_in_ecart,
             passive_erosion_weight=config.legitimacy.passive_erosion_weight,
         )
-        approval_share = _approval(citizens, holder, config, policy) if config.legitimacy.approval_weight > 0 else None
+        approval_share = None
+        if config.vote.blame_discount:  # the config refuses it without approval_weight
+            approval_share = _record_approvers(citizens, holder, config, policy)
+        elif config.legitimacy.approval_weight > 0:
+            approval_share = _approval(citizens, holder, config, policy)
         holder.legitimacy_capital = update_legitimacy(
             holder.legitimacy_capital,
             support_strength(holder.mandate_strength, approval_share, config.legitimacy),
