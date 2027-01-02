@@ -222,6 +222,17 @@ def test_a_random_leader_acts_at_the_recorded_shares_and_a_retry_draws_again() -
     assert {ask("LeaderCoalitionTurn", join, "Tick 1.", seed=s, temperature=0.5)["join"] for s in range(40)} == {"yes", "no"}
 
 
+def test_a_random_leader_stays_when_no_party_move_is_open_and_refuses_a_turn_it_has_no_draw_for(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(random_leaders, "PARTY_MOVE", 1.0)
+    assert random_leaders._party_move(np.random.default_rng(0), "a member of no party.", "")["party_move"] == "none"
+    with pytest.raises(ValueError, match="no random answer to a StakeholderTurn"):
+        random_leaders.RandomLeaders(1).complete_json(
+            system_prompt="s", user_prompt="u", json_schema={"title": "StakeholderTurn", "properties": {}}, max_tokens=1,
+        )
+
+
 def _arm(tmp_path: Path, name: str, seed: int, *flags: str) -> Path:
     run_polity_flagship.main([
         "--profile", "scenario", "--compare", "--years", "8", "--population", "100", "--seats", "15", "--seed", str(seed),
