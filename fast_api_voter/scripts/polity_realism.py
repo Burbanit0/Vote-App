@@ -117,7 +117,8 @@ def interval(rows: Sequence[Any], figure: Callable[[Sequence[Any]], float]) -> t
 
 
 def share(rows: Sequence[dict[str, Any]], part: str, whole: str) -> str:
-    """Two counts pooled over the runs, with the margin of their ratio."""
+    """Two counts pooled over the runs, with the margin of their ratio. A resample that holds none of `whole` counts
+    as 0: only a few runs can draw one, never a block."""
     def pooled(sample: Sequence[dict[str, Any]], key: str) -> int:
         return sum(row.get(key, 0) for row in sample)
 

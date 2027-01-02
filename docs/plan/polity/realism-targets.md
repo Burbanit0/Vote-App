@@ -62,12 +62,13 @@ The band stays as it is. On 2026-12-24, 10 of 30 runs passed all four of its che
 
 ```bash
 cd fast_api_voter && PYTHONHASHSEED=0 python scripts/polity_realism.py            # the work seeds, 1-30
-cd fast_api_voter && PYTHONHASHSEED=0 python scripts/polity_realism.py --first-seed 5001 --seeds 120   # a version's reading
+cd fast_api_voter && PYTHONHASHSEED=0 python scripts/polity_realism.py --first-seed 5001 --seeds 120 --out reading.json   # a version's reading
 ```
 
 The rule-only scenario profile (v12 when written), 30 years, 100 citizens, 14 seats. CPU, under a minute.
 Since 2026-12-28 the script also prints the runs failing each of the band's checks, and `--out` writes one row per run.
-Since 2027-01-02 it prints a margin with each target and with the share who run
+A reading keeps its rows (`reading.json`), so that the next version can be compared with it seed by seed.
+Since 2027-01-02 the script prints a margin with each target and with the share who run
 ([amendment](#amendment-2027-01-02-one-block-of-120-seeds)).
 
 **Note, 2026-12-28:** seeds 31-60 have since been used by the [failure signs](failure-signs.md), and 61-90 by the
@@ -129,7 +130,7 @@ In brackets, the 95% interval from resampling the runs. "At 0" is version 19 wit
 
 - **R3 is met:** both blocks are in range. On seeds 1-30 the interval reaches below -0.10.
   *(Pointer, 2027-01-02: by the rule of the
-  [amendment](#amendment-2027-01-02-one-block-of-120-seeds), seeds 1-30 do not say.)*
+  [amendment](#amendment-2027-01-02-one-block-of-120-seeds), seeds 1-30 do not say; 61-90 show it met.)*
 - **R1 is not met:** 58% on seeds 1-30, under the range, and 63% on 61-90. Both intervals hold 60%: these runs do not say
   which side the true share is on.
 - **R2 is not met:** 49% and 56%, under the range on both blocks. Both intervals reach past 60%, barely on 1-30.
@@ -360,8 +361,8 @@ Decided by the owner on 2027-01-02, on the [widths above](#what-30-60-and-120-se
 should we judge them on one block of 120 runs with its margin, instead of two blocks of 30?", the answer was "use 120
 runs". No range changes, and the past readings and their verdicts stay as written.
 
-**From this date a version is read on one block, seeds 5001-5120 (120 runs), and each figure is given with its margin:**
-the 95% interval from 10,000 resamples of the block's runs, the run being the unit. The script prints it
+**From this date a version is read on one block, seeds 5001-5120 (120 runs), and each target's figure is given with its
+margin:** the 95% interval from 10,000 resamples of the block's runs, the run being the unit. The script prints it
 ([how they are measured](#how-they-are-measured)).
 
 - A target is **met** when the whole interval is in the range, and **not met** when none of it is. In between, **the
@@ -369,6 +370,8 @@ the 95% interval from 10,000 resamples of the block's runs, the run being the un
 - This replaces "in range on both blocks of 30" and, in the [rules for reaching them](#rules-for-reaching-them), the
   confirmation on seeds 31-60.
 - The share of eligible presidents who run is given with its margin too. It has no range.
+- The pointers above mark three verdicts that claim more than their seeds show. They are not the only past figures this
+  rule would read differently: re-election "not met" at version 19, for one.
 
 **Why these seeds.** No run or test recorded in the repository or in `/data/polity-runs` had used a seed from 5001 to
 5120 when this was written, so nothing was set or chosen on them. The block is named before any run on it, so it cannot
@@ -376,8 +379,9 @@ be picked after seeing figures. It is the same block for every version, so two v
 which narrows the difference (see the table above).
 
 **What keeps it worth something.** No change is developed, tuned or tested on 5001-5120: work stays on seeds 1-30, and a
-test of a change names its own seeds in its own rules, as before. After the first reading the block's figures are known.
-A change designed to move them would not be confirmed by it.
+test of a change names its own seeds in its own rules, as before. After the first reading the block's figures are known,
+so a change built afterwards to move them is confirmed by its own test, on seeds no recorded test has used, not by the
+next reading of this block.
 
 **No version has been read on this block.** On 2026-12-31 the owner chose to read the targets again once more engine
 changes are in.
