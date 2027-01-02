@@ -101,12 +101,12 @@ const pgFr = {
       tagline: 'Quand la règle vous pousse à trahir votre favori.',
       steps: {
         sincere:
-          'Vous êtes à gauche. Votre cœur va à Écolo — mais en scrutin majoritaire, voter Écolo risque de faire gagner la Droite.',
+          'Vous êtes à gauche. Votre cœur va à Gauche — mais en scrutin majoritaire, voter Gauche risque de faire gagner la Droite.',
         tempt:
-          'La tentation du « vote utile » : abandonner Écolo pour Gauche, plus solide, afin de barrer la Droite. Le scrutin majoritaire récompense ce calcul.',
+          'La tentation du « vote utile » : abandonner Gauche pour Écolo, plus solide, afin de barrer la Droite. Le scrutin majoritaire récompense ce calcul.',
         approval:
-          'Au vote par approbation, vous approuvez Écolo ET Gauche sans vous diviser : plus besoin de trahir votre favori.',
-        irv: 'Au vote alternatif, classez Écolo en premier sans risque : si elle est éliminée, votre voix glisse vers Gauche. La sincérité redevient sûre.',
+          'Au vote par approbation, vous approuvez Gauche ET Écolo sans vous diviser : plus besoin de trahir votre favori.',
+        irv: 'Au vote alternatif, classez Gauche en premier sans risque : si elle est éliminée, votre voix glisse vers Écolo. La sincérité redevient sûre.',
       },
     },
     valence: {
@@ -208,8 +208,8 @@ const pgFr = {
       title: 'Un vote, trois parlements',
       tagline: 'Mêmes bulletins, mêmes partis : proportionnelle, uninominal ou mixte ?',
       steps: {
-        pr: 'Proportionnelle nationale : chaque parti reçoit à peu près sa part de voix. L’indice de Gallagher (la distorsion voix→sièges) est très bas.',
-        fptp: 'Passez au scrutin uninominal par circonscription : le Centre, 36 % des voix, rafle 42 % des sièges, tandis que les Verts — pourtant à 18,5 % — tombent à 8 %, faute d’être majoritaires quelque part. Près d’un tiers des voix ne pèse plus rien.',
+        pr: 'Proportionnelle nationale : chaque parti au-dessus du seuil de 5 % reçoit à peu près sa part de voix ; les Souverainistes, à 4,1 %, n’ont aucun siège. L’indice de Gallagher (la distorsion voix→sièges) est très bas.',
+        fptp: 'Passez au scrutin uninominal par circonscription : le Centre, 36 % des voix, rafle 42 % des sièges, tandis que les Verts — pourtant à 18,5 % — tombent à 8 %, ne remportant que 8 des 100 circonscriptions. Près d’un tiers des voix ne pèse plus rien.',
         mmp: 'En scrutin mixte compensatoire, les élus locaux sont conservés mais des sièges de compensation rétablissent les proportions : on retrouve la fidélité de la proportionnelle sans perdre l’ancrage territorial.',
       },
     },
