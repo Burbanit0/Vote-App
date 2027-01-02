@@ -155,20 +155,37 @@ def main() -> None:
     parser.add_argument("stored", type=Path, help="the recorded rows of the arm")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--read-only", action="store_true", help="print the readings of --out again, without a replay")
     args = parser.parse_args()
+    if args.read_only:
+        report(json.loads(args.out.read_text()))
+        return
     stored = json.loads(args.stored.read_text())
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as pool:
         rows = list(pool.map(read_run, stored))
     args.out.write_text(json.dumps(rows) + "\n")
     print(f"{len(rows)} runs, each identical to its stored row")
+    report(rows)
 
+
+def report(rows: Sequence[Mapping[str, Any]]) -> None:
     for name in ("coalition", "one party", "no majority"):
         print(f"share of time, {name}: {pooled(rows, lambda r: [r['time'][name] / sum(r['time'].values())])}")
     print(f"coalition government, years: {pooled(rows, lambda r: [t / 4 for t, _ in r['lives']])}")
     print(f"coalition governments a partner left early: {pooled(rows, lambda r: [float(e) for _, e in r['lives']])}")
     print(f"partnership across elections, years (lower bound): {pooled(rows, lambda r: [t / 4 for t, _ in r['partnerships']])}")
     print(f"partnerships still standing at the end: {pooled(rows, lambda r: [float(s) for _, s in r['partnerships']])}")
+
+    # added after the first reading (code review): a coalition can lose a partner in the tick it forms
+    for name, key in (("government", "lives"), ("partnership", "partnerships")):
+        none = sum(t == 0 for r in rows for t, _ in r[key])
+        print(f"{name}s of no length: {none}; without them, years: {pooled(rows, lambda r: [t / 4 for t, _ in r[key] if t])}")
+    print(f"governments of some length a partner left early: {pooled(rows, lambda r: [float(e) for t, e in r['lives'] if t])}")
+
+    # one row per president elected, so the next row is the next election; 16 ticks is the scheduled four years
+    soon = sum(c["out"] is None and n["tick"] - c["tick"] < 16 for r in rows for c, n in zip(r["contests"], r["contests"][1:]))
+    print(f"elections read whose next one came early: {soon}")
 
     every = [c for r in rows for c in r["contests"]]
     left_out = collections.Counter(c["out"] for c in every if c["out"] is not None)

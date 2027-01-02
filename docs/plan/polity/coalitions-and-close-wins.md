@@ -1,7 +1,8 @@
 # How long coalitions last, and whether narrow winners hold on
 
 > **status:** read on 2027-01-02 (DATA-16), definitions written first ([readings](#readings)). Two readings, **no
-> target and no verdict**. A coalition government lasts **2.6 years** of a 4-year term. A narrow winner's party holds
+> target and no verdict**. A coalition government lasts **2.6 years** of a 4-year term (2.9 without those
+> that broke in the quarter they formed). A narrow winner's party holds
 > the presidency one term later more often than a narrow loser's: **36% against 25%**.
 
 ## The runs
@@ -46,7 +47,7 @@ unit.
 ## Readings
 
 2027-01-02, scenario profile **version 23**, 200 runs (seeds 4001-4200), 30 years. Every replayed run's row is
-identical to its stored one. Script at commit 44d272e3; output and rows in
+identical to its stored one. Replayed at commit 44d272e3; output and rows in
 `/data/polity-runs/coalitions-close-wins-2027-01-02/`.
 
 ### How long coalitions last
@@ -62,6 +63,16 @@ identical to its stored one. Script at commit 44d272e3; output and rows in
 
 A legislative term is four years, and about a third of governments lose a partner before it ends.
 
+**Many governments last no time at all** (added after the first reading, from the code review). 242 of the 2101 lose a
+partner in the quarter they form, and count above as lasting 0 years; so do 383 of the 2013 partnerships. The
+definition did not foresee it and is kept; without them:
+
+| reading, those of no length left out | figure | 95% interval | cases |
+|---|---:|---|---|
+| a coalition government's life, years | 2.92 | 2.86 to 2.99 | 1859 |
+| governments a partner left before the next election | 28% | 26% to 30% | 1859 |
+| partnership, years (dropped, neighbours not re-joined) | 3.33 | 3.23 to 3.45 | 1630 |
+
 ### Do narrow winners hold on
 
 1616 presidents were elected. Left out: 200 with no next election (the last of each run), 86 where the winner and the
@@ -75,8 +86,9 @@ second candidate share a party, 3 with no second candidate. **1327 are read**, m
 
 - **In these runs a narrow winner's party holds power one term later more often than a narrow loser's.** The two
   intervals of the difference are above zero, the one at 5 points only just.
-- **Both are under half:** in 138 of the 349 close cases (40%), neither holds it; another party, or one founded
-  since, takes the office.
+- **Both are under half:** in 138 of the 349 close cases (40%), neither holds it; another party takes the
+  office. No party is founded or dissolved in these rule runs.
+- **"One term later" is the next presidential election.** In 30 of the 1327 it came before the four years were out.
 - **It is not a measure of what office gives.** Winner and loser of a close vote may differ in other ways, and no
   such difference was looked at.
 - **No target and no real-world figure:** none was checked, so none is given.
