@@ -74,7 +74,8 @@ What it says:
 - **Readings are noisy**: 0.12 alone gave 63% and 0.13 alone 57%, on about 95 elections each. A few points either way
   say nothing.
 - **R2 and R1 are not met together**: with ADR-048's two rules, bills reach their range and re-election goes above its own.
-- Nothing is met until holdout seeds 31-60 are in range too.
+- Nothing is met until holdout seeds 31-60 are in range too. *(Pointer, 2027-01-02: the targets are now read
+  [on one block of 120 seeds](../plan/polity/realism-targets.md#amendment-2027-01-02-one-block-of-120-seeds).)*
 - **2026-12-27:** outsiders + 0.13 with ADR-048's rules, never measured above, gives 70% on seeds 1-30 and 83% on 61-90,
   above the range ([test](../plan/polity/coalition-rules-tests.md)). The settings stay off.
 
