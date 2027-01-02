@@ -403,17 +403,29 @@ test.describe('reduced motion', () => {
     await expect(cards).toContainText('Passes over the president’s block');
     await expect(cards).toContainText('What changes, each line from 0 to 1');
     await expect(cards).toContainText('2.0% of the starting budget is borrowed.');
-    await expect(cards).toContainText('Party 1 (80): no, the budget is not closer to its platform');
     await expect(cards).toContainText('Over this budget, party 1 left the government.');
-    // The reasons are behind a button, closed until asked for, that Enter and Space work.
+    // Each party's vote is always shown, on the budget's card and then the bill's; why they voted so is behind a
+    // button on each, closed until asked for, that Enter and Space work.
+    const votes = cards.getByText('Party 1 (80): no.');
+    await expect(votes).toHaveCount(2);
     const reasons = cards.getByTestId('party-reasons');
-    const why = reasons.locator('p');
-    await expect(why).toBeHidden();
-    await reasons.locator('summary').focus();
-    await page.keyboard.press('Enter');
-    await expect(why).toBeVisible();
-    await page.keyboard.press(' ');
-    await expect(why).toBeHidden();
+    await expect(reasons).toHaveCount(2);
+    for (const [i, over] of ['budget', 'bill'].entries()) {
+      await expect(votes.nth(i)).toBeVisible();
+      const why = reasons.nth(i).locator('p');
+      await expect(why).toBeHidden();
+      await reasons.nth(i).locator('summary').focus();
+      await page.keyboard.press('Enter');
+      await expect(why).toBeVisible();
+      await expect(why).toContainText(
+        `Party 1 (80): no, the ${over} is not closer to its platform`
+      );
+      await page.keyboard.press(' ');
+      await expect(why).toBeHidden();
+    }
+    await expect(page.getByTestId('journal')).toContainText(
+      'Party 1 leaves the government over budget 12'
+    );
     // The journal names the lines the draft moves.
     await expect(page.getByTestId('journal')).toContainText(
       'Budget 12 proposed by the government: taxation, welfare and healthcare'
@@ -433,16 +445,23 @@ test.describe('reduced motion', () => {
     await expect(cards).toContainText('The budget at the end');
     await expect(cards).toContainText('above the ceiling of 500%: the state is bankrupt');
     await expect(cards).not.toContainText('lines stay');
+    // Without recorded reasons, the votes and no button.
+    await page.goto(`${atlas}?run=${run}&tick=2`);
+    await expect(cards.getByText('Party 1 (80): no.')).toBeVisible();
+    await expect(cards.getByTestId('party-reasons')).toHaveCount(0);
     // In French.
     await page.evaluate(() => localStorage.setItem('votelab_lang', 'fr'));
     await page.goto(`${atlas}?run=${runWithReasons}&tick=2`);
     await expect(cards).toContainText('Budget de l’année 2');
     await expect(cards).toContainText('Ce qui change');
-    await expect(cards).toContainText('Le vote de chaque parti et sa raison');
+    await expect(cards).toContainText('Pourquoi chaque parti a voté ainsi');
     await drawn(page);
     await page.evaluate('window.atlas.seek(2, 16)');
     await expect(page.getByTestId('journal')).toContainText(
       'Budget 12 proposé par le gouvernement\u00a0: fiscalité, protection sociale et santé'
+    );
+    await expect(page.getByTestId('journal')).toContainText(
+      'Le parti 1 quitte le gouvernement sur le budget 12'
     );
     expect(errors).toEqual([]);
   });

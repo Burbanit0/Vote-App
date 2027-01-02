@@ -197,5 +197,6 @@ def sentence(event: Event, issues: Sequence[str]) -> str:
         return f"le projet de loi {p['bill_id']} devient loi"
     if kind == "coalition_ruptured":
         parties, verb = ("le parti", "quitte") if len(p["leavers"]) == 1 else ("les partis", "quittent")
-        return f"{parties} {' et '.join(map(str, p['leavers']))} {verb} le gouvernement sur le projet de loi {p['bill_id']}"
+        over = "budget" if p.get("budget") else "projet de loi"
+        return f"{parties} {' et '.join(map(str, p['leavers']))} {verb} le gouvernement sur le {over} {p['bill_id']}"
     return summary(event)

@@ -109,6 +109,7 @@ def test_a_french_sentence_agrees_with_what_it_counts_and_names(kind: str, paylo
     ("bill_enacted", {"bill_id": 1}, "le projet de loi 1 devient loi"),
     ("coalition_ruptured", {"bill_id": 1, "leavers": [2]}, "le parti 2 quitte le gouvernement sur le projet de loi 1"),
     ("coalition_ruptured", {"bill_id": 1, "leavers": [2, 4]}, "les partis 2 et 4 quittent le gouvernement sur le projet de loi 1"),
+    ("coalition_ruptured", {"bill_id": 3, "leavers": [2], "budget": True}, "le parti 2 quitte le gouvernement sur le budget 3"),
     ("petition_launched", {"target": 5, "signed_ratio": 0.25}, "pétition lancée contre le citoyen 5\u00a0: 25\u00a0% de signataires"),
     ("budget_voted", {"bill_id": 3, "blocked": True, "yes_seats": 40, "no_seats": 60},
      "budget 3 bloqué\u00a0: 40 pour / 60 contre"),
@@ -193,6 +194,10 @@ def test_the_budget_reaches_the_page_by_quarter_as_it_was_written(tmp_path: Path
         1: {"books": books, "before": books, "draft": draft, "vote": {**vote, "seats": [60, 40]}, "left": [1]},
         2: {"books": last, "before": books, "end": end},
     }
+    # The journal's sentence says which of the two the coalition broke over, and the page gets the payloads as written.
+    assert [row[5] for row in run["ev"] if run["types"][row[1]] == "coalition_ruptured"] == [
+        "party 1 leaves the government over budget 1", "party 0 leaves the government over bill 2",
+    ]
     (tmp_path / "without").mkdir()
     assert flow_run(_write_run(tmp_path / "without", [_event(0, "elected", 0, office="president")]), _lanes())["budgets"] == {}
 
