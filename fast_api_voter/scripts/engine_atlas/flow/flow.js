@@ -1,7 +1,7 @@
 /* The Flow view: what the citizens asked themselves in one quarter, drawn flat. A dot is a citizen, going from question to
    question into a box. All of it is the run's journal (atlas/run); what it does not record is said to be missing.
    Layers as in Parts: HTML for the questions and boxes (it wraps in any language), SVG for the lines, a canvas for the
-   dots. The strings are in English and French: the page's <html lang> picks. */
+   dots. The strings are in English and French: the page's <html lang> (i18n.js) picks. */
 {
 const many = (n, one, other) => `${n} ${n > 1 ? other : one}`;
 const STR = {
@@ -132,7 +132,7 @@ window.makeFlow = (api, host) => {
   /* ── the cards and boxes of a quarter; its dots are placed once the browser has laid them out ── */
   function html(col) {
     const { N, R, h, need, v, gone, why, held, signed } = q, off = h < 0;
-    const L2 = q.row.L === null ? null : q.row.L.toFixed(2), floor = R.floorCallsVote ? R.floor.toFixed(2) : '';
+    const L2 = q.row.L === null ? null : window.atlasI18n.num(q.row.L), floor = R.floorCallsVote ? window.atlasI18n.num(R.floor) : '';
     const card = (i, sub, miss, dim, title) => `<div class="fq${dim ? ' off' : ''}" data-i="${i}" data-testid="flow-q"><b>${i}. ${title || T.q[i - 1]}</b><span>${sub}</span>${miss ? `<em>${miss}</em>` : ''}</div>`;
     const area = (set) => `<div class="area" data-set="${set}" data-testid="flow-${set}"></div>`;
     const count = (set, n, extra = '') => `<p class="n"><b data-count="${set}" data-testid="flow-count">${n}</b> <span>${extra}</span></p>`;
@@ -142,7 +142,7 @@ window.makeFlow = (api, host) => {
     const exit = (i, key, c, ids, body) => box(i, key, c, `<h3>${col ? T.noBox(T[key]) : T[key]}</h3>${off ? count(key, '–') : count(key, ids.length) + body}`, off);
 
     const street = [T.had, T.noPetition, T.unknown].map((label, i) => (why[i].length ? `<p class="g">${label(why[i].length)}</p>${area(`why${i}`)}` : '')).join('');
-    const reason = v ? (q.row.cause === 2 ? T.byFloor(L2, R.floor.toFixed(2)) : T.byPetition(q.row.peak, need)) : T.short(Math.max(0, need - q.total), L2, floor);
+    const reason = v ? (q.row.cause === 2 ? T.byFloor(L2, window.atlasI18n.num(R.floor)) : T.byPetition(q.row.peak, need)) : T.short(Math.max(0, need - q.total), L2, floor);
     let vote;
     if (v) {
       const [keep, cast, kept] = v;
