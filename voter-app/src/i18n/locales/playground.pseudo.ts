@@ -117,12 +117,12 @@ const pgPseudo: PlaygroundKeys = {
       tagline: '⟦Qúáñd~~ lá~ règlé~~ vóús~~ póússé~~~ à~ tráhír~~~ vótré~~ fávórí.~~~⟧',
       steps: {
         sincere:
-          '⟦Vóús~~ êtés~~ à~ gáúçhé.~~~ Vótré~~ çœúr~~ vá~ à~ Éçóló~~ —~ máís~~ éñ~ sçrútíñ~~~ májórítáíré,~~~~~ vótér~~ Éçóló~~ rísqúé~~~ dé~ fáíré~~ gágñér~~~ lá~ Dróíté.~~~⟧',
+          '⟦Vóús~~ êtés~~ à~ gáúçhé.~~~ Vótré~~ çœúr~~ vá~ à~ Gáúçhé~~~ —~ máís~~ éñ~ sçrútíñ~~~ májórítáíré,~~~~~ vótér~~ Gáúçhé~~~ rísqúé~~~ dé~ fáíré~~ gágñér~~~ lá~ Dróíté.~~~⟧',
         tempt:
-          '⟦Lá~ téñtátíóñ~~~~ dú~ «~ vóté~~ útílé~~ »~ :~ ábáñdóññér~~~~ Éçóló~~ póúr~~ Gáúçhé,~~~ plús~~ sólídé,~~~ áfíñ~~ dé~ bárrér~~~ lá~ Dróíté.~~~ Lé~ sçrútíñ~~~ májórítáíré~~~~ réçómpéñsé~~~~ çé~ çálçúl.~~~⟧',
+          '⟦Lá~ téñtátíóñ~~~~ dú~ «~ vóté~~ útílé~~ »~ :~ ábáñdóññér~~~~ Gáúçhé~~~ póúr~~ Éçóló,~~~ plús~~ sólídé,~~~ áfíñ~~ dé~ bárrér~~~ lá~ Dróíté.~~~ Lé~ sçrútíñ~~~ májórítáíré~~~~ réçómpéñsé~~~~ çé~ çálçúl.~~~⟧',
         approval:
-          '⟦Áú~ vóté~~ pár~~ áppróbátíóñ,~~~~~ vóús~~ áppróúvéz~~~~ Éçóló~~ ÉT~ Gáúçhé~~~ sáñs~~ vóús~~ dívísér~~~ :~ plús~~ bésóíñ~~~ dé~ tráhír~~~ vótré~~ fávórí.~~~⟧',
-        irv: '⟦Áú~ vóté~~ áltérñátíf,~~~~ çlásséz~~~ Éçóló~~ éñ~ prémíér~~~ sáñs~~ rísqúé~~~ :~ sí~ éllé~~ ést~~ élímíñéé,~~~~ vótré~~ vóíx~~ glíssé~~~ vérs~~ Gáúçhé.~~~ Lá~ síñçéríté~~~~ rédévíéñt~~~~ sûré.~~⟧',
+          '⟦Áú~ vóté~~ pár~~ áppróbátíóñ,~~~~~ vóús~~ áppróúvéz~~~~ Gáúçhé~~~ ÉT~ Éçóló~~ sáñs~~ vóús~~ dívísér~~~ :~ plús~~ bésóíñ~~~ dé~ tráhír~~~ vótré~~ fávórí.~~~⟧',
+        irv: '⟦Áú~ vóté~~ áltérñátíf,~~~~ çlásséz~~~ Gáúçhé~~~ éñ~ prémíér~~~ sáñs~~ rísqúé~~~ :~ sí~ éllé~~ ést~~ élímíñéé,~~~~ vótré~~ vóíx~~ glíssé~~~ vérs~~ Éçóló.~~~ Lá~ síñçéríté~~~~ rédévíéñt~~~~ sûré.~~⟧',
       },
     },
     valence: {
@@ -230,8 +230,8 @@ const pgPseudo: PlaygroundKeys = {
       tagline:
         '⟦Mêmés~~ búllétíñs,~~~~ mêmés~~ pártís~~~ :~ própórtíóññéllé,~~~~~~ úñíñómíñál~~~~ óú~ míxté~~ ?~⟧',
       steps: {
-        pr: '⟦Própórtíóññéllé~~~~~~ ñátíóñálé~~~~ :~ çháqúé~~~ pártí~~ réçóít~~~ à~ péú~~ près~~ sá~ párt~~ dé~ vóíx.~~ L’íñdíçé~~~ dé~ Gállághér~~~~ (lá~~ dístórsíóñ~~~~ vóíx→síègés)~~~~~ ést~~ très~~ bás.~~⟧',
-        fptp: '⟦Pásséz~~~ áú~ sçrútíñ~~~ úñíñómíñál~~~~ pár~~ çírçóñsçríptíóñ~~~~~~ :~ lé~ Céñtré,~~~ 36~ %~ dés~~ vóíx,~~ ráflé~~ 42~ %~ dés~~ síègés,~~~ táñdís~~~ qúé~~ lés~~ Vérts~~ —~ póúrtáñt~~~ à~ 18,5~~ %~ —~ tómbéñt~~~ à~ 8~ %,~ fáúté~~ d’êtré~~~ májórítáírés~~~~~ qúélqúé~~~ párt.~~ Près~~ d’úñ~~ tíérs~~ dés~~ vóíx~~ ñé~ pèsé~~ plús~~ ríéñ.~~⟧',
+        pr: '⟦Própórtíóññéllé~~~~~~ ñátíóñálé~~~~ :~ çháqúé~~~ pártí~~ áú-déssús~~~~ dú~ séúíl~~ dé~ 5~ %~ réçóít~~~ à~ péú~~ près~~ sá~ párt~~ dé~ vóíx~~ ;~ lés~~ Sóúvéráíñístés,~~~~~~ à~ 4,1~~ %,~ ñ’óñt~~ áúçúñ~~ síègé.~~~ L’íñdíçé~~~ dé~ Gállághér~~~~ (lá~~ dístórsíóñ~~~~ vóíx→síègés)~~~~~ ést~~ très~~ bás.~~⟧',
+        fptp: '⟦Pásséz~~~ áú~ sçrútíñ~~~ úñíñómíñál~~~~ pár~~ çírçóñsçríptíóñ~~~~~~ :~ lé~ Céñtré,~~~ 36~ %~ dés~~ vóíx,~~ ráflé~~ 42~ %~ dés~~ síègés,~~~ táñdís~~~ qúé~~ lés~~ Vérts~~ —~ póúrtáñt~~~ à~ 18,5~~ %~ —~ tómbéñt~~~ à~ 8~ %,~ ñé~ rémpórtáñt~~~~ qúé~~ 8~ dés~~ 100~~ çírçóñsçríptíóñs.~~~~~~ Près~~ d’úñ~~ tíérs~~ dés~~ vóíx~~ ñé~ pèsé~~ plús~~ ríéñ.~~⟧',
         mmp: '⟦Éñ~ sçrútíñ~~~ míxté~~ çómpéñsátóíré,~~~~~ lés~~ élús~~ lóçáúx~~~ sóñt~~ çóñsérvés~~~~ máís~~ dés~~ síègés~~~ dé~ çómpéñsátíóñ~~~~~ rétáblísséñt~~~~~ lés~~ própórtíóñs~~~~ :~ óñ~ rétróúvé~~~ lá~ fídélíté~~~ dé~ lá~ própórtíóññéllé~~~~~~ sáñs~~ pérdré~~~ l’áñçrágé~~~~ térrítóríál.~~~~~⟧',
       },
     },
