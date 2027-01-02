@@ -14,6 +14,7 @@ vi.mock('../../../services/assemblyApi', () => ({
 
 import { PlaygroundProvider, useInstrumentCtx } from '../PlaygroundController';
 import ElectorateMoment from '../moments/ElectorateMoment';
+import { isByHand } from '../../../lib/challenges';
 import {
   useElectionStore,
   DEFAULT_CONFIG,
@@ -400,5 +401,32 @@ describe('CandidateEditor', () => {
   it('shows the count in the closed panel, so the list can be read without opening it', () => {
     mount();
     expect(screen.getByTestId('module-candidates-toggle')).toHaveTextContent('3 of 8');
+  });
+});
+
+// The challenges tick only on the visitor's own edits (lib/challenges.ts).
+describe('the Électorat step marks its edits as made by hand', () => {
+  const marked = () => isByHand(useElectionStore.getState().config.candidates);
+
+  it('an added candidate', () => {
+    mount();
+    open();
+    expect(marked()).toBe(false);
+    fireEvent.click(screen.getByTestId('candidate-add'));
+    expect(marked()).toBe(true);
+  });
+
+  it('a valence slider', () => {
+    useElectionStore.setState({
+      playground: {
+        ...DEFAULT_PLAYGROUND,
+        space: { ...DEFAULT_PLAYGROUND.space, valenceEnabled: true },
+      },
+    });
+    mount();
+    fireEvent.click(screen.getByTestId('electorate-advanced-toggle'));
+    fireEvent.change(screen.getByTestId('valence-1'), { target: { value: '0.5' } });
+    expect(useElectionStore.getState().config.candidates[1].valence).toBe(0.5);
+    expect(marked()).toBe(true);
   });
 });

@@ -44,6 +44,30 @@ const pgFr = {
     contentErrorTitle:
       'Une affirmation fausse sur le vote ? Ouvre un formulaire GitHub, avec cet endroit déjà rempli.',
   },
+  challenges: {
+    title: 'Trois défis',
+    hint: 'Déplacez les candidats sur la carte, ou ajoutez-en un par un double-clic (étape Électorat). Rien n’est enregistré.',
+    done: 'Réussi :',
+    notDone: 'À faire :',
+    already:
+      'Déjà vrai avec ces candidats : le défi se coche quand c’est votre geste qui le rend vrai.',
+    full: 'Il y a déjà 8 candidats, le maximum : retirez-en un d’abord.',
+    goals: {
+      spoiler: 'Ajoutez un candidat qui perd, mais qui change le vainqueur à la pluralité.',
+      majority:
+        'Faites perdre à la méthode Borda un candidat que plus de la moitié des électeurs placent premier.',
+      squeeze:
+        'Faites rejeter par le vote alternatif un candidat qui bat chacun des autres en duel, et que moins d’un électeur sur quatre place premier.',
+    },
+    met: {
+      spoiler:
+        '{{spoiler}} ne gagne pas, mais retire la victoire à {{without}} : à la pluralité, c’est {{winner}} qui l’emporte.',
+      majority:
+        '{{majority}} est placé premier par {{pct}} % des électeurs, mais Borda élit {{winner}}.',
+      squeeze:
+        '{{champion}} bat chacun des autres en duel, avec {{pct}} % des premiers choix, mais le vote alternatif élit {{winner}}.',
+    },
+  },
   stories: {
     launch: 'Histoires',
     launchHint: 'Des récits guidés qui font surgir un phénomène sous vos yeux, dans l’instrument.',
