@@ -26,15 +26,21 @@ class TestManipulability:
         assert first.status_code == 200, first.text
         assert first.json() == client.get("/api/v2/simulations/manipulability", params=params).json()
 
-    def test_candidate_positions_set_the_electorate(self, client):
-        """Two candidates on one spot and a third elsewhere: the positions are read, and
-        they set the number of candidates over num_candidates."""
+    def test_candidate_positions_set_the_electorate(self, client, monkeypatch):
+        """One candidate amid the voters, one in a far corner: nearly all rank the first one
+        first, so the positions sent are the ones used, and they set the number of candidates."""
+        firsts = []
+        monkeypatch.setattr(
+            compare_module, "ranking",
+            lambda names, key, voter: firsts.append(max(names, key=key)) or sorted(names, key=key, reverse=True),
+        )
         got = client.get("/api/v2/simulations/manipulability", params={
             "num_candidates": 8, "num_voters": 60, "seed": 1, "methods": "borda",
-            "candidate_x": [-0.5, 0.5], "candidate_y": [0.0, 0.0],
+            "candidate_x": [1.0, 0.0], "candidate_y": [1.0, 0.0],
         })
         assert got.status_code == 200, got.text
         assert got.json()["num_candidates"] == 2
+        assert firsts.count("Bob") > 50
 
     def test_positions_must_pair_up(self, client):
         r = client.get("/api/v2/simulations/manipulability",
