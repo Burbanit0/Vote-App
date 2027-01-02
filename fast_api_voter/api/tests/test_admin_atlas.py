@@ -152,6 +152,34 @@ def test_the_recorded_reasons_reach_the_page_as_they_were_written(tmp_path: Path
     assert [len(step) for step in without["bills"][0]["st"]] == [2, 9, 6]
 
 
+def test_the_budget_reaches_the_page_by_quarter_as_it_was_written(tmp_path: Path) -> None:
+    opening = {"spending": 1.0, "revenue": 1.0, "interest": 0.0, "debt": 0.0}
+    later = {"spending": 1.1, "revenue": 0.9, "interest": 0.1, "debt": 6.0}
+    draft = {"bill_id": 1, "agenda_setter": "president", "proposer": 0, "dimensions": [0], "status_quo": [0.5],
+             "proposal": [0.4]}
+    vote = {"bill_id": 1, "yes_seats": 60, "no_seats": 40, "yes_parties": [0], "passed": 1, "why": {"parties": []}}
+    end = {"year": 1, "cause": "bankruptcy", "debt": 6.0, "ceiling": 5.0}
+    (tmp_path / "with").mkdir()
+    run = flow_run(_write_run(tmp_path / "with", [
+        _event(0, "budget_status", None, **opening),
+        _event(1, "legislative_result", None, seats={"0": 60, "1": 40}),
+        _event(1, "budget_status", None, **opening),
+        _event(1, "budget_proposed", 0, **draft),
+        _event(1, "budget_voted", None, **vote),
+        _event(2, "budget_status", None, **later),
+        _event(2, "society_ended", None, **end),
+    ]), _lanes())
+
+    books, last = [1.0, 1.0, 0.0, 0.0], [1.1, 0.9, 0.1, 6.0]
+    assert run["budgets"] == {
+        0: {"books": books, "before": None},
+        1: {"books": books, "before": books, "draft": draft, "vote": {**vote, "seats": [60, 40]}},
+        2: {"books": last, "before": books, "end": end},
+    }
+    (tmp_path / "without").mkdir()
+    assert flow_run(_write_run(tmp_path / "without", [_event(0, "elected", 0, office="president")]), _lanes())["budgets"] == {}
+
+
 def test_the_fixture_run_is_read_whole_and_nothing_is_added() -> None:
     events = [json.loads(line) for line in (FIXTURE_RUN / "events.jsonl").read_text().splitlines()]
     run = flow_run(FIXTURE_RUN, _lanes())

@@ -660,6 +660,28 @@ def _reasons(events: Sequence[Event]) -> dict[str, dict[int, Any]]:
     }
 
 
+def _budgets(events: Sequence[Event]) -> dict[int, dict[str, Any]]:
+    """By tick, what the journal holds of the budget (ADR-053): the books closed and those before them, the draft, the
+    assembly's vote with its seats by party, and the ending it caused. Payloads as written; empty without a budget."""
+    out: dict[int, dict[str, Any]] = {}
+    seats: list[int] = []
+    books: list[float] | None = None
+    for event in events:
+        kind, p, tick = str(event["event_type"]), event.get("payload") or {}, event["tick"]
+        if kind == "legislative_result":
+            seats = _dense(p["seats"])
+        elif kind == "budget_status":
+            out[tick] = {"books": [p["spending"], p["revenue"], p["interest"], p["debt"]], "before": books}
+            books = out[tick]["books"]
+        elif kind == "budget_proposed":
+            out[tick]["draft"] = p  # a year's books are closed before its budget is drafted
+        elif kind == "budget_voted":
+            out[tick]["vote"] = {**p, "seats": seats}
+        elif kind == "society_ended" and tick in out:
+            out[tick]["end"] = p
+    return out
+
+
 def flow_run(
     run_dir: Path, lanes: Sequence[Mapping[str, Any]], say: Callable[[Event], str] = _sentence
 ) -> dict[str, Any]:
@@ -693,5 +715,6 @@ def flow_run(
         "acts": acts,
         "elections": _elections(view.events),
         "reasons": _reasons(view.events),
+        "budgets": _budgets(view.events),
         "census": _census(census_rows, population),
     }

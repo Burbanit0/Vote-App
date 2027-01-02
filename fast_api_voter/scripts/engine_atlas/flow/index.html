@@ -432,6 +432,25 @@ const colourOfParty=p=>p===null||p===undefined?'var(--ink)':PARTY[p%PARTY.length
 /* the bills that moved this quarter, those under way the longest first */
 function lawCards(){return run.bills.map(b=>[b,b.st.filter(x=>x[0]===tick),b.st.findIndex(x=>x[0]===tick)]).filter(x=>x[1].length).sort((a,b)=>b[2]-a[2]).map(([b,s])=>{const v=s.find(x=>x[1]==='voted');if(!v)return'';const r=s.find(x=>x[1]==='reviewed'),en=s.some(x=>x[1]==='enacted'),bk=s.some(x=>x[1]==='blocked'),[,,reading,yes,no,yesP,deal,seats,passed,stands]=v,c=en?'var(--green)':bk||!passed?'var(--red)':'var(--orange)';
  return card(c,L10N.billTitle(b.id,ttl(b)),en?L10N.becomes:bk?L10N.blockedTitle:!passed?L10N.rejectedCard:r?.[4]?L10N.sentBack:L10N.passesAssembly,`<p>${L10N.ballotLine(reading===2,yes,no,Math.floor(sum(seats)*R.majority))}</p><p class="m">${stands?stands.map(([p,quo,bill,why])=>L10N.partyWhy(p,seats[p]||0,why,R3(quo),R3(bill))).join('<br>'):seats.map((n,p)=>n?L10N.partyLine(p,n,yesP.includes(p),deal.includes(p)):'').filter(Boolean).join('<br>')+`<br>${L10N.whyParty}`}</p>${r?`<p>${L10N.chamberCard(r[2],r[3])} ${r[4]?L10N.waitsAgain(r[5]-r[0]):L10N.goesThrough}</p>`:''}<div class="lk"><button data-law="${b.id}">${L10N.whatChanges}</button></div>`)}).join('')}
+/* the year's budget (ADR-053), for a run that has one: what was voted and what it changes, why when the run recorded it,
+   and the money of the year just ended */
+const budgetStands=v=>!!v?.passed&&!v.blocked,budgetOutcome=v=>v.blocked?L10N.blockedTitle:!v.passed?L10N.rejectedCard:v.overridden?L10N.overBlock:L10N.budgetPasses;
+const budgetTitle=()=>tick?L10N.budgetTitle(tick/R.tpy|0):L10N.budgetStart;
+/* `proposer` is the president's citizen number, or the government's party number */
+const draftedBy=d=>`<p>${d.agenda_setter==='government'?L10N.draftedByGovernment(d.proposer):L10N.draftedByPresident(L10N.citizen(d.proposer))}</p>`;
+function budgetCard(){const B=run.budgets[tick];if(!B)return'';const{draft:d,vote:v,books:now,before,end}=B;let body='';
+ if(d){/* a third digit where two would read as no move */
+  const lines=d.dimensions.map((k,i)=>{const a=d.status_quo[i],z=d.proposal[i],n=two(a)===two(z)?3:2;return L10N.budgetLine(cap(I[k][0]),L10N.fromTo(num(a,n),num(z,n),z>a?I[k][2]:I[k][1]))});
+  body+=draftedBy(d)+(lines.length?`<p>${budgetStands(v)?L10N.changes:L10N.wouldChange}<br>${lines.join('<br>')}</p>${unrec(L10N.whyLines)}`:`<p>${L10N.noMoves}</p>`)+(d.unmet?`<p>${L10N.unmet(num(d.unmet*100,1))}</p>`:'')}
+ if(v){const seats=v.seats,why=v.why?.parties;
+  body+=`${budgetStands(v)?'':`<p>${L10N.carried}</p>`}<p>${L10N.ballotLine(false,v.yes_seats,v.no_seats,Math.floor(sum(seats)*R.majority))}</p><p class="m">${why?why.map(([p,quo,next,reason])=>L10N.budgetWhy(p,seats[p]||0,reason,R3(quo),R3(next))).join('<br>'):seats.map((n,p)=>n?L10N.partyLine(p,n,v.yes_parties.includes(p),(v.conceded||[]).includes(p)):'').filter(Boolean).join('<br>')+`<br>${L10N.whyParty}`}</p>`}
+ else if(tick)body+=`<p>${L10N.carried}</p>`;
+ body+=`<p class="m">${tick?L10N.moneyOf((tick/R.tpy|0)-1):L10N.moneyStart}<br>${now.map((x,i)=>`${i===3&&x<0?L10N.savings:L10N.money[i]} ${pc(Math.abs(x))}${before&&pc(before[i])!==pc(x)?` (${L10N.was(pc(before[i]))})`:''}`).join('<br>')}</p>`;
+ if(end)body+=`<p>${L10N.bankrupt(pc(end.debt),pc(end.ceiling))}</p>`;
+ return card(end||v&&!budgetStands(v)?'var(--red)':v?'var(--green)':'var(--mute)',budgetTitle(),v?budgetOutcome(v):tick?L10N.noBudget:L10N.balanced,body)}
+/* a citizen's recorded part in it: they drafted it, or as president blocked it */
+function ownBudget(c){const B=run.budgets[tick],d=B?.draft;if(d?.agenda_setter==='president'&&d.proposer===cit)return card('var(--petrol)',budgetTitle(),L10N.draftedIt,`${draftedBy(d)}${B.vote?`<p>${budgetOutcome(B.vote)}</p>`:''}`);
+ return c.self&&B?.vote?.blocked?card('var(--red)',budgetTitle(),L10N.blockedIt,''):''}
 function ballots(votes){const n={};for(const v of votes)n[v]=(n[v]||0)+1;return Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([c,k])=>`${c<0?L10N.blank:L10N.number(c)} ${k}`).join(', ')}
 /* what journal.reasons recorded (ADR-058): columns are by citizen, groups are lists of citizens */
 const R3=x=>num(x,3),said=(column,i)=>column?.[i]!==null&&column?.[i]!==undefined,groupOf=(groups,i)=>Object.keys(groups||{}).find(k=>groups[k].includes(i)),candidate=c=>c<0?L10N.blank:L10N.number(c);
@@ -458,18 +477,19 @@ function whyPanel(){if(!flow)return;const k=[run.key,tick,cit,ph>=AT.election].j
    h+=card(c.asked?'var(--petrol)':'var(--mute)',L10N.q1,c.asked?L10N.wakes:L10N.sleeps,told+(said(W?.threshold,cit)?`<p>${L10N.alarm(R3(W.distance[cit]),R3(W.threshold[cit]),R3(W.base[cit]))}</p>${moved?`<p class="m">${L10N.moved(moved)}</p>`:''}`:unrec(L10N.noAlarm(!!told))));
    if(c.asked){const scale=said(W?.limit,cit)?Array.isArray(W.scale)?W.scale[cit]:W.scale:1,sign=groupOf(W?.no_sign,cit),launch=groupOf(W?.no_launch,cit),blocks=sign?`<p>${L10N.noSign[sign]}</p>${launch?`<p>${L10N.noLaunch[launch]}</p>`:''}`:'';
     h+=card(c.raw?'var(--red)':'var(--petrol)',L10N.q2,c.raw===0?L10N.putsUp:c.raw===4?L10N.waitsElection:L10N.acts,words+(said(W?.limit,cit)?`<p>${L10N.limitSaid(R3(W.limit[cit]),R3(W.distance[cit]))}</p>${scale!==1?`<p class="m">${L10N.anger(R3(scale))}</p>`:''}`:unrec(L10N.limit)));
-    if(!c.act&&(c.raw===1||c.raw===2))h+=card('var(--mute)',L10N.q3,L10N.nothingHappens,c.raw===2&&launch?`<p>${L10N.noLaunch[launch]}</p>`:blocks?blocks:c.why===1?`<p>${L10N.choseSigned}</p>`:c.why===2?`<p>${L10N.choseNoPetition}</p>`:unrec(L10N.choseUnknown));
-    if(c.act>0)h+=card(c.act===3?'var(--orange)':'var(--blue)',L10N.q3,c.act===3?model&&!c.why?L10N.takesStreet:L10N.soStreet:c.act===2?L10N.starts:L10N.yesSigns,c.act===3?blocks?blocks:!c.why&&W?.woken.includes(cit)?`<p>${L10N.couldSign}</p>`:c.why===1?`<p>${L10N.hadSigned}</p>`:c.why===2?`<p>${L10N.noneOpen}</p>`:unrec(model?L10N.modelStreet:L10N.whyNoSign):`<p>${c.act===2?L10N.wasNone:L10N.wasOpen}</p>`)}}
+    if(!c.act&&(c.raw===1||c.raw===2))h+=card('var(--mute)',model?L10N.q3model:L10N.q3,L10N.nothingHappens,c.raw===2&&launch?`<p>${L10N.noLaunch[launch]}</p>`:blocks?blocks:c.why===1?`<p>${L10N.choseSigned}</p>`:c.why===2?`<p>${L10N.choseNoPetition}</p>`:unrec(L10N.choseUnknown));
+    if(c.act>0)h+=card(c.act===3?'var(--orange)':'var(--blue)',model?L10N.q3model:L10N.q3,c.act===3?model&&!c.why?L10N.takesStreet:L10N.soStreet:c.act===2?L10N.starts:L10N.yesSigns,c.act===3?blocks?blocks:!c.why&&W?.woken.includes(cit)?`<p>${L10N.couldSign}</p>`:c.why===1?`<p>${L10N.hadSigned}</p>`:c.why===2?`<p>${L10N.noneOpen}</p>`:unrec(model?L10N.modelStreet:L10N.whyNoSign):`<p>${c.act===2?L10N.wasNone:L10N.wasOpen}</p>`)}}
   else h+=card('var(--mute)',L10N.thisQuarter,L10N.noPresident,`<p>${L10N.nobodyToCompare}</p>`);
   /* the president votes too: their recorded ballot is their card's like anyone's */
   if(q.v&&q.h>=0&&(K||!c.self)){const own=K&&(K.keep.includes(cit)?'keep':K.remove.includes(cit)?'remove':'none');h+=own?card(own==='keep'?'var(--green)':own==='remove'?'var(--red)':'var(--mute)',L10N.q5,L10N.ownBallot[own],''):card('var(--mute)',L10N.q5,L10N.notRecorded,unrec(L10N.countOnly))}
+  h+=ownBudget(c);
   for(const b of run.bills){const m=b.st.find(x=>x[0]===tick&&x[1]==='reviewed')?.[6]?.find(x=>x[0]===cit);if(m)h+=card(m[1]?'var(--green)':'var(--red)',L10N.chamberOwn(b.id),m[1]?L10N.votesYes:L10N.votesNo,`<p>${L10N.distances(R3(m[2]),R3(m[3]))}</p>`)}}
  else{
   hd.innerHTML=`<h2>${L10N.whyTitle}</h2><p>${cap(yq(tick))}. ${L10N.tapDot}</p>`;$('life').innerHTML='';
   if(E){const Y=E.why,firsts=E.votes?Object.values(E.votes):Y?.ballot.filter(b=>b?.length).map(b=>b[0]),more=Y?[Y.runoff&&L10N.runoffCounts(ballots(Y.runoff.choice.filter(x=>x!==null))),Y.lot&&L10N.lot,Y.returned&&L10N.returned(Y.returned.length)].filter(Boolean).map(x=>`<p>${x}</p>`).join(''):'';
    const ab=Object.entries(E.ab).filter(x=>x[1]).map(([k,n])=>`${n} ${L10N.abstained[k]||k}`).join('; ')||(E.away?L10N.stayedHome(E.away):'');
    h+=card(E.win>=0?colourOfParty(E.c.find(x=>x[0]===E.win)?.[1]??w.party(tick,E.win)):'var(--mute)',L10N.whoPresident,E.win>=0?L10N.citizen(E.win):L10N.nobody,`<p>${L10N.standing(E.c.map(x=>`${L10N.number(x[0])}${x[2]?L10N.outsider:''}`).join(', '))}</p>${firsts?`<p>${L10N.firstChoices(ballots(firsts))}</p>`:unrec(L10N.whoStood)}${more}${E.outcome==='election_invalidated'?`<p>${L10N.wasVoid}</p>`:''}${ab?unrec(ab+'.'):''}`)}
-  h+=lawCards()}
+  h+=budgetCard()+lawCards()}
  C.innerHTML=h;const P=$('pill');P.hidden=cit===null;if(c){const g=c.self?'self':q.h<0?'nobody':!c.asked?'rest':c.raw===0?'calm':c.raw===4?'waits':!c.act?'cannot':c.act===3?'street':'signs';P.textContent=L10N.pill(cit,L10N.does[g])}}
 $('pill').onclick=()=>$('why').scrollIntoView({block:'start',behavior:still?'auto':'smooth'});
 $('why').onclick=e=>{const b=e.target.closest('[data-w],[data-law],.life');if(!b)return;if(b.dataset.law)return openLaw(+b.dataset.law,b);if(b.classList.contains('life')){const r=b.getBoundingClientRect();return seek(clamp((e.clientX-r.left)/r.width*whyRun().n|0,0,lastTick),NPH-1)}const w=b.dataset.w;choose(w==='x'?null:w==='prev'?(cit+N-1)%N:w==='next'?(cit+1)%N:+w)};
