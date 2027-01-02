@@ -335,6 +335,10 @@ vote:
                                 #   le sortant (et les partis au pouvoir) : bonne conjoncture (x > 0)
                                 #   récompense, mauvaise punit, pareil pour tous ; requiert
                                 #   events.economic_shock_enabled
+  blame_discount: 0.0           # [ADR-059] part d'un mauvais résultat (politique ou économie du mandat,
+                                #   sous 0) qu'un citoyen qui approuvait le président à la dernière
+                                #   lecture ne lui reproche pas ; moteur de règles seul ; requiert
+                                #   vote.mode utility et legitimacy.approval_weight > 0
   policy_retrospection: 0.0     # S4.2 (ADR-009) : poids du chemin parcouru par la
                                 #   politique vers l'électeur pendant le mandat —
                                 #   sur le sortant jugé et, aux législatives, sur

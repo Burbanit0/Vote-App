@@ -84,6 +84,8 @@ def config_hash(config: PolityConfig) -> str:
         del payload["citizens"]["orient_issues"]  # ADR-055: the same, so hashes and profile versions stand
     if not payload["campaign"]["outsiders"]:
         del payload["campaign"]["outsiders"]  # ADR-056: the same
+    if not payload["vote"]["blame_discount"]:
+        del payload["vote"]["blame_discount"]  # ADR-059: the same
     payload["journal"].pop("output_dir", None)
     if not payload["journal"]["reasons"]:
         del payload["journal"]["reasons"]  # ADR-058: off, hashes and profile versions stand; on, a resume keeps it on
@@ -126,7 +128,7 @@ def _citizen_to_dict(citizen: Citizen) -> dict[str, Any]:
     return data
 
 
-_UNTRACKED_UNLESS_SET = ("latent_factors", "anchor_factors", "anger", "anxiety", "enthusiasm", "engagement", "press_ledger", "press_figure", "press_news", "own_priorities")
+_UNTRACKED_UNLESS_SET = ("latent_factors", "anchor_factors", "anger", "anxiety", "enthusiasm", "engagement", "press_ledger", "press_figure", "press_news", "own_priorities", "approved_president")
 
 
 def _story_from_dict(data: dict[str, Any] | None) -> NewsStory | None:

@@ -52,6 +52,7 @@ def test_a_hand_built_config_hashes_as_before_profiles_were_versioned() -> None:
     del legacy["citizens"]["orient_issues"]  # ADR-055: the same
     del legacy["campaign"]["outsiders"]  # ADR-056: the same
     del legacy["journal"]["reasons"]  # ADR-058: the same
+    del legacy["vote"]["blame_discount"]  # ADR-059: the same
     import hashlib
     import json
 
