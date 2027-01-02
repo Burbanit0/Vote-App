@@ -29,6 +29,7 @@ const STR = {
     disengaged: (n) => `${n} had given up on politics`,
     exited: (n) => `${n} had left politics`,
     closed: (n) => `${n} found the petition closed to new signatures`,
+    could: (n) => `${n} could have signed`,
     noNew: (list) => `No new petition either: ${list}.`,
     cooldown: (n) => `too soon after the last one for ${n}`,
     barred: (n) => `${n} barred from starting one`,
@@ -79,6 +80,7 @@ const STR = {
     disengaged: (n) => `${many(n, 'avait', 'avaient')} renoncé à la politique`,
     exited: (n) => `${many(n, 'avait', 'avaient')} quitté la politique`,
     closed: (n) => `${many(n, 'a trouvé', 'ont trouvé')} la pétition fermée aux signatures`,
+    could: (n) => `${many(n, 'pouvait', 'pouvaient')} signer`,
     noNew: (list) => `Pas de nouvelle pétition non plus\u00a0: ${list}.`,
     cooldown: (n) => `trop tôt après la précédente pour ${n}`,
     barred: (n) => `${many(n, 'empêché', 'empêchés')} d’en lancer une`,
@@ -108,7 +110,7 @@ const STR = {
 };
 
 /* why a citizen on the street had not signed: the journal's word (ADR-058), and the box's line for it */
-const BLOCKS = [['already_signed', 'had'], ['no_petition', 'noPetition'], ['closed', 'closed'], ['disengaged', 'disengaged'], ['exited', 'exited'], ['unknown', 'unknown']];
+const BLOCKS = [['already_signed', 'had'], ['no_petition', 'noPetition'], ['closed', 'closed'], ['disengaged', 'disengaged'], ['exited', 'exited'], ['could', 'could'], ['unknown', 'unknown']];
 const clamp = (x) => Math.max(0, Math.min(1, x)), ease = (t) => (t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 /* the point a fraction f of the way along a line through pts */
 const along = (pts, f) => {
@@ -136,7 +138,10 @@ window.makeFlow = (api, host) => {
     const blocked = new Map(), noLaunch = new Map();
     for (const [into, groups] of [[blocked, wake?.no_sign], [noLaunch, wake?.no_launch]])
       for (const [reason, cids] of Object.entries(groups || {})) for (const i of cids) into.set(i, reason);
-    const told = (a) => blocked.get(a[0]) ?? ['unknown', 'already_signed', 'no_petition'][a[3]];
+    /* a woken citizen was checked: nothing against them, and a petition the journal shows open to them, means they could
+       have signed. One who was never woken (a stakeholder's own act) was not checked. */
+    const checked = new Set(wake?.woken);
+    const told = (a) => blocked.get(a[0]) ?? (a[3] ? ['already_signed', 'no_petition'][a[3] - 1] : checked.has(a[0]) ? 'could' : 'unknown');
     const why = BLOCKS.map(([reason]) => ids((a) => a[2] === 3 && told(a) === reason));
     const noNew = ['cooldown', 'barred'].map((reason) => [reason, street.filter((i) => noLaunch.get(i) === reason).length]).filter(([, n]) => n);
     const recorded = (column) => (column || []).filter((x) => x !== null);
@@ -150,7 +155,7 @@ window.makeFlow = (api, host) => {
     const held = last ? last[1] - signed.length : void_ ? 0 : row.s0;
     return {
       run, t, row, R, N, h, need, rest, calm, signed, street, why, noNew, held, v: row.v, ballots,
-      alarms: range(recorded(wake?.threshold)), limits: range(recorded(wake?.limit)),
+      alarms: range(recorded(wake?.threshold)), limits: range(recorded(wake?.limit)), nobodyWoke: wake?.woken.length === 0,
       judges: rest.length + acts.length, total: held + signed.length,
       /* removed by the legitimacy floor: with no vote, or whatever a vote said (runs before ADR-025) */
       gone: today.some(([name]) => name === 'recalled') && !(row.v && !row.v[2]),
@@ -188,7 +193,7 @@ window.makeFlow = (api, host) => {
     return `<p class="fx-top"><span>${off ? `<b>${T.nobody}</b>` : `<b>${T.judges(q.judges)}</b> ${T.who(h, N)}`}</span><span class="fx-key"><span>${dot(5, true)} ${T.one}</span><span>${dot(4)} ${q.ballots ? T.countedEarlier : T.counted}</span></span></p>
 <div class="fx-grid">
 ${card(1, T.sub1, values(q.alarms, T.from1, T.miss1), off)}${exit(1, 'rest', 'var(--mute)', q.rest, area('rest'))}
-${card(2, T.sub2, values(q.limits, T.from2, T.miss2), off)}${exit(2, 'calm', 'var(--petrol)', q.calm, area('calm') + note([q.waits && T.waits(q.waits), q.vain && T.vain(q.vain)].filter(Boolean).join('<br>')))}
+${card(2, T.sub2, q.nobodyWoke ? '' : values(q.limits, T.from2, T.miss2), off)}${exit(2, 'calm', 'var(--petrol)', q.calm, area('calm') + note([q.waits && T.waits(q.waits), q.vain && T.vain(q.vain)].filter(Boolean).join('<br>')))}
 ${card(3, model ? T.sub3model : T.sub3, '', off, model && T.q3model)}${exit(3, 'street', 'var(--orange)', q.street, street)}
 ${card(4, T.sub4(need, floor), '', off)}${box(4, 'signatures', 'var(--blue)', `<h3>${T.signatures}</h3>${off ? count('sign', '–') : `${count('sign', held + signed.length, T.ofNeeded(need))}${area('sign')}<p class="g">${T.held(held)}<br>${T.signs(signed.length)}</p>${note(reason)}`}`, off)}
 ${card(5, v || (!col && !gone && !off) ? T.sub5(Math.round(R.retain * 100)) : gone || off ? '' : T.noVote, v && !q.ballots ? `<em>${T.miss5}</em>` : '', !v && !gone)}${box(5, 'vote', (v && !v[2]) || gone ? 'var(--red)' : 'var(--green)', vote, !v && !gone)}

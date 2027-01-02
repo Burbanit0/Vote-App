@@ -1,9 +1,9 @@
 """The data of the atlas's Flow page (scripts/engine_atlas/flow, served at /admin/atlas), read from one run's files.
 
 Everything here is what the run recorded: its journal, its config and its yearly census. Nothing is recomputed
-with the engine's rules. In particular the journal holds none of a rule decision's inputs (distances, limits,
-how each citizen voted), so the page says they are not recorded rather than working them out again. A run with
-`journal.reasons` (ADR-058) does hold them; the page does not read them yet.
+with the engine's rules. A run with `journal.reasons` (ADR-058) holds a rule decision's inputs (distances, limits,
+how each citizen voted), passed to the page as written; without the setting the page says they are not recorded rather
+than working them out again.
 """
 from __future__ import annotations
 

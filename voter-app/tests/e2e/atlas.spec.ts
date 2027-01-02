@@ -71,6 +71,12 @@ function writeRun(dir: string, reasons = false) {
   }
   for (let id = 4; id < 14; id++) act(0, id, 0);
   for (let id = 14; id < 18; id++) act(0, id, 3);
+  if (reasons) {
+    // 18 takes to the street without having been woken (a choice of their own); 19 wanted to start a petition while
+    // one was already open.
+    act(0, 18, 3);
+    act(0, 19, 2);
+  }
   if (reasons)
     add(0, 'wake_check', null, {
       holder: 0,
@@ -78,12 +84,12 @@ function writeRun(dir: string, reasons = false) {
       base: others(() => 0.35),
       threshold: others((id) => (id < 18 ? 0.1 : 0.6)),
       moved: { election: 0.25 },
-      woken: Array.from({ length: 17 }, (_, i) => i + 1),
+      woken: [...Array.from({ length: 17 }, (_, i) => i + 1), 19],
       limit: others((id) => (id < 18 ? 0.2 : null)),
       scale: 0.9,
-      // Citizen 17 has no recorded reason.
+      // Nothing is against 17: they could have signed.
       no_sign: { disengaged: [14, 15], exited: [16] },
-      no_launch: { cooldown: [14, 15, 16] },
+      no_launch: { cooldown: [14, 15, 16], open: [19] },
     });
   const legitimacy = { office: 'president', legitimacy: 0.8, approval: 0.5, mandate_strength: 0.6 };
   add(0, 'legitimacy_updated', 0, legitimacy);
@@ -128,6 +134,16 @@ function writeRun(dir: string, reasons = false) {
       no: 0,
       veto: false,
       why: { members: [[5, 1, 0.3, 0.2]] },
+    });
+  // Quarter 2: a gate nobody got past, so no limit was looked at.
+  if (reasons)
+    add(2, 'wake_check', null, {
+      holder: 0,
+      distance: others(() => 0.1),
+      base: others(() => 0.35),
+      threshold: others(() => 0.6),
+      moved: {},
+      woken: [],
     });
   add(2, 'confidence_vote_triggered', 0, { office: 'president' });
   const ids = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i);
@@ -319,6 +335,7 @@ test.describe('reduced motion', () => {
     const street = page.getByTestId('flow-box').nth(2);
     await expect(street).toContainText('2 had given up on politics');
     await expect(street).toContainText('1 had left politics');
+    await expect(street).toContainText('1 could have signed');
     await expect(street).toContainText('1: reason not recorded');
     await expect(street).toContainText('too soon after the last one for 3');
     await expect(cards).toContainText('First choices: no. 0 499.');
@@ -331,6 +348,12 @@ test.describe('reduced motion', () => {
     await expect(cards).toContainText('Anger multiplies their limit by 0.900.');
     await expect(cards).toContainText('Cannot sign: they have given up on politics.');
     await expect(cards).toContainText('Cannot start one: too soon after the last petition.');
+    await follow(17);
+    await expect(cards).toContainText('They could have signed.');
+    await follow(18);
+    await expect(cards).toContainText('The journal does not record why they could not sign.');
+    await follow(19);
+    await expect(cards).toContainText('Cannot start one: a petition is already there.');
     await follow(5);
     await expect(cards).toContainText('Their ballot, in order: no. 0, no. 20.');
     await expect(cards).toContainText('No. 20: distance 0.300, score -0.300');
@@ -338,9 +361,10 @@ test.describe('reduced motion', () => {
     await at(1);
     await expect(gates.nth(0)).toContainText('alarm levels: not recorded');
     await expect(gates.nth(1)).toContainText('limits: not recorded');
-    // Quarter 2 has the ballots and the bill's votes, and no gates: one dot a voter.
+    // Quarter 2 has the ballots, the bill's votes and a gate nobody passed: one dot a voter.
     await at(2);
-    await expect(gates.nth(0)).toContainText('alarm levels: not recorded');
+    await expect(gates.nth(0)).toContainText('alarm levels: 0.60 to 0.60');
+    await expect(gates.nth(1)).not.toContainText('limits');
     await expect(gates.nth(4)).not.toContainText('not recorded');
     await expect(page.getByTestId('flow-dots')).toHaveAttribute('data-voters', '300');
     await expect(cards).toContainText('Party 1 (80): no, the bill is not closer to its platform');
