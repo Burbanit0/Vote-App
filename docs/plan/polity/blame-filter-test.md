@@ -1,13 +1,90 @@
 # Blame filter: the test on seeds
 
-> **status:** rules written 2027-01-02, **not approved, not run.** The setting tested is
-> [ADR-059](../../adr/ADR-059-blame-filter.md)'s `vote.blame_discount`, built and off.
+> **status:** rules written 2027-01-02, **approved by the owner on 2027-01-02** ("Approve and run", B1 to B5 as
+> written), **run the same day**. By the rules 0.33 passes and is [the proposal](#results-2027-01-02); 0.65 passes too.
+> The setting tested is [ADR-059](../../adr/ADR-059-blame-filter.md)'s `vote.blame_discount`, built and still off.
 
 **The question.** If citizens who approve of the president discount bad results, is a president who runs again
 re-elected more often, and does a president who keeps their pledge lose office less often, without breaking the other
 [realism targets](realism-targets.md) or making the runs alike?
 
-## For you to decide, before anything runs
+## Results (2027-01-02)
+
+**By the rules, strength 0.33 passes and is proposed.** 0.65 passes too, with larger gains; the ceiling passes the
+readings and cannot be proposed (B2). Nothing is turned on.
+
+- **0.33 passes by little on M1:** +5.4 points of re-election against a margin of 5, with an interval of 2.8 to 7.9.
+- **0.33 does not reach the re-election target:** 58.6% [55.1, 62.1] against 60% or more, so the seeds do not say. At
+  0.65 it is met, 67.4% [64.4, 70.5].
+- **The filter was not shown to help the faithful president more than the follower:** at no strength is the change of
+  the gap told from 0.
+- **More runs are labelled stasis as the strength rises:** 19 of 240 off, then 22, 32 and 54 (no verdict on this).
+
+Scenario profile 23, seeds 6001-6240, 1,920 runs in 59.6 minutes on 4 processes (not the 40 expected), at commit
+`a9096a4f`, which holds the code merged as #1420. Rows and the reading's whole output:
+`/data/polity-runs/blame-filter-test-2027-01-02/`.
+After the run, code review had the runner's two off arms set the discount to 0 instead of inheriting it from the
+profile; seeds 6001-6004 of both give the same rows as recorded.
+
+### Main figures (faithful president; on less off, 95% interval)
+
+| strength | M1 re-elected when running | verdict | M2 terms lost per run | verdict |
+|---|---|---|---|---|
+| off | 53.2% | | 1.608 | |
+| 0.33 | 58.6%, +5.4 [+2.8, +7.9] points | better | 1.400, -0.21 [-0.31, -0.11] | better |
+| 0.65 | 67.4%, +14.2 [+10.6, +17.8] | better | 1.117, -0.49 [-0.63, -0.36] | better |
+| 1 (ceiling) | 74.4%, +21.2 [+17.3, +25.0] | better | 0.863, -0.75 [-0.89, -0.60] | better |
+
+### Guards and targets
+
+**Every guard reads no visible change at every strength.** The largest moves at a strength that can be proposed are at
+0.65: bills enacted -1.4 points [-3.1, +0.2] and runs inside the band -2.1 points [-5.8, +1.3].
+
+| guard | off | 0.33 | 0.65 | 1 |
+|---|---|---|---|---|
+| eligible presidents who run | 69.1% | 68.3% | 70.3% | 70.4% |
+| R1 bills enacted | 57.8% | 57.7% | 56.4% | 57.0% |
+| R3 legislative turnout change, median | -0.075 | -0.075 | -0.080 | -0.085 |
+| runs inside the band | 32.9% | 32.1% | 30.8% | 31.7% |
+| turnout, presidential | 80.9% | 81.0% | 81.1% | 81.2% |
+| turnout, legislative | 77.5% | 77.5% | 77.5% | 77.6% |
+| effective parties by seats | 4.25 | 4.25 | 4.26 | 4.25 |
+| distance between an arm's runs, against off | | +0.0% | -0.4% | -0.4% |
+| turnout check, runs inside (of 238) | 199 | 199 | 194 | 192 |
+
+- The turnout check is not worse: two runs in three or more stay inside with the setting on.
+- **Targets:** R1 is not met, off or on (56% to 58%). R3 is met off and on. R2 is not met off; at 0.33 the seeds do not
+  say, at 0.65 and 1 it is met. No target met with the setting off stops being met.
+- **Bankrupt:** one run in each of the four faithful arms (seed 6120 off, 6069 at 0.33 and 0.65, 6156 at 1). Turnout,
+  parties, R3, the turnout check and the distance are read on 238 runs.
+  A target is read arm by arm, so R3's target leaves out only that arm's own bankrupt run (239 runs).
+- The table's off column is read on all 240 runs or on the 238 of the 0.33 comparison. The other comparisons' off
+  figures differ in the last digit.
+
+### Expected effects
+
+| # | reading | result |
+|---|---|---|
+| E2 | mean approval | **held**: 0.673, 0.686, 0.698, 0.711; each step +0.012 to +0.013, its interval above 0 |
+| E3 | re-elected higher at 0.65 than at 0.33 than off | **held**: +5.4 [+2.8, +7.9] points from off to 0.33, +8.8 [+6.0, +11.6] from 0.33 to 0.65 |
+| E4 | terms lost lower at 0.65 than off | **held** |
+| E5 | recalls not higher at any strength | **held**: 0.037 a run off, 0.033 at each strength (-0.004 [-0.013, 0.000]) |
+
+E1 was not part of the run.
+
+### Faithful against follower
+
+Terms lost by the faithful president less those lost by the follower. It is above 0 at every strength: the faithful
+president still loses more.
+
+| strength | gap | change from off [95%] |
+|---|---|---|
+| off | +0.40 | |
+| 0.33 | +0.39 | -0.004 [-0.125, +0.117] |
+| 0.65 | +0.29 | -0.108 [-0.263, +0.046] |
+| 1 | +0.35 | -0.050 [-0.208, +0.108] |
+
+## The choices, approved before the run
 
 | # | choice made here | what else it could be |
 |---|---|---|
@@ -104,9 +181,12 @@ They decide nothing, and a failed one is reported as failed.
 
 ## Before the run
 
-- **The runner is not written.** It is to be written before the run, reusing the readings of
-  [`polity_budget_test.py`](../../../fast_api_voter/scripts/polity_budget_test.py), with the recalls counted (the
-  realism script's rows do not hold them).
+- **The runner** is `fast_api_voter/scripts/polity_blame_test.py`, committed before the run. It reuses the readings of
+  [`polity_budget_test.py`](../../../fast_api_voter/scripts/polity_budget_test.py), with the recalls and the mean
+  approval counted from the same journal. The expected effects are read on the figures themselves, each step's interval
+  printed beside.
+- **Seen while checking the runner** (after the approval, before the run): its whole output on seeds 1-6, which the
+  test does not use. No rule, margin or arm changed after it.
 - If a command or a check fails, the fault is fixed and every arm is run again on the same seeds. No seed is replaced. A
   margin or a rule changed after a result is a dated amendment here, with the reason.
 
