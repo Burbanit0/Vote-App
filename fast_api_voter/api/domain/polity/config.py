@@ -277,10 +277,16 @@ class VoteConfig:
     economic_voting: float = 0.0
     """ADR-034: weight of the economy's x(t) at the election on the judged incumbent (and, in legislative
     elections, the governing parties): good times (x > 0) reward them, bad times punish them, the same for every
-    voter (sociotropic: the national economy, read at the election, as voters do). It also moves approval, hence
+    voter before ADR-059's discount (sociotropic: the national economy, read at the election, as voters do). It also moves approval, hence
     legitimacy (with `legitimacy.approval_weight` above 0 the economy then persists in legitimacy's moving average).
     Needs `events.economic_shock_enabled` (without it x stays 0) and `vote.mode: utility` (the model's own ballots
     do not read it). Legislative elections judge it only while legislation runs: the governing record is built there."""
+    blame_discount: float = 0.0
+    """ADR-059: the share of a bad result (the term's policy gain or the economy, when below 0) that a citizen who approved
+    of the president at the last approval reading does not hold against them. Good results count in full, and so does the
+    record (legitimacy), the press and a scandal. It reaches the president and their party's candidate, not the
+    legislative vote. 0 discounts nothing and notes nobody's approval. Rule engine only; needs `vote.mode: utility` and
+    `legitimacy.approval_weight` > 0 (the readings that say who approves)."""
     habitual_abstention: float = 0.0
     """ADR-045: the chance that a citizen stays home at a vote for reasons outside politics, at every election and
     recall vote, drawn afresh each tick from a hash of (seed, tick, citizen) so no other draw moves. Without it only
@@ -1131,6 +1137,7 @@ def _parse_vote(raw: dict[str, Any]) -> VoteConfig:
         turnout_cost=_get_nonneg_float(s, "vote", "turnout_cost"),
         policy_retrospection=_get_nonneg_float(s, "vote", "policy_retrospection"),
         economic_voting=_get_nonneg_float(s, "vote", "economic_voting"),
+        blame_discount=_get_ratio(s, "vote", "blame_discount"),
         strategic_margin=_get_nonneg_float(s, "vote", "strategic_margin"),
         habitual_abstention=_get_ratio(s, "vote", "habitual_abstention"),
         blank_return_gave_up=_get_ratio(s, "vote", "blank_return_gave_up"),
@@ -1652,6 +1659,20 @@ _CONFIG_RULES: tuple[Callable[[PolityConfig], str | None], ...] = (
         "'vote.economic_voting' > 0 requires 'events.economic_shock_enabled' (ADR-034): without it the economy "
         "stays at 0 and voters would have nothing to judge"
     ) if c.vote.economic_voting > 0 and not c.events.economic_shock_enabled else None,
+    lambda c: (
+        "'vote.blame_discount' > 0 cannot be on with 'llm.enabled' (ADR-059): rule engine only, no model is told who "
+        "discounts what"
+    ) if c.vote.blame_discount and c.llm.enabled else None,
+    lambda c: (
+        "'vote.blame_discount' > 0 requires 'vote.mode: utility' and 'legitimacy.approval_weight' > 0 (ADR-059): without "
+        "an approval reading nobody is known to approve, so nothing would be discounted, silently"
+    ) if c.vote.blame_discount and (c.vote.mode != "utility" or not c.legitimacy.approval_weight) else None,
+    lambda c: (
+        "'vote.blame_discount' > 0 requires a result to discount (ADR-059): 'vote.economic_voting' > 0, or "
+        "'vote.policy_retrospection' > 0 with 'legislation.enabled'"
+    ) if c.vote.blame_discount and not (
+        c.vote.economic_voting > 0 or (c.vote.policy_retrospection and c.legislation.enabled)
+    ) else None,
     lambda c: (
         "'citizens.replacement_per_year' > 0 requires 'citizens.static_population: false', 'dynamics.enabled' and "
         "'social_graph.enabled' (ADR-035): newcomers are drawn from their circle's latent factors, which only the "
