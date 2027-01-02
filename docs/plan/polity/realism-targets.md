@@ -281,8 +281,8 @@ version's figure is read, and no target, setting or past verdict changes.
 - **The unit is the seed** (one 30-year run): the bills and the presidents of one run are not independent.
 - **Spread:** the [version 22 rows](#results-at-version-22) of 180 seeds (1-30, 61-90, 2121-2240). Groups of 30, 60 and
   120 seeds are drawn from them with replacement, 10,000 times, and each figure is computed as the page computes it (R1
-  and R2 pooled, R3 a median). The version 23 rows of the [budget test](budget-test.md) (seeds 4001-4200) check that the
-  widths still hold with a budget.
+  and R2 pooled, R3 a median). The [budget test](budget-test.md)'s rows with version 23's budget settings (seeds 4001-4200) check
+  that the widths still hold with a budget.
 - **One version:** half the width of the middle 95% of the groups' figures.
 - **Two versions**, each on n seeds: the same half-width for the difference. **Different seeds:** two groups drawn apart.
   **Same seeds:** the same seeds drawn for both, on three changes already run both ways (oriented issues, the budget, the
@@ -333,7 +333,8 @@ with the range and are left as written.
   differ): one example, not a rule.
 - **These say what can be told from chance, not what is large enough to matter.**
 - **Counting each bill apart would be wrong:** at 30 seeds it gives ±3 points on bills, less than half the width by seed.
-- **With a budget (version 23 rows)** the one-version widths for bills and re-election are within 1 point of those above.
+  For re-election it changes little.
+- **With a budget (version 23's settings)** the one-version widths for bills and re-election are within 1 point of those above.
   Legislative turnout's is narrower (±0.029, ±0.019, ±0.010), so its bands above are on the cautious side.
 - **It agrees with the [first comparison's table](first-comparison.md#your-choices)** (AI runs against 200 rule runs,
   version 19 with the coalition rules). The same draws at 3, 5 and 10 runs give 18, 14 and 10 points on bills and 32, 25
