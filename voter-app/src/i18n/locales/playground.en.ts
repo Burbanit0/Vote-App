@@ -192,11 +192,11 @@ const pgEn: PlaygroundKeys = {
       title: 'The threshold that erases',
       tagline: 'A 5 % bar does not just remove seats: it moves votes.',
       steps: {
-        pur: 'Pure proportional representation, 100 seats, no threshold. Five parties, and the Sovereignists — 3.4 % of the vote — take 3 seats. The assembly is a near-exact mirror of the electorate.',
+        pur: 'Pure proportional representation, 100 seats, no threshold. Five parties, and the Sovereignists — 4.1 % of the vote — take 4 seats. The assembly is a near-exact mirror of the electorate.',
         barre:
-          'Switch the 5 % threshold on: the Sovereignists drop to zero seats. Their 3.4 % becomes wasted votes, and their seats are redistributed to the parties already represented.',
+          'Switch the 5 % threshold on: the Sovereignists drop to zero seats. Their 4.1 % becomes wasted votes, and their seats are redistributed to the parties already represented.',
         desertion:
-          'Now add strategic voting: knowing the threshold dooms their party, those voters defect to the Right, which climbs from 21 % to 25 %. The threshold did not merely erase a party — it manufactured a majority elsewhere.',
+          'Now add strategic voting: knowing the threshold dooms their party, those voters defect to the Right, which climbs from 22 % to 26 %. The threshold did not merely erase a party — it manufactured a majority elsewhere.',
       },
     },
     structures: {
@@ -204,7 +204,7 @@ const pgEn: PlaygroundKeys = {
       tagline: 'Same ballots, same parties: proportional, first-past-the-post, or mixed?',
       steps: {
         pr: 'National proportional representation: every party gets roughly its vote share. The Gallagher index (votes-to-seats distortion) is very low.',
-        fptp: 'Switch to single-member districts: the Centre, on 35 % of the vote, takes 44 % of the seats, while the Greens — on 19 % — fall to 9 %, having no district majority anywhere. Nearly a third of all votes now count for nothing.',
+        fptp: 'Switch to single-member districts: the Centre, on 36 % of the vote, takes 42 % of the seats, while the Greens — on 18.5 % — fall to 8 %, having no district majority anywhere. Nearly a third of all votes now count for nothing.',
         mmp: 'Under mixed-member proportional, local winners are kept but compensatory seats restore the proportions: the fidelity of PR without giving up territorial representation.',
       },
     },
