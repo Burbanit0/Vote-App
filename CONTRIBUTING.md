@@ -97,7 +97,7 @@ Aujourd'hui : 16 sur `polity`, 16 sur `develop`, 14 sur `main`,
 | Vérification | Bloque la PR si... |
 |---|---|
 | Branch Policy | Branche source sans préfixe valide, titre hors Conventional Commits, ou un motif de chemin protégé de `.mergify.yml` qui ne correspond plus à aucun fichier |
-| High-risk review gate | La PR touche un chemin à risque (workflows, `.claude/`, moteur de vote, baselines…) ou affaiblit la suite de tests, tant que le propriétaire n'a pas commenté `/reviewed <sha>` sur le commit de tête (voir plus bas) |
+| High-risk review gate | La PR touche un chemin à risque (workflows, `.claude/`, moteur de vote, baselines…) ou affaiblit la suite de tests, ou partage son commit de tête avec une PR ouverte vers l'autre branche protégée, tant que le propriétaire n'a pas commenté `/reviewed <sha>` sur le commit de tête (voir plus bas) |
 | Workflow lint | actionlint (+ shellcheck), zizmor `--offline` (medium et plus) ou les tests des hooks `.claude/hooks/tests` échouent ; le job est sauté si aucun workflow ni hook ne change |
 | CI health check | Instantané `.github/ci-health.json` périmé, workflow surveillé en échec ou inerte, ou protection de branche en dérive |
 | Frontend CI | Tests échouent, coverage sous les seuils, ou eslint rapporte une erreur |
@@ -185,7 +185,10 @@ parité, golden polity, contrat OpenAPI, baselines, captures), le résumé du ru
 du gate explique ce qui a changé (`scripts/oracle_diff_report.py` : quelle
 règle élit qui, quelles valeurs ont bougé) : c'est ce changement de
 comportement qu'il faut relire. Seul le propriétaire du repo peut
-approuver ; un agent ne doit jamais le faire. Si vous renommez un fichier
+approuver ; un agent ne doit jamais le faire. Une PR est aussi retenue quand
+une PR ouverte vers l'autre branche (`polity`/`develop`) a le même commit de
+tête, car un statut appartient au commit : fermez l'une puis modifiez le titre
+de l'autre ; une approbation du commit vaut pour les deux. Si vous renommez un fichier
 protégé, mettez son motif à jour dans la même PR (`branch-policy.yml` échoue
 sinon, via `scripts/check_mergify_protected_paths.py`). Les PR mergées sont retestées contre
 l'état à jour de la branche cible avant de vraiment merger (évite la classe de

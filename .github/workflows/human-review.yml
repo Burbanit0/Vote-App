@@ -15,6 +15,12 @@ name: Human review attestation
 #    (fewer tests, or tests switched off: scripts/check_test_integrity.py, a
 #    static diff), the gate is red until the head commit carries a
 #    `human-review` success; otherwise it is green straight away.
+#    A status belongs to a commit, not to a PR, so a head that open PRs into
+#    both develop and polity share is held too: the run for one would post over
+#    the other's verdict. With one of them closed, the next event on the other
+#    (an edit, a push) decides on its own again. The owner's review is of the
+#    commit, so it releases every PR that has it. Limit: a second PR shows the
+#    first one's green until its own run posts, and keeps it if that run dies.
 #  - attest: the repository owner comments `/reviewed <sha>` on the PR, naming
 #    the head commit they reviewed (7+ hex chars). If that is still the head,
 #    post `human-review` and a green gate on it. Naming the SHA matters: a
@@ -183,7 +189,14 @@ jobs:
           elif [ -n "$oracles" ]; then
             echo "Test oracles changed: the run summary says how."
           fi
-          if [ -z "$held" ] && [ -z "$weakened" ]; then
+          # Open PRs (drafts too) into the other guarded branch with this head: this
+          # run's verdict would be theirs as well. An unreadable list holds.
+          shared=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.head.sha == env.HEAD and .base.ref != env.BASE
+                    and (.base.ref == "develop" or .base.ref == "polity"))
+                    | "#\(.number) into \(.base.ref): close one, then edit the other"') \
+            || shared="the open PRs could not be listed: re-run this job"
+          if [ -z "$held" ] && [ -z "$weakened" ] && [ -z "$shared" ]; then
             status "$HEAD" success "$GATE" "No high-risk path changed, no test removed or switched off"
             exit 0
           fi
@@ -201,13 +214,19 @@ jobs:
             esac
             why="${why:+$why + }$what"
           fi
+          if [ -n "$shared" ]; then
+            echo "Head shared with a PR into the other branch:"
+            printf '%s\n' "$shared" | sed 's/^/  /'
+            why="${why:+$why + }head shared with another PR, or unchecked"
+          fi
           if [ "$(reviewed "$HEAD")" = success ]; then
             status "$HEAD" success "$GATE" "Head commit reviewed by the owner"
             exit 0
           fi
           # Mergify, or the owner's "Update branch", bringing an approved head
           # up to date with the base. Anyone else's push is held as usual.
-          if [ "$ACTION" = synchronize ] \
+          # Never onto a shared head: the other PR's diff is not what was approved.
+          if [ "$ACTION" = synchronize ] && [ -z "$shared" ] \
               && { [ "$SENDER" = "mergify[bot]" ] || [ "$SENDER" = "$OWNER" ]; } \
               && [ "$(reviewed "$BEFORE")" = success ]; then
             parents=$(gh api "repos/$REPO/commits/$HEAD" --jq '[.parents[].sha] | join(" ")') || parents=""
