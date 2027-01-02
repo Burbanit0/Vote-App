@@ -23,6 +23,15 @@ const STR = {
     miss1: 'alarm levels: not recorded',
     miss2: 'limits: not recorded',
     miss5: 'ballots: not recorded',
+    from1: (a, b) => `alarm levels: ${a} to ${b}`,
+    from2: (a, b) => `limits: ${a} to ${b}`,
+    countedEarlier: 'a count only (earlier signatures)',
+    disengaged: (n) => `${n} had given up on politics`,
+    exited: (n) => `${n} had left politics`,
+    closed: (n) => `${n} found the petition closed to new signatures`,
+    noNew: (list) => `No new petition either: ${list}.`,
+    cooldown: (n) => `too soon after the last one for ${n}`,
+    barred: (n) => `${n} barred from starting one`,
     yes: 'yes', no: 'no', sign: (n) => (n === 1 ? 'signs' : 'sign'),
     rest: 'At rest', calm: 'Put up with it', street: 'In the street', signatures: 'Signatures', vote: 'Confidence vote',
     keep: 'Keep', remove: 'Remove', none: 'None',
@@ -64,6 +73,15 @@ const STR = {
     miss1: 'seuils d’alerte\u00a0: non enregistrés',
     miss2: 'limites\u00a0: non enregistrées',
     miss5: 'bulletins\u00a0: non enregistrés',
+    from1: (a, b) => `seuils d’alerte\u00a0: de ${a} à ${b}`,
+    from2: (a, b) => `limites\u00a0: de ${a} à ${b}`,
+    countedEarlier: 'un simple décompte (signatures antérieures)',
+    disengaged: (n) => `${many(n, 'avait', 'avaient')} renoncé à la politique`,
+    exited: (n) => `${many(n, 'avait', 'avaient')} quitté la politique`,
+    closed: (n) => `${many(n, 'a trouvé', 'ont trouvé')} la pétition fermée aux signatures`,
+    noNew: (list) => `Pas de nouvelle pétition non plus\u00a0: ${list}.`,
+    cooldown: (n) => `trop tôt après la précédente pour ${n}`,
+    barred: (n) => `${many(n, 'empêché', 'empêchés')} d’en lancer une`,
     yes: 'oui', no: 'non', sign: (n) => (n > 1 ? 'signent' : 'signe'),
     rest: 'Au repos', calm: 'S’en accommodent', street: 'Dans la rue', signatures: 'Signatures', vote: 'Vote de confiance',
     keep: 'Garder', remove: 'Rappeler', none: 'Aucun',
@@ -89,6 +107,8 @@ const STR = {
   },
 };
 
+/* why a citizen on the street had not signed: the journal's word (ADR-058), and the box's line for it */
+const BLOCKS = [['already_signed', 'had'], ['no_petition', 'noPetition'], ['closed', 'closed'], ['disengaged', 'disengaged'], ['exited', 'exited'], ['unknown', 'unknown']];
 const clamp = (x) => Math.max(0, Math.min(1, x)), ease = (t) => (t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 /* the point a fraction f of the way along a line through pts */
 const along = (pts, f) => {
@@ -111,7 +131,16 @@ window.makeFlow = (api, host) => {
     const woke = new Set(acts.map((a) => a[0])), ids = (test) => acts.filter(test).map((a) => a[0]);
     /* [citizen, the engine's act, where it led (0 put up with it, 1 signed, 2 started the petition, 3 street), why not] */
     const calm = ids((a) => a[2] === 0), signed = ids((a) => a[2] === 1 || a[2] === 2), street = ids((a) => a[2] === 3);
-    const why = [1, 2, 0].map((w) => ids((a) => a[2] === 3 && a[3] === w));
+    /* What kept each one on the street from signing: as recorded (ADR-058), else what the journal lets one tell. */
+    const wake = run.reasons.wake[t], ballots = run.reasons.confidence[t];
+    const blocked = new Map(), noLaunch = new Map();
+    for (const [into, groups] of [[blocked, wake?.no_sign], [noLaunch, wake?.no_launch]])
+      for (const [reason, cids] of Object.entries(groups || {})) for (const i of cids) into.set(i, reason);
+    const told = (a) => blocked.get(a[0]) ?? ['unknown', 'already_signed', 'no_petition'][a[3]];
+    const why = BLOCKS.map(([reason]) => ids((a) => a[2] === 3 && told(a) === reason));
+    const noNew = ['cooldown', 'barred'].map((reason) => [reason, street.filter((i) => noLaunch.get(i) === reason).length]).filter(([, n]) => n);
+    const recorded = (column) => (column || []).filter((x) => x !== null);
+    const range = (values) => (values.length ? [Math.min(...values), Math.max(...values)] : null);
     const rest = h < 0 ? [] : [...Array(N).keys()].filter((i) => i !== h && !woke.has(i));
     /* The signatures already there: the journal's count after the last signing, less this quarter's signers. With no
        signing, what stood at the start, void once an election has been held before the citizens' turn (a snap election
@@ -120,7 +149,8 @@ window.makeFlow = (api, host) => {
     const void_ = today.some(([name, , phase]) => ['elected', 'election_no_winner', 'election_invalidated'].includes(name) && phase <= api.check);
     const held = last ? last[1] - signed.length : void_ ? 0 : row.s0;
     return {
-      run, t, row, R, N, h, need, rest, calm, signed, street, why, held, v: row.v,
+      run, t, row, R, N, h, need, rest, calm, signed, street, why, noNew, held, v: row.v, ballots,
+      alarms: range(recorded(wake?.threshold)), limits: range(recorded(wake?.limit)),
       judges: rest.length + acts.length, total: held + signed.length,
       /* removed by the legitimacy floor: with no vote, or whatever a vote said (runs before ADR-025) */
       gone: today.some(([name]) => name === 'recalled') && !(row.v && !row.v[2]),
@@ -133,7 +163,9 @@ window.makeFlow = (api, host) => {
   function html(col) {
     const { N, R, h, need, v, gone, why, held, signed } = q, off = h < 0;
     const L2 = q.row.L === null ? null : window.atlasI18n.num(q.row.L), floor = R.floorCallsVote ? window.atlasI18n.num(R.floor) : '';
-    const card = (i, sub, miss, dim, title) => `<div class="fq${dim ? ' off' : ''}" data-i="${i}" data-testid="flow-q"><b>${i}. ${title || T.q[i - 1]}</b><span>${sub}</span>${miss ? `<em>${miss}</em>` : ''}</div>`;
+    const card = (i, sub, note, dim, title) => `<div class="fq${dim ? ' off' : ''}" data-i="${i}" data-testid="flow-q"><b>${i}. ${title || T.q[i - 1]}</b><span>${sub}</span>${note || ''}</div>`;
+    /* what the card compared: the values when the run recorded them, else that it did not */
+    const values = (range, said, miss) => (off ? `<em>${miss}</em>` : range ? `<small>${said(...range.map((x) => window.atlasI18n.num(x)))}</small>` : `<em>${miss}</em>`);
     const area = (set) => `<div class="area" data-set="${set}" data-testid="flow-${set}"></div>`;
     const count = (set, n, extra = '') => `<p class="n"><b data-count="${set}" data-testid="flow-count">${n}</b> <span>${extra}</span></p>`;
     const note = (s) => (s ? `<p class="m">${s}</p>` : '');
@@ -141,7 +173,8 @@ window.makeFlow = (api, host) => {
     const model = q.run.modelMechanics.includes('pressure');
     const exit = (i, key, c, ids, body) => box(i, key, c, `<h3>${col ? T.noBox(T[key]) : T[key]}</h3>${off ? count(key, '–') : count(key, ids.length) + body}`, off);
 
-    const street = [T.had, T.noPetition, T.unknown].map((label, i) => (why[i].length ? `<p class="g">${label(why[i].length)}</p>${area(`why${i}`)}` : '')).join('');
+    const noNew = q.noNew.length ? note(T.noNew(q.noNew.map(([reason, n]) => T[reason](n)).join(', '))) : '';
+    const street = BLOCKS.map(([, label], i) => (why[i].length ? `<p class="g">${T[label](why[i].length)}</p>${area(`why${i}`)}` : '')).join('') + noNew;
     const reason = v ? (q.row.cause === 2 ? T.byFloor(L2, window.atlasI18n.num(R.floor)) : T.byPetition(q.row.peak, need)) : T.short(Math.max(0, need - q.total), L2, floor);
     let vote;
     if (v) {
@@ -152,13 +185,13 @@ window.makeFlow = (api, host) => {
     } else vote = `<h3>${T.vote}</h3>${count('', off ? '–' : T.none)}${note(off ? '' : T.noResult)}`;
 
     const dot = (r, fill) => `<svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="${r}" ${fill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2"'}/></svg>`;
-    return `<p class="fx-top"><span>${off ? `<b>${T.nobody}</b>` : `<b>${T.judges(q.judges)}</b> ${T.who(h, N)}`}</span><span class="fx-key"><span>${dot(5, true)} ${T.one}</span><span>${dot(4)} ${T.counted}</span></span></p>
+    return `<p class="fx-top"><span>${off ? `<b>${T.nobody}</b>` : `<b>${T.judges(q.judges)}</b> ${T.who(h, N)}`}</span><span class="fx-key"><span>${dot(5, true)} ${T.one}</span><span>${dot(4)} ${q.ballots ? T.countedEarlier : T.counted}</span></span></p>
 <div class="fx-grid">
-${card(1, T.sub1, T.miss1, off)}${exit(1, 'rest', 'var(--mute)', q.rest, area('rest'))}
-${card(2, T.sub2, T.miss2, off)}${exit(2, 'calm', 'var(--petrol)', q.calm, area('calm') + note([q.waits && T.waits(q.waits), q.vain && T.vain(q.vain)].filter(Boolean).join('<br>')))}
+${card(1, T.sub1, values(q.alarms, T.from1, T.miss1), off)}${exit(1, 'rest', 'var(--mute)', q.rest, area('rest'))}
+${card(2, T.sub2, values(q.limits, T.from2, T.miss2), off)}${exit(2, 'calm', 'var(--petrol)', q.calm, area('calm') + note([q.waits && T.waits(q.waits), q.vain && T.vain(q.vain)].filter(Boolean).join('<br>')))}
 ${card(3, model ? T.sub3model : T.sub3, '', off, model && T.q3model)}${exit(3, 'street', 'var(--orange)', q.street, street)}
 ${card(4, T.sub4(need, floor), '', off)}${box(4, 'signatures', 'var(--blue)', `<h3>${T.signatures}</h3>${off ? count('sign', '–') : `${count('sign', held + signed.length, T.ofNeeded(need))}${area('sign')}<p class="g">${T.held(held)}<br>${T.signs(signed.length)}</p>${note(reason)}`}`, off)}
-${card(5, v || (!col && !gone && !off) ? T.sub5(Math.round(R.retain * 100)) : gone || off ? '' : T.noVote, v ? T.miss5 : '', !v && !gone)}${box(5, 'vote', (v && !v[2]) || gone ? 'var(--red)' : 'var(--green)', vote, !v && !gone)}
+${card(5, v || (!col && !gone && !off) ? T.sub5(Math.round(R.retain * 100)) : gone || off ? '' : T.noVote, v && !q.ballots ? `<em>${T.miss5}</em>` : '', !v && !gone)}${box(5, 'vote', (v && !v[2]) || gone ? 'var(--red)' : 'var(--green)', vote, !v && !gone)}
 </div>
 <svg class="fx-wires" aria-hidden="true"><path/><path class="dash"/><path class="heads"/></svg><canvas data-testid="flow-dots" aria-hidden="true"></canvas>`;
   }
@@ -180,7 +213,7 @@ ${card(5, v || (!col && !gone && !off) ? T.sub5(Math.round(R.retain * 100)) : go
     const tens = (col ? 20 : 10) * Math.max(1, Math.round(Math.sqrt(q.N / 125)));
     const width = areas.length ? Math.min(...areas.map((a) => a.clientWidth)) : 0;
     const step = Math.min(width / tens, 18), radius = step * .36;
-    const ids = { rest: q.rest, calm: q.calm, why0: q.why[0], why1: q.why[1], why2: q.why[2], sign: q.signed };
+    const ids = { rest: q.rest, calm: q.calm, sign: q.signed, keep: q.ballots?.keep, remove: q.ballots?.remove, ...Object.fromEntries(q.why.map((w, i) => [`why${i}`, w])) };
     const places = Math.max(q.need, q.total);
     const length = (set) => (set === 'sign' ? places : set === 'keep' ? q.v[0] : set === 'remove' ? q.v[1] - q.v[0] : ids[set].length);
     for (const a of areas) a.style.height = `${Math.ceil(length(a.dataset.set) / tens) * step}px`;
@@ -240,13 +273,16 @@ ${card(5, v || (!col && !gone && !off) ? T.sub5(Math.round(R.retain * 100)) : go
       if (col) return boxAt < 3 ? [start, [rail, B[boxAt].t + 30], [B[boxAt].l, B[boxAt].t + 30]] : [start, [rail, B[3].t]];
       return [start, ...Q.slice(0, boxAt + 1).map((c) => [c.cx, mid]), [B[boxAt].cx, B[boxAt].t], drop];
     };
-    const colour = { rest: 'mute', calm: 'petrol', why0: 'orange', why1: 'orange', why2: 'orange', sign: 'blue', keep: 'green', remove: 'red' };
-    const boxOf = { rest: 0, calm: 1, why0: 2, why1: 2, why2: 2, sign: 3, keep: 4, remove: 4 };
+    const whys = Object.fromEntries(q.why.map((w, i) => [`why${i}`, i]));
+    const colour = { rest: 'mute', calm: 'petrol', sign: 'blue', keep: 'green', remove: 'red' };
+    const boxOf = { rest: 0, calm: 1, sign: 3, keep: 4, remove: 4 };
+    for (const set in whys) { colour[set] = 'orange'; boxOf[set] = 2; }
     const dots = [];
     for (const el of areas) {
       const set = el.dataset.set, a = rect(el), at = (k) => [a.l + (col ? 0 : (a.w - tens * step) / 2) + ((k % tens) + .5) * step, a.t + (Math.floor(k / tens) + .5) * step];
       const add = (k, kind, i) => { const [x, y] = at(k); dots.push({ set, kind, i, x, y, c: colour[set] }); };
-      if (set === 'keep' || set === 'remove') for (let k = 0; k < length(set); k++) add(k, 'ring', null);
+      /* a ballot recorded is its citizen's dot; else the count, as rings */
+      if (set === 'keep' || set === 'remove') for (let k = 0; k < length(set); k++) add(k, q.ballots ? 'dot' : 'ring', ids[set]?.[k] ?? null);
       else if (set === 'sign') {
         for (let k = 0; k < q.held; k++) add(k, 'ring', null);
         const path = way(set, a, 3);
@@ -296,7 +332,10 @@ ${card(5, v || (!col && !gone && !off) ? T.sub5(Math.round(R.retain * 100)) : go
           [x, y] = t <= 0 ? [start[0] + (d.nth % 3) * 5 - 5, start[1] + (d.nth % 5) * 5 - 10] : along([...d.path, [x, y]], ease(t));
         }
         shown.push([x, y, d.i]);
-      } else if ((d.set === 'keep' || d.set === 'remove') && p < .9) continue;
+      } else if (d.set === 'keep' || d.set === 'remove') {
+        if (p < .9) continue;
+        if (d.i !== null) shown.push([x, y, d.i]);
+      }
       const mine = followed && d.i === cit;
       ctx.globalAlpha = followed && !mine ? .25 : d.kind === 'empty' ? .35 : 1;
       ctx.fillStyle = ctx.strokeStyle = C[d.kind === 'empty' ? 'mute' : c];
@@ -305,12 +344,13 @@ ${card(5, v || (!col && !gone && !off) ? T.sub5(Math.round(R.retain * 100)) : go
       else { ctx.arc(x, y, d.kind === 'empty' ? radius * .45 : mine ? radius * 1.7 : radius, 0, 7); ctx.fill(); }
     }
     ctx.globalAlpha = 1;
-    L.canvas.dataset.dots = shown.length; // the citizens drawn, for the browser test
+    L.canvas.dataset.dots = dots.filter((d) => d.path).length; // the citizens drawn, for the browser test
+    L.canvas.dataset.voters = shown.length - Number(L.canvas.dataset.dots);
     /* the boxes count what has arrived */
     const put = (set, n) => { const e = root.querySelector(`[data-count="${set}"]`); if (e && q.h >= 0 && e.textContent !== String(n)) e.textContent = n; };
     put('rest', arrived.rest || 0);
     put('calm', arrived.calm || 0);
-    put('street', (arrived.why0 || 0) + (arrived.why1 || 0) + (arrived.why2 || 0));
+    put('street', BLOCKS.reduce((n, _, i) => n + (arrived[`why${i}`] || 0), 0));
     put('sign', q.held + (arrived.sign || 0));
     root.querySelector('[data-box="vote"]').classList.toggle('later', (!!q.v || q.gone) && p < .9);
   }

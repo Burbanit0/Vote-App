@@ -364,11 +364,17 @@ def _bill(p: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _why(payload: Mapping[str, Any], key: str) -> list[Any]:
+    """[why[key]] on a run that journaled its reasons (ADR-058), else nothing: a step of a run without them is as it was."""
+    return [payload["why"][key]] if "why" in payload else []
+
+
 _BILL_STEPS: dict[str, Callable[[Mapping[str, Any], list[int]], list[Any]]] = {
     "bill_proposed": lambda p, seats: ["proposed"],
     "bill_voted": lambda p, seats: ["voted", p["reading"], p["yes_seats"], p["no_seats"], p["yes_parties"],
-                                    p.get("conceded", []), seats, p["passed"]],
-    "bill_reviewed": lambda p, seats: ["reviewed", p["yes"], p["no"], p["veto"], p.get("returns_at_tick")],
+                                    p.get("conceded", []), seats, p["passed"], *_why(p, "parties")],
+    "bill_reviewed": lambda p, seats: ["reviewed", p["yes"], p["no"], p["veto"], p.get("returns_at_tick"),
+                                       *_why(p, "members")],
     "bill_enacted": lambda p, seats: ["enacted", [round(v, 3) for v in p["old_values"]], p.get("overridden", 0)],
     "bill_blocked": lambda p, seats: ["blocked"],
     "coalition_ruptured": lambda p, seats: ["ruptured", p["leavers"]],
@@ -574,6 +580,7 @@ def _election(event: Event, standing: Sequence[list[Any]], votes: Mapping[int, i
         "t": event["tick"], "c": _field(standing), "win": cid if event["event_type"] == "elected" and cid is not None else -1,
         "outcome": event["event_type"], "ab": p.get("abstained_by") or {}, "away": p.get("abstained", 0),
         "votes": dict(votes) or None,
+        **({"why": p["why"]} if "why" in p else {}),
     }
 
 
@@ -643,6 +650,16 @@ def _amended(events: Sequence[Event]) -> list[list[Any]]:
     ]
 
 
+def _reasons(events: Sequence[Event]) -> dict[str, dict[int, Any]]:
+    """What `journal.reasons` added to the journal (ADR-058), by tick, as it was written; empty without the setting.
+    An election's and a bill's reasons are with the election and the bill."""
+    return {
+        "wake": {e["tick"]: e["payload"] for e in events if e["event_type"] == "wake_check"},
+        "confidence": {e["tick"]: e["payload"]["why"] for e in events
+                       if e["event_type"] == "confidence_vote_result" and "why" in e["payload"]},
+    }
+
+
 def flow_run(
     run_dir: Path, lanes: Sequence[Mapping[str, Any]], say: Callable[[Event], str] = _sentence
 ) -> dict[str, Any]:
@@ -675,5 +692,6 @@ def flow_run(
         "ticks": ticks,
         "acts": acts,
         "elections": _elections(view.events),
+        "reasons": _reasons(view.events),
         "census": _census(census_rows, population),
     }

@@ -18,8 +18,10 @@ let server: ChildProcess;
 let root: string;
 let atlas: string;
 let run: string;
+let runWithReasons: string;
 
-function writeRun(dir: string) {
+/* With `reasons`, the same run with what ADR-058 records, in quarters 0 and 2 only: quarter 1 has none. */
+function writeRun(dir: string, reasons = false) {
   mkdirSync(dir, { recursive: true });
   const events: object[] = [];
   const add = (tick: number, event_type: string, citizen_id: number | null, payload = {}) =>
@@ -39,8 +41,23 @@ function writeRun(dir: string) {
 
   // Quarter 0: citizen 0 is elected; 1 starts the petition, 2 and 3 sign it,
   // 4 to 13 put up with the president, 14 to 17 go to the street.
+  const why = (value: object) => (reasons ? { why: value } : {});
+  const column = <T>(of: (id: number) => T) => Array.from({ length: N }, (_, id) => of(id));
+  // The president, citizen 0, is not asked: a null in every column of the wake check.
+  const others = <T>(of: (id: number) => T) => column((id) => (id ? of(id) : null));
   add(0, 'candidacy_declared', 0, { path: 'rupture' });
-  add(0, 'elected', 0, { office: 'president' });
+  add(0, 'elected', 0, {
+    office: 'president',
+    // Citizen 14 stood aside; everybody else put 0 before 20.
+    ...why({
+      candidates: [0, 20],
+      limit: column(() => 0.5),
+      ballot: column((id) => (id === 14 ? null : [0, 20])),
+      home: { disengaged: [14] },
+      distance: column((id) => (id === 14 ? null : [0.1, 0.3])),
+      score: column((id) => (id === 14 ? null : [-0.1, -0.3])),
+    }),
+  });
   const assembly = (tick: number, first: number, second: number) => {
     add(tick, 'legislative_result', null, { seats: { '0': first, '1': second } });
     add(tick, 'coalition_formed', null, { coalition: [0] });
@@ -54,6 +71,20 @@ function writeRun(dir: string) {
   }
   for (let id = 4; id < 14; id++) act(0, id, 0);
   for (let id = 14; id < 18; id++) act(0, id, 3);
+  if (reasons)
+    add(0, 'wake_check', null, {
+      holder: 0,
+      distance: others(() => 0.4),
+      base: others(() => 0.35),
+      threshold: others((id) => (id < 18 ? 0.1 : 0.6)),
+      moved: { election: 0.25 },
+      woken: Array.from({ length: 17 }, (_, i) => i + 1),
+      limit: others((id) => (id < 18 ? 0.2 : null)),
+      scale: 0.9,
+      // Citizen 17 has no recorded reason.
+      no_sign: { disengaged: [14, 15], exited: [16] },
+      no_launch: { cooldown: [14, 15, 16] },
+    });
   const legitimacy = { office: 'president', legitimacy: 0.8, approval: 0.5, mandate_strength: 0.6 };
   add(0, 'legitimacy_updated', 0, legitimacy);
   // Quarter 1: the petition expires. Quarter 2: a confidence vote removes the
@@ -83,9 +114,29 @@ function writeRun(dir: string) {
     no_seats: 80,
     yes_parties: [0],
     passed: true,
+    ...why({
+      parties: [
+        [0, 0.5, 0.4, 'closer'],
+        [1, 0.2, 0.3, 'not_closer'],
+      ],
+    }),
   });
+  if (reasons)
+    add(2, 'bill_reviewed', null, {
+      bill_id: 1,
+      yes: 1,
+      no: 0,
+      veto: false,
+      why: { members: [[5, 1, 0.3, 0.2]] },
+    });
   add(2, 'confidence_vote_triggered', 0, { office: 'president' });
-  add(2, 'confidence_vote_result', 0, { keep: 100, ballots: 300, retained: false });
+  const ids = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i);
+  add(2, 'confidence_vote_result', 0, {
+    keep: 100,
+    ballots: 300,
+    retained: false,
+    ...why({ keep: ids(1, 101), remove: ids(101, 301) }),
+  });
   add(2, 'recalled', 0, { office: 'president', trigger: 'confidence_vote' });
   add(3, 'petition_expired', null, expired);
 
@@ -115,6 +166,7 @@ test.beforeAll(async () => {
   test.setTimeout(90_000);
   root = mkdtempSync(join(tmpdir(), 'atlas-e2e-'));
   writeRun(join(root, 'three-quarters'));
+  writeRun(join(root, 'with-reasons'), true);
   const port = await freePort();
   server = spawn(
     process.env.PYTHON ?? 'python3',
@@ -137,7 +189,9 @@ test.beforeAll(async () => {
       timeout: 60_000,
     })
     .toBe(200);
-  run = ((await (await fetch(`${atlas}/runs`)).json()) as { key: string }[])[0].key;
+  const listed = (await (await fetch(`${atlas}/runs`)).json()) as { key: string; path: string }[];
+  run = listed.find((r) => r.path === 'three-quarters')!.key;
+  runWithReasons = listed.find((r) => r.path === 'with-reasons')!.key;
 });
 
 test.afterAll(() => {
@@ -152,11 +206,11 @@ const drawn = (page: Page) =>
   );
 
 /** Flow at one quarter, with every error the page raises. */
-async function open(page: Page, tick: number) {
+async function open(page: Page, tick: number, key = run) {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-  await page.goto(`${atlas}?run=${run}&tick=${tick}`);
+  await page.goto(`${atlas}?run=${key}&tick=${tick}`);
   await expect(page.getByTestId('flow')).toBeVisible();
   // The page lays Flow out again once its fonts are in: wait for that before measuring.
   await page.evaluate(() => document.fonts.ready.then(() => null));
@@ -246,6 +300,60 @@ test.describe('reduced motion', () => {
     await expect(page.getByTestId('why-cards')).toContainText('more than 100 were needed');
     await at(0);
     await expect(seats).toHaveCount(100);
+    expect(errors).toEqual([]);
+  });
+
+  test('a run that recorded its reasons shows them, and says where it did not', async ({
+    page,
+  }) => {
+    const errors = await open(page, 0, runWithReasons);
+    const cards = page.getByTestId('why-cards');
+    const gates = page.getByTestId('flow-q');
+    const follow = (id: number | null) => page.evaluate(`window.atlas.choose(${id})`);
+    const at = async (tick: number) => {
+      await page.evaluate(`window.atlas.choose(null); window.atlas.seek(${tick}, 16)`);
+      await drawn(page);
+    };
+    await expect(gates.nth(0)).toContainText('alarm levels: 0.10 to 0.60');
+    await expect(gates.nth(1)).toContainText('limits: 0.20 to 0.20');
+    const street = page.getByTestId('flow-box').nth(2);
+    await expect(street).toContainText('2 had given up on politics');
+    await expect(street).toContainText('1 had left politics');
+    await expect(street).toContainText('1: reason not recorded');
+    await expect(street).toContainText('too soon after the last one for 3');
+    await expect(cards).toContainText('First choices: no. 0 499.');
+    await follow(14);
+    await expect(cards).toContainText('Casts no ballot');
+    await expect(cards).toContainText('They had given up on politics.');
+    await expect(cards).toContainText('Their distance to the president: 0.400.');
+    await expect(cards).toContainText('Moved this quarter by: coming election +25%.');
+    await expect(cards).toContainText('Their limit: 0.200.');
+    await expect(cards).toContainText('Anger multiplies their limit by 0.900.');
+    await expect(cards).toContainText('Cannot sign: they have given up on politics.');
+    await expect(cards).toContainText('Cannot start one: too soon after the last petition.');
+    await follow(5);
+    await expect(cards).toContainText('Their ballot, in order: no. 0, no. 20.');
+    await expect(cards).toContainText('No. 20: distance 0.300, score -0.300');
+    // Quarter 1 recorded nothing: each card says so, and no number is carried over.
+    await at(1);
+    await expect(gates.nth(0)).toContainText('alarm levels: not recorded');
+    await expect(gates.nth(1)).toContainText('limits: not recorded');
+    // Quarter 2 has the ballots and the bill's votes, and no gates: one dot a voter.
+    await at(2);
+    await expect(gates.nth(0)).toContainText('alarm levels: not recorded');
+    await expect(gates.nth(4)).not.toContainText('not recorded');
+    await expect(page.getByTestId('flow-dots')).toHaveAttribute('data-voters', '300');
+    await expect(cards).toContainText('Party 1 (80): no, the bill is not closer to its platform');
+    await follow(5);
+    await expect(cards).toContainText('Votes to keep');
+    await expect(cards).toContainText('Citizen chamber, bill 1');
+    await follow(150);
+    await expect(cards).toContainText('Votes to remove');
+    // In French, on the next load.
+    await page.evaluate(() => localStorage.setItem('votelab_lang', 'fr'));
+    await page.goto(`${atlas}?run=${runWithReasons}&tick=0`);
+    await expect(gates.nth(0)).toContainText('seuils d’alerte : de 0,10 à 0,60');
+    await expect(street).toContainText('2 avaient renoncé à la politique');
     expect(errors).toEqual([]);
   });
 
