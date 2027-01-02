@@ -73,6 +73,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
@@ -108,13 +109,23 @@ DEFAULT_WORKDIR = Path(tempfile.gettempdir()) / f"{PROJECT_NAME}-eval"  # the na
 LEGS = ("base_tests_pass_at_base", "merge_tests_fail_at_base", "merge_tests_pass_at_merge")
 
 
+def run_git(args: Sequence[str], check: bool, **kwargs: Any) -> subprocess.CompletedProcess[Any]:
+    """`git`, its output captured. A failure under `check=True` carries git's stderr into the traceback."""
+    try:
+        return subprocess.run(["git", *args], check=check, capture_output=True, **kwargs)
+    except subprocess.CalledProcessError as error:
+        stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else error.stderr
+        error.add_note(f"git stderr: {stderr.strip()}")
+        raise
+
+
 def repo_root(start: Path = HERE) -> Path:
-    out = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=start, capture_output=True, text=True, check=True)
+    out = run_git(["rev-parse", "--show-toplevel"], cwd=start, text=True, check=True)
     return Path(out.stdout.strip())
 
 
 def git(root: Path, *args: str, check: bool = True, env: Mapping[str, str] | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=check, env=None if env is None else {**os.environ, **env})
+    return run_git(args, cwd=root, text=True, check=check, env=None if env is None else {**os.environ, **env})
 
 
 def load_tasks(path: Path = TASKS_FILE) -> list[dict[str, Any]]:
@@ -233,7 +244,7 @@ def put_tests(root: Path, worktree: Path, task: Mapping[str, Any], commit: str) 
 
 def export_tree(root: Path, commit: str, dest: Path, paths: Sequence[str] = ()) -> None:
     """The files of `commit` (only `paths` when given) written under `dest`, with no history, through `git archive`."""
-    archive = subprocess.run(["git", "archive", "--format=tar", commit, *(["--", *paths] if paths else [])], cwd=root, capture_output=True, check=True)
+    archive = run_git(["archive", "--format=tar", commit, *(["--", *paths] if paths else [])], cwd=root, check=True)
     with tarfile.open(fileobj=BytesIO(archive.stdout)) as tar:
         if hasattr(tarfile, "data_filter"):
             tar.extractall(dest, filter="data")  # noqa: S202 - refuses links and paths that leave dest
@@ -289,13 +300,20 @@ def setup_of(workspace: Path) -> dict[str, Any]:
     return loaded
 
 
+# `git worktree add` and `remove` read every entry under .git/worktrees, and die (exit 128) if another
+# `remove` takes one away meanwhile: the threads of `validate --jobs` take these two in turn.
+WORKTREES = threading.Lock()
+
+
 def add_worktree(root: Path, path: Path, commit: str) -> None:
     """For `validate` only, where no agent is involved: a worktree is quick, and its history does not matter."""
-    git(root, "worktree", "add", "--detach", "--force", str(path), commit)
+    with WORKTREES:
+        git(root, "worktree", "add", "--detach", "--force", str(path), commit)
 
 
 def drop_worktree(root: Path, path: Path) -> None:
-    git(root, "worktree", "remove", "--force", str(path), check=False)
+    with WORKTREES:
+        git(root, "worktree", "remove", "--force", str(path), check=False)
     shutil.rmtree(path, ignore_errors=True)
 
 
