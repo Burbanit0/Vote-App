@@ -39,7 +39,8 @@ import '@testing-library/jest-dom';
 //   real, measurable win, not just a documented intention.
 // - ONE sample per side was not enough: it failed on a busy runner. The cheap side was a single
 //   commit of about 3 ms, most of it warm-up, which a few ms of preemption lifted past a third of
-//   the heavy path. Each side is now its fastest of several fresh pages.
+//   the heavy path. Each side is now its fastest of several fresh pages (heavy over cheap is then
+//   about 11x on an idle machine).
 
 vi.mock('../../hooks/useMetaTags', () => ({ useMetaTags: () => {} }));
 vi.mock('../../services/assemblyApi', () => ({
