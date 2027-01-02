@@ -201,7 +201,7 @@ const pgFr = {
         barre:
           'Activez le seuil de 5 % : les Souverainistes tombent à zéro siège. Leurs 4,1 % deviennent des voix perdues, et leurs sièges sont redistribués aux partis déjà représentés.',
         desertion:
-          'Ajoutez le vote stratégique : sachant leur parti condamné par le seuil, ces électeurs se reportent sur la Droite, qui passe de 22 % à 26 %. Le seuil n’a pas seulement effacé un parti — il a fabriqué une majorité ailleurs.',
+          'Ajoutez le vote stratégique : sachant leur parti condamné par le seuil, ces électeurs se reportent sur la Droite, qui passe de 22 % à 26 %. Le seuil n’a pas seulement effacé un parti — il en a renforcé un autre.',
       },
     },
     structures: {
