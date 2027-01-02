@@ -216,7 +216,10 @@ test.describe('Playground — Électorat', () => {
     const at = (await dot.boundingBox())!;
     // Where the click was, now (the click may have scrolled the map into view).
     const now = (await map.boundingBox())!;
-    expect([now.width, now.height]).toEqual([box.width, box.height]); // the click moved nothing
+    // The click resized nothing. To a hundredth of a pixel, not bit for bit: Firefox measures the
+    // same box at 374.39999 or 374.40002 px depending on where the page is scrolled to.
+    expect(now.width).toBeCloseTo(box.width, 2);
+    expect(now.height).toBeCloseTo(box.height, 2);
     const spot = { x: now.x + box.width * 0.72, y: now.y + box.height * 0.2 };
     expect(Math.hypot(at.x + at.width / 2 - spot.x, at.y + at.height / 2 - spot.y)).toBeLessThan(
       2.5

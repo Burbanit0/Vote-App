@@ -9,6 +9,7 @@ import NonSpatialProfileMap from './NonSpatialProfileMap';
 import ParliamentCanvas from './ParliamentCanvas';
 import { isSpatialSource, useElectionStore } from '../../stores/useElectionStore';
 import { addCandidate, canAdd, nextName } from '../../lib/candidateEditing';
+import { byHand } from '../../lib/challenges';
 import FlipReveal from './FlipReveal';
 import Collapsible from './Collapsible';
 import DemocracyMap from './DemocracyMap';
@@ -77,9 +78,14 @@ const InstrumentPanel: React.FC<InstrumentPanelProps> = ({ forceShowRuleUi = fal
       const { config: now } = useElectionStore.getState();
       if (!canAdd(now.candidates.length)) return;
       const names = now.candidates.map((c) => c.name);
-      setConfig(
-        addCandidate(now, { name: nextName(t('candidates.defaultName'), names), x, y, z: 0 })
-      );
+      const patch = addCandidate(now, {
+        name: nextName(t('candidates.defaultName'), names),
+        x,
+        y,
+        z: 0,
+      });
+      byHand(patch.candidates);
+      setConfig(patch);
     },
     [setConfig, t]
   );

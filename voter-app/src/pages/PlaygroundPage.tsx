@@ -13,6 +13,7 @@ import {
 } from '../components/playground/PlaygroundController';
 import MomentRail, { MOMENTS } from '../components/playground/MomentRail';
 import InstrumentPanel from '../components/playground/InstrumentPanel';
+import Challenges from '../components/playground/Challenges';
 import GuidedFooter from '../components/playground/GuidedFooter';
 import WinnerStrip from '../components/playground/WinnerStrip';
 import StoryPlayer from '../components/playground/StoryPlayer';
@@ -157,7 +158,10 @@ const PlaygroundShell: React.FC = () => {
                 )}
               </CardContent>
             </div>
-            <InstrumentPanel />
+            <div className="flex min-w-0 flex-col gap-5">
+              <InstrumentPanel />
+              <Challenges />
+            </div>
           </div>
         )}
       </div>
