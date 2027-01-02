@@ -58,6 +58,24 @@ function writeRun(dir: string, reasons = false) {
       score: column((id) => (id === 14 ? null : [-0.1, -0.3])),
     }),
   });
+  // The budget, only in the run with reasons (the other one has none), whose ticks are years: the opening books, then
+  // the books and a budget each year.
+  const books = (tick: number, spending: number, revenue: number, interest: number, debt: number) =>
+    reasons && add(tick, 'budget_status', null, { spending, revenue, interest, debt });
+  // Healthcare, the third line, moves too little to show at two decimals.
+  const lines = {
+    dimensions: [0, 2, 10],
+    status_quo: [0.5, 0.5, 0.5],
+    proposal: [0.6, 0.4, 0.50001],
+  };
+  const budget = (tick: number, by: string, proposer: number, vote: object, moves = lines) => {
+    if (!reasons) return;
+    const draft = { bill_id: 10 + tick, agenda_setter: by, proposer, unmet: 0.02, ...moves };
+    add(tick, 'budget_proposed', proposer, draft);
+    const seats = { yes_seats: 60, no_seats: 40, yes_parties: [0], passed: 1 };
+    add(tick, 'budget_voted', null, { bill_id: 10 + tick, ...seats, ...vote });
+  };
+  books(0, 1, 1, 0, 0);
   const assembly = (tick: number, first: number, second: number) => {
     add(tick, 'legislative_result', null, { seats: { '0': first, '1': second } });
     add(tick, 'coalition_formed', null, { coalition: [0] });
@@ -104,7 +122,24 @@ function writeRun(dir: string, reasons = false) {
   // And a larger assembly, from the next election on: the one elected in quarter 2, which passes a bill.
   amend('institutions.assembly_seats', 100, 200);
   add(1, 'petition_expired', 0, expired);
+  // Year 1: the government's budget is blocked, and nothing says why each party voted so.
+  books(1, 1.03, 0.97, 0, 0.06);
+  budget(1, 'government', 1, { blocked: 1, conceded: [0] });
   assembly(2, 120, 80);
+  // Year 2: a government's budget carried over the president's block, with each party's reason.
+  books(2, 1.03, 0.97, 0, -0.03);
+  budget(2, 'government', 0, {
+    yes_seats: 120,
+    no_seats: 80,
+    overridden: 1,
+    ...why({
+      parties: [
+        [0, 0.5, 0.4, 'closer'],
+        [1, 0.2, 0.3, 'not_closer'],
+      ],
+    }),
+  });
+  if (reasons) add(2, 'coalition_ruptured', null, { bill_id: 12, leavers: [1] });
   add(2, 'bill_proposed', null, {
     bill_id: 1,
     proposer: 0,
@@ -155,12 +190,28 @@ function writeRun(dir: string, reasons = false) {
   });
   add(2, 'recalled', 0, { office: 'president', trigger: 'confidence_vote' });
   add(3, 'petition_expired', null, expired);
+  // Year 3 opens with nobody in office: books and no budget. Year 4: a new president's own draft, which moves no line
+  // and is rejected. Year 5: bankruptcy.
+  books(3, 1.4, 0.9, 0.4, 0.5);
+  if (reasons) {
+    add(4, 'elected', 7, { office: 'president' });
+    books(4, 1.4, 0.9, 0.4, 1);
+    const none = { dimensions: [], status_quo: [], proposal: [] };
+    budget(4, 'president', 7, { passed: 0 }, none);
+    books(5, 1.4, 0.9, 0.4, 6);
+    add(5, 'society_ended', null, { year: 5, cause: 'bankruptcy', debt: 6, ceiling: 5 });
+  }
 
   writeFileSync(join(dir, 'events.jsonl'), events.map((e) => JSON.stringify(e) + '\n').join(''));
   writeFileSync(
     join(dir, 'config.json'),
     JSON.stringify({
-      run: { seed: 1, population_size: N, ticks_per_year: 4, duration_years: 1 },
+      run: {
+        seed: 1,
+        population_size: N,
+        ticks_per_year: reasons ? 1 : 4,
+        duration_years: reasons ? 5 : 1,
+      },
       legitimacy: { recall_floor: 0.2, floor_calls_vote: true },
     })
   );
@@ -247,6 +298,8 @@ test.describe('reduced motion', () => {
     await expect(page.getByTestId('flow-count')).toHaveText(ELECTION);
     // Everyone but the president.
     await expect(page.getByTestId('flow-dots')).toHaveAttribute('data-dots', String(N - 1));
+    // A run without a budget shows no card for one.
+    await expect(page.getByTestId('why-cards')).not.toContainText(/budget/i);
     // Under the drawing: the election's card, and none of the five questions again.
     await expect(page.getByTestId('why-cards').getByRole('heading')).toHaveCount(1);
     // Play walks nobody either.
@@ -316,6 +369,132 @@ test.describe('reduced motion', () => {
     await expect(page.getByTestId('why-cards')).toContainText('more than 100 were needed');
     await at(0);
     await expect(seats).toHaveCount(100);
+    expect(errors).toEqual([]);
+  });
+
+  test('a run with a budget shows it each time, with the reasons it recorded', async ({ page }) => {
+    const errors = await open(page, 0, runWithReasons);
+    const cards = page.getByTestId('why-cards');
+    const show = async (tick: number, id: number | null = null) => {
+      await page.evaluate(`window.atlas.choose(${id}); window.atlas.seek(${tick}, 16)`);
+      await drawn(page);
+    };
+    await expect(cards).toContainText('The budget at the start');
+    await expect(cards).toContainText('Spending 100%');
+    await show(1);
+    await expect(cards).toContainText('Budget for year 1');
+    await expect(cards).toContainText('Blocked by the president');
+    await expect(cards).toContainText('Drafted by the government, under party 1.');
+    await expect(cards).toContainText('What it would have changed');
+    await expect(cards).toContainText('Taxation: from 0.50 to 0.60, toward high taxes.');
+    await expect(cards).toContainText('Healthcare: from 0.50000 to 0.50001');
+    await expect(cards).toContainText('2.0% of the starting budget would have been borrowed.');
+    await expect(cards).toContainText('Last year’s lines stay.');
+    await expect(cards).toContainText('Party 0 (60): yes, only because of the coalition deal.');
+    await expect(cards).toContainText('The journal does not record why each party voted so.');
+    await expect(cards.getByTestId('party-reasons')).toHaveCount(0);
+    await expect(cards).toContainText('The money of year 0');
+    await expect(cards).toContainText('Debt 6% (0% the year before)');
+    await show(1, 0);
+    await expect(cards).toContainText('Blocked it');
+    // A government's draft is a party's: citizen 1, who shares its number, has no part in it.
+    await show(1, 1);
+    await expect(cards).not.toContainText('Budget for year');
+    await show(2);
+    await expect(cards).toContainText('Passes over the president’s block');
+    await expect(cards).toContainText('What changes, each line from 0 to 1');
+    await expect(cards).toContainText('2.0% of the starting budget is borrowed.');
+    await expect(cards).toContainText('Over this budget, party 1 left the government.');
+    // Each party's vote is always shown, on the budget's card and then the bill's; why they voted so is behind a
+    // button on each, closed until asked for, that Enter and Space work.
+    const votes = cards.getByText('Party 1 (80): no.');
+    await expect(votes).toHaveCount(2);
+    const reasons = cards.getByTestId('party-reasons');
+    await expect(reasons).toHaveCount(2);
+    for (const [i, over] of ['budget', 'bill'].entries()) {
+      await expect(votes.nth(i)).toBeVisible();
+      const why = reasons.nth(i).locator('p');
+      await expect(why).toBeHidden();
+      await reasons.nth(i).locator('summary').focus();
+      await page.keyboard.press('Enter');
+      await expect(why).toBeVisible();
+      await expect(why).toContainText(
+        `Party 1 (80): no, the ${over} is not closer to its platform`
+      );
+      await page.keyboard.press(' ');
+      await expect(why).toBeHidden();
+    }
+    await expect(page.getByTestId('journal')).toContainText(
+      'Party 1 leaves the government over budget 12'
+    );
+    // The journal names the lines the draft moves.
+    await expect(page.getByTestId('journal')).toContainText(
+      'Budget 12 proposed by the government: taxation, welfare and healthcare'
+    );
+    await expect(cards).toContainText('Savings 3% (debt 6% the year before)');
+    await show(2, 0);
+    await expect(cards).toContainText('Blocked it, and was overridden');
+    await show(3);
+    await expect(cards).toContainText('No budget was voted');
+    await expect(cards).toContainText('Debt 50% (savings 3% the year before)');
+    await show(4);
+    await expect(cards).toContainText('Rejected');
+    await expect(cards).toContainText('It moves no line.');
+    await show(4, 7);
+    await expect(cards).toContainText('Drafted it');
+    await show(5);
+    await expect(cards).toContainText('The budget at the end');
+    await expect(cards).toContainText('above the ceiling of 500%: the state is bankrupt');
+    await expect(cards).not.toContainText('lines stay');
+    // Without recorded reasons, the votes and no button.
+    await page.goto(`${atlas}?run=${run}&tick=2`);
+    await expect(cards.getByText('Party 1 (80): no.')).toBeVisible();
+    await expect(cards.getByTestId('party-reasons')).toHaveCount(0);
+    // In French.
+    await page.evaluate(() => localStorage.setItem('votelab_lang', 'fr'));
+    await page.goto(`${atlas}?run=${runWithReasons}&tick=2`);
+    await expect(cards).toContainText('Budget de l’année 2');
+    await expect(cards).toContainText('Ce qui change');
+    await expect(cards).toContainText('Pourquoi chaque parti a voté ainsi');
+    await drawn(page);
+    await page.evaluate('window.atlas.seek(2, 16)');
+    await expect(page.getByTestId('journal')).toContainText(
+      'Budget 12 proposé par le gouvernement\u00a0: fiscalité, protection sociale et santé'
+    );
+    await expect(page.getByTestId('journal')).toContainText(
+      'Le parti 1 quitte le gouvernement sur le budget 12'
+    );
+    expect(errors).toEqual([]);
+  });
+
+  test('a run that ends in good standing closes on its books, one still going does not', async ({
+    page,
+  }) => {
+    // The same run as served, altered: no bankruptcy, its last budget passed, and a model's pressure acts.
+    let planned = 5;
+    await page.route(/atlas\/run\//, async (route) => {
+      const served = await route.fetch();
+      const body = await served.json();
+      delete body.budgets['5'].end;
+      body.budgets['4'].vote.passed = 1;
+      await route.fulfill({
+        response: served,
+        json: { ...body, planned, modelMechanics: ['pressure'] },
+      });
+    });
+    const errors = await open(page, 4, runWithReasons);
+    const cards = page.getByTestId('why-cards');
+    await expect(cards).toContainText('Passes');
+    await page.evaluate('window.atlas.seek(5, 16)');
+    await expect(cards).toContainText('The budget at the end');
+    await expect(cards).toContainText('The run ends here');
+    await page.evaluate('window.atlas.choose(14); window.atlas.seek(0, 16)');
+    await expect(cards).toContainText('3. Do they sign?');
+    // Planned further: the last quarter written is not the run's end.
+    planned = 9;
+    await page.goto(`${atlas}?run=${runWithReasons}&tick=5`);
+    await expect(cards).toContainText('No budget was voted');
+    await expect(cards).not.toContainText('The run ends here');
     expect(errors).toEqual([]);
   });
 
