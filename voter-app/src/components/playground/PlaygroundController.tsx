@@ -30,6 +30,7 @@ import {
 } from '../../lib/scorecard';
 import { strategicVote, type StrategicOutcome } from '../../lib/playgroundSincerity';
 import { composeElectorate, COMMUNITY_PALETTE } from '../../lib/playgroundElectorate';
+import { byHand } from '../../lib/challenges';
 import { track } from '../../lib/analytics';
 import { PARLIAMENT_AXES_KEYS, defaultWeights } from '../../lib/playgroundMeta';
 import { useVotingLabels } from '../../hooks/useVotingLabels';
@@ -84,6 +85,7 @@ function useController() {
   const [lens, setLens] = React.useState<Lens>('winner');
   // A guess is open in a guided story: nothing on screen may name what it asks (P7-2a).
   const [guessOpen, setGuessOpen] = React.useState(false);
+  const [storyOpen, setStoryOpen] = React.useState(false);
   // A lens that came with a scenario link, to show instead of the default one of the moment it
   // came with (it counts for that moment only, so one left over is never shown in another).
   const pendingLens = React.useRef<PendingLens | null>(null);
@@ -178,8 +180,10 @@ function useController() {
   const moveCandidate = React.useCallback(
     (index: number, x: number, y: number, z?: number) => {
       setConfig({
-        candidates: config.candidates.map((c, i) =>
-          i === index ? { ...c, x, y, ...(z !== undefined ? { z } : {}) } : c
+        candidates: byHand(
+          config.candidates.map((c, i) =>
+            i === index ? { ...c, x, y, ...(z !== undefined ? { z } : {}) } : c
+          )
         ),
       });
     },
@@ -633,6 +637,8 @@ function useController() {
       linkOpens,
       guessOpen,
       setGuessOpen,
+      storyOpen,
+      setStoryOpen,
     }),
     [
       activeMoment,
@@ -645,6 +651,7 @@ function useController() {
       sharedLink,
       linkOpens,
       guessOpen,
+      storyOpen,
     ]
   );
 

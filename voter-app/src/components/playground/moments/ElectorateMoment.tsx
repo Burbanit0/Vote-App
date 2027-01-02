@@ -9,6 +9,7 @@ import ElectorateComposer, { IDEOLOGY_LABEL_KEY } from '../ElectorateComposer';
 import CandidateEditor from '../CandidateEditor';
 import { isSpatialSource, type PrefSource } from '../../../stores/useElectionStore';
 import { MAX_CANDIDATES } from '../../../lib/candidateEditing';
+import { byHand } from '../../../lib/challenges';
 
 // Preference sources, grouped: spatial (candidates placed in the space, draggable
 // map) vs statistical cultures (no geometry — the map becomes a read-only biplot).
@@ -263,8 +264,10 @@ const ElectorateMoment: React.FC = () => {
                       value={c.valence ?? 0}
                       onChange={(e) =>
                         setConfig({
-                          candidates: config.candidates.map((cc, j) =>
-                            j === i ? { ...cc, valence: Number(e.target.value) } : cc
+                          candidates: byHand(
+                            config.candidates.map((cc, j) =>
+                              j === i ? { ...cc, valence: Number(e.target.value) } : cc
+                            )
                           ),
                         })
                       }

@@ -17,6 +17,7 @@ import {
   removeCandidate,
   renameCandidate,
 } from '../../lib/candidateEditing';
+import { byHand } from '../../lib/challenges';
 
 // CandidateEditor — rename, add and remove the candidates (or parties). The list used to come
 // only from a preset, a story or the home page; positions were draggable, nothing else was.
@@ -108,7 +109,7 @@ const CandidateEditor: React.FC = () => {
     return carried;
   }, [config.candidates]);
   const edit = (patch: Pick<ElectionConfig, 'candidates'>, nextIds: number[]) => {
-    planned.current = { list: patch.candidates, ids: nextIds };
+    planned.current = { list: byHand(patch.candidates), ids: nextIds };
     setConfig(patch);
   };
 
