@@ -79,6 +79,12 @@ def test_the_menu_holds_the_years_news_and_what_became_of_it() -> None:
     assert not menu(_journal(BILL_EVENT, ("elected", {})), dataclasses.replace(HOLDER, revealed_position=POLICY), POLICY, 6, year=4, seed=7)
 
 
+@pytest.mark.parametrize(("before", "over"), [((), "a law"), ((("budget_proposed", {"bill_id": 5}), ("elected", {})), "the budget")])
+def test_a_party_that_left_over_the_budget_is_not_told_as_leaving_over_a_law(before: tuple[Any, ...], over: str) -> None:
+    newsroom = _journal(*before, ("coalition_ruptured", {"bill_id": 5, "leavers": [2], "issues": [1]}))
+    assert [line for _, _, line in newsroom.happened] == [f"Party 2 leaves the government over {over}"]
+
+
 def test_what_happens_after_the_edition_is_new_to_the_next_one(tmp_path: Path) -> None:
     newsroom = _journal(("scandal_occurred", {"target": 900}), ("petition_launched", {}), ("confidence_vote_result", {"retained": True, "keep_ratio": 0.52}))
     dates = {n.story.kind: (n.story.tick, n.tick) for n in menu(newsroom, HOLDER, POLICY, 6, year=4, seed=7)}
