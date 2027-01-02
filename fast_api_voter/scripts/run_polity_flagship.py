@@ -104,6 +104,7 @@ from api.domain.polity.indexer import RunMetrics, index_run  # noqa: E402
 from api.domain.polity.llm_call_log import CALL_LOG_FILENAME  # noqa: E402
 from api.domain.polity.llm_replay import ReplayClient  # noqa: E402
 from api.domain.polity.profiles import PROFILES, WITHOUT, flagship_config  # noqa: E402
+from api.domain.polity.random_leaders import RandomLeaders  # noqa: E402
 from api.domain.polity.run_digest import FALLBACK_ALERT_THRESHOLD, write_digest  # noqa: E402
 from api.domain.polity.viz_export import export_run  # noqa: E402
 from api.domain.polity.run_polity_simulation import run_simulation  # noqa: E402
@@ -321,6 +322,7 @@ def run_flagship(
     told: bool = False,
     compare: bool = False,
     reasons: bool = False,
+    random_leaders: bool = False,
 ) -> Path:
     config = flagship_config(
         engine=engine,
@@ -346,10 +348,11 @@ def run_flagship(
         told=told,
         compare=compare,
         reasons=reasons,
+        random_leaders=random_leaders,
     )
     validate_config(config)
 
-    effective_provider = config.llm.provider if engine == "llm" else "none"
+    effective_provider = "random" if random_leaders else config.llm.provider if engine == "llm" else "none"
     run_id = run_id or f"flagship-{years}y-p{population}-{engine}"
     run_dir = output_dir / run_id
     if resume:
@@ -412,7 +415,8 @@ def run_flagship(
     # journal it was writing to is deterministic (run_polity_simulation.py:517-519).
     expected_journal = Path(config.journal.output_dir) / run_id / "events.jsonl"
     try:
-        journal_path = run_simulation(config, run_id=run_id, llm_client=replay_client, resume=resume)
+        client = RandomLeaders(seed) if random_leaders else replay_client
+        journal_path = run_simulation(config, run_id=run_id, llm_client=client, resume=resume)
     except BaseException as exc:
         # BaseException, not Exception: KeyboardInterrupt (Ctrl-C) and the
         # SIGTERM handler installed in main() both raise outside Exception, and
@@ -459,7 +463,7 @@ def run_flagship(
         "run_id": run_id,
         "engine": engine,
         "provider": effective_provider,
-        "model": config.llm.model if engine == "llm" else None,
+        "model": config.llm.model if engine == "llm" and not random_leaders else None,
         "duration_years": years,
         "population_size": population,
         "sortition_seats": seats,
@@ -600,6 +604,11 @@ def _parser() -> argparse.ArgumentParser:
              "except --without forum and --stakeholders, which only the model side has something to turn off or on",
     )
     parser.add_argument(
+        "--random-leaders", action="store_true",
+        help="with --compare --engine llm: every choice a model would make is drawn at random among the legal ones, about as "
+             "often as the model made one (random_leaders.py); no server and no GPU",
+    )
+    parser.add_argument(
         "--reasons", action="store_true",
         help="ADR-058: journal what each choice was made from (a bigger journal, the same run); --resume needs it again",
     )
@@ -625,6 +634,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.replay_calls_from is not None and (args.resume or args.engine != "llm"):
         parser.error("--replay-calls-from replays a whole LLM run: it needs --engine llm and cannot --resume")
+    if args.random_leaders and (args.replay_calls_from is not None or not args.compare or args.engine != "llm"):
+        parser.error("--random-leaders needs --compare --engine llm, and replays no recorded run")
     if args.force and args.resume:
         parser.error("--force and --resume are mutually exclusive -- --force destroys the run --resume continues")
 
@@ -640,7 +651,7 @@ def main(argv: list[str] | None = None) -> int:
     # An LLM run keeps its prompts unless the caller opted out (POLITY_LOG_PROMPTS=0): the sidecar is small
     # (12-15 MB for a 30-year p500 run, about half its call log), does not touch any request hash, and without
     # it a decision cannot be re-scored or re-sent (OBS-053, decision_audit.py).
-    if args.engine == "llm":
+    if args.engine == "llm" and not args.random_leaders:  # nothing of a random choice's prompt is ever re-read
         os.environ.setdefault("POLITY_LOG_PROMPTS", "1")
 
     run_flagship(
@@ -671,6 +682,7 @@ def main(argv: list[str] | None = None) -> int:
         told=args.told,
         compare=args.compare,
         reasons=args.reasons,
+        random_leaders=args.random_leaders,
     )
     return 0
 
