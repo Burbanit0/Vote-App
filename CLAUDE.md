@@ -50,7 +50,8 @@ npm run test:e2e           # Playwright, chromium + firefox + webkit + mobile + 
 ```
 
 **The e2e suite is a required gate** (`.github/workflows/e2e.yml`), not just at release.
-It runs on every PR that touches `voter-app/**`, `e2e.yml` itself, or the backend's
+It runs on every PR that touches `voter-app/**`, `e2e.yml` itself, the `/admin/atlas` page's files
+(`fast_api_voter/scripts/engine_atlas/` and `fast_api_voter/scripts/build_engine_atlas.py`), or the backend's
 runtime code (`fast_api_voter/**` minus `scripts/`, `api/tests/` and `*.md`), in two shards; the required
 "Playwright E2E" is the aggregator job that merges their reports. It needs the backend on `:4434` (`uvicorn api.main:app --port 4434` in
 `fast_api_voter/`) — Assemblée mode and two Laboratoire fiches hit it; Playwright
@@ -143,6 +144,17 @@ fast_api_voter/scripts/gen_truncated_ballots.py`. The client's side is computed 
 run it after a client change too. Never hand-edit the fixture either: no hook blocks that, and
 `test_truncated_ballots_fixture.py`, which would catch it, does not run in CI for a PR that only
 touches `voter-app/`.
+
+**Which electorate the backend reads** (D5 of `docs/plan/vote-app/WORK_ORDERS_2026-11.md`: one
+sampler, the client's, and no second fixture). `/profile-simulate` (on the spatial sources),
+`/assembly`, `/issue-voting` and `/structural-fairness` read the request's `voters`: the
+Playground's own points, after its turnout (`voter-app/src/services/shownVoters.ts`). They still
+sample their own for a request without `voters`. `/assembly-scorecard` and a composed
+electorate's paradox rate draw many electorates and always use the backend's sampler, as does
+every other endpoint. The parliament stories' figures are checked by posting the browser's own
+request, `fast_api_voter/api/tests/story_parliament_request.json`, written by
+`shownVoters.test.ts`: after a change to `sampleVoters` or to those stories, run
+`npx vitest run shownVoters -u`, then the backend's `test_story_parliament_figures.py`.
 
 ## Playground architecture
 

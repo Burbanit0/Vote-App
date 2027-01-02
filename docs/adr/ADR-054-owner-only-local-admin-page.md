@@ -70,5 +70,5 @@ the lock should not depend on that.
   `network_mode: host` it would not.
 - Where the server also serves the built frontend, its service worker answers navigations with the app: `/admin` is
   excluded from it (`navigateFallbackDenylist` in `vite.config.ts`).
-- The page's three.js (0.160.1, MIT) and fonts (OFL) are committed beside it, with their licences, outside the app's
-  dependencies: Dependabot does not watch them.
+- The page's fonts (OFL) are committed beside it, with their licences, outside the app's dependencies: Dependabot does
+  not watch them.

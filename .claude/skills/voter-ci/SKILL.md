@@ -9,7 +9,7 @@ description: Where Vote-App's CI gates actually live, job by job, how to reprodu
 import cog, ci_facts
 cog.outl(f"Vote-App's CI is {len(ci_facts.workflow_files())} workflow files (`.github/workflows/`; generated count).")
 ]]] -->
-Vote-App's CI is 25 workflow files (`.github/workflows/`; generated count).
+Vote-App's CI is 26 workflow files (`.github/workflows/`; generated count).
 <!-- [[[end]]] -->
 Most PRs only ever see four of them; this skill maps every gate to its config
 file, explains the two gates that most often surprise people (the quality ratchet, diff-cover's
@@ -76,7 +76,8 @@ Same `changes`-gated shape, scoped to `voter-app/**`:
 
 ### `e2e.yml` — "Playwright E2E" + "Playwright/Docker image version sync" (both required) + "Visual regression" (not yet required — see EXP-004)
 
-Called on every PR (paths-gated the same way: `voter-app/**`, or backend files outside
+Called on every PR (paths-gated the same way: `voter-app/**`, `fast_api_voter/scripts/engine_atlas/`
+and `fast_api_voter/scripts/build_engine_atlas.py` (the `/admin/atlas` page), or backend files outside
 `fast_api_voter/scripts/`, `fast_api_voter/api/tests/` and Markdown), on push to `develop`,
 `polity` and `polity-ui`, and via
 `workflow_call` from `release.yml`. Boots the real FastAPI backend on `:4434`
