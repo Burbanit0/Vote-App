@@ -822,7 +822,7 @@ const pseudo: TranslationKeys = {
       example:
         '⟦Úñ~ éléçtéúr~~~ qúí~~ préfèré~~~ Bób~~ péút~~ vótér~~ Álíçé~~ (sóñ~~ 2é~ çhóíx)~~~ póúr~~ évítér~~~ qúé~~ Cáról~~ —~ sóñ~~ píré~~ çhóíx~~ —~ l\'émpórté.~~~~ C\'ést~~ dú~ "vóté~~ útílé".~~~ Plús~~ çé~ sçóré~~ ést~~ élévé,~~~ plús~~ lá~ méthódé~~~ éñçóúrágé~~~~ çé~ çómpórtéméñt.~~~~~⟧',
       interpretation:
-        '⟦0%~ =~ vóté~~ síñçèré~~~ tóújóúrs~~~ óptímál.~~~ 50%+~~ =~ lá~ méthódé~~~ éñçóúrágé~~~~ fórtéméñt~~~~ lé~ vóté~~ strátégíqúé.~~~~~⟧',
+        '⟦0%~ =~ áúçúñ~~ méñsóñgé~~~ páyáñt~~~ tróúvé.~~~ 50%+~~ =~ lá~ méthódé~~~ éñçóúrágé~~~~ fórtéméñt~~~~ lé~ vóté~~ strátégíqúé.~~~~~⟧',
     },
     winner_stability: {
       title: '⟦Stábílíté~~~~ dú~ váíñqúéúr~~~~⟧',
@@ -1614,7 +1614,7 @@ const pseudo: TranslationKeys = {
     error: '⟦Érréúr~~~ lórs~~ dé~ lá~ símúlátíóñ.~~~~⟧',
     method: '⟦Méthódé~~~ dé~ vóté~~⟧',
     manipulable: '⟦Máñípúláblé~~~~⟧',
-    notManipulable: '⟦✓~ Nóñ~~ máñípúláblé~~~~⟧',
+    notManipulable: '⟦✓~ Áúçúñ~~ méñsóñgé~~~ páyáñt~~~ tróúvé~~~⟧',
     manipulators: '⟦máñípúlátéúrs~~~~~⟧',
     sincereWinner: '⟦Váíñqúéúr~~~~ síñçèré~~~⟧',
     mapTitle: '⟦Cárté~~ ídéólógíqúé~~~~ —~ máñípúlátéúrs~~~~~ éñ~ róúgé~~⟧',

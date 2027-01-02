@@ -1079,7 +1079,7 @@ def _manipulation_analysis_worker(data: Dict[str, Any]) -> tuple[Dict[str, Any],
     elif key_m:
         note += f"Meilleure stratégie : '{key_m['strategy']}' (gain {key_m['gain']:.3g})."
     else:
-        note += "Aucune manipulation profitable sur ce profil."
+        note += "Aucune manipulation profitable trouvée sur ce profil."
 
     return {
         "sincere_winner":     sincere_winner,

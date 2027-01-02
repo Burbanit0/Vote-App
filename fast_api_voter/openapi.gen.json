@@ -11071,7 +11071,7 @@
           },
           "compute_strategic": {
             "default": false,
-            "description": "Compute the per-method Gibbard–Satterthwaite individual manipulability rate (slow; opt-in). Off for the live read-out. Caps num_voters at 500 (the response's num_voters says how many ran).",
+            "description": "Compute a per-method Gibbard–Satterthwaite individual manipulability estimate (slow; opt-in): first 15 voters only, not every ballot tried. Off for the live read-out. Caps num_voters at 500 (the response's num_voters says how many ran).",
             "title": "Compute Strategic",
             "type": "boolean"
           },
@@ -16528,6 +16528,7 @@
     },
     "/api/v2/simulations/manipulability": {
       "get": {
+        "description": "Share of sampled voters found able to gain by swapping two neighbouring candidates in\ntheir ranking (first three pairs only), one voter at a time: a lower estimate for them.",
         "operationId": "manipulability_api_v2_simulations_manipulability_get",
         "parameters": [
           {
