@@ -273,6 +273,24 @@ At both versions most runs carry one label. The labels are more alike at version
 on the 120 new seeds; the spreads between runs move both ways. The mean distance is standardised within each set of runs,
 so it does not compare the two versions.
 
+## What 30, 60 and 120 seeds can show
+
+How it is computed, written on 2027-01-02 before computing it. **Not a reading of the targets:** no run is made, no
+version's figure is read, and no target, setting or past verdict changes.
+
+- **The unit is the seed** (one 30-year run): the bills and the presidents of one run are not independent.
+- **Spread:** the [version 22 rows](#results-at-version-22) of 180 seeds (1-30, 61-90, 2121-2240). Groups of 30, 60 and
+  120 seeds are drawn from them with replacement, 10,000 times, and each figure is computed as the page computes it (R1
+  and R2 pooled, R3 a median). The version 23 rows of the [budget test](budget-test.md) (seeds 4001-4200) check that the
+  widths still hold with a budget.
+- **One version:** half the width of the middle 95% of the groups' figures.
+- **Two versions**, each on n seeds: the same half-width for the difference. **Different seeds:** two groups drawn apart.
+  **Same seeds:** the same seeds drawn for both, on three changes already run both ways (oriented issues, the budget, the
+  runoff count).
+- **Error and power:** a change that does nothing is called a change 1 time in 20. The smallest change given is the one
+  then seen 4 times in 5, about 1.4 times the half-width; a change as large as the half-width is seen 1 time in 2, which
+  is the figure in the [first comparison's table](first-comparison.md#your-choices).
+
 ## Rules for reaching them
 
 - A change is a mechanism with a reason that does not mention the target. A setting that fixes the number directly (for
