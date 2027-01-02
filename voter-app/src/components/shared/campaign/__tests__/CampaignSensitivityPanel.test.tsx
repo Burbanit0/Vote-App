@@ -214,6 +214,33 @@ describe('CampaignSensitivityPanel and a cancelled winner', () => {
     expect(screen.queryByText(/elected at campaign end by/i)).not.toBeInTheDocument();
   });
 
+  // The row can be hovered as soon as it is drawn, before React has run the effects of that
+  // commit: waitFor's callback runs in that gap.
+  it('keeps a hover made the moment the row appears', async () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+    await waitFor(() => {
+      fireEvent.mouseEnter(screen.getByTestId('swimlane-rect-schulze-0'));
+    });
+    expect(screen.getByText(/\(40%\)/)).toBeInTheDocument();
+  });
+
+  it('forgets the hover and the selected candidate when a new run arrives', async () => {
+    await analyse();
+    const cell = screen.getByTestId('swimlane-rect-plurality-0');
+    fireEvent.mouseEnter(cell);
+    fireEvent.click(cell);
+    expect(screen.getByText(/\(60%\)/)).toBeInTheDocument();
+    expect(screen.getByText(/elected at campaign end by|élu en fin de campagne/i)).toBeVisible();
+    fetchCampaignSensitivity.mockResolvedValue({
+      ...MOCK_RESULT,
+      snapshots: [...MOCK_RESULT.snapshots],
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Analyser|Analyse/i }));
+    await waitFor(() => expect(screen.queryByText(/\(60%\)/)).not.toBeInTheDocument());
+    expect(screen.queryByText(/elected at campaign end by|élu en fin/i)).not.toBeInTheDocument();
+  });
+
   it('draws nothing for a day without a winner the rule did not cancel', async () => {
     fetchCampaignSensitivity.mockResolvedValue({
       ...MOCK_RESULT,

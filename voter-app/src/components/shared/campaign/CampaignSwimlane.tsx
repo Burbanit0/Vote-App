@@ -62,11 +62,14 @@ const CampaignSwimlane: React.FC<Props> = ({ snapshots, methodStability, candida
     return () => clearTimeout(id);
   }, []);
 
-  // Reset on new data
-  useEffect(() => {
+  // Reset on new data, during the render: an effect also ran after the first one, and could drop
+  // a hover made as soon as the rows were drawn.
+  const [shownSnapshots, setShownSnapshots] = useState(snapshots);
+  if (shownSnapshots !== snapshots) {
+    setShownSnapshots(snapshots);
     setSelectedCand(null);
     setHovered(null);
-  }, [snapshots]);
+  }
 
   // ── Derived values ──────────────────────────────────────────────────────
   const candColorMap = useMemo(
