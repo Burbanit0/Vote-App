@@ -11,6 +11,8 @@ of the people in power, and press freedom.
 
 **Where this stands.** Signs 1 to 3 are coded and tested on 30 seeds; none is usable yet. Sign 4 cannot be
 measured: nothing in the engine can restrict the press.
+A [control for sign 1](#control-for-sign-1-withdrawal-at-random) (2027-01-02) shows that it does read which citizens
+withdraw.
 
 ## The measures
 
@@ -156,6 +158,33 @@ in both, which the control run does not guarantee.
 
 **What no outcome shows.** That being unheard makes anyone withdraw: anger follows the distance to the president,
 and the law follows those who govern, so a link between the two is partly built in.
+
+### Results of the control
+
+2027-01-02, rule engine, scenario profile **version 23**, 30 years, 100 citizens, the script at commit 756e5ca8.
+
+| | seeds 1-30 | seeds 7001-7030 |
+|---|---:|---:|
+| sign 1, mean: real run | 0.153 | 0.152 |
+| sign 1, mean: control run | 0.115 | 0.120 |
+| **real less control, 95% interval (decides)** | **+0.037 [+0.026, +0.048]** | **+0.032 [+0.023, +0.041]** |
+| seeds where the real run reads higher | 26 of 30 | 27 of 30 |
+| real less chance, same run (described) | +0.044 [+0.037, +0.051] | +0.041 [+0.034, +0.047] |
+| withdrawn share of citizens: real, control | 0.256, 0.257 | 0.250, 0.251 |
+| unheard share of citizens: real, control | 0.421, 0.423 | 0.431, 0.426 |
+| bills enacted: real, control | 726 of 1386, 723 of 1383 | 796 of 1330, 693 of 1375 |
+
+**The sign moves, on both blocks: it reads the citizens.** Those who withdraw are unheard more often than citizens
+drawn at random. The match held: on no seed do the withdrawn shares differ by more than 0.013.
+
+- **Most of the sign's level is still arithmetic.** Random withdrawal already gives about three quarters of it
+  (0.115 of 0.153, 0.120 of 0.152): how many withdraw times how many are unheard. Who withdraws adds the rest.
+- **This does not make the sign usable.** It still fails its pass rule above, which was read on an earlier profile and
+  was not run again here.
+- The control runs of 7001-7030 enacted fewer bills (50% against 60%); those of 1-30 did not (52% in both). The
+  difference was not tested and is not read.
+
+Rows and output: `/data/polity-runs/failure-sign-control-2027-01-02/`, with checksums.
 
 ## What the prototype showed
 
