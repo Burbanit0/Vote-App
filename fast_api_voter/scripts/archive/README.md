@@ -28,6 +28,8 @@ What is here:
   against ADR-040's four leader rules, from their journals and snapshots; CPU only.
 - **`read_founding_against_the_gate.py`** (EXP-030): reads each forum turn's `found` against the co-founder count its prompt showed,
   from the EXP-028 runs' logged prompts; CPU only.
+- **`polity_random_rates.py`** (2027-01-02): how often and how far the model's leaders acted in its recorded runs, the figures of
+  `api/domain/polity/random_leaders.py` (first-comparison.md, the third arm). Reads `/data/polity-runs`, which is not in the repo.
 - **`run_rule_forum_founding.py`, `compare_rule_forum_arm.py`** (EXP-031): the scenario profile with the forum answered by a rule client
   (no model, no engine change), ten seeds in about a minute, and its comparison with the model arm and the rule twin.
 - **Four prompt builders and their tests, archived 2026-11-16** (`polity_archived_builders.py`,

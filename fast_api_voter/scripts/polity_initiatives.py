@@ -6,6 +6,7 @@ comparison with a rule run keeps what came before and after apart.
 
 Usage (from fast_api_voter/):  python scripts/polity_initiatives.py <run dir or events.jsonl> [--json]
 
+A "random" run (--random-leaders) has every setting of a model run and no model: its choices were drawn.
 A rule run has no agent, so its initiatives are "none possible", not zero. What the engine decides by rule is listed
 apart, for both sides: the bills it drafts (a government's, or a president's from the formula) and their outcomes,
 blocked bills, coalitions formed or not (each saying whether the leaders' talks or the rule gave it), partners leaving
@@ -205,9 +206,10 @@ def read_initiatives(path: Path) -> dict[str, Any]:
         raise ValueError(f"{path}: {len(journals)} events.jsonl found, pass one run")
     config = json.loads(journals[0].with_name("config.json").read_text(encoding="utf-8"))
     events, skipped = read_journal_tolerant(journals[0])
+    drawn = config["run"]["run_label"].startswith("compare-random-")  # the third arm: a model's settings, no model
     return {
         "journal": str(journals[0]),
-        "side": "model" if config["llm"]["enabled"] else "rule",
+        "side": "random" if drawn else "model" if config["llm"]["enabled"] else "rule",
         "comparison_setup": config["run"]["run_label"].startswith("compare-"),
         "last_tick": max((e["tick"] for e in events), default=None),
         "lines_skipped": skipped,
