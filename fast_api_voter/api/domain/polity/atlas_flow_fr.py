@@ -174,16 +174,23 @@ def summary(event: Event) -> str:
     return NAMES.get(kind, kind.replace("_", " ")) + (f" ({who})" if cid is not None else "")
 
 
+def _named(dimensions: Sequence[int], issues: Sequence[str]) -> str:
+    return listed([issues[d] if d < len(issues) else f"enjeu {d}" for d in dimensions], "et")
+
+
+def _budget_proposed(payload: Mapping[str, Any], issues: Sequence[str]) -> str:
+    by = "le gouvernement" if payload.get("agenda_setter") == "government" else "le président"
+    named = _named(payload.get("dimensions") or [], issues) or "aucune ligne déplacée"
+    return f"budget {payload.get('bill_id')} proposé par {by}{_NBSP}: {named}"
+
+
 def sentence(event: Event, issues: Sequence[str]) -> str:
     """summary(), with the bills' and budgets' sentences naming the issues (`issues`: their French names, by place)."""
     p, kind = event.get("payload") or {}, event["event_type"]
-    if kind in ("bill_proposed", "budget_proposed"):
-        named = listed([issues[d] if d < len(issues) else f"enjeu {d}" for d in p.get("dimensions") or []], "et")
     if kind == "bill_proposed":
-        return f"projet de loi {p['bill_id']} proposé par {_drafter(p)}{_NBSP}: {named}"
+        return f"projet de loi {p['bill_id']} proposé par {_drafter(p)}{_NBSP}: {_named(p['dimensions'], issues)}"
     if kind == "budget_proposed":
-        by = "le gouvernement" if p.get("agenda_setter") == "government" else "le président"
-        return f"budget {p.get('bill_id')} proposé par {by}{_NBSP}: {named or 'aucune ligne déplacée'}"
+        return _budget_proposed(p, issues)
     if kind == "bill_reviewed":
         return f"la chambre examine le projet de loi {p['bill_id']}{_NBSP}: {p['yes']} pour / {p['no']} contre"
     if kind == "bill_enacted":
