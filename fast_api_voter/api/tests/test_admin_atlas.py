@@ -100,6 +100,25 @@ def test_a_french_sentence_agrees_with_what_it_counts_and_names(kind: str, paylo
     assert re.search(re.escape(said) + r"(?!\w)", sentence), sentence
 
 
+@pytest.mark.parametrize("kind, payload, said", [
+    ("bill_proposed", {"bill_id": 1, "proposer": 7, "agenda_setter": "president", "dimensions": [0, 1]},
+     "projet de loi 1 proposé par le citoyen 7, président\u00a0: impôts et enjeu 1"),
+    ("bill_proposed", {"bill_id": 2, "proposer": 3, "agenda_setter": "government", "dimensions": [0]},
+     "projet de loi 2 proposé par le gouvernement, parti 3\u00a0: impôts"),
+    ("bill_reviewed", {"bill_id": 1, "yes": 6, "no": 4}, "la chambre examine le projet de loi 1\u00a0: 6 pour / 4 contre"),
+    ("bill_enacted", {"bill_id": 1}, "le projet de loi 1 devient loi"),
+    ("coalition_ruptured", {"bill_id": 1, "leavers": [2]}, "le parti 2 quitte le gouvernement sur le projet de loi 1"),
+    ("coalition_ruptured", {"bill_id": 1, "leavers": [2, 4]}, "les partis 2 et 4 quittent le gouvernement sur le projet de loi 1"),
+    ("petition_launched", {"target": 5, "signed_ratio": 0.25}, "pétition lancée contre le citoyen 5\u00a0: 25\u00a0% de signataires"),
+    ("budget_voted", {"bill_id": 3, "blocked": True, "yes_seats": 40, "no_seats": 60},
+     "budget 3 bloqué\u00a0: 40 pour / 60 contre"),
+    ("a_new_event", {}, "a new event (le citoyen 9)"),
+])
+def test_the_french_of_the_bills_the_ruptures_and_the_petitions(kind: str, payload: dict[str, Any], said: str) -> None:
+    event = {"event_type": kind, "citizen_id": 9, "payload": payload}
+    assert atlas_flow_fr.sentence(event, ["impôts"]) == said
+
+
 def test_the_fixture_run_is_read_whole_and_nothing_is_added() -> None:
     events = [json.loads(line) for line in (FIXTURE_RUN / "events.jsonl").read_text().splitlines()]
     run = flow_run(FIXTURE_RUN, _lanes())
