@@ -27,8 +27,11 @@ does not hold that share of a bad result against them.
   moved away from the voter (`policy_retrospection`, ADR-009) and the economy (`economic_voting`, ADR-034). Good results
   count in full. The record term (legitimacy, which approval itself feeds), the press and a scandal are not results and
   are not discounted.
-- **Where:** wherever the president is judged, so in their approval, in the presidential vote on them and on their
-  party's candidate. The legislative vote judges the governing parties and is left alone.
+- **Where:** wherever these results are judged against the president: their approval, the presidential vote on them and
+  on their party's candidate. The legislative vote judges the governing parties and is left alone.
+- **Protest and recall** judge distance from the president, not results, so the filter does not reach who signs a
+  petition, who mobilises, or how a confidence vote is cast. It acts on a recall only through approval: approval is
+  half of the support that moves legitimacy in the scenario profile, and legitimacy under the floor calls the vote.
 - **Who approves:** the citizens the last approval reading counted (`legitimacy.approval_weight` > 0, every tick in
   the scenario profile), noted on each as the president they approve of. Nobody has to be reset: another president's
   approvers are judged with full blame.

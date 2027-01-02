@@ -46,6 +46,18 @@ def test_only_an_approver_of_this_president_discounts_and_only_what_is_bad() -> 
     assert _utility(approver, -0.4, 0.0) == _utility(_citizen(3), -0.4, 0.0)
 
 
+def test_policy_moved_away_is_discounted_too_and_so_is_the_party_heirs_share() -> None:
+    vote = dataclasses.replace(_vote(0.5).vote, policy_retrospection=1.0, approval_party_carryover=0.5)
+    record = IncumbentRecord(PRESIDENT, party=0, record=0.0, policy=PolicyRecord(then=(0.5,), now=(0.9,)))
+    approver, other = _citizen(1, approved=PRESIDENT), _citizen(2)
+    president, heir = _citizen(PRESIDENT), _citizen(OTHER)  # both stand where the two voters do
+
+    assert candidate_utility(other, president, vote, record) == pytest.approx(-0.4)
+    assert candidate_utility(approver, president, vote, record) == pytest.approx(-0.2)
+    assert candidate_utility(other, heir, vote, record) == pytest.approx(-0.2)  # half is carried to the party's candidate
+    assert candidate_utility(approver, heir, vote, record) == pytest.approx(-0.1)
+
+
 def test_the_readings_keep_an_approver_longer_and_never_make_one() -> None:
     """The loop (approval sets the discount, the discount sets approval) stays bounded: a reading never counts fewer
     approvers than full blame or more than no bad results at all, and who has stopped approving stays stopped."""

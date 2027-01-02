@@ -11,10 +11,10 @@ re-elected more often, and does a president who keeps their pledge lose office l
 
 | # | choice made here | what else it could be |
 |---|---|---|
-| B1 | **240 seeds an arm**, so that a gain of 5 to 6 points of re-election is seen 4 times in 5 | 120, the largest block of the [table](realism-targets.md#what-they-can-show): half the time, and it sees 7 to 9 points |
+| B1 | **240 seeds an arm**, so that a gain of 5 to 6 points of re-election is seen 4 times in 5 | 120, the largest block of the [table](realism-targets.md#what-they-can-show): half the runs, and only a gain of 7 to 9 points is seen 4 times in 5 |
 | B2 | **Strengths 0.33 and 0.65** can be proposed; **1** is a ceiling that cannot | Other strengths |
 | B3 | **The weakest strength that passes** is proposed | The strongest that passes |
-| B4 | **"Faithful" against "follower"** is the profile's president, who never moves, against one who moves 0.05 a year toward the citizens' mean (`candidacy.president_step`, [ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md)) | The radar's scripted leaders (keep the pledge, move to the median): they run on the model engine, which this setting refuses |
+| B4 | **"Faithful" against "follower"** is the profile's president, who never moves, against one who moves 0.05 a year toward the citizens' mean (`candidacy.president_step`, [ADR-049](../../adr/ADR-049-re-election-of-a-sitting-president.md)) | The scripted leaders of [ADR-046's press test](../../adr/ADR-046-press-and-places-proposed.md#test-for-c-to-register-before-any-run) (keep the pledge, drift to the median): they answer in a model's place, on the model engine, which this setting refuses |
 | B5 | **Each strength is compared with the setting off**, on the same seeds. The [current rule](polity-state-2026-11.md#4-the-plan) is that runs are compared with each other, never with a control arm: your go grants the exception, as for the [budget](budget-test.md) | No comparison with off: only the targets read on each arm |
 
 ## Arms
@@ -42,6 +42,12 @@ table of [smallest visible changes](realism-targets.md#what-they-can-show) gives
 every run redrawn, 7 to 9 points at 120 seeds. The width shrinks with the square root of the seeds, so 240 gives about 5
 to 6 (computed from the table, not from new draws). 8 arms × 240 seeds is 1,920 runs, about 40 minutes on 4
 processes if the machine is otherwise idle (one 30-year development run took 4.4 s).
+
+**For lost office the table has no row.** From the recorded rows of the budget test's setting now on (seeds 4001-4200,
+no new run), a run loses about 1.5 presidents at the ballot, with a standard deviation between runs of 1.07. At 240
+seeds that gives a change of about **0.2 to 0.3 a run** seen 4 times in 5 (0.27 if the two arms' runs were unrelated,
+less as far as the same seed gives alike runs); 6 points of re-election would be about 0.2. So M2 is the blunter of the
+two, and "cannot tell" on it is a likely result.
 
 ## Readings and verdicts (fixed before the first run)
 
