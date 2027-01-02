@@ -43,6 +43,10 @@ RUN pip install --no-cache-dir --only-binary=:all: --require-hashes -r requireme
 COPY --chown=app:app fast_api_voter/ /app/
 COPY --chown=app:app --from=frontend /voter-app/build /app/frontend
 
+# The app needs no program that runs with another user's or group's rights (su,
+# mount, passwd...): take that right away. Last, so no later layer brings one back.
+RUN find / -xdev -perm /6000 -type f -exec chmod a-s {} +
+
 USER app
 
 ENV APP_ENV=production \
