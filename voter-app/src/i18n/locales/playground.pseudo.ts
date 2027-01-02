@@ -222,7 +222,7 @@ const pgPseudo: PlaygroundKeys = {
         barre:
           '⟦Áçtívéz~~~ lé~ séúíl~~ dé~ 5~ %~ :~ lés~~ Sóúvéráíñístés~~~~~ tómbéñt~~~ à~ zéró~~ síègé.~~~ Léúrs~~ 4,1~~ %~ dévíéññéñt~~~~ dés~~ vóíx~~ pérdúés,~~~ ét~ léúrs~~ síègés~~~ sóñt~~ rédístríbúés~~~~~ áúx~~ pártís~~~ déjà~~ répréséñtés.~~~~~⟧',
         desertion:
-          '⟦Ájóútéz~~~ lé~ vóté~~ strátégíqúé~~~~ :~ sáçháñt~~~ léúr~~ pártí~~ çóñdámñé~~~ pár~~ lé~ séúíl,~~~ çés~~ éléçtéúrs~~~~ sé~ répórtéñt~~~~ súr~~ lá~ Dróíté,~~~ qúí~~ pássé~~ dé~ 22~ %~ à~ 26~ %.~ Lé~ séúíl~~ ñ’á~~ pás~~ séúléméñt~~~~ éffáçé~~~ úñ~ pártí~~ —~ íl~ á~ fábríqúé~~~ úñé~~ májóríté~~~ áílléúrs.~~~~⟧',
+          '⟦Ájóútéz~~~ lé~ vóté~~ strátégíqúé~~~~ :~ sáçháñt~~~ léúr~~ pártí~~ çóñdámñé~~~ pár~~ lé~ séúíl,~~~ çés~~ éléçtéúrs~~~~ sé~ répórtéñt~~~~ súr~~ lá~ Dróíté,~~~ qúí~~ pássé~~ dé~ 22~ %~ à~ 26~ %.~ Lé~ séúíl~~ ñ’á~~ pás~~ séúléméñt~~~~ éffáçé~~~ úñ~ pártí~~ —~ íl~ éñ~ á~ réñfórçé~~~ úñ~ áútré.~~~⟧',
       },
     },
     structures: {

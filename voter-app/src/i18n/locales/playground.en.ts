@@ -196,7 +196,7 @@ const pgEn: PlaygroundKeys = {
         barre:
           'Switch the 5 % threshold on: the Sovereignists drop to zero seats. Their 4.1 % becomes wasted votes, and their seats are redistributed to the parties already represented.',
         desertion:
-          'Now add strategic voting: knowing the threshold dooms their party, those voters defect to the Right, which climbs from 22 % to 26 %. The threshold did not merely erase a party — it manufactured a majority elsewhere.',
+          'Now add strategic voting: knowing the threshold dooms their party, those voters defect to the Right, which climbs from 22 % to 26 %. The threshold did not merely erase a party — it strengthened another.',
       },
     },
     structures: {
