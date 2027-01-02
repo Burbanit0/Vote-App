@@ -353,12 +353,13 @@ const en: TranslationKeys = {
         '{{count}} method · {{voters}} voters · {{elections}} elections averaged, {{tried}} voters tried in each',
       sample_other:
         '{{count}} methods · {{voters}} voters · {{elections}} elections averaged, {{tried}} voters tried in each',
-      what: '<strong>The Gibbard-Satterthwaite theorem</strong> says that from three candidates on, any method without a lottery or a dictator can sometimes reward a lie. This chart shows, for <strong>each method</strong>, the share of tried voters for whom one was found, averaged over many drawn elections. Voters are drawn on the opinion map, following the ideology preset, and rank the candidates from nearest to farthest. Each changes their ballot alone: they swap two neighbouring candidates among their first four, or move one candidate to the very top or bottom. Other lies are not tried, so this is a <strong>low estimate</strong>.',
+      what: '<strong>The Gibbard-Satterthwaite theorem</strong> says that from three candidates on, any method without a lottery or a dictator can sometimes reward a lie. This chart shows, for <strong>each method</strong>, the share of tried voters for whom one was found, averaged over many drawn elections. Voters are drawn on the two-dimensional opinion map from the ideology preset alone (no composed electorate, no valence), and rank the candidates from nearest to farthest. Each changes their ballot alone: they swap two neighbouring candidates among their first four, or move one candidate to the very top or bottom. Other lies are not tried, so this is a <strong>low estimate</strong>.',
       howToRead:
-        'A bar is the average and the line around it its 95% interval. Group 1 has the lowest averages. These elections do not tell apart the methods of one group: their order inside it means nothing. Methods are compared election by election, so two lines can overlap and still sit in different groups. With hundreds of voters one ballot rarely changes a result, so most elections reward no lie at all; 0% means none of the elections drawn showed one, not that the method is safe.',
+        'A bar is the average and the line around it its 95% interval. Methods are compared election by election and split into groups: each method of a group differs from every method of the groups below it, group 1 having the lowest averages. Read no ranking inside a group. Two lines can overlap and still sit in different groups. With hundreds of voters one ballot rarely changes a result, so most elections reward no lie at all; 0% means none of the elections drawn showed one, not that the method is safe.',
       chartTitle: 'Share of voters for whom a lie pays, per method',
       chartSubtitle: '— average of {{elections}} elections',
-      noneApart: 'These elections do not tell any of these methods apart.',
+      noneApart:
+        'These elections do not split these methods into groups: read no ranking from the bars.',
       group: 'group {{n}}',
       axis: 'Manipulation rate (%)',
       table: 'Detail per method',

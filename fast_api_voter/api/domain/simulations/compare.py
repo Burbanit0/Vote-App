@@ -104,16 +104,23 @@ def _elections_for(num_candidates: int, num_voters: int, tested: int) -> int:
     return max(_MIN_ELECTIONS, min(_MAX_ELECTIONS, fits))
 
 
-def _groups(rates: Dict[str, list[float]]) -> Dict[str, int]:
-    """Groups the methods the elections do not tell apart; 1 has the lowest averages.
+def _t95(elections: int) -> float:
+    """Student's 95 % factor for that many elections (its series in 1/df; 2.73 for 2.78 at 5)."""
+    df = elections - 1
+    return 1.96 + 2.37 / df + 2.82 / df**2
 
-    Two methods differ when the mean of their election-by-election gap is over twice its
-    standard error. A new group starts only where every method below differs from every
-    method above, so two that do not differ always share one.
+
+def _groups(rates: Dict[str, list[float]]) -> Dict[str, int]:
+    """Splits the methods into groups the elections separate; 1 has the lowest averages.
+
+    Two methods differ when the mean of their election-by-election gap is beyond its 95 %
+    interval. A new group starts only where every method below differs from every method
+    above, so two that do not differ always share one. The converse does not hold: one group
+    may hold two methods that differ, linked by a third that differs from neither.
     """
     def differ(a: str, b: str) -> bool:
         gaps = [y - x for x, y in zip(rates[a], rates[b])]
-        return abs(fmean(gaps)) > 2 * stdev(gaps) / sqrt(len(gaps))
+        return abs(fmean(gaps)) > _t95(len(gaps)) * stdev(gaps) / sqrt(len(gaps))
 
     order = sorted(rates, key=lambda m: fmean(rates[m]))
     group, groups = 1, {}
@@ -179,7 +186,8 @@ def _manipulability_worker(params: Dict[str, Any]) -> Tuple[Dict[str, Any], int]
     if str(methods_arg).strip().lower() == "all":
         target_methods = _MANIPULABILITY_METHODS
     else:
-        target_methods = [m.strip() for m in str(methods_arg).split(",") if m.strip()]
+        # Once each: a method named twice would gather both runs' figures.
+        target_methods = list(dict.fromkeys(m.strip() for m in str(methods_arg).split(",") if m.strip()))
         if not target_methods:
             return {"error": "No valid methods specified"}, 400
 
@@ -236,7 +244,7 @@ def _manipulability_worker(params: Dict[str, Any]) -> Tuple[Dict[str, Any], int]
             "method": method,
             "manipulability_rate": round(fmean(r), 2),
             # Half-width of the 95 % interval around the average.
-            "margin": round(1.96 * stdev(r) / sqrt(len(r)), 2),
+            "margin": round(_t95(len(r)) * stdev(r) / sqrt(len(r)), 2),
             "group": groups[method],
             "num_elections_with_gain": sum(x > 0 for x in r),
             "average_gain": round(gains[method] / manipulators, 3) if manipulators else 0.0,

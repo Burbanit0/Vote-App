@@ -99,7 +99,13 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
   const { t } = useTranslation();
   const methodLabels = useMethodLabels();
 
-  const [data, setData] = useState<RatedResult[]>([]);
+  // Figures are shown only under the inputs they were computed from.
+  const inputs = JSON.stringify(baseParams);
+  const [run, setRun] = useState<{ inputs: string; results: RatedResult[] }>({
+    inputs,
+    results: [],
+  });
+  const data = run.inputs === inputs ? run.results : [];
   const [sample, setSample] = useState<Sample>({ num_voters: 0, num_elections: 0, num_trials: 0 });
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -107,6 +113,7 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
   const runAnalysis = useCallback(async () => {
     setLoading(true);
     setFailed(false);
+    setRun({ inputs, results: [] });
     try {
       const { data: resp, error: apiErr } = await apiClient.GET(
         '/api/v2/simulations/manipulability',
@@ -127,13 +134,16 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
       const { results, ...computedOn } = resp as Sample & { results: ManipResult[] };
       setSample(computedOn);
       // The server's order: by group, and inside a group an order that ranks nothing.
-      setData(results.filter((r): r is RatedResult => r.manipulability_rate !== null));
+      setRun({
+        inputs,
+        results: results.filter((r): r is RatedResult => r.manipulability_rate !== null),
+      });
     } catch {
       setFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [baseParams]);
+  }, [baseParams, inputs]);
 
   const chartData = data.map((d) => {
     const name = methodLabels[d.method] ?? d.method;

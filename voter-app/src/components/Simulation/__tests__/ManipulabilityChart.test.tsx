@@ -153,7 +153,7 @@ describe('ManipulabilityChart', () => {
   it('says so when the elections tell no method apart', async () => {
     await run([result('borda', 0, 1), result('irv', 60, 1)]);
     expect(screen.getByTestId('manip-none-apart')).toHaveTextContent(
-      'do not tell any of these methods apart'
+      'do not split these methods into groups'
     );
     expect(screen.getByTestId('manip-x-tick')).toHaveAttribute('data-domain', '0,62');
   });
@@ -170,6 +170,25 @@ describe('ManipulabilityChart', () => {
       { method: 'schulze', manipulability_rate: null, group: null },
     ]);
     expect(chart.getAttribute('data-labels')).toBe('Borda · group 1');
+  });
+
+  it('drops the figures once the map they were drawn on has changed', async () => {
+    apiClient.GET.mockResolvedValue({
+      data: {
+        num_voters: 450,
+        num_elections: 185,
+        num_trials: 10,
+        results: [result('borda', 1, 1)],
+      },
+      error: undefined,
+    });
+    const { rerender } = render(<ManipulabilityChart baseParams={BASE_PARAMS} />);
+    fireEvent.click(screen.getByRole('button', { name: /Analyse manipulability/ }));
+    await waitFor(() => expect(screen.getByTestId('bar-chart')).toBeInTheDocument());
+    rerender(<ManipulabilityChart baseParams={{ ...BASE_PARAMS }} />);
+    expect(screen.getByTestId('bar-chart')).toBeInTheDocument();
+    rerender(<ManipulabilityChart baseParams={{ ...BASE_PARAMS, candidate_x: [0, 0.5] }} />);
+    expect(screen.queryByTestId('bar-chart')).not.toBeInTheDocument();
   });
 
   it('surfaces a failed analysis', async () => {

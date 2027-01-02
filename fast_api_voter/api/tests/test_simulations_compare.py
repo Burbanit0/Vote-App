@@ -47,6 +47,12 @@ class TestManipulability:
         # The elections differ: the same one 20 times would give one value per method.
         assert any(len(set(v)) > 1 for v in rates.values())
 
+    def test_a_method_named_twice_is_counted_once(self, client):
+        r = client.get("/api/v2/simulations/manipulability",
+                       params={"num_voters": 60, "methods": "borda,borda", "seed": 1})
+        assert r.status_code == 200, r.text
+        assert [(m["method"], m["num_sampled"]) for m in r.json()["results"]] == [("borda", 200)]
+
     def test_an_unknown_method_comes_last_and_has_no_group(self, client):
         r = client.get("/api/v2/simulations/manipulability",
                        params={"num_voters": 60, "methods": "nope,plurality", "seed": 1})
@@ -145,6 +151,11 @@ def test_the_number_of_elections_falls_as_the_request_grows(size, elections):
     assert compare_module._elections_for(*size) == elections
 
 
+@pytest.mark.parametrize("elections,student", [(5, 2.776), (15, 2.145), (300, 1.968)])
+def test_the_interval_widens_when_the_elections_are_few(elections, student):
+    assert compare_module._t95(elections) == pytest.approx(student, abs=0.05)
+
+
 @pytest.mark.parametrize("rates,groups", [
     # Nothing ever differs.
     ({"a": [0] * 10, "b": [0] * 10}, {"a": 1, "b": 1}),
@@ -152,7 +163,7 @@ def test_the_number_of_elections_falls_as_the_request_grows(size, elections):
     ({"b": [5, 6] * 5, "a": [0] * 10}, {"a": 1, "b": 2}),
     # One lucky election does not separate them.
     ({"a": [0] * 10, "b": [30] + [0] * 9}, {"a": 1, "b": 1}),
-    # a and c differ, but neither differs from b: nothing is cut between them.
+    # c is above a in every election, but neither differs from b: nothing is cut between them.
     ({"a": [0] * 6, "b": [6, 0, 0, 6, 0, 0], "c": [3, 2, 2, 3, 2, 2]},
      {"a": 1, "b": 1, "c": 1}),
 ])

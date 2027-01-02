@@ -1128,7 +1128,8 @@ export interface paths {
          *     candidate_x and candidate_y place the candidates and set their number. num_voters is
          *     held to 50..500. The number of elections (`num_elections`, 5 to 300) falls as the request
          *     grows. Each result has the average, its 95 % half-width (`margin`), and a `group`:
-         *     methods in one group are not told apart by these elections.
+         *     every method of a group differs from every method of a lower one, and
+         *     no ranking is to be read inside a group.
          */
         get: operations["manipulability_api_v2_simulations_manipulability_get"];
         put?: never;
