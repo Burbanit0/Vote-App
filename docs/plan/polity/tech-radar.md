@@ -81,7 +81,7 @@ has already decided are worth revisiting later, plus a general-purpose slot for 
 | [TR-016](#tr-016) | 2026-12-29 | project | llama.cpp since the pinned build: what a bump would bring, and what it would cost | watch |
 | [TR-017](#tr-017) | 2026-12-29 | project | vLLM 0.36.0 cheapens batch-invariant mode, but not for AWQ (the 8B) | watch |
 | [TR-018](#tr-018) | 2026-12-29 | project | 0.4.0 includes large runs with a strong model: what that changes in TR-014 to TR-017, and the six probes again | worth a probe |
-| [TR-019](#tr-019) | 2027-01-02 | project | Muse Glimmer 1.5 (a dense 30B): passes the comprehension quiz, one answer under the 27B | worth a probe |
+| [TR-019](#tr-019) | 2027-01-02 | project | Muse Glimmer 1.5 (a dense 30B): passes the comprehension quiz, one answer under the 27B | worth a probe (probe done 2027-01-02; owner's decision open) |
 
 ## Log
 
@@ -435,3 +435,16 @@ TR-008 and TR-011 say how one model behaves: run them on the model chosen for th
 The 27B stays the model of the runs. The owner wants Glimmer tested further (2027-01-02).
 
 **Verdict:** `worth a probe`. Not `adopt candidate`: the quiz cannot show it better than the 27B, and no run was made.
+
+**Update 2027-01-02 (the decision bank, measured on polity).** The probe above is done. The rule was fixed before any scored GPU call, in `polity-runs/bench/glimmer15-bank/PREREGISTRATION.md`; the figures are from `REPORT.md`, `analysis.txt` and `probes/probes.tsv` next to it. Both models thought at `medium` effort, which is not the same level on the two, on llama.cpp b13186 (not ADR-052's setup).
+
+- **Candidacy: no difference shown, which is not "equal".** Glimmer answered 436 of 500 units correctly, the 27B 435. The mean difference per request is +0.2 points, 95% interval -7.9 to +8.3 (20 requests of 25 citizens). The rule needed an interval within 3 points each side to say "equal".
+- **How to read 87%.** Only 98 of the 500 citizens should declare, so answering no to all of them scores 80.4% (402 of 500).
+- **The two models err in opposite directions.** Glimmer under-declares (47 missed, 17 wrong yes), the 27B over-declares (14 missed, 51 wrong yes).
+- **A warning sign, not a measure.** On the reaction-to-a-scandal cases, Glimmer reversed the direction of its answer under two of the five ways of writing the same input (indented, and renumbered). The 27B kept it under all five. Each way has only 2 requests.
+- **Other counts.** The first-choice votes (40 of 40) and pressure decisions (24 of 24) were right for both. Glimmer gave one invalid answer in 45 representative responses, the 27B none.
+- **The thinking limit, why it is ignored.** In b13186 the Muse Glimmer chat handler (`common/parsers/muse-glimmer.cpp`) does not declare the tags that open and close the thinking block, and the server only counts a budget when it has the closing one. llama.cpp [`5e6424ef9`](https://github.com/ggml-org/llama.cpp/commit/5e6424ef9) (2026-12-21) rewrites that handler; the report says it sets the tags. Not built or tested here.
+- **The fix without a new build: four fields in each request.** `reasoning_budget_tokens`, `reasoning_budget_start_tag` (`" to=self<|message|>"`), `reasoning_budget_end_tags` (`["<|eom|>"]`) and `reasoning_budget_message` (`""`; without it the budget does nothing). Tried on single probes with budgets of 32 and 300 tokens (56 and 321 written), not at the runs' 6,144 and not in polity's client. The bank sent no budget.
+- **Limits.** One pass per case, 20 requests, one population and one prompt wording, temperature 0 where Glimmer's card recommends 1.0. No seed run and none of ADR-052's four tests.
+
+**Open, the owner's decision:** whether to pursue Glimmer as a second model. The 27B stays the model of the runs.
