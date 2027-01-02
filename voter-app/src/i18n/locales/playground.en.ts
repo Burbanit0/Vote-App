@@ -626,7 +626,7 @@ const pgEn: PlaygroundKeys = {
     blankLabNote:
       'To hand-compose a result and compare all four regimes → the Blank Vote sheet in the Lab.',
     svIntro:
-      'Share of voters who could get a result they like better by voting differently from what they really think, while the others change nothing (Gibbard–Satterthwaite). At most 15 voters are tried, one at a time. Methods that count rankings: every possible order up to 4 candidates, 100 orders drawn at random from 5. Methods that count scores: only “the top score to one candidate, zero to the others”. Not every way of gaining is tried, so among those voters this is a low estimate. For the whole electorate, the real share can be higher or lower. A lower figure means fewer cases were found here, not that the method is safe. Heavy compute — on demand, outside the real-time read-out.',
+      'Share of voters who could get a result they like better by voting differently from what they really think, while the others change nothing (Gibbard–Satterthwaite). At most 15 voters are tried, one at a time. Methods that count rankings: every possible order up to 4 candidates, 100 orders drawn at random from 5. Methods that count scores: only “the top score to one candidate, zero to the others”. Not every way of gaining is tried, so among those voters this is a low estimate. For the whole electorate, the real share can be higher or lower. Lower figures mean fewer cases found here, not that the method is safe. Heavy compute — on demand, outside the real-time read-out.',
     svComputing: 'Computing… (a few seconds)',
     youTitle: '◆ Should you vote by conviction?',
     youSubtitle: 'Drag the diamond on the map: each method is judged for you.',
