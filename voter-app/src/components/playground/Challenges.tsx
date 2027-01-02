@@ -64,7 +64,11 @@ const Challenges: React.FC = () => {
       return;
     }
     const edit = prev && prev !== next ? fieldEdit(prev, next) : null;
-    if (!edit) return;
+    if (!edit) {
+      // A removal is not a move: nothing it makes true is earned.
+      if (prev && next.length < prev.length) moved.current = false;
+      return;
+    }
     const names = useChallenges.getState().added;
     if (edit.kind === 'rename') {
       if (names.includes(edit.from)) useChallenges.setState({ added: [...names, edit.name] });

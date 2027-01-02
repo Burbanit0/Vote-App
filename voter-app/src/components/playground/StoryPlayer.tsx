@@ -102,6 +102,9 @@ const StoryPlayer: React.FC = () => {
     setPickerOpen(false);
     completed.current = false;
     track('story_started', { story: story.id });
+    // In the same render as the first beat: the challenges must not take the story's field for
+    // one the visitor loaded.
+    ctx.setStoryOpen(true);
     applyStep(story, 0);
   };
 

@@ -89,6 +89,26 @@ describe('Challenges', () => {
     expect(done('majority')).toBe('true');
   });
 
+  it('a removal just after a move earns nothing', () => {
+    const extra = { name: 'Dana', x: 0.9, y: -0.9 };
+    const page = setup([alice, bob, carol, extra]);
+    page.hand([alice, bob, cornered, extra]);
+    page.hand([alice, bob, cornered]);
+    settle();
+    expect(done('majority')).toBe('false');
+  });
+
+  it('is a named region that says what is done, and announces the sentence', () => {
+    const page = setup();
+    const card = screen.getByTestId('challenges');
+    expect(card).toHaveAttribute('aria-labelledby', 'challenges-title');
+    expect(screen.getByTestId('challenge-majority')).toHaveTextContent(/^To do:/);
+    page.hand([alice, bob, cornered]);
+    settle();
+    expect(screen.getByTestId('challenge-majority')).toHaveTextContent(/^Done:/);
+    expect(note('majority', 'met')).toHaveAttribute('role', 'status');
+  });
+
   it('does not tick for a zone only crossed', () => {
     const page = setup();
     page.hand([alice, bob, cornered]);
