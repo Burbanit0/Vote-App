@@ -439,18 +439,22 @@ const budgetTitle=()=>tick?L10N.budgetTitle(tick/R.tpy|0):L10N.budgetStart;
 /* `proposer` is the president's citizen number, or the government's party number */
 const draftedBy=d=>`<p>${d.agenda_setter==='government'?L10N.draftedByGovernment(d.proposer):L10N.draftedByPresident(L10N.citizen(d.proposer))}</p>`;
 function budgetCard(){const B=run.budgets[tick];if(!B)return'';const{draft:d,vote:v,books:now,before,end}=B;let body='';
- if(d){/* a third digit where two would read as no move */
-  const lines=d.dimensions.map((k,i)=>{const a=d.status_quo[i],z=d.proposal[i],n=two(a)===two(z)?3:2;return L10N.budgetLine(cap(I[k][0]),L10N.fromTo(num(a,n),num(z,n),z>a?I[k][2]:I[k][1]))});
-  body+=draftedBy(d)+(lines.length?`<p>${budgetStands(v)?L10N.changes:L10N.wouldChange}<br>${lines.join('<br>')}</p>${unrec(L10N.whyLines)}`:`<p>${L10N.noMoves}</p>`)+(d.unmet?`<p>${L10N.unmet(num(d.unmet*100,1))}</p>`:'')}
+ /* the run's closing quarter opens a year that is never run, and a bankrupt one has none: their books alone */
+ const over=!!end||(!v&&tick>0&&tick===lastTick);
+ if(d){/* as many digits as it takes for a small move not to read as none */
+  const lines=d.dimensions.map((k,i)=>{const a=d.status_quo[i],z=d.proposal[i];let n=2;while(n<6&&num(a,n)===num(z,n))n++;return L10N.budgetLine(cap(I[k][0]),L10N.fromTo(num(a,n),num(z,n),z>a?I[k][2]:I[k][1]))});
+  body+=draftedBy(d)+(lines.length?`<p>${budgetStands(v)?L10N.changes:L10N.wouldChange}<br>${lines.join('<br>')}</p>${unrec(L10N.whyLines)}`:`<p>${L10N.noMoves}</p>`)+(d.unmet?`<p>${(budgetStands(v)?L10N.unmet:L10N.wouldUnmet)(num(d.unmet*100,1))}</p>`:'')}
  if(v){const seats=v.seats,why=v.why?.parties;
   body+=`${budgetStands(v)?'':`<p>${L10N.carried}</p>`}<p>${L10N.ballotLine(false,v.yes_seats,v.no_seats,Math.floor(sum(seats)*R.majority))}</p><p class="m">${why?why.map(([p,quo,next,reason])=>L10N.budgetWhy(p,seats[p]||0,reason,R3(quo),R3(next))).join('<br>'):seats.map((n,p)=>n?L10N.partyLine(p,n,v.yes_parties.includes(p),(v.conceded||[]).includes(p)):'').filter(Boolean).join('<br>')+`<br>${L10N.whyParty}`}</p>`}
- else if(tick)body+=`<p>${L10N.carried}</p>`;
- body+=`<p class="m">${tick?L10N.moneyOf((tick/R.tpy|0)-1):L10N.moneyStart}<br>${now.map((x,i)=>`${i===3&&x<0?L10N.savings:L10N.money[i]} ${pc(Math.abs(x))}${before&&pc(before[i])!==pc(x)?` (${L10N.was(pc(before[i]))})`:''}`).join('<br>')}</p>`;
- if(end)body+=`<p>${L10N.bankrupt(pc(end.debt),pc(end.ceiling))}</p>`;
- return card(end||v&&!budgetStands(v)?'var(--red)':v?'var(--green)':'var(--mute)',budgetTitle(),v?budgetOutcome(v):tick?L10N.noBudget:L10N.balanced,body)}
-/* a citizen's recorded part in it: they drafted it, or as president blocked it */
+ else if(tick&&!over)body+=`<p>${L10N.carried}</p>`;
+ body+=`<p class="m">${tick?L10N.moneyOf((tick/R.tpy|0)-1):L10N.moneyStart}<br>${now.map((x,i)=>{const name=y=>i===3&&y<0?L10N.savings:L10N.money[i],b=before?.[i],said=pc(Math.abs(x)),turned=before&&name(b)!==name(x);
+  return`${name(x)} ${said}${before&&(turned||pc(Math.abs(b))!==said)?` (${L10N.was(`${turned?`${name(b).toLowerCase()} `:''}${pc(Math.abs(b))}`)})`:''}`}).join('<br>')}</p>`;
+ if(B.left)body+=`<p>${L10N.leftOver(L10N.parties(B.left,and(B.left)),B.left.length)}</p>`;
+ if(end)body+=`<p>${L10N.bankrupt(pc(end.ceiling))}</p>`;
+ return card(end||v&&!budgetStands(v)?'var(--red)':v?'var(--green)':'var(--mute)',over?L10N.budgetEnd:budgetTitle(),v?budgetOutcome(v):end?L10N.bankruptcy:over?L10N.runEnds:tick?L10N.noBudget:L10N.balanced,body)}
+/* a citizen's recorded part in it: they drafted it, or as president blocked it, carried or not */
 function ownBudget(c){const B=run.budgets[tick],d=B?.draft;if(d?.agenda_setter==='president'&&d.proposer===cit)return card('var(--petrol)',budgetTitle(),L10N.draftedIt,`${draftedBy(d)}${B.vote?`<p>${budgetOutcome(B.vote)}</p>`:''}`);
- return c.self&&B?.vote?.blocked?card('var(--red)',budgetTitle(),L10N.blockedIt,''):''}
+ const v=B?.vote;return c.self&&(v?.blocked||v?.overridden)?card('var(--red)',budgetTitle(),v.blocked?L10N.blockedIt:L10N.overriddenIt,''):''}
 function ballots(votes){const n={};for(const v of votes)n[v]=(n[v]||0)+1;return Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([c,k])=>`${c<0?L10N.blank:L10N.number(c)} ${k}`).join(', ')}
 /* what journal.reasons recorded (ADR-058): columns are by citizen, groups are lists of citizens */
 const R3=x=>num(x,3),said=(column,i)=>column?.[i]!==null&&column?.[i]!==undefined,groupOf=(groups,i)=>Object.keys(groups||{}).find(k=>groups[k].includes(i)),candidate=c=>c<0?L10N.blank:L10N.number(c);

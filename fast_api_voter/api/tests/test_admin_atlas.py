@@ -166,6 +166,8 @@ def test_the_budget_reaches_the_page_by_quarter_as_it_was_written(tmp_path: Path
         _event(1, "budget_status", None, **opening),
         _event(1, "budget_proposed", 0, **draft),
         _event(1, "budget_voted", None, **vote),
+        _event(1, "coalition_ruptured", None, bill_id=1, leavers=[1]),
+        _event(1, "coalition_ruptured", None, bill_id=2, leavers=[0]),  # over a bill, not the budget
         _event(2, "budget_status", None, **later),
         _event(2, "society_ended", None, **end),
     ]), _lanes())
@@ -173,7 +175,7 @@ def test_the_budget_reaches_the_page_by_quarter_as_it_was_written(tmp_path: Path
     books, last = [1.0, 1.0, 0.0, 0.0], [1.1, 0.9, 0.1, 6.0]
     assert run["budgets"] == {
         0: {"books": books, "before": None},
-        1: {"books": books, "before": books, "draft": draft, "vote": {**vote, "seats": [60, 40]}},
+        1: {"books": books, "before": books, "draft": draft, "vote": {**vote, "seats": [60, 40]}, "left": [1]},
         2: {"books": last, "before": books, "end": end},
     }
     (tmp_path / "without").mkdir()

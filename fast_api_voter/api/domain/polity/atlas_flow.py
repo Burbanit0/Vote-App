@@ -662,7 +662,7 @@ def _reasons(events: Sequence[Event]) -> dict[str, dict[int, Any]]:
 
 def _budgets(events: Sequence[Event]) -> dict[int, dict[str, Any]]:
     """By tick, what the journal holds of the budget (ADR-053): the books closed and those before them, the draft, the
-    assembly's vote with its seats by party, and the ending it caused. Payloads as written; empty without a budget."""
+    assembly's vote with its seats by party, the parties it drove out, and the ending it caused. Payloads as written; empty without a budget."""
     out: dict[int, dict[str, Any]] = {}
     seats: list[int] = []
     books: list[float] | None = None
@@ -677,6 +677,8 @@ def _budgets(events: Sequence[Event]) -> dict[int, dict[str, Any]]:
             out[tick]["draft"] = p  # a year's books are closed before its budget is drafted
         elif kind == "budget_voted":
             out[tick]["vote"] = {**p, "seats": seats}
+        elif kind == "coalition_ruptured" and p["bill_id"] == out.get(tick, {}).get("draft", {}).get("bill_id"):
+            out[tick]["left"] = p["leavers"]  # a budget can break the government as a bill does
         elif kind == "society_ended" and tick in out:
             out[tick]["end"] = p
     return out
