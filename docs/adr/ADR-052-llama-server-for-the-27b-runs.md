@@ -115,7 +115,8 @@ client is the vLLM one; `vllm_version` is empty.
 **After a run**, before its figures are used: `"llm_fallback": 1` appears in no line of `events.jsonl`, every call of kind
 `decision` in `llm_calls.jsonl` has `finish_reason` `stop` (the `budget_probe` calls ask for one token and end with
 `length`), and the server log has no `truncated = 1`, no "non-consecutive token position" and
-no "empty grammar stack".
+no "empty grammar stack". And `python scripts/check_observations.py repeats <output folder>` (from `fast_api_voter/`) exits
+0: no answer repeats one character many times (a cache fault, llama.cpp [#34963](https://github.com/ggml-org/llama.cpp/pull/34963); read a hit).
 
 **Back to vLLM**: start the vLLM server as before, give the run that server's `--model` and `--base-url` (port 8000), and
 leave `POLITY_LLM_STRUCTURED_OUTPUT` unset. The commands above do not work against vLLM as they are: they name the

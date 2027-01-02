@@ -16,6 +16,7 @@ Usage (from fast_api_voter/):
     python scripts/check_observations.py recalls ~/Documents/Dev/polity-runs/phase11                # OBS-047
     python scripts/check_observations.py amendments both-off=~/Documents/Dev/polity-runs/phase13/runs  # OBS-048
     python scripts/check_observations.py president <run_dir>                        # OBS-049, 056, 057
+    python scripts/check_observations.py repeats <output folder>...               # ADR-052, after a run
 
 <run_dir> is the directory holding events.jsonl (and llm_calls.jsonl, for calls logged
 since S0.5). A run still in progress can be read; a torn final line is skipped.
@@ -60,6 +61,47 @@ def _jsonl(path: Path) -> Iterator[dict[str, Any]]:
 
 def _run_dirs(roots: list[Path]) -> list[Path]:
     return sorted({journal.parent for root in roots for journal in root.rglob("events.jsonl")})
+
+
+# ── repeats: one character many times, the sign of a corrupted cache (ADR-052, after a run) ──
+
+# llama.cpp #34963 reproduces its fault as 12 slash tokens in a row; blanks get a higher bound,
+# indented JSON and lists hold long runs of spaces. A repeated word or cycle is not seen.
+_REPEAT = re.compile(r"(\S)\1{11,}|(\s)\2{199,}")
+
+
+def longest_repeat(text: str) -> tuple[str, int] | None:
+    """(character, length) of the longest run of one character at or over the bound."""
+    run = max((match.group(0) for match in _REPEAT.finditer(text)), key=len, default="")
+    return (run[0], len(run)) if run else None
+
+
+def repeats(roots: list[Path]) -> int:
+    """0: every log read, no repeat. 1: a repeat. 2: no repeat, but something could not be checked: a root with no
+    log, a run with no call log, a log with no raw answer."""
+    logs = sorted({log for root in roots for log in ([root] if root.is_file() else root.rglob("llm_calls.jsonl"))})
+    calls = answers = found = 0
+    silent = [root for root in roots if not root.is_file() and not any(root.rglob("llm_calls.jsonl"))]
+    silent += [run / "llm_calls.jsonl" for run in _run_dirs(roots) if not (run / "llm_calls.jsonl").exists()]
+    for log in logs:
+        before = answers
+        for call in _jsonl(log):
+            calls += 1
+            texts = {key: call[key] for key in ("content", "reasoning") if call.get(key)}
+            answers += bool(texts)
+            for field, text in texts.items():
+                if run := longest_repeat(str(text)):
+                    found += 1
+                    print(
+                        f"{log}: call {call.get('call_id')} ({call.get('decision_type')}, tick {call.get('tick')}), "
+                        f"{field}: {run[0]!r} x {run[1]}"
+                    )
+        if answers == before:
+            silent.append(log)
+    for log in silent:
+        print(f"no raw answer, not checked: {log}")
+    print(f"{len(logs)} logs, {calls} calls, {answers} with an answer or reasoning, {found} repeats of one character")
+    return 1 if found else 2 if silent or not logs else 0
 
 
 # ── elections: OBS-001, OBS-002, OBS-011, OBS-013 ─────────────────────────
@@ -630,6 +672,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("recalls").add_argument("roots", nargs="+", type=Path)
     sub.add_parser("amendments").add_argument("arms", nargs="+", help="label=root[,root...]: the runs of one arm")
     sub.add_parser("president").add_argument("run_dir", type=Path)
+    sub.add_parser("repeats").add_argument("roots", nargs="+", type=Path)
     kernel_run = sub.add_parser("_kernel-run")
     kernel_run.add_argument("seed", type=int)
     kernel_run.add_argument("population", type=int)
@@ -658,6 +701,8 @@ def main(argv: list[str] | None = None) -> int:
         amendments(args.arms)
     elif args.command == "president":
         president(args.run_dir)
+    elif args.command == "repeats":
+        return repeats(args.roots)
     else:
         print(json.dumps(_kernel_run(args.seed, args.population, args.engine)))
     return 0
