@@ -406,9 +406,9 @@ const LNH_APRES: PlaygroundState['electorate'] = {
 // ── Parliament stories (mode: 'parliament') ──────────────────────────────────
 // Seats are allocated by the BACKEND (/api/v2/election/assembly), so unlike the
 // leader stories these beats can't be locked by a client-side winner assertion.
-// They were written against real runs of that worker on this exact field/seed;
-// the figures quoted in each beat are recorded in the comments below so a future
-// engine change that invalidates them is at least visible in review.
+// They were written against real runs of that worker on this exact field/seed and on
+// these voters (the client's, sent with the request); the figures quoted in each beat
+// are checked by test_story_parliament_figures.py and recorded in the comments below.
 const PARL = [
   { name: 'Gauche', x: -0.55, y: -0.2 },
   { name: 'Verts', x: -0.35, y: 0.45 },
@@ -416,8 +416,8 @@ const PARL = [
   { name: 'Droite', x: 0.5, y: 0.15 },
   { name: 'Souverainistes', x: 0.85, y: 0.75 },
 ];
-// Vote shares on this seed: Gauche .205 · Verts .194 · Centre .353 · Droite .214
-// · Souverainistes .034 (the one party the 5 % threshold bites).
+// Vote shares on this seed: Gauche .203 · Verts .185 · Centre .355 · Droite .216
+// · Souverainistes .041 (the one party the 5 % threshold bites).
 const PARL_ELECTORATE = { num_voters: 1000, seed: 17, ideology: 'random' };
 
 // setPlayground merges shallowly, so an `assembly` patch must be a full object.
@@ -789,9 +789,9 @@ export const STORIES: Story[] = [
   },
 
   // ── Parliament 1 — the threshold ───────────────────────────────────────────
-  // thr 0 %: Souverainistes 3 seats, Gallagher .008 · thr 5 %: 0 seats, 3.4 % of
-  // votes wasted, Gallagher .028 · + desertion: their voters leave for Droite
-  // (.214 → .246), wasted back to 0.
+  // thr 0 %: Souverainistes 4 seats, Gallagher .006 · thr 5 %: 0 seats, 4.1 % of
+  // votes wasted, Gallagher .033 · + desertion: their voters leave for Droite
+  // (.216 → .255), wasted back to 0.
   {
     id: 'seuil',
     titleKey: 'stories.seuil.title',
@@ -821,9 +821,9 @@ export const STORIES: Story[] = [
   },
 
   // ── Parliament 2 — one vote, three parliaments ─────────────────────────────
-  // PR: Gallagher .028, 3.4 % wasted · FPTP: Centre 35 % of votes → 44 % of
-  // seats, Verts 19 % → 9 %, 30.5 % wasted, Gallagher .102 · MMP: top-up seats
-  // restore proportionality (Gallagher .028) while keeping local members.
+  // PR: Gallagher .033, 4.1 % wasted · FPTP: Centre 36 % of votes → 42 % of
+  // seats, Verts 18.5 % → 8 %, 30.0 % wasted, Gallagher .101 · MMP: top-up seats
+  // restore proportionality (Gallagher .033) while keeping local members.
   {
     id: 'structures',
     titleKey: 'stories.structures.title',
@@ -853,8 +853,8 @@ export const STORIES: Story[] = [
   },
 
   // ── Parliament 3 — the divisor ─────────────────────────────────────────────
-  // 21 seats, no threshold. D'Hondt: Centre 8 / Souverainistes 0 (Gallagher .037)
-  // · Sainte-Laguë: Centre 7 / Souverainistes 1 (Gallagher .026).
+  // 21 seats, no threshold. D'Hondt: Centre 8 / Souverainistes 0 (Gallagher .039)
+  // · Sainte-Laguë: Centre 7 / Souverainistes 1 (Gallagher .024).
   {
     id: 'diviseur',
     titleKey: 'stories.diviseur.title',

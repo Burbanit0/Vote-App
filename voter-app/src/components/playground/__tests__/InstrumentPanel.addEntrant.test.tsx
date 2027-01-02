@@ -109,3 +109,26 @@ describe('InstrumentPanel — double-click on the map adds an entrant', () => {
     expect(candidates()).toHaveLength(MAX_CANDIDATES);
   });
 });
+
+describe('InstrumentPanel — the assembly map on one axis', () => {
+  it.each([
+    [1, 0],
+    [2, 0.32], // one arrow step of 0.02
+  ])('in %i-D a nudged party is left at y = %d', (dims, y) => {
+    useElectionStore.setState({
+      config: { ...DEFAULT_CONFIG, candidates: [{ name: 'A', x: 0, y: 0.3 }] },
+      playground: {
+        ...DEFAULT_PLAYGROUND,
+        mode: 'parliament',
+        space: { ...DEFAULT_PLAYGROUND.space, dims: dims as 1 | 2 },
+      },
+    });
+    render(
+      <PlaygroundProvider>
+        <InstrumentPanel />
+      </PlaygroundProvider>
+    );
+    fireEvent.keyDown(screen.getByTestId('party-0'), { key: 'ArrowUp' });
+    expect(candidates()[0].y).toBeCloseTo(y);
+  });
+});
