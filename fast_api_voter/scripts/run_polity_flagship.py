@@ -463,7 +463,7 @@ def run_flagship(
         "run_id": run_id,
         "engine": engine,
         "provider": effective_provider,
-        "model": config.llm.model if engine == "llm" else None,
+        "model": config.llm.model if engine == "llm" and not random_leaders else None,
         "duration_years": years,
         "population_size": population,
         "sortition_seats": seats,

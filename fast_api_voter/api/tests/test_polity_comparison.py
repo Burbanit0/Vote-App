@@ -19,7 +19,8 @@ import polity_compare_read  # noqa: E402
 import run_polity_flagship  # noqa: E402
 from polity_initiatives import read_initiatives  # noqa: E402
 
-from api.domain.polity.config import PolityConfig, validate_config  # noqa: E402
+from api.domain.polity import random_leaders  # noqa: E402
+from api.domain.polity.config import ARTICLES, PolityConfig, validate_config  # noqa: E402
 from api.domain.polity.profiles import flagship_config  # noqa: E402
 from api.domain.polity.run_polity_simulation import run_simulation  # noqa: E402
 
@@ -174,6 +175,30 @@ def test_the_random_leaders_have_every_setting_of_the_model_side() -> None:
 def test_random_leaders_are_refused_outside_a_comparison_s_model_side(flags: list[str]) -> None:
     with pytest.raises(SystemExit):
         run_polity_flagship.main(["--profile", "scenario", "--random-leaders", *flags])
+
+
+def test_a_random_leader_is_never_asked_for_what_the_kernel_refuses(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(random_leaders, "PARTY_MOVE", 1.0)
+    roll = "- party 0 (40% of citizens): x\n- party 1 (60% of citizens): y"
+    stand = "{} of the 100 citizens stand nearer to your positions than to their own party's platform, you included; founding a party needs 10."
+
+    def moves(own: str, backing: int) -> set[tuple[str, int]]:
+        drawn = (random_leaders._party_move(np.random.default_rng(i), f"a member of {own}.", f"{roll}\n{stand.format(backing)}")
+                 for i in range(200))
+        return {(m["party_move"], m["party_id"]) for m in drawn}
+
+    assert moves("party 0", 9) == {("join", 1), ("leave", -1)}
+    assert moves("no party", 10) == {("join", 0), ("join", 1), ("found", -1)}
+    shown = "".join(f"- {path}: {json.dumps(1 if 'term_limit' in path else 0.05)} (amending it\n" for path in ARTICLES)
+    drawn = [random_leaders._amendment(np.random.default_rng(i), shown, regime=True) for i in range(500)]
+    assert {a["article"] for a in drawn} == set(ARTICLES)
+    assert all(ARTICLES[a["article"]].allows(a["value"]) for a in drawn)
+    assert not [a for a in drawn if a["value"] in (None, 0.05) or (a["article"].endswith("term_limit") and a["value"] == 1)]
+    with pytest.raises(ValueError, match="--stakeholders"):
+        flagship_config(
+            engine="llm", years=30, population=100, seats=15, seed=42, output_dir=Path("x"), max_batch_replays=2,
+            provider=None, workers=1, profile="scenario", compare=True, random_leaders=True, stakeholders=5,
+        )
 
 
 def _arm(tmp_path: Path, name: str, seed: int, *flags: str) -> Path:

@@ -162,7 +162,8 @@ def spread(runs: Sequence[Run], num: str, den: str) -> float:
 
 
 def print_chance(rule: list[Run], random: list[Run]) -> None:
-    """The third arm beside the rule runs: what free leaders do to a society whatever they choose. No verdict."""
+    """The third arm beside the rule runs: what the model side's settings do to a society when its choices are drawn at
+    random (free leaders, forum, journalist; and no budget). No verdict."""
     print("\nrandom leaders against the rule, not read by a verdict: random | rule | gap")
     everyone = np.arange(len(rule))[None, :]
     for name, num, den, _, percent in READINGS:
@@ -194,7 +195,7 @@ def print_readings(rule: list[Run], ai: list[Run], same: list[Run], base_name: s
         low, high = (float(v) for v in np.nanpercentile(figure(rule, picks, num, den) - base, [2.5, 97.5]))
         said = "nothing to read" if np.isnan(model - paired) else verdict(model - base, model - paired, low, high, margin)
         if said in ("higher", "lower") and spread(ai, num, den) > 2 * spread(rule, num, den):
-            said += ", a lead only: the model runs spread more than twice as much as the rule runs"
+            said += f", a lead only: the model runs spread more than twice as much as the {base_name} runs"
         print(f"{line(name, percent, [model, base, paired, model - base, low, high])} | {said}")
 
 

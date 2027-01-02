@@ -225,7 +225,9 @@ been made, and no AI run is planned by it.** Asked for the same day: "leaders wh
 acts, as often as the AI does".
 
 **Why.** The two sides of the plan differ in two things at once: leaders act freely at all, and an AI chooses what they
-do. A third side has the first without the second.
+do. A third side has the first without the second. It is a control arm: the
+[state page](polity-state-2026-11.md) rules those out for testing a mechanism, so approving it is an exception, made for
+this question.
 
 **What it is.** The AI side's settings exactly, with the model replaced by a draw
 ([`random_leaders.py`](../../../fast_api_voter/api/domain/polity/random_leaders.py), `--random-leaders`). The engine is
@@ -277,7 +279,8 @@ result.
 200 random societies, seeds 3001 to 3200 like the rule side, on the same commit as the other two.
 
 - **Random against rule, before any GPU time:** the eight readings side by side, described, with no verdict. It says how
-  far a society moves when leaders act at all, whatever they choose.
+  far a society moves on the AI side's settings with nothing chosen: leaders acting at all, with the forum, the
+  journalist and, at version 23, no budget. It does not separate them.
 - **The AI against random:** the same eight readings, by the same method (10,000 groups of n drawn from the 200 random
   runs), the same margins, the same three verdicts and the same "lead only" rule. The script prints the smallest gap
   each size can show before the go.
@@ -316,9 +319,9 @@ python scripts/polity_compare_read.py "$O/rule" "$O/ai" --ai-runs 5 --random "$O
 - **One commit, and so the profile version.** The three sides must be made on one commit, and this arm's code is newer
   than version 22. Approving it means the commit is not at version 22, so the budget question above must be answered
   first (turning it off on the rule side under `--compare` is one line).
-- **Seen before these rules were written:** random societies on seeds 1 to 4 and 42 (30 years) and a few of 8 years in
-  the tests. Looked at: how often they acted, how many bills passed (48 of 190 on seeds 1 to 4), failed turns and that
-  a run repeats. Nothing of the 200.
+- **Seen before these rules were written:** random societies on seeds 1 to 10 and 42 (30 years) and a few of 8 years in
+  the tests. Looked at: how often they acted, how many bills passed (123 of 478 on seeds 1 to 10), refused acts (none),
+  failed turns and that a run repeats. Nothing of the 200.
 
 **Yours to decide:** approve the arm or not; the two choices above; whether the rates, measured on runs with other
 settings, are close enough; and the commit and budget question.

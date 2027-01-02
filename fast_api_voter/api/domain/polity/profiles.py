@@ -181,8 +181,11 @@ def flagship_config(
     )
     if reasons:  # ADR-058: no profile turns it on
         config = dataclasses.replace(config, journal=dataclasses.replace(config.journal, reasons=True))
-    if random_leaders and not (compare and engine == "llm"):
-        raise ValueError("--random-leaders is a comparison's third arm, on the model side's settings: it needs --compare --engine llm")
+    if random_leaders and (not (compare and engine == "llm") or stakeholders):
+        raise ValueError(
+            "--random-leaders is a comparison's third arm, on the model side's settings: it needs --compare --engine llm, "
+            "and has no draw for a stakeholder's turn (--stakeholders)"
+        )
     config = comparison_config(config) if compare else config
     if random_leaders:  # first-comparison.md: the same settings, the choices drawn at random (random_leaders.py)
         config = dataclasses.replace(config, run=dataclasses.replace(config.run, run_label=f"compare-random-{years}y-p{population}"))

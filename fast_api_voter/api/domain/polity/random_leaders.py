@@ -3,6 +3,8 @@ make is drawn at random among the legal ones, about as often as the model made o
 (`run_polity_flagship.py --compare --engine llm --random-leaders`); the engine is handed this in place of a model and is
 not changed, and no server or GPU is used.
 
+A legal act is one the kernel would not refuse: what the briefing shows to be impossible is not drawn.
+
 How often, and how far a position moves, are the model's, pooled over its recorded 27B runs (measured by
 scripts/archive/polity_random_rates.py: GPU-4's eight 8-year runs and the 30-year runs of GPU-7, 7c and 8). Which
 issue, direction, article, value, audience, story or party is drawn evenly. The words are left empty: the engine never
@@ -18,7 +20,6 @@ from typing import Any
 import numpy as np
 
 from api.domain.polity.agents import ISSUES
-from api.domain.polity.amendments import value_text
 from api.domain.polity.config import ARTICLES
 
 PRESIDENT_MOVES = (100, 24, 89, 310)
@@ -70,7 +71,8 @@ class RandomLeaders:
         if title == "AmendmentBallot":
             return json.dumps(_words(fields) | {"vote": "yes" if rng.random() < CHAMBER_YES else "no"})
         if title == "ForumTurn":
-            return json.dumps(_words(fields) | {"shift_issue": -1, "shift_direction": "none"} | _party_move(rng, user_prompt))
+            move = _party_move(rng, system_prompt, user_prompt)
+            return json.dumps(_words(fields) | {"shift_issue": -1, "shift_direction": "none"} | move)
         if title == "NewsTurn":
             stories = len(re.findall(r"^\d+\. tick ", user_prompt, re.MULTILINE))
             return json.dumps({"story_id": int(rng.integers(stories)) + 1, "headline": "-"})
@@ -114,32 +116,47 @@ def _leader_turn(rng: np.random.Generator, prompt: str, fields: Mapping[str, Any
     if "campaign" in fields:
         answer["campaign"] = {"issue": int(rng.integers(len(ISSUES))), "audience": ["base", "undecided"][int(rng.integers(2))]}
     if "amendment" in fields:
-        answer["amendment"] = _amendment(rng, prompt) if rng.random() < AMENDMENT else None
+        answer["amendment"] = _amendment(rng, prompt, regime="extra_legal" in fields) if rng.random() < AMENDMENT else None
     if "extra_legal" in fields:
         refuses = "refusing to leave can be used now" in prompt and rng.random() < REFUSAL
         answer["extra_legal"] = "refuse_to_leave" if refuses else "none"
     return answer
 
 
-def _amendment(rng: np.random.Generator, prompt: str) -> Answer:
+def _amendment(rng: np.random.Generator, prompt: str, *, regime: bool) -> Answer:
     """One article, and a value it allows other than the one in force (as the briefing shows it)."""
     article = ARTICLES[sorted(ARTICLES)[int(rng.integers(len(ARTICLES)))]]
     shown = re.search(rf"^- {re.escape(article.path)}: (.+?) \(amending", prompt, re.MULTILINE)
-    value: Any
+    assert shown is not None  # the briefing of a president who may amend shows every article
+    present = json.loads(shown[1])
+    value: Any = present
     if article.choices:
-        choices = [choice for choice in article.choices if shown is None or value_text(choice) != shown[1]]
+        # with the refusal to leave in force the config refuses "no term limit": the act needs a last term
+        choices = [c for c in article.choices if c != present and not (regime and c is None)]
         value = choices[int(rng.integers(len(choices)))]
-    elif article.integer:
-        value = int(rng.integers(int(article.low), int(article.high) + 1))
-    else:
-        value = round(float(rng.uniform(article.low, article.high)), 2)
+    while value == present:
+        value = (
+            int(rng.integers(int(article.low), int(article.high) + 1)) if article.integer
+            else round(float(rng.uniform(article.low, article.high)), 2)
+        )
     return {"article": article.path, "value": value, "reason": ""}
 
 
-def _party_move(rng: np.random.Generator, prompt: str) -> Answer:
+def _party_move(rng: np.random.Generator, system: str, prompt: str) -> Answer:
+    """A move the kernel would take (simple_rules.apply_party_move), read off what the citizen is told: their own
+    party, the parties there are, and how many would co-found with them."""
+    stay = {"party_move": "none", "party_id": -1}
     if rng.random() >= PARTY_MOVE:
-        return {"party_move": "none", "party_id": -1}
-    parties = [int(found) for found in re.findall(r"^- party (\d+) \(", prompt, re.MULTILINE)]
-    moves = ["join", "leave", "found"] if parties else ["leave", "found"]
+        return stay
+    own = re.search(r"a member of party (\d+)\.", system)
+    others = [int(p) for p in re.findall(r"^- party (\d+) \(", prompt, re.MULTILINE) if own is None or p != own[1]]
+    stand = re.search(r"(\d+) of the \d+ citizens stand nearer .*founding a party needs (\d+)\.", prompt)
+    moves = ["join"] if others else []
+    if own:
+        moves.append("leave")
+    if stand and int(stand[1]) >= int(stand[2]) and "can neither found a party" not in prompt:
+        moves.append("found")
+    if not moves:
+        return stay
     move = moves[int(rng.integers(len(moves)))]
-    return {"party_move": move, "party_id": parties[int(rng.integers(len(parties)))] if move == "join" else -1}
+    return {"party_move": move, "party_id": others[int(rng.integers(len(others)))] if move == "join" else -1}
