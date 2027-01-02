@@ -1,7 +1,8 @@
 # How long coalitions last, and whether narrow winners hold on
 
-> **status:** definitions written on 2027-01-02, before any run was read (DATA-16). Two readings, **no target and no
-> verdict**.
+> **status:** read on 2027-01-02 (DATA-16), definitions written first ([readings](#readings)). Two readings, **no
+> target and no verdict**. A coalition government lasts **2.6 years** of a 4-year term. A narrow winner's party holds
+> the presidency one term later more often than a narrow loser's: **36% against 25%**.
 
 ## The runs
 
@@ -41,3 +42,41 @@ loser's party? The two shares, and winner less loser.
 
 **Margins.** Each figure pools all runs and has a 95% interval from 10,000 resamples of the seeds, the run being the
 unit.
+
+## Readings
+
+2027-01-02, scenario profile **version 23**, 200 runs (seeds 4001-4200), 30 years. Every replayed run's row is
+identical to its stored one. Script at commit 44d272e3; output and rows in
+`/data/polity-runs/coalitions-close-wins-2027-01-02/`.
+
+### How long coalitions last
+
+| reading | figure | 95% interval | cases |
+|---|---:|---|---|
+| share of the time under a coalition | 97% | 96% to 98% | 200 runs |
+| share under one party; with no majority | 1.7%; 1.3% | 1.0% to 2.6%; 0.9% to 1.7% | 200 runs |
+| **a coalition government's life, years** | **2.59** | 2.52 to 2.65 | 2101 governments |
+| governments a partner left before the next election | 36% | 35% to 38% | 2101 |
+| the same partners unbroken, across elections, years (lower bound) | 2.70 | 2.61 to 2.80 | 2013 partnerships |
+| partnerships still standing at the run's end | 17% | 16% to 18% | 2013 |
+
+A legislative term is four years, and about a third of governments lose a partner before it ends.
+
+### Do narrow winners hold on
+
+1616 presidents were elected. Left out: 200 with no next election (the last of each run), 86 where the winner and the
+second candidate share a party, 3 with no second candidate. **1327 are read**, median lead 19.5 points.
+
+| after the next presidential election | lead under 10 points (349 cases, 167 runs) | lead under 5 points (180 cases, 121 runs) |
+|---|---|---|
+| the narrow winner's party holds the presidency | 36% (31% to 41%) | 36% (29% to 43%) |
+| the narrow loser's party holds it | 25% (20% to 29%) | 24% (18% to 30%) |
+| **winner less loser** | **+11 points (+3 to +19)** | **+12 points (+1 to +24)** |
+
+- **In these runs a narrow winner's party holds power one term later more often than a narrow loser's.** The two
+  intervals of the difference are above zero, the one at 5 points only just.
+- **Both are under half:** in 138 of the 349 close cases (40%), neither holds it; another party, or one founded
+  since, takes the office.
+- **It is not a measure of what office gives.** Winner and loser of a close vote may differ in other ways, and no
+  such difference was looked at.
+- **No target and no real-world figure:** none was checked, so none is given.
