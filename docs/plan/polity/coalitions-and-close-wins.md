@@ -98,3 +98,5 @@ second candidate share a party, 3 with no second candidate. **1327 are read**, m
 **A correction after the first write-up** (spec check). The script counted the government formed on the run's last
 tick, which never governs, as a partnership, and marked up to three partnerships of one run as still standing. It read 2013 partnerships
 of 2.70 years, 17% still standing, and 383 of no length. The government figures and the close votes did not change.
+The meaning of "still standing" above was written with this correction, after the first figures. Counting every
+partnership in office up to the last tick, whatever that election then formed, would give 10% (187 of 1858).
