@@ -255,12 +255,7 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
                       // One shade per group, turn about, so the blocks show.
                       <Cell key={i} fill={BAR_COLOUR} fillOpacity={entry.group % 2 ? 1 : 0.5} />
                     ))}
-                    <ErrorBar
-                      dataKey="whisker"
-                      direction="x"
-                      width={4}
-                      stroke="currentColor"
-                    />
+                    <ErrorBar dataKey="whisker" direction="x" width={4} stroke="currentColor" />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
