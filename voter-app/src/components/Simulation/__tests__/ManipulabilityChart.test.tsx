@@ -168,8 +168,15 @@ describe('ManipulabilityChart', () => {
     const chart = await run([
       result('borda', 1, 1),
       { method: 'schulze', manipulability_rate: null, group: null },
+      // A method the app has no name for keeps its key.
+      result('new_rule', 2, 1),
     ]);
-    expect(chart.getAttribute('data-labels')).toBe('Borda · group 1');
+    expect(chart.getAttribute('data-labels')).toBe('Borda · group 1|new_rule · group 1');
+    // Past a dozen methods the chart scrolls inside its card.
+    expect(screen.getByTestId('manip-chart-scroll')).toHaveStyle({
+      maxHeight: '520px',
+      overflowY: 'auto',
+    });
   });
 
   it('drops the figures once the map they were drawn on has changed', async () => {

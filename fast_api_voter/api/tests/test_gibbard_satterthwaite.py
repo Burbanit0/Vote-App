@@ -50,6 +50,11 @@ def test_a_candidate_moved_to_an_end_is_tried(method, ballots, gainers):
     assert result["num_manipulators"] == gainers
 
 
+def test_neighbours_are_still_swapped():
+    """A swap in the middle is no move to an end, so only the swaps try it."""
+    assert list("ACBD") in _alternative_ballots(list("ABCD"))
+
+
 @pytest.mark.parametrize("method", _MANIPULABILITY_METHODS)
 def test_searching_each_distinct_ballot_once_counts_every_voter(method):
     """The shortcut rests on no rule reading who cast a ballot."""
