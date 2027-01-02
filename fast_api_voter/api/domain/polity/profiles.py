@@ -181,15 +181,22 @@ def flagship_config(
     )
     if reasons:  # ADR-058: no profile turns it on
         config = dataclasses.replace(config, journal=dataclasses.replace(config.journal, reasons=True))
-    if random_leaders and (not (compare and engine == "llm") or stakeholders):
+    config = comparison_config(config) if compare else config
+    return _random_arm(config, random_leaders, compare=compare, stakeholders=stakeholders)
+
+
+def _random_arm(config: PolityConfig, random_leaders: bool, *, compare: bool, stakeholders: int) -> PolityConfig:
+    """`config`, unless asked for first-comparison.md's third arm: the model side's settings, its choices drawn at random
+    (random_leaders.py). Only the run's label says so."""
+    if not random_leaders:
+        return config
+    if not (compare and config.llm.enabled) or stakeholders:
         raise ValueError(
             "--random-leaders is a comparison's third arm, on the model side's settings: it needs --compare --engine llm, "
             "and has no draw for a stakeholder's turn (--stakeholders)"
         )
-    config = comparison_config(config) if compare else config
-    if random_leaders:  # first-comparison.md: the same settings, the choices drawn at random (random_leaders.py)
-        config = dataclasses.replace(config, run=dataclasses.replace(config.run, run_label=f"compare-random-{years}y-p{population}"))
-    return config
+    label = f"compare-random-{config.run.duration_years}y-p{config.run.population_size}"
+    return dataclasses.replace(config, run=dataclasses.replace(config.run, run_label=label))
 
 
 def comparison_config(config: PolityConfig) -> PolityConfig:

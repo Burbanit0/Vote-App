@@ -113,10 +113,14 @@ def _leader_turn(rng: np.random.Generator, system: str, prompt: str, fields: Map
                             NOMINEE_MOVES if nominee else PRESIDENT_MOVES, NOMINEE_SIZES if nominee else PRESIDENT_SIZES),
         "bill": _moves(rng, table["policy now"], BILL_ISSUES, BILL_SIZES) if "The agenda is yours" in prompt else [],
     }
+    return answer | _acts(rng, system, prompt, fields)
+
+
+def _acts(rng: np.random.Generator, system: str, prompt: str, fields: Mapping[str, Any]) -> Answer:
+    """The fields only some leader turns have."""
+    answer: Answer = {}
     if "campaign" in fields:
-        # a candidate without a party is told that "base" reaches nobody (ADR-056)
-        audiences = ["undecided"] if 'addressed to "base" reaches nobody' in system else ["base", "undecided"]
-        answer["campaign"] = {"issue": int(rng.integers(len(ISSUES))), "audience": audiences[int(rng.integers(len(audiences)))]}
+        answer["campaign"] = _campaign(rng, system)
     if "amendment" in fields:
         proposes = "No amendment can be proposed" not in prompt and rng.random() < AMENDMENT
         answer["amendment"] = _amendment(rng, prompt, regime="extra_legal" in fields) if proposes else None
@@ -124,6 +128,12 @@ def _leader_turn(rng: np.random.Generator, system: str, prompt: str, fields: Map
         refuses = "refusing to leave can be used now" in prompt and rng.random() < REFUSAL
         answer["extra_legal"] = "refuse_to_leave" if refuses else "none"
     return answer
+
+
+def _campaign(rng: np.random.Generator, system: str) -> Answer:
+    # a candidate without a party is told that "base" reaches nobody (ADR-056)
+    audiences = ["undecided"] if 'addressed to "base" reaches nobody' in system else ["base", "undecided"]
+    return {"issue": int(rng.integers(len(ISSUES))), "audience": audiences[int(rng.integers(len(audiences)))]}
 
 
 def _amendment(rng: np.random.Generator, prompt: str, *, regime: bool) -> Answer:
@@ -145,12 +155,9 @@ def _amendment(rng: np.random.Generator, prompt: str, *, regime: bool) -> Answer
     return {"article": article.path, "value": value, "reason": ""}
 
 
-def _party_move(rng: np.random.Generator, system: str, prompt: str) -> Answer:
-    """A move the kernel would take (simple_rules.apply_party_move), read off what the citizen is told: their own
-    party, the parties there are, and how many would co-found with them."""
-    stay = {"party_move": "none", "party_id": -1}
-    if rng.random() >= PARTY_MOVE:
-        return stay
+def _open_moves(system: str, prompt: str) -> tuple[list[str], list[int]]:
+    """The moves the kernel would take (simple_rules.apply_party_move), read off what the citizen is told -- their own
+    party, the parties there are, how many would co-found with them -- and the parties they could join."""
     own = re.search(r"a member of party (\d+)\.", system)
     others = [int(p) for p in re.findall(r"^- party (\d+) \(", prompt, re.MULTILINE) if own is None or p != own[1]]
     stand = re.search(r"(\d+) of the \d+ citizens stand nearer .*founding a party needs (\d+)\.", prompt)
@@ -159,6 +166,14 @@ def _party_move(rng: np.random.Generator, system: str, prompt: str) -> Answer:
         moves.append("leave")
     if stand and int(stand[1]) >= int(stand[2]) and "can neither found a party" not in prompt:
         moves.append("found")
+    return moves, others
+
+
+def _party_move(rng: np.random.Generator, system: str, prompt: str) -> Answer:
+    stay = {"party_move": "none", "party_id": -1}
+    if rng.random() >= PARTY_MOVE:
+        return stay
+    moves, others = _open_moves(system, prompt)
     if not moves:
         return stay
     move = moves[int(rng.integers(len(moves)))]
