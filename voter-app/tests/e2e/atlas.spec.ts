@@ -370,6 +370,9 @@ test.describe('reduced motion', () => {
     await expect(cards).toContainText('Party 1 (80): no, the bill is not closer to its platform');
     await follow(5);
     await expect(cards).toContainText('Votes to keep');
+    // The card numbers its steps as the Flow does.
+    await expect(gates.nth(4)).toContainText('5. Keep the president?');
+    await expect(cards).toContainText('5. Keep the president?');
     await expect(cards).toContainText('Citizen chamber, bill 1');
     await follow(150);
     await expect(cards).toContainText('Votes to remove');
@@ -384,6 +387,9 @@ test.describe('reduced motion', () => {
     await page.goto(`${atlas}?run=${runWithReasons}&tick=0`);
     await expect(gates.nth(0)).toContainText('seuils d’alerte : de 0,10 à 0,60');
     await expect(street).toContainText('2 avaient renoncé à la politique');
+    await at(2);
+    await follow(5);
+    await expect(cards).toContainText('5. Garder le président');
     expect(errors).toEqual([]);
   });
 
