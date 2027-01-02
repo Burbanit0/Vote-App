@@ -4,6 +4,7 @@ Run: python3 -m unittest discover -s scripts/tests -v
 """
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -175,6 +176,16 @@ class Compare(unittest.TestCase):
 
     def test_main_reports_git_failure_as_exit_2(self):
         self.assertEqual(cti.main(["--base", "main", "--head", "no-such-ref"]), 2)
+
+
+class ReviewGateBase(unittest.TestCase):
+    def test_the_gate_compares_a_pr_with_its_own_base(self):
+        # Its checkout is the default branch: HEAD as the base counts what polity merged
+        # since the last sync as the PR's own, and misses the deletion of those tests.
+        gate = (cti.ROOT / ".github/workflows/human-review.yml").read_text(encoding="utf-8")
+        self.assertIn('base="refs/remotes/origin/$BASE"', gate)
+        self.assertEqual(re.findall(r"--base (\S+)", gate), ['"$base"', '"$base"'])
+        self.assertIn('"$HEAD" "+refs/heads/$BASE:$base"', gate)  # in the fetch that holds if it fails
 
 
 if __name__ == "__main__":

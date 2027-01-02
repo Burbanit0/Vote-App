@@ -10,7 +10,7 @@ import '@testing-library/jest-dom';
 // assertions on what the shape test cannot see — render count and render cost.
 //
 // Two assertion styles were tried and only one survived contact with real
-// numbers (see EXP-004 in docs/exploration/ for the full experiment log):
+// numbers (see EXP-005 in docs/exploration/ for the full experiment log):
 //
 // - An ABSOLUTE millisecond ceiling on first paint was rejected outright: the
 //   very first render in a fresh Vitest worker is inflated ~3-5x by JIT/module
@@ -24,7 +24,7 @@ import '@testing-library/jest-dom';
 //   deterministic — the same count across 8+ runs — and it does catch a
 //   real regression class: staged/chained eager effects that aren't gated
 //   behind any user action (verified by deliberately injecting one — see
-//   EXP-004). It does NOT catch an eager DOM mount (that's what the existing
+//   EXP-005). It does NOT catch an eager DOM mount (that's what the existing
 //   shape test in PlaygroundPage.test.tsx is for) or heavy work stuffed inside
 //   a single effect body (React's Profiler only times the render/commit phase,
 //   never the body of an effect callback — also verified empirically).
@@ -37,6 +37,10 @@ import '@testing-library/jest-dom';
 //   above noise. This is the concrete evidence that gating real computation
 //   behind explicit interaction (rather than paying it at first paint) is a
 //   real, measurable win, not just a documented intention.
+// - ONE sample per side was not enough: it failed on a busy runner. The cheap side was a single
+//   commit of about 3 ms, most of it warm-up, which a few ms of preemption lifted past a third of
+//   the heavy path. Each side is now its fastest of several fresh pages (heavy over cheap is then
+//   about 11x on an idle machine).
 
 vi.mock('../../hooks/useMetaTags', () => ({ useMetaTags: () => {} }));
 vi.mock('../../services/assemblyApi', () => ({
@@ -70,13 +74,15 @@ import {
   DEFAULT_CONFIG,
 } from '../../stores/useElectionStore';
 
-beforeEach(() => {
+function freshStore() {
   localStorage.clear();
   useElectionStore.setState({
     playground: { ...DEFAULT_PLAYGROUND },
     config: { ...DEFAULT_CONFIG },
   });
-});
+}
+
+beforeEach(freshStore);
 
 /** One React commit's cost, as reported by <Profiler onRender>. */
 interface Commit {
@@ -103,6 +109,8 @@ function renderProfiled(commits: Commit[]) {
   );
 }
 
+const SAMPLES = 7;
+
 describe('PlaygroundPage form-lock — React Profiler invariant', () => {
   it('first paint settles in a small, bounded number of synchronous commits', () => {
     const commits: Commit[] = [];
@@ -120,37 +128,56 @@ describe('PlaygroundPage form-lock — React Profiler invariant', () => {
   });
 
   it('gated compute (probability lens) costs measurably more than a trivial disclosure toggle', async () => {
+    const cost = (commits: Commit[]) => commits.reduce((sum, c) => sum + c.actualDuration, 0);
+
     // Cheap side: opening a disclosure panel that renders a form, no
     // simulation attached (Électorat moment, default lens closed).
-    const cheapCommits: Commit[] = [];
-    const cheap = renderProfiled(cheapCommits);
-    cheapCommits.length = 0; // isolate the click from the mount commits above
-    fireEvent.click(cheap.getByTestId('module-electorate-toggle'));
-    const cheapCost = cheapCommits.reduce((sum, c) => sum + c.actualDuration, 0);
-    cheap.unmount();
+    const toggle = () => {
+      freshStore();
+      const commits: Commit[] = [];
+      const page = renderProfiled(commits);
+      commits.length = 0; // isolate the click from the mount commits above
+      fireEvent.click(page.getByTestId('module-electorate-toggle'));
+      page.unmount();
+      return commits;
+    };
 
     // Heavy side: switching the central lens to 'probability', which drives a
     // real client-side simulation (LeaderCanvas's lottery bars) — this is
     // exactly the kind of work the form-lock invariant keeps OUT of first
     // paint. Waited for real, like PlaygroundPage.test.tsx's own lens test.
-    const heavyCommits: Commit[] = [];
-    const heavy = renderProfiled(heavyCommits);
-    fireEvent.click(heavy.getByTestId('moment-method'));
-    heavyCommits.length = 0;
-    fireEvent.click(heavy.getByTestId('lens-probability'));
-    await waitFor(() => expect(heavy.getByTestId('problens')).toBeInTheDocument(), {
-      timeout: 5000,
-    });
-    const heavyCost = heavyCommits.reduce((sum, c) => sum + c.actualDuration, 0);
-    heavy.unmount();
+    const lens = async () => {
+      freshStore();
+      const commits: Commit[] = [];
+      const page = renderProfiled(commits);
+      fireEvent.click(page.getByTestId('moment-method'));
+      commits.length = 0;
+      fireEvent.click(page.getByTestId('lens-probability'));
+      await waitFor(() => expect(page.getByTestId('problens')).toBeInTheDocument(), {
+        timeout: 5000,
+      });
+      page.unmount();
+      return commits;
+    };
 
-    // Observed over 6 independent runs while designing this test: 5.4x-11.7x.
+    // actualDuration is wall-clock time, so a busy machine only ever adds to it, and one
+    // interrupted commit used to decide this test. Each side is therefore its fastest of
+    // SAMPLES runs, taken in turn.
+    const cheap: Commit[][] = [];
+    const heavy: Commit[][] = [];
+    for (let i = 0; i < SAMPLES; i++) {
+      cheap.push(toggle());
+      heavy.push(await lens());
+    }
+    const cheapCost = Math.min(...cheap.map(cost));
+    const heavyCost = Math.min(...heavy.map(cost));
+
     // 3x is a deliberately conservative floor, not the measured baseline —
-    // see EXP-004 for why an absolute ms figure isn't used here instead.
+    // see EXP-005 for why an absolute ms figure isn't used here instead.
     expect(heavyCost).toBeGreaterThan(cheapCost * 3);
     // The heavy path also always takes more distinct commits (loading → data)
     // than the single synchronous toggle commit — a second, count-based signal
     // that doesn't depend on timing at all.
-    expect(heavyCommits.length).toBeGreaterThan(cheapCommits.length);
-  });
+    for (let i = 0; i < SAMPLES; i++) expect(heavy[i].length).toBeGreaterThan(cheap[i].length);
+  }, 30_000);
 });

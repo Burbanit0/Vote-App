@@ -2142,6 +2142,11 @@ export interface components {
              */
             threshold: number;
             turnout?: components["schemas"]["TurnoutConfig"];
+            /**
+             * Voters
+             * @description The client's voters, after its turnout: at most num_voters of them. When given they are the electorate: nothing is sampled, and `ideology`, `electorate` and any `turnout` are ignored. Absent: sampled here.
+             */
+            voters?: components["schemas"]["VoterPoint"][] | null;
         };
         /** AssemblyResponse */
         AssemblyResponse: {
@@ -4568,6 +4573,11 @@ export interface components {
             seed: number;
             /** Voter Stances */
             voter_stances?: number[][] | null;
+            /**
+             * Voters
+             * @description The client's voters, after its turnout: at most num_voters of them. When given they are the electorate: nothing is sampled, and `ideology`, `electorate` and any `turnout` are ignored. Absent: sampled here.
+             */
+            voters?: components["schemas"]["VoterPoint"][] | null;
         };
         /** IssueVotingResponse */
         IssueVotingResponse: {
@@ -6563,6 +6573,11 @@ export interface components {
              * @default false
              */
             valence: boolean;
+            /**
+             * Voters
+             * @description The client's voters, after its turnout: at most num_voters of them. For the spatial sources they are the electorate (nothing is sampled, `turnout` is ignored, `electorate` only shapes the paradox rate); ignored for the other sources. Absent: sampled here.
+             */
+            voters?: components["schemas"]["VoterPoint"][] | null;
         };
         /**
          * ProfileSimulateResponse
@@ -7217,6 +7232,11 @@ export interface components {
              * @default 42
              */
             seed: number;
+            /**
+             * Voters
+             * @description The client's voters, after its turnout: at most num_voters of them. When given they are the electorate: nothing is sampled, and `ideology`, `electorate` and any `turnout` are ignored. Absent: sampled here.
+             */
+            voters?: components["schemas"]["VoterPoint"][] | null;
         };
         /** StructuralFairnessResponse */
         StructuralFairnessResponse: {
@@ -7391,6 +7411,24 @@ export interface components {
             expert_count: number;
             /** Mean */
             mean: number;
+        };
+        /**
+         * VoterPoint
+         * @description One voter's position, sent by the client that sampled it.
+         */
+        VoterPoint: {
+            /** X */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * Z
+             * @default 0
+             */
+            z: number;
         };
         /**
          * VoterSnapshot

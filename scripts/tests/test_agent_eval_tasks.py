@@ -18,6 +18,7 @@ import sys
 import tempfile
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -158,6 +159,31 @@ class ValidateTest(Repo):
     def test_it_leaves_no_worktree_behind(self) -> None:
         et.validate_task(self.root, self.task(), sys.executable)
         self.assertEqual(git(self.root, "worktree", "list").count("\n"), 0)
+
+    def test_worktrees_are_added_and_removed_one_at_a_time(self) -> None:
+        # a `git worktree add` dies when a `remove` takes an entry of .git/worktrees away under it
+        running: list[int] = []
+        seen: list[int] = []
+
+        def slow_git(*args: Any, **kwargs: Any) -> None:
+            running.append(1)
+            seen.append(len(running))
+            time.sleep(0.01)
+            running.pop()
+
+        def add_and_drop(i: int) -> None:
+            path = Path(tempfile.gettempdir()) / "eval-no-such-dir" / str(i)
+            et.add_worktree(self.root, path, self.base)
+            et.drop_worktree(self.root, path)
+
+        with mock.patch.object(et, "git", slow_git), ThreadPoolExecutor(4) as pool:
+            list(pool.map(add_and_drop, range(4)))
+        self.assertEqual((len(seen), max(seen)), (8, 1))
+
+    def test_a_failing_git_call_says_why(self) -> None:
+        with self.assertRaises(subprocess.CalledProcessError) as caught:
+            et.git(self.root, "cat-file", "-e", "no-such-commit", env={"LC_ALL": "C"})  # git translates "fatal:"
+        self.assertIn("git stderr: fatal: Not a valid object name no-such-commit", caught.exception.__notes__)
 
     def test_tasks_can_be_replayed_in_parallel(self) -> None:
         tasks_file = Path(tempfile.mkdtemp()) / "tasks.json"
