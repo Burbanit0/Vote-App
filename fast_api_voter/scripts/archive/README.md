@@ -62,3 +62,5 @@ git switch --detach "$moved^"   # the script is back at fast_api_voter/scripts/<
 
 Any rerun command still quoted in a `_results.md` (for example
 `ollama_structured_output_results.md`) works only from that commit.
+- **`polity_random_rates.py`** (2027-01-02): how often and how far the model's leaders acted in its recorded runs, the figures of
+  `api/domain/polity/random_leaders.py` (first-comparison.md, the third arm). Reads `/data/polity-runs`, which is not in the repo.

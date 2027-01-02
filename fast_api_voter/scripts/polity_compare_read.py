@@ -1,11 +1,13 @@
 """The reading of the first comparison between rule runs and model runs, as fixed in
 docs/plan/polity/first-comparison.md before its first run.
 
-Usage (from fast_api_voter/):  python scripts/polity_compare_read.py RULE_DIR [AI_DIR --ai-runs N]
+Usage (from fast_api_voter/):  python scripts/polity_compare_read.py RULE_DIR [AI_DIR --ai-runs N] [--random RANDOM_DIR]
 
 RULE_DIR holds the runs of seeds 3001 to 3200, AI_DIR the model runs of seeds 3001 upward, all made by
 run_polity_flagship.py with --compare. Without AI_DIR: the rule figures, and how far a group of 3, 5 or 10 rule runs
 strays from them; the smallest gap that many model runs could show is that or the margin, whichever is larger.
+RANDOM_DIR is the third arm, leaders who choose at random (--random-leaders), on the seeds of RULE_DIR: it is set
+beside the rule runs with no verdict, and the model runs are read against it as they are against the rule runs.
 """
 from __future__ import annotations
 
@@ -83,23 +85,25 @@ def read_run(journal: Path) -> Run:
     }
 
 
-def comparable(run: Run, *, ai: bool) -> bool:
+def comparable(run: Run, side: str) -> bool:
     """Finished, made from committed code, on the side's engine and with the comparison setup: 100 citizens, 15 seats,
-    the forum on the model side."""
+    the forum wherever a turn is taken ("model" and "random", which share every setting)."""
+    turns = side != "rule"
     sound = run["done"] and run["clean"]
-    setup = run["label"] == "compare-30y-p100" and run["seats"] == 15 and run["forum"] == ai
-    return bool(sound and run["ai"] == ai and setup)
+    label = "compare-random-30y-p100" if side == "random" else "compare-30y-p100"
+    setup = run["label"] == label and run["seats"] == 15 and run["forum"] == turns
+    return bool(sound and run["ai"] == turns and setup)
 
 
-def load(folder: Path, *, ai: bool) -> list[Run]:
+def load(folder: Path, side: str) -> list[Run]:
     """A side's runs, by seed, after the checks that make them comparable."""
     runs = sorted((read_run(p) for p in folder.rglob("events.jsonl")), key=lambda r: int(r["seed"]))
-    expected = list(range(FIRST_SEED, FIRST_SEED + (len(runs) if ai else RULE_RUNS)))
+    expected = list(range(FIRST_SEED, FIRST_SEED + (len(runs) if side == "model" else RULE_RUNS)))
     seeds = [r["seed"] for r in runs]
     if not runs or seeds != expected:
         raise SystemExit(f"{folder}: seeds {seeds}, expected {FIRST_SEED} upward, {len(expected)} runs")
     for run in runs:
-        if not comparable(run, ai=ai):
+        if not comparable(run, side):
             raise SystemExit(f"{run['journal']}: unfinished, uncommitted code, or not this side of the comparison setup")
     return runs
 
@@ -136,8 +140,8 @@ def line(name: str, percent: bool, values: Sequence[float]) -> str:
     return f"  {name:30}" + " ".join(f"{v * scale:+8.2f}{unit}" for v in values)
 
 
-def rule_only(rule: list[Run]) -> None:
-    print(f"rule runs: {len(rule)}. Figure, then the smallest gap that 3, 5 and 10 model runs could show")
+def rule_only(rule: list[Run], side: str = "rule") -> None:
+    print(f"{side} runs: {len(rule)}. Figure, then the smallest gap that 3, 5 and 10 model runs could show")
     everyone = np.arange(len(rule))[None, :]
     matrix = distances(rule, [])
     sizes = [groups_of(n) for n in (3, 5, 10)]
@@ -157,12 +161,32 @@ def spread(runs: Sequence[Run], num: str, den: str) -> float:
     return float(np.std([r[num] / r[den] for r in runs if r[den]], ddof=1))
 
 
-def print_readings(rule: list[Run], ai: list[Run], same: list[Run]) -> None:
+def print_chance(rule: list[Run], random: list[Run]) -> None:
+    """The third arm beside the rule runs: what free leaders do to a society whatever they choose. No verdict."""
+    print("\nrandom leaders against the rule, not read by a verdict: random | rule | gap")
+    everyone = np.arange(len(rule))[None, :]
+    for name, num, den, _, percent in READINGS:
+        chance, base = (float(figure(side, everyone, num, den)[0]) for side in (random, rule))
+        print(line(name, percent, [chance, base, chance - base]))
+    matrix = distances(rule, random)
+    ratio = mean_distance(matrix, range(len(rule), len(matrix))) / mean_distance(matrix, range(len(rule))) - 1
+    print(line("distance between runs", True, [ratio, 0.0, ratio]))
+    print_acts("random", random)
+
+
+def print_acts(label: str, runs: Sequence[Run]) -> None:
+    """How often a side's leaders acted, per run: the random ones are meant to act about as often as the model."""
+    acts = [read_initiatives(r["journal"])["initiatives"] for r in runs]
+    means = ", ".join(f"{name.replace('_', ' ')} {statistics.mean(len(a[name]) for a in acts):.1f}" for name in acts[0])
+    print(f"  {label}, per run: {means}; {sum(r['fallbacks'] for r in runs)} failed turns in all")
+
+
+def print_readings(rule: list[Run], ai: list[Run], same: list[Run], base_name: str = "rule") -> None:
     n = len(ai)
     picks, everyone, ours = groups_of(n), np.arange(len(rule))[None, :], np.arange(n)[None, :]
     changed = sum(bool(read_initiatives(r["journal"])["rule_changes"]) for r in ai)
-    print(f"{n} model runs against {len(rule)} rule runs; the rules changed in {changed} of the {n} model runs.")
-    print("model | rule | rule, same seeds | gap | 95% of rule groups")
+    print(f"{n} model runs against {len(rule)} {base_name} runs; the rules changed in {changed} of the {n} model runs.")
+    print(f"model | {base_name} | {base_name}, same seeds | gap | 95% of {base_name} groups")
     for name, num, den, margin, percent in READINGS:
         model, base, paired = (
             float(figure(side, rows, num, den)[0]) for side, rows in ((ai, ours), (rule, everyone), (same, ours))
@@ -234,13 +258,26 @@ def print_each_run(rule: list[Run], ai: list[Run]) -> None:
                 print(f"    {when:9} {window_line(label, of_run, window)}")
 
 
-def compare(rule: list[Run], ai: list[Run]) -> None:
+def on_their_seeds(base: list[Run], ai: list[Run]) -> list[Run]:
     seeds = {r["seed"] for r in ai}
-    same = [r for r in rule if r["seed"] in seeds]
+    return [r for r in base if r["seed"] in seeds]
+
+
+def compare(rule: list[Run], ai: list[Run]) -> None:
+    same = on_their_seeds(rule, ai)
     print_readings(rule, ai, same)
     print_variety(rule, ai, same)
     print_spread(rule, ai)
     print_each_run(rule, ai)
+
+
+def compare_with_chance(random: list[Run], ai: list[Run]) -> None:
+    """The model runs against the random leaders: the same readings, margins and verdict rules."""
+    print("\nthe model against leaders who choose at random")
+    same = on_their_seeds(random, ai)
+    print_readings(random, ai, same, "random")
+    print_variety(random, ai, same)
+    print_acts("model", ai)
 
 
 def main() -> None:
@@ -250,16 +287,25 @@ def main() -> None:
     parser.add_argument("rule_dir", type=Path)
     parser.add_argument("ai_dir", type=Path, nargs="?")
     parser.add_argument("--ai-runs", type=int, choices=(3, 5, 10), help="the size fixed at the go")
+    parser.add_argument("--random", type=Path, help="the third arm's runs, made with --random-leaders")
     args = parser.parse_args()
-    rule = load(args.rule_dir, ai=False)
-    if args.ai_dir is None:
-        return rule_only(rule)
-    ai = load(args.ai_dir, ai=True)
-    if len(ai) != args.ai_runs:
+    rule = load(args.rule_dir, "rule")
+    random = load(args.random, "random") if args.random else []
+    ai = load(args.ai_dir, "model") if args.ai_dir else []
+    if ai and len(ai) != args.ai_runs:
         raise SystemExit(f"{args.ai_dir}: {len(ai)} model runs, --ai-runs {args.ai_runs}: no verdict before all are in")
-    if len(set().union(*(r["shas"] for r in (*rule, *ai)))) != 1:
+    if len(set().union(*(r["shas"] for r in (*rule, *ai, *random)))) != 1:
         raise SystemExit("the runs were not all made on one commit")
+    if not ai:
+        rule_only(rule)
+        if random:
+            rule_only(random, "random")
+            print_chance(rule, random)
+        return
     compare(rule, ai)
+    if random:
+        print_chance(rule, random)
+        compare_with_chance(random, ai)
 
 
 if __name__ == "__main__":

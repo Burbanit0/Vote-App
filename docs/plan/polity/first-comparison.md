@@ -2,7 +2,8 @@
 
 > **status:** live, written 2026-12-30. **Nothing has been run and no go is given: the number of AI runs is still to be
 > chosen.** It follows [ADR-057](../../adr/ADR-057-rule-against-model-comparison.md), which built the separate setup
-> (`--compare`).
+> (`--compare`). **A [third arm](#amendment-2027-01-02-a-third-arm-leaders-who-choose-at-random-not-approved) is
+> proposed at the end (2027-01-02), not approved.** Everything above it is the plan as it stood.
 
 ## Your choices
 
@@ -216,3 +217,108 @@ for s in 3001 3002 3003 3004 3005; do python scripts/polity_initiatives.py "$O/a
 - **Seen before these rules were written:** the earlier AI runs (none in this setup), and one rule run in this setup on
   seed 42, outside the test, to time it and to check that the scripts read it.
 - A rule, margin or size changed after a result is a dated amendment here, with the reason.
+
+## Amendment, 2027-01-02: a third arm, leaders who choose at random (not approved)
+
+**Status: proposed. The owner has not approved this change to the plan. It is built and off, none of its 200 runs has
+been made, and no AI run is planned by it.** Asked for the same day: "leaders who choose at random among the same legal
+acts, as often as the AI does".
+
+**Why.** The two sides of the plan differ in two things at once: leaders act freely at all, and an AI chooses what they
+do. A third side has the first without the second.
+
+**What it is.** The AI side's settings exactly, with the model replaced by a draw
+([`random_leaders.py`](../../../fast_api_voter/api/domain/polity/random_leaders.py), `--random-leaders`). The engine is
+not changed, no server or GPU is used, and an answer the rules refuse is drawn again, as a model is asked again.
+
+### What the random leaders may choose
+
+"How often" is the AI's. "Which" is drawn evenly among what is legal.
+
+| who | act | how often (the AI's recorded figure) | drawn evenly |
+|---|---|---|---|
+| president | move a stated position | 0, 1, 2, 3 issues on 100, 24, 89, 310 of 523 turns; each move as long as a recorded one | the issues, up or down |
+| president | draft a bill, agenda open | 0, 1, 2 issues on 8, 35, 86 of 129 turns; step as recorded | the issues, up or down |
+| president | propose an amendment | 33 of 523 turns | which of the 9 articles, and a value it allows other than the present one |
+| president | refuse to leave, when it can be used | 3 of 5 | |
+| candidate | move the platform | 0, 1, 2, 3 issues on 71, 11, 30, 111 of 223 turns; as long as a recorded one | the issues, up or down |
+| candidate | campaign | always (223 of 223) | the issue, and the party's members or the undecided |
+| party leader | join the coalition | 168 of 374 | |
+| chamber member | vote yes on an amendment | 176 of 555 | |
+| forum speaker | change party | 8 of 1,490 turns | join, leave or found; which party |
+| forum speaker | change their own view | never (0 of 1,490) | |
+| journalist | run a story | always | which story on the list |
+
+Words (speeches, posts, reasons, headlines, notes) are left empty: the engine never reads them.
+
+Two choices are mine and yours to change:
+
+- **Not only the leaders.** The chamber, the forum and the journalist are model turns too on the AI side. Leaving them
+  to a model would need the GPU, and there is no rule that fills them, so they are drawn at random as well.
+- **A move is as long as the AI's.** A target drawn evenly between 0 and 1 would make almost every move a full step (a
+  president moves 0.04 on average, and may move 0.30). The sides would then differ in how far leaders go, not only in
+  where.
+
+### Where the rates come from, and how close they are
+
+[`polity_random_rates.py`](../../../fast_api_voter/scripts/archive/polity_random_rates.py) prints them from 11 recorded
+runs of the 27B on the scenario profile, under `/data/polity-runs/`: GPU-4's eight 8-year runs (100 citizens, seeds 1,
+2, 3, 42, with and without the forum), GPU-7c and GPU-8 (30 years, 100, seed 42, no forum) and GPU-7 (30 years, 500
+citizens, forum). The forum figures rest on GPU-4's four forum runs and GPU-7.
+
+**Close, not the same.** They ran at profile versions 18 and 20, before this comparison's settings existed: other turnout
+and blank-vote values, coalition rules and press as the model side had them. The prompts they read are today's except a
+candidate's without a party (ADR-056 added it). Acts that happen rarely are weakly measured, the refusal most of all
+(5 occasions). The comparison's own AI runs will give other rates; **the rates are not refitted to them** after a
+result.
+
+### What the third arm adds to the reading
+
+200 random societies, seeds 3001 to 3200 like the rule side, on the same commit as the other two.
+
+- **Random against rule, before any GPU time:** the eight readings side by side, described, with no verdict. It says how
+  far a society moves when leaders act at all, whatever they choose.
+- **The AI against random:** the same eight readings, by the same method (10,000 groups of n drawn from the 200 random
+  runs), the same margins, the same three verdicts and the same "lead only" rule. The script prints the smallest gap
+  each size can show before the go.
+- The acts of each kind per run, the random side beside the AI side. The "who benefits" questions stay for the AI runs.
+
+### What it adds to the verdict rules
+
+The verdicts against the rule do not change. Each reading is then said with both:
+
+| against the rule | against random | what is said |
+|---|---|---|
+| higher or lower | higher or lower | the AI differs from the rule, and its choices differ from chance |
+| higher or lower | no visible difference | random leaders give the same: the gap comes from leaders acting, or from the other settings, not from what the AI chose |
+| higher or lower | not told apart | a gap with the rule that is **not credited to the AI's choices** |
+| neither | higher or lower | the AI's choices differ from chance, with no visible gap with the rule |
+| neither | neither | nothing shown |
+
+- **What it cannot say:** whether acting as often as the AI does is itself unlike chance (the random side copies that),
+  which of the AI's choices made a gap, or anything about its words.
+- Sixteen readings at 1 in 20 instead of eight: better than even odds that some verdict is luck. One verdict alone is
+  still a lead.
+- **The [budget](../../adr/ADR-057-rule-against-model-comparison.md#the-budget-version-23-the-two-sides-differ-not-decided)
+  does not touch the AI against random:** both have none.
+
+### Running it, and what has to be decided first
+
+```bash
+# beside step 1, about 8 minutes on 4 processes and 2 GB, no server, no GPU
+seq 3001 3200 | nice xargs -P 4 -I{} python scripts/run_polity_flagship.py --profile scenario --compare \
+    --engine llm --random-leaders --population 100 --seats 15 --seed {} --run-id random-{} --output-dir "$O/random"
+python scripts/polity_compare_read.py "$O/rule" --random "$O/random" | tee "$O/chance.txt"
+# step 4 then reads all three
+python scripts/polity_compare_read.py "$O/rule" "$O/ai" --ai-runs 5 --random "$O/random" | tee "$O/reading.txt"
+```
+
+- **One commit, and so the profile version.** The three sides must be made on one commit, and this arm's code is newer
+  than version 22. Approving it means the commit is not at version 22, so the budget question above must be answered
+  first (turning it off on the rule side under `--compare` is one line).
+- **Seen before these rules were written:** random societies on seeds 1 to 4 and 42 (30 years) and a few of 8 years in
+  the tests. Looked at: how often they acted, how many bills passed (48 of 190 on seeds 1 to 4), failed turns and that
+  a run repeats. Nothing of the 200.
+
+**Yours to decide:** approve the arm or not; the two choices above; whether the rates, measured on runs with other
+settings, are close enough; and the commit and budget question.

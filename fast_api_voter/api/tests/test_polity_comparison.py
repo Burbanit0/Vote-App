@@ -10,10 +10,12 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
+import polity_compare_read  # noqa: E402
 import run_polity_flagship  # noqa: E402
 from polity_initiatives import read_initiatives  # noqa: E402
 
@@ -47,10 +49,10 @@ WANTED = {
 until it is made equal in `profiles.comparison_config` or listed here."""
 
 
-def _config(engine: str, *, profile: str = "scenario", compare: bool = True) -> PolityConfig:
+def _config(engine: str, *, profile: str = "scenario", compare: bool = True, random_leaders: bool = False) -> PolityConfig:
     config = flagship_config(
         engine=engine, years=30, population=100, seats=15, seed=42, output_dir=Path("x"), max_batch_replays=2,
-        provider=None, workers=1, profile=profile, compare=compare,
+        provider=None, workers=1, profile=profile, compare=compare, random_leaders=random_leaders,
     )
     validate_config(config)
     return config
@@ -157,3 +159,70 @@ def test_the_model_side_runs_and_its_agents_read_the_blank_return(tmp_path: Path
     assert (report["side"], report["comparison_setup"], report["failed_turns"]) == ("model", True, 0)
     assert report["initiatives"]["campaigns"] and report["impossible"] == {}
     assert report["initiatives"]["bills_proposed"] and report["initiatives"]["coalition_answers"]
+
+
+# the third arm (first-comparison.md): leaders who choose at random
+
+
+def test_the_random_leaders_have_every_setting_of_the_model_side() -> None:
+    model, drawn = dict(_flat(_config("llm"))), dict(_flat(_config("llm", random_leaders=True)))
+    assert {name for name in model if model[name] != drawn[name]} == {"run.run_label"}
+    assert drawn["run.run_label"] == "compare-random-30y-p100"
+
+
+@pytest.mark.parametrize("flags", [["--engine", "llm"], ["--compare"], ["--compare", "--engine", "llm", "--replay-calls-from", "x"]])
+def test_random_leaders_are_refused_outside_a_comparison_s_model_side(flags: list[str]) -> None:
+    with pytest.raises(SystemExit):
+        run_polity_flagship.main(["--profile", "scenario", "--random-leaders", *flags])
+
+
+def _arm(tmp_path: Path, name: str, seed: int, *flags: str) -> Path:
+    run_polity_flagship.main([
+        "--profile", "scenario", "--compare", "--years", "8", "--population", "100", "--seats", "15", "--seed", str(seed),
+        "--output-dir", str(tmp_path / name), "--run-id", f"s{seed}", *flags,
+    ])
+    return tmp_path / name / f"s{seed}" / "run" / f"s{seed}"
+
+
+def test_the_third_arm_runs_without_a_model_and_the_reading_script_reads_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    drawn = [_arm(tmp_path, "random", seed, "--engine", "llm", "--random-leaders") for seed in (1, 2, 3)]
+    for seed in (1, 2, 3):
+        _arm(tmp_path, "rule", seed)
+    again = _arm(tmp_path, "again", 1, "--engine", "llm", "--random-leaders")
+    assert (again / "events.jsonl").read_bytes() == (drawn[0] / "events.jsonl").read_bytes()
+    assert not (drawn[0] / "llm_prompts.jsonl").exists()
+    metadata = json.loads((drawn[0] / "run_metadata.json").read_text(encoding="utf-8"))
+    assert metadata["llm_client_injected"] == "RandomLeaders"
+    report = read_initiatives(drawn[0])
+    assert (report["side"], report["failed_turns"], report["impossible"]) == ("random", 0, {})
+    acts = report["initiatives"]
+    assert acts["campaigns"] and acts["bills_proposed"] and {row["outcome"] for row in acts["coalition_answers"]} == {"accepted", "refused"}
+
+    # the script on three small societies a side, its seeds and sizes brought down to them
+    for name, value in (("FIRST_SEED", 1), ("RULE_RUNS", 3), ("LAST_TICK", 32)):
+        monkeypatch.setattr(polity_compare_read, name, value)
+    # with replacement: the groups of 5 and 10 are larger than the three runs
+    monkeypatch.setattr(polity_compare_read, "groups_of", lambda size: np.random.default_rng(0).integers(3, size=(50, size)))
+    monkeypatch.setattr(polity_compare_read, "comparable", lambda run, side: run["ai"] == (side != "rule"))
+    rule, random = str(tmp_path / "rule"), str(tmp_path / "random")
+    monkeypatch.setattr(sys, "argv", ["read", rule, "--random", random])
+    capsys.readouterr()
+    polity_compare_read.main()
+    before = capsys.readouterr().out
+    assert "random runs: 3." in before and "random leaders against the rule" in before and "0 failed turns" in before
+    # the random runs standing in for the model's: against themselves no reading may come out higher or lower
+    monkeypatch.setattr(sys, "argv", ["read", rule, random, "--ai-runs", "3", "--random", random])
+    polity_compare_read.main()
+    against_chance = capsys.readouterr().out.split("the model against leaders who choose at random")[1]
+    assert "3 model runs against 3 random runs" in against_chance
+    assert not re.search(r"\| (higher|lower)", against_chance)
+
+
+@pytest.mark.parametrize(("label", "ai", "sides"), [
+    ("compare-30y-p100", False, ["rule"]), ("compare-30y-p100", True, ["model"]), ("compare-random-30y-p100", True, ["random"]),
+])
+def test_a_run_can_stand_for_one_arm_only(label: str, ai: bool, sides: list[str]) -> None:
+    run = {"done": True, "clean": True, "label": label, "seats": 15, "forum": ai, "ai": ai}
+    assert [side for side in ("rule", "model", "random") if polity_compare_read.comparable(run, side)] == sides
