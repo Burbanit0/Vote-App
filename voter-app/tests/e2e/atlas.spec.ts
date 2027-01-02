@@ -405,12 +405,15 @@ test.describe('reduced motion', () => {
     await expect(cards).toContainText('2.0% of the starting budget is borrowed.');
     await expect(cards).toContainText('Party 1 (80): no, the budget is not closer to its platform');
     await expect(cards).toContainText('Over this budget, party 1 left the government.');
-    // The reasons are behind a button, closed until asked for, that the keyboard opens.
-    const why = cards.getByText('no, the budget is not closer');
+    // The reasons are behind a button, closed until asked for, that Enter and Space work.
+    const reasons = cards.getByTestId('party-reasons');
+    const why = reasons.locator('p');
     await expect(why).toBeHidden();
-    await cards.getByText('Each party’s vote and reason').focus();
+    await reasons.locator('summary').focus();
     await page.keyboard.press('Enter');
     await expect(why).toBeVisible();
+    await page.keyboard.press(' ');
+    await expect(why).toBeHidden();
     // The journal names the lines the draft moves.
     await expect(page.getByTestId('journal')).toContainText(
       'Budget 12 proposed by the government: taxation, welfare and healthcare'

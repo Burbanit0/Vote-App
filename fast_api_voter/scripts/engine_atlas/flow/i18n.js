@@ -310,7 +310,7 @@ const STR = {
     chamberOwn: (id) => `Chambre citoyenne, projet de loi ${id}`, votesYes: 'Vote oui', votesNo: 'Vote non',
     distances: (quo, bill) => `Distance à ses opinions\u00a0: ${quo} pour la politique actuelle, ${bill} avec le projet.`,
     partyWhy: (p, n, why, quo, bill) => `Parti ${p} (${n})\u00a0: ${{ closer: 'oui, le projet est plus proche de son programme', agreement: 'oui, lié par l’accord de coalition', discipline: 'oui, par discipline de coalition', not_closer: 'non, le projet n’est pas plus proche de son programme' }[why] || why} (${quo} aujourd’hui, ${bill} avec le projet).`,
-    q3model: '3. Signent-ils\u00a0?',
+    q3model: '3. Signe-t-il\u00a0?',
     budgetTitle: (y) => `Budget de l’année ${y}`, budgetStart: 'Le budget au départ', balanced: 'Part à l’équilibre', budgetPasses: 'Adopté', overBlock: 'Adopté malgré le blocage du président', noBudget: 'Aucun budget n’a été voté',
     leftOver: (parties, n) => `À cause de ce budget, ${parties} ${n > 1 ? 'quittent' : 'quitte'} le gouvernement.`,
     draftedByPresident: (c) => `Préparé par le président\u00a0: ${c}.`, draftedByGovernment: (p) => `Préparé par le gouvernement, sous le parti ${p}.`,
