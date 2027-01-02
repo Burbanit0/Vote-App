@@ -53,12 +53,21 @@ def test_structures_one_vote_three_parliaments(client: Any) -> None:
     mmp = _assembly(client, structure="mmp")
     # "The Gallagher index ... is very low" under PR
     assert pr["gallagher_index"] < 0.05
+    # "each party above the 5 % threshold gets roughly its vote share; the Sovereignists, on 4.1 %,
+    # get no seat"
+    assert pr["by_name"]["Souverainistes"]["seats"] == 0
+    assert round(100 * pr["by_name"]["Souverainistes"]["vote_share"], 1) == 4.1
+    for name in ("Gauche", "Verts", "Centre", "Droite"):
+        party = pr["by_name"][name]
+        assert party["vote_share"] > 0.05 and abs(party["seat_share"] - party["vote_share"]) < 0.02
     # "the Centre, on 36 % of the vote, takes 42 % of the seats, while the Greens -- on 18.5 % -- fall
     # to 8 %" (35.5 % on screen for the Centre)
     assert fptp["by_name"]["Centre"]["vote_share"] == 0.355
     assert _pct(fptp["by_name"]["Centre"]["seat_share"]) == 42
     assert fptp["by_name"]["Verts"]["vote_share"] == 0.185
     assert _pct(fptp["by_name"]["Verts"]["seat_share"]) == 8
+    # "winning only 8 of the 100 districts"
+    assert fptp["by_name"]["Verts"]["seats"] == 8 and fptp["assembly_size"] == 100
     # "Nearly a third of all votes now count for nothing"
     assert 0.28 <= fptp["wasted_vote_share"] < 1 / 3
     # MMP "restore[s] the proportions"

@@ -96,12 +96,12 @@ const pgEn: PlaygroundKeys = {
       tagline: 'When the rule pushes you to betray your favourite.',
       steps: {
         sincere:
-          'You are on the left. Your heart is with Écolo — but under plurality, voting Écolo risks handing it to the Right.',
+          'You are on the left. Your heart is with Gauche — but under plurality, voting Gauche risks handing it to the Right.',
         tempt:
-          'The lesser-evil temptation: drop Écolo for the sturdier Gauche to block the Right. Plurality rewards that calculation.',
+          'The lesser-evil temptation: drop Gauche for the sturdier Écolo to block the Right. Plurality rewards that calculation.',
         approval:
-          'Under approval voting you approve Écolo AND Gauche without splitting yourself: no need to betray your favourite.',
-        irv: 'Under instant-runoff, rank Écolo first at no risk: if she is eliminated, your vote slides to Gauche. Sincerity is safe again.',
+          'Under approval voting you approve Gauche AND Écolo without splitting yourself: no need to betray your favourite.',
+        irv: 'Under instant-runoff, rank Gauche first at no risk: if she is eliminated, your vote slides to Écolo. Sincerity is safe again.',
       },
     },
     valence: {
@@ -203,8 +203,8 @@ const pgEn: PlaygroundKeys = {
       title: 'One vote, three parliaments',
       tagline: 'Same ballots, same parties: proportional, first-past-the-post, or mixed?',
       steps: {
-        pr: 'National proportional representation: every party gets roughly its vote share. The Gallagher index (votes-to-seats distortion) is very low.',
-        fptp: 'Switch to single-member districts: the Centre, on 36 % of the vote, takes 42 % of the seats, while the Greens — on 18.5 % — fall to 8 %, having no district majority anywhere. Nearly a third of all votes now count for nothing.',
+        pr: 'National proportional representation: each party above the 5 % threshold gets roughly its vote share; the Sovereignists, on 4.1 %, get no seat. The Gallagher index (votes-to-seats distortion) is very low.',
+        fptp: 'Switch to single-member districts: the Centre, on 36 % of the vote, takes 42 % of the seats, while the Greens — on 18.5 % — fall to 8 %, winning only 8 of the 100 districts. Nearly a third of all votes now count for nothing.',
         mmp: 'Under mixed-member proportional, local winners are kept but compensatory seats restore the proportions: the fidelity of PR without giving up territorial representation.',
       },
     },
