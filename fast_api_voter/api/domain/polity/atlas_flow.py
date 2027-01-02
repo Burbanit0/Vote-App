@@ -145,7 +145,8 @@ _SENTENCES: dict[str, Callable[[Event, Mapping[str, Any], Any, str], str]] = {
         f"the society ends in year {p.get('year')} ({p.get('cause')}): debt {round(p.get('debt', 0), 2)} above {p.get('ceiling')}"
     ),
     "budget_proposed": lambda e, p, cid, who: (
-        f"budget {p.get('bill_id')} proposed by the {p.get('agenda_setter')} on lines {p.get('dimensions')}"
+        f"budget {p.get('bill_id')} proposed by the {p.get('agenda_setter')}: "
+        f"{_issue_names(p.get('dimensions') or []) or 'no line moved'}"
     ),
     "budget_voted": lambda e, p, cid, who: (
         f"budget {p.get('bill_id')} {'blocked' if p.get('blocked') else 'passes' if p.get('passed') else 'fails'}: "
@@ -337,12 +338,17 @@ def _value(kind: str, p: Mapping[str, Any]) -> Any:
     return values[kind]() if kind in values else None
 
 
+def listed(names: Sequence[str], last: str) -> str:
+    """"a, b and c", `last` being the word before the last name."""
+    return f" {last} ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+
+
 def _issue_names(dimensions: Sequence[int]) -> str:
-    return " and ".join(ISSUES[d].name if d < len(ISSUES) else f"issue {d}" for d in dimensions)
+    return listed([ISSUES[d].name if d < len(ISSUES) else f"issue {d}" for d in dimensions], "and")
 
 
 def _sentence(event: Event) -> str:
-    """summary(), with the bills' sentences naming the issues."""
+    """summary(), with the bills' sentences naming the issues (a budget's already does)."""
     p, kind = event.get("payload") or {}, event["event_type"]
     if kind == "bill_proposed":
         return f"bill {p['bill_id']} proposed by {_drafter(p)}: {_issue_names(p['dimensions'])}"
@@ -352,7 +358,8 @@ def _sentence(event: Event) -> str:
         return f"bill {p['bill_id']} becomes law"
     if kind == "coalition_ruptured":
         parties, verb = ("party", "leaves") if len(p["leavers"]) == 1 else ("parties", "leave")
-        return f"{parties} {' and '.join(map(str, p['leavers']))} {verb} the government over bill {p['bill_id']}"
+        over = "budget" if p.get("budget") else "bill"
+        return f"{parties} {' and '.join(map(str, p['leavers']))} {verb} the government over {over} {p['bill_id']}"
     return summary(event)
 
 
@@ -660,6 +667,42 @@ def _reasons(events: Sequence[Event]) -> dict[str, dict[int, Any]]:
     }
 
 
+def _budgets(events: Sequence[Event]) -> dict[int, dict[str, Any]]:
+    """By tick, what the journal holds of the budget (ADR-053): the books closed and those before them, the draft, the
+    assembly's vote with its seats by party, the parties it drove out, and the ending it caused. Payloads as written; empty without a budget."""
+    out: dict[int, dict[str, Any]] = {}
+    seats: list[int] = []
+    books: list[float] | None = None
+    for event in events:
+        kind, p, tick = str(event["event_type"]), event["payload"], event["tick"]
+        if kind == "legislative_result":
+            seats = _dense(p["seats"])
+        elif kind == "budget_status":
+            out[tick] = {"books": [p["spending"], p["revenue"], p["interest"], p["debt"]], "before": books}
+            books = out[tick]["books"]
+        elif kind == "budget_proposed":
+            out[tick]["draft"] = p  # a year's books are closed before its budget is drafted
+        elif kind == "budget_voted":
+            out[tick]["vote"] = {**p, "seats": seats}
+        elif kind == "coalition_ruptured" and p["bill_id"] == out.get(tick, {}).get("draft", {}).get("bill_id"):
+            out[tick]["left"] = p["leavers"]  # a budget can break the government as a bill does
+        elif kind == "society_ended" and tick in out:
+            out[tick]["end"] = p
+    return out
+
+
+def _naming_budgets(events: Sequence[Event], say: Callable[[Event], str]) -> Callable[[Event], str]:
+    """`say`, told when a coalition breaks over a budget: its `bill_id` is numbered with the bills' (ADR-053)."""
+    budgets = {e["payload"]["bill_id"] for e in events if e["event_type"] == "budget_proposed"}
+
+    def said(event: Event) -> str:
+        if event["event_type"] == "coalition_ruptured" and event["payload"]["bill_id"] in budgets:
+            event = {**event, "payload": {**event["payload"], "budget": True}}
+        return say(event)
+
+    return said
+
+
 def flow_run(
     run_dir: Path, lanes: Sequence[Mapping[str, Any]], say: Callable[[Event], str] = _sentence
 ) -> dict[str, Any]:
@@ -671,7 +714,7 @@ def flow_run(
     census_rows = view.snapshots
     population = int(run.get("population_size") or 1 + max((int(r["citizen_id"]) for r in census_rows), default=-1))
     mechanics = _lane_mechanics(lanes)
-    types, rows, bills, model = _replay(view.events, mechanics, say)
+    types, rows, bills, model = _replay(view.events, mechanics, _naming_budgets(view.events, say))
     ticks, acts = _ticks(view.events, view.last_tick)
     ended = next((e["payload"] for e in view.events if e["event_type"] == "society_ended"), None)
     return {
@@ -693,5 +736,6 @@ def flow_run(
         "acts": acts,
         "elections": _elections(view.events),
         "reasons": _reasons(view.events),
+        "budgets": _budgets(view.events),
         "census": _census(census_rows, population),
     }

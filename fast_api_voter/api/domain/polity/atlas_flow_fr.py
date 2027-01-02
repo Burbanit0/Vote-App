@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from api.domain.polity.atlas_flow import _top_seats
+from api.domain.polity.atlas_flow import _top_seats, listed
 
 Event = Mapping[str, Any]
 _Say = Callable[[Event, Mapping[str, Any], Any, str], str]
@@ -124,10 +124,6 @@ SENTENCES: dict[str, _Say] = {
         f"la société s’arrête à l’année {p.get('year')} ({'faillite' if p.get('cause') == 'bankruptcy' else p.get('cause')})"
         f"{_NBSP}: dette de {_v(round(p.get('debt', 0), 2))} au-dessus de {_v(p.get('ceiling'))}"
     ),
-    "budget_proposed": lambda e, p, cid, who: (
-        f"budget {p.get('bill_id')} proposé par {'le gouvernement' if p.get('agenda_setter') == 'government' else 'le président'}"
-        f" sur les lignes {p.get('dimensions')}"
-    ),
     "budget_voted": lambda e, p, cid, who: (
         f"budget {p.get('bill_id')} {_passes(p)}{_NBSP}: {p.get('yes_seats')} pour / {p.get('no_seats')} contre"
     ),
@@ -178,17 +174,29 @@ def summary(event: Event) -> str:
     return NAMES.get(kind, kind.replace("_", " ")) + (f" ({who})" if cid is not None else "")
 
 
+def _named(dimensions: Sequence[int], issues: Sequence[str]) -> str:
+    return listed([issues[d] if d < len(issues) else f"enjeu {d}" for d in dimensions], "et")
+
+
+def _budget_proposed(payload: Mapping[str, Any], issues: Sequence[str]) -> str:
+    by = "le gouvernement" if payload.get("agenda_setter") == "government" else "le président"
+    named = _named(payload.get("dimensions") or [], issues) or "aucune ligne déplacée"
+    return f"budget {payload.get('bill_id')} proposé par {by}{_NBSP}: {named}"
+
+
 def sentence(event: Event, issues: Sequence[str]) -> str:
-    """summary(), with the bills' sentences naming the issues (`issues`: their French names, by place)."""
+    """summary(), with the bills' and budgets' sentences naming the issues (`issues`: their French names, by place)."""
     p, kind = event.get("payload") or {}, event["event_type"]
     if kind == "bill_proposed":
-        named = " et ".join(issues[d] if d < len(issues) else f"enjeu {d}" for d in p["dimensions"])
-        return f"projet de loi {p['bill_id']} proposé par {_drafter(p)}{_NBSP}: {named}"
+        return f"projet de loi {p['bill_id']} proposé par {_drafter(p)}{_NBSP}: {_named(p['dimensions'], issues)}"
+    if kind == "budget_proposed":
+        return _budget_proposed(p, issues)
     if kind == "bill_reviewed":
         return f"la chambre examine le projet de loi {p['bill_id']}{_NBSP}: {p['yes']} pour / {p['no']} contre"
     if kind == "bill_enacted":
         return f"le projet de loi {p['bill_id']} devient loi"
     if kind == "coalition_ruptured":
         parties, verb = ("le parti", "quitte") if len(p["leavers"]) == 1 else ("les partis", "quittent")
-        return f"{parties} {' et '.join(map(str, p['leavers']))} {verb} le gouvernement sur le projet de loi {p['bill_id']}"
+        over = "budget" if p.get("budget") else "projet de loi"
+        return f"{parties} {' et '.join(map(str, p['leavers']))} {verb} le gouvernement sur le {over} {p['bill_id']}"
     return summary(event)
