@@ -119,6 +119,39 @@ def test_the_french_of_the_bills_the_ruptures_and_the_petitions(kind: str, paylo
     assert atlas_flow_fr.sentence(event, ["impôts"]) == said
 
 
+def test_the_recorded_reasons_reach_the_page_as_they_were_written(tmp_path: Path) -> None:
+    wake = {"holder": 0, "distance": [None, 0.4], "woken": [1], "no_sign": {"exited": [1]}}
+    ballots, election = {"keep": [1], "remove": []}, {"candidates": [0], "ballot": [None, [0]]}
+    bill = {"bill_id": 1, "proposer": 0, "agenda_setter": "president", "dimensions": [0], "status_quo": [0.5], "proposal": [0.6]}
+    voted = {"bill_id": 1, "reading": 1, "yes_seats": 1, "no_seats": 0, "yes_parties": [0], "passed": True}
+    reviewed = {"bill_id": 1, "yes": 1, "no": 0, "veto": False}
+    parties, members = [[0, 0.5, 0.4, "closer"]], [[1, 1, 0.5, 0.4]]
+
+    def journal(reasons: bool) -> list[dict[str, Any]]:
+        def why(value: Any) -> dict[str, Any]:
+            return {"why": value} if reasons else {}
+
+        return [
+            _event(0, "elected", 0, office="president", **why(election)),
+            *([_event(0, "wake_check", None, **wake)] if reasons else []),
+            _event(1, "confidence_vote_result", 0, office="president", keep=1, ballots=1, retained=True, **why(ballots)),
+            _event(2, "bill_proposed", None, **bill),
+            _event(2, "bill_voted", None, **voted, **why({"parties": parties})),
+            _event(2, "bill_reviewed", None, **reviewed, **why({"members": members})),
+        ]
+
+    for name in ("with", "without"):
+        (tmp_path / name).mkdir()
+    with_, without = (flow_run(_write_run(tmp_path / name, journal(name == "with")), _lanes()) for name in ("with", "without"))
+    assert with_["reasons"] == {"wake": {0: wake}, "confidence": {1: ballots}}
+    assert with_["elections"][0]["why"] == election
+    [_, vote, review] = with_["bills"][0]["st"]
+    assert vote[-1] == parties and review[-1] == members
+    # A run without the setting is read as it always was: nothing added to its election or its bill's path.
+    assert without["reasons"] == {"wake": {}, "confidence": {}} and "why" not in without["elections"][0]
+    assert [len(step) for step in without["bills"][0]["st"]] == [2, 9, 6]
+
+
 def test_the_fixture_run_is_read_whole_and_nothing_is_added() -> None:
     events = [json.loads(line) for line in (FIXTURE_RUN / "events.jsonl").read_text().splitlines()]
     run = flow_run(FIXTURE_RUN, _lanes())
