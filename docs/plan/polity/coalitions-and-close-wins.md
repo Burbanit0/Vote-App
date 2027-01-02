@@ -23,9 +23,11 @@ counted apart.
 - **A government's life** runs from its formation to the next formation or failure to form: the next legislative
   election at the latest, even if the same parties return, or earlier when a partner leaves (ADR-042). This is the
   usual way cabinets are counted.
-- **Left out:** governments formed in a run's last assembly term, which the end of the run cuts off.
+- **Left out:** the government formed at the election on the run's last tick, which never governs. (Legislative
+  elections fall every four years from year 2, the last one at the end of the run.)
 - **A partnership** is the same set of parties in office without a break, across elections. One still standing at the
-  end counts with the length it has, so the mean is a lower bound.
+  end counts with the length it has, so the mean is a lower bound. Still standing: the same parties form the
+  government at that last election.
 
 **Narrow.** In the deciding count of a presidential election (the runoff, or the first round when one candidate has
 more than half), the winner leads the second candidate by **under 10 points of the votes cast for the two**: less than
@@ -47,24 +49,24 @@ unit.
 ## Readings
 
 2027-01-02, scenario profile **version 23**, 200 runs (seeds 4001-4200), 30 years. Every replayed run's row is
-identical to its stored one. Replayed at commit 44d272e3; output and rows in
+identical to its stored one. Replayed at commit 7b880bc6; output and rows in
 `/data/polity-runs/coalitions-close-wins-2027-01-02/`.
 
 ### How long coalitions last
 
 | reading | figure | 95% interval | cases |
 |---|---:|---|---|
-| share of the time under a coalition | 97% | 96% to 98% | 200 runs |
+| share of the time under a coalition, from year 2, the first assembly | 97% | 96% to 98% | 200 runs |
 | share under one party; with no majority | 1.7%; 1.3% | 1.0% to 2.6%; 0.9% to 1.7% | 200 runs |
 | **a coalition government's life, years** | **2.59** | 2.52 to 2.65 | 2101 governments |
 | governments a partner left before the next election | 36% | 35% to 38% | 2101 |
-| the same partners unbroken, across elections, years (lower bound) | 2.70 | 2.61 to 2.80 | 2013 partnerships |
-| partnerships still standing at the run's end | 17% | 16% to 18% | 2013 |
+| the same partners unbroken, across elections, years (lower bound) | 2.92 | 2.82 to 3.03 | 1858 partnerships |
+| partnerships still standing at the run's end | 2.7% | 2.0% to 3.4% | 1858 |
 
 A legislative term is four years, and about a third of governments lose a partner before it ends.
 
 **Many governments last no time at all** (added after the first reading, from the code review). 242 of the 2101 lose a
-partner in the quarter they form, and count above as lasting 0 years; so do 383 of the 2013 partnerships. The
+partner in the quarter they form, and count above as lasting 0 years; so do 228 of the 1858 partnerships. The
 definition did not foresee it and is kept; without them:
 
 | reading, those of no length left out | figure | 95% interval | cases |
@@ -92,3 +94,7 @@ second candidate share a party, 3 with no second candidate. **1327 are read**, m
 - **It is not a measure of what office gives.** Winner and loser of a close vote may differ in other ways, and no
   such difference was looked at.
 - **No target and no real-world figure:** none was checked, so none is given.
+
+**A correction after the first write-up** (spec check). The script counted the government formed on the run's last
+tick, which never governs, as a partnership, and marked two as still standing in one run. It read 2013 partnerships
+of 2.70 years, 17% still standing, and 383 of no length. The government figures and the close votes did not change.
