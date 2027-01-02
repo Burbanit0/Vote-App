@@ -60,6 +60,8 @@ class Newsroom:
         """What happened since the last edition: the kind, and the issues it names."""
         self.told: set[int] = set()
         """The bills whose readers have already moved: a story run again moves nobody twice."""
+        self.budgets: set[int] = set()
+        """The budgets proposed (ADR-053). Their bill_id is numbered with the bills', which tells a rupture over one apart."""
 
     @property
     def bill(self) -> _BillNews | None:
@@ -102,6 +104,9 @@ class Newsroom:
             parties=() if by_president else tuple(sorted({payload["proposer"], *self.coalition})),
         )
 
+    def _budget_proposed(self, event: JournalEvent) -> None:
+        self.budgets.add(event.payload["bill_id"])
+
     def _bill_blocked(self, event: JournalEvent) -> None:
         self.fresh[BILL] = ()
         self._outcome(event, "the assembly passes it and the president blocks it")
@@ -140,7 +145,8 @@ class Newsroom:
         self.fresh[RUPTURE] = tuple(event.payload["issues"])
         bill, leavers = self.bills.get(event.payload["bill_id"]), event.payload["leavers"]
         gone = f"Party {' and party '.join(map(str, leavers))} {'leaves' if len(leavers) == 1 else 'leave'}"
-        self._note(event, RUPTURE, f"{gone} the government over a law", issues=tuple(event.payload["issues"]))
+        over = "the budget" if event.payload["bill_id"] in self.budgets else "a law"
+        self._note(event, RUPTURE, f"{gone} the government over {over}", issues=tuple(event.payload["issues"]))
         if bill is not None:  # the partner that left over the bill does not answer for it
             self.bills[bill.bill_id] = replace(bill, parties=tuple(p for p in bill.parties if p not in leavers))
 
@@ -186,6 +192,7 @@ _HANDLERS: dict[str, Callable[[Newsroom, JournalEvent], None]] = {
     "elected": Newsroom._elected,
     "agent_turn": Newsroom._president_moved,
     "bill_proposed": Newsroom._bill_proposed,
+    "budget_proposed": Newsroom._budget_proposed,
     "bill_blocked": Newsroom._bill_blocked,
     "bill_voted": Newsroom._bill_voted,
     "bill_reviewed": Newsroom._bill_reviewed,
