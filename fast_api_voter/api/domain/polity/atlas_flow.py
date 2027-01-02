@@ -667,7 +667,7 @@ def _budgets(events: Sequence[Event]) -> dict[int, dict[str, Any]]:
     seats: list[int] = []
     books: list[float] | None = None
     for event in events:
-        kind, p, tick = str(event["event_type"]), event.get("payload") or {}, event["tick"]
+        kind, p, tick = str(event["event_type"]), event["payload"], event["tick"]
         if kind == "legislative_result":
             seats = _dense(p["seats"])
         elif kind == "budget_status":
