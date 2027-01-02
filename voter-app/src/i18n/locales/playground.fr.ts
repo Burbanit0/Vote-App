@@ -639,14 +639,14 @@ const pgFr = {
     blankLabNote:
       'Pour composer un résultat à la main et comparer les quatre régimes → fiche Vote blanc du Laboratoire.',
     svIntro:
-      'Les électeurs qui pourraient obtenir un résultat qu’ils préfèrent en votant autrement que ce qu’ils pensent vraiment, les autres ne changeant rien (Gibbard–Satterthwaite). Au plus 15 électeurs sont essayés, un par un. Méthodes qui comptent des classements : tous les ordres possibles jusqu’à 4 candidats, 100 ordres tirés au hasard à partir de 5. Méthodes qui comptent des notes : seulement « la note maximale à un candidat, zéro aux autres ». Toutes les façons d’y gagner ne sont pas essayées : sur ces électeurs, c’est donc une estimation basse. Pour tout l’électorat, la vraie part peut être plus haute ou plus basse. Plus c’est bas, plus la méthode résiste. Calcul lourd — à la demande, hors lecture temps-réel.',
+      'Part des électeurs qui pourraient obtenir un résultat qu’ils préfèrent en votant autrement que ce qu’ils pensent vraiment, les autres ne changeant rien (Gibbard–Satterthwaite). Au plus 15 électeurs sont essayés, un par un. Méthodes qui comptent des classements : tous les ordres possibles jusqu’à 4 candidats, 100 ordres tirés au hasard à partir de 5. Méthodes qui comptent des notes : seulement « la note maximale à un candidat, zéro aux autres ». Toutes les façons d’y gagner ne sont pas essayées : sur ces électeurs, c’est donc une estimation basse. Pour tout l’électorat, la vraie part peut être plus haute ou plus basse. Plus c’est bas, plus la méthode résiste. Calcul lourd — à la demande, hors lecture temps-réel.',
     svComputing: 'Calcul… (quelques secondes)',
     youTitle: '◆ Faut-il voter selon vos convictions ?',
     youSubtitle: 'Glissez le losange sur la carte : chaque méthode est jugée pour vous.',
     svRun: '▶ Calculer la vulnérabilité stratégique',
     svError: 'Calcul indisponible (backend). Réessayez après redémarrage.',
     svFooter:
-      'Barre = part des électeurs essayés pour qui un mensonge payant a été trouvé (0 % = aucun trouvé, pas qu’il n’en existe aucun).',
+      'Barre = part des électeurs essayés pour qui un mensonge payant a été trouvé (0 % = aucun trouvé, pas qu’il n’en existe aucun). Le bulletin aléatoire n’est pas essayé : son 0 % vient d’un théorème, y mentir ne sert jamais.',
     svColManip: 'Manipulable',
     svColNoShow: 'No-show',
     svColLnh: 'LNH',

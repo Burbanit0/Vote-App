@@ -200,7 +200,8 @@ def compare_all_methods(
         ranking was found that improves their outcome, one voter at a time.
 
         Every ranking is tried while there are at most `_MAX_STRATEGIC_PERMS`
-        of them (4 candidates), else that many drawn at random. A lower
+        of them (4 options, a blank vote counting as one), else that many drawn
+        at random. A lower
         estimate for the voters tried, not for the electorate.
         """
         if not winner_name:

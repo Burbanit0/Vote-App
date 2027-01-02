@@ -791,7 +791,7 @@ const fr = {
       example:
         'Un électeur qui préfère Bob peut voter Alice (son 2e choix) pour éviter que Carol — son pire choix — l\'emporte. C\'est du "vote utile". Plus ce score est élevé, plus la méthode encourage ce comportement.',
       interpretation:
-        '0% = vote sincère toujours optimal. 50%+ = la méthode encourage fortement le vote stratégique.',
+        '0% = aucun mensonge payant trouvé. 50%+ = la méthode encourage fortement le vote stratégique.',
     },
     winner_stability: {
       title: 'Stabilité du vainqueur',

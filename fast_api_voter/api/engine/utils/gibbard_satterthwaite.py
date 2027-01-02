@@ -9,7 +9,8 @@ a non-sincere ballot.
 This module estimates the *empirical* manipulability rate for common voting
 methods: the proportion of sampled voters who can improve their outcome by
 swapping adjacent candidates in their ranking. Other ballots are not tried,
-so for the sampled voters it is a lower estimate.
+so for the sampled voters it is a lower estimate. Except `condorcet` with no
+sincere winner, where any swap that creates one counts as a gain.
 
 Note on ballot format
 ---------------------
