@@ -33,6 +33,13 @@ def test_a_made_up_answer_of_slashes_is_found(tmp_path: Path, capsys: pytest.Cap
     assert "1 logs, 1 calls, 1 with an answer or reasoning, 1 repeats" in out
 
 
+def test_a_made_up_run_of_blank_lines_is_found(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _log(tmp_path / "seed1", content='{"vote": 1}', reasoning="Okay." + "\n" * 200)
+
+    assert check.main(["repeats", str(tmp_path)]) == 1
+    assert "reasoning: '\\n' x 200" in capsys.readouterr().out
+
+
 def test_an_ordinary_answer_passes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _log(tmp_path / "seed1", content="{\n" + " " * 40 + '"vote": 1}', reasoning="/" * 11)
 
