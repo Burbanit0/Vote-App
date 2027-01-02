@@ -145,6 +145,15 @@ run it after a client change too. Never hand-edit the fixture either: no hook bl
 `test_truncated_ballots_fixture.py`, which would catch it, does not run in CI for a PR that only
 touches `voter-app/`.
 
+**Which electorate the backend reads** (D5 of `docs/plan/vote-app/WORK_ORDERS_2026-11.md`: one
+sampler, the client's, and no second fixture). `/profile-simulate`, on the spatial sources, reads
+the request's `voters`: the Playground's own points, after its turnout (`profilePayload.ts`), and
+the scores follow from them and the candidates as `computeScores` does. It still samples its own
+for a request without `voters`, and for a composed electorate's paradox rate. Every other
+endpoint still samples its own electorate, the parliament side included (`/assembly`,
+`/assembly-scorecard`, `/issue-voting`, `/structural-fairness`), with its own generator, so its
+voters are not the ones on the map.
+
 ## Playground architecture
 
 The playground is a single "instrument" with a 5-moment rail (Électorat → Méthode →

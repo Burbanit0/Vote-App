@@ -42,7 +42,7 @@ function dist(a: Pt, b: Pt): number {
 }
 
 /** Project candidates onto the active dimension count (mirrors the playground). */
-function projectCandidates(cands: NamedPt[], dims: Dims): NamedPt[] {
+export function projectCandidates(cands: NamedPt[], dims: Dims): NamedPt[] {
   return cands.map((c) => ({
     ...c,
     y: dims >= 2 ? c.y : 0,
