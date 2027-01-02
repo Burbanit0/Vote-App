@@ -39,4 +39,10 @@ def test_a_contest_follows_both_parties_to_the_next_election() -> None:
         32: ([[C]] * 2, {C: 30}),
     }
 
-    assert contests(events, counts) == [{"tick": 0, "lead": 100 / 11, "winner_holds": False, "loser_holds": True}]
+    assert contests(events, counts) == [
+        {"tick": 0, "out": None, "lead": 100 / 11, "winner_holds": False, "loser_holds": True},
+        {"tick": 16, "out": "no party"},
+        {"tick": 32, "out": "no next election"},
+    ]
+    counts[0] = (counts[0][0], {A: 10, B: 10})
+    assert contests(events, counts)[0] == {"tick": 0, "out": "same party"}

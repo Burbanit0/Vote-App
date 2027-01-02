@@ -77,22 +77,26 @@ def partnerships(spells: Sequence[Spell], end: int) -> list[tuple[int, bool]]:
 
 
 def contests(events: Sequence[Mapping[str, Any]], counts: Counts) -> list[dict[str, Any]]:
-    """One row per presidential election that has a rival candidate and a next election: the lead, and whether the
-    winner's and the loser's party hold the presidency after the next one."""
+    """One row per president elected. `out` says why an election answers nothing; otherwise the lead, and whether the
+    winner's and the loser's party hold the presidency after the next election."""
     won = [(e["tick"], f"{CANDIDATE_LABEL_PREFIX}{e['citizen_id']}") for e in events
            if e["event_type"] == "elected" and e["payload"].get("office") == "president"]
-    rows = []
-    for (tick, winner), (next_tick, next_winner) in zip(won, won[1:]):
+    rows: list[dict[str, Any]] = []
+    for (tick, winner), following in itertools.zip_longest(won, won[1:]):
         ballots, party = counts[tick]
         count = deciding_count(ballots, winner)
-        if count is None:
+        out = ("no next election" if following is None else "no second candidate" if count is None
+               else "no party" if party[winner] is None or party[count[0]] is None
+               else "same party" if party[winner] == party[count[0]] else None)
+        if out is not None:
+            rows.append({"tick": tick, "out": out})
             continue
-        loser, lead = count
-        if party[winner] is None or party[loser] is None:
-            continue
-        assert party[winner] != party[loser]
+        assert count is not None
+        assert following is not None
+        next_tick, next_winner = following
         holder = counts[next_tick][1][next_winner]
-        rows.append({"tick": tick, "lead": lead, "winner_holds": holder == party[winner], "loser_holds": holder == party[loser]})
+        rows.append({"tick": tick, "out": None, "lead": count[1], "winner_holds": holder == party[winner],
+                     "loser_holds": holder == party[count[0]]})
     return rows
 
 
@@ -143,7 +147,7 @@ def pooled(rows: Sequence[Mapping[str, Any]], values: Callable[[Mapping[str, Any
 
 
 def close(rows: Sequence[Mapping[str, Any]], limit: float, value: Callable[[Mapping[str, Any]], float]) -> str:
-    return pooled(rows, lambda r: [value(c) for c in r["contests"] if c["lead"] < limit])
+    return pooled(rows, lambda r: [value(c) for c in r["contests"] if c["out"] is None and c["lead"] < limit])
 
 
 def main() -> None:
@@ -166,8 +170,11 @@ def main() -> None:
     print(f"partnership across elections, years (lower bound): {pooled(rows, lambda r: [t / 4 for t, _ in r['partnerships']])}")
     print(f"partnerships still standing at the end: {pooled(rows, lambda r: [float(s) for _, s in r['partnerships']])}")
 
-    leads = [c["lead"] for r in rows for c in r["contests"]]
-    print(f"elections with a rival and a next one: {len(leads)}, median lead {statistics.median(leads):.1f} points")
+    every = [c for r in rows for c in r["contests"]]
+    left_out = collections.Counter(c["out"] for c in every if c["out"] is not None)
+    leads = [c["lead"] for c in every if c["out"] is None]
+    print(f"presidents elected: {len(every)}, left out: {dict(left_out)}")
+    print(f"elections read: {len(leads)}, median lead {statistics.median(leads):.1f} points")
     for limit in (NARROW, ALSO):
         print(f"narrow, lead under {limit:g} points:")
         print(f"  winner's party holds: {close(rows, limit, lambda c: float(c['winner_holds']))}")

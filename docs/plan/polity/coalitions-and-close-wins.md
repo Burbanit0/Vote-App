@@ -31,7 +31,10 @@ more than half), the winner leads the second candidate by **under 10 points of t
 
 **Hold power one term later.** The president elected at the **next presidential election** belongs to the party of
 the narrow winner, or to the party of the narrow loser. The party, not the person. Elections with no next one in the
-run are left out, as are candidates with no party.
+run are left out, as are candidates with no party. All that is left out is counted.
+
+**Added after the first replay, which stopped on it before any figure was computed:** winner and second candidate can
+belong to the same party. Such an election is left out too, since one party cannot be told apart from itself.
 
 **Reading.** For each narrow election, did the winner's party hold the presidency after the next one, and did the
 loser's party? The two shares, and winner less loser.
