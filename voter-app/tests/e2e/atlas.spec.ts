@@ -392,6 +392,7 @@ test.describe('reduced motion', () => {
     await expect(cards).toContainText('Last year’s lines stay.');
     await expect(cards).toContainText('Party 0 (60): yes, only because of the coalition deal.');
     await expect(cards).toContainText('The journal does not record why each party voted so.');
+    await expect(cards.getByTestId('party-reasons')).toHaveCount(0);
     await expect(cards).toContainText('The money of year 0');
     await expect(cards).toContainText('Debt 6% (0% the year before)');
     await show(1, 0);
