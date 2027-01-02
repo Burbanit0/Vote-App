@@ -1402,6 +1402,23 @@
           },
           "turnout": {
             "$ref": "#/components/schemas/TurnoutConfig"
+          },
+          "voters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VoterPoint"
+                },
+                "maxItems": 1000,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The client's voters, after its turnout: at most num_voters of them. When given they are the electorate: nothing is sampled, and `ideology`, `electorate` and any `turnout` are ignored. Absent: sampled here.",
+            "title": "Voters"
           }
         },
         "required": [
@@ -6409,6 +6426,23 @@
               }
             ],
             "title": "Voter Stances"
+          },
+          "voters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VoterPoint"
+                },
+                "maxItems": 1000,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The client's voters, after its turnout: at most num_voters of them. When given they are the electorate: nothing is sampled, and `ideology`, `electorate` and any `turnout` are ignored. Absent: sampled here.",
+            "title": "Voters"
           }
         },
         "title": "IssueVotingRequest",
@@ -11123,6 +11157,23 @@
             "default": false,
             "title": "Valence",
             "type": "boolean"
+          },
+          "voters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VoterPoint"
+                },
+                "maxItems": 1000,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The client's voters, after its turnout: at most num_voters of them. For the spatial sources they are the electorate (nothing is sampled, `turnout` is ignored, `electorate` only shapes the paradox rate); ignored for the other sources. Absent: sampled here.",
+            "title": "Voters"
           }
         },
         "required": [
@@ -12381,6 +12432,23 @@
             "minimum": 0.0,
             "title": "Seed",
             "type": "integer"
+          },
+          "voters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VoterPoint"
+                },
+                "maxItems": 1000,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The client's voters, after its turnout: at most num_voters of them. When given they are the electorate: nothing is sampled, and `ideology`, `electorate` and any `turnout` are ignored. Absent: sampled here.",
+            "title": "Voters"
           }
         },
         "required": [
@@ -12711,6 +12779,37 @@
           "expert_count"
         ],
         "title": "VoterCompetenceStats",
+        "type": "object"
+      },
+      "VoterPoint": {
+        "additionalProperties": false,
+        "description": "One voter's position, sent by the client that sampled it.",
+        "properties": {
+          "x": {
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "default": 0.0,
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Y",
+            "type": "number"
+          },
+          "z": {
+            "default": 0.0,
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Z",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x"
+        ],
+        "title": "VoterPoint",
         "type": "object"
       },
       "VoterSnapshot": {

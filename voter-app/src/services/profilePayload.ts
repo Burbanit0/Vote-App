@@ -1,4 +1,9 @@
-import type { ElectionConfig, PlaygroundState } from '../stores/useElectionStore';
+import {
+  isSpatialSource,
+  type ElectionConfig,
+  type PlaygroundState,
+} from '../stores/useElectionStore';
+import { shownVoters } from './shownVoters';
 
 // The /profile-simulate request body, built from the shared electorate + playground knobs.
 // Its own module so that both the API call (profileApi) and the live-diagnostics hook, which
@@ -13,7 +18,15 @@ export function toProfilePayload(
 ) {
   return {
     source: pg.prefSource,
-    candidates: config.candidates.map((c) => ({ name: c.name, x: c.x, y: c.y, z: c.z ?? 0 })),
+    candidates: config.candidates.map((c) => ({
+      name: c.name,
+      x: c.x,
+      y: c.y,
+      z: c.z ?? 0,
+      valence: c.valence ?? 0,
+    })),
+    // The statistical cultures have no positions to send.
+    voters: isSpatialSource(pg.prefSource) ? shownVoters(config, pg) : null,
     num_voters: config.num_voters,
     dims: pg.space.dims,
     valence: pg.space.valenceEnabled,
