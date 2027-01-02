@@ -1599,7 +1599,7 @@ const fr = {
     error: 'Erreur lors de la simulation.',
     method: 'Méthode de vote',
     manipulable: 'Manipulable',
-    notManipulable: '✓ Non manipulable',
+    notManipulable: '✓ Aucun mensonge payant trouvé',
     manipulators: 'manipulateurs',
     sincereWinner: 'Vainqueur sincère',
     mapTitle: 'Carte idéologique — manipulateurs en rouge',

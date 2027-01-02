@@ -1583,7 +1583,7 @@ const en: TranslationKeys = {
     error: 'Simulation error.',
     method: 'Voting method',
     manipulable: 'Manipulable',
-    notManipulable: '✓ Not manipulable',
+    notManipulable: '✓ No profitable lie found',
     manipulators: 'manipulators',
     sincereWinner: 'Sincere winner',
     mapTitle: 'Ideological map — manipulators in red',

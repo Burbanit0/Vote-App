@@ -196,13 +196,12 @@ def compare_all_methods(
         method_fn: Callable[..., Optional[str]], winner_name: Optional[str]
     ) -> Optional[float]:
         """
-        Proportion of sampled voters who can improve their outcome by
-        submitting a non-sincere ranking.
+        Share of the first `_STRATEGIC_SAMPLE` voters for whom a non-sincere
+        ranking was found that improves their outcome, one voter at a time.
 
-        For each sampled voter, up to 200 random permutations of their
-        sincere ranking are tried. If any permutation changes the winner
-        to a candidate the voter prefers over the current winner, the
-        voter is counted as 'vulnerable'.
+        Every ranking is tried while there are at most `_MAX_STRATEGIC_PERMS`
+        of them (4 candidates), else that many drawn at random. A lower
+        estimate for the voters tried, not for the electorate.
         """
         if not winner_name:
             return None
@@ -249,8 +248,9 @@ def compare_all_methods(
         ballots: List[Dict[str, Any]],
     ) -> Optional[float]:
         """
-        Proportion of sampled voters who can improve their outcome via
-        bullet voting (give preferred candidate 5, everyone else 0).
+        Share of the first `_STRATEGIC_SAMPLE` voters who can improve their
+        outcome by bullet voting (give one candidate 5, everyone else 0). No
+        other ballot is tried: a lower estimate for the voters tried.
 
         Each candidate is tried as the 'bullet' target in turn, against
         `ballots` -- the ones the rule grades (5 is the top grade on either scale).

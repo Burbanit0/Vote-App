@@ -605,13 +605,14 @@ const pgEn: PlaygroundKeys = {
     blankLabNote:
       'To hand-compose a result and compare all four regimes → the Blank Vote sheet in the Lab.',
     svIntro:
-      'Share of voters who could improve their outcome by voting insincerely (Gibbard–Satterthwaite, brute force). The lower, the more resistant the method. Heavy compute — on demand, outside the real-time read-out.',
+      'Voters who could get a result they like better by voting differently from what they really think, while the others change nothing (Gibbard–Satterthwaite). At most 15 voters are tried, one at a time. Methods that count rankings: every possible order up to 4 candidates, 100 orders drawn at random from 5. Methods that count scores: only “the top score to one candidate, zero to the others”. Not every way of gaining is tried, so among those voters this is a low estimate. For the whole electorate, the real share can be higher or lower. The lower, the more resistant the method. Heavy compute — on demand, outside the real-time read-out.',
     svComputing: 'Computing… (a few seconds)',
     youTitle: '◆ Should you vote by conviction?',
     youSubtitle: 'Drag the diamond on the map: each method is judged for you.',
     svRun: '▶ Compute strategic vulnerability',
     svError: 'Compute unavailable (backend). Retry after a restart.',
-    svFooter: 'Bar = share of voters with a profitable lie (0 % = nobody gains).',
+    svFooter:
+      'Bar = share of the voters tried for whom a paying lie was found (0 % = none found, not that none exists).',
     svColManip: 'Manipulable',
     svColNoShow: 'No-show',
     svColLnh: 'LNH',

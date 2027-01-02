@@ -173,8 +173,9 @@ class ProfileSimulateRequest(BaseModel):
     )
     compute_strategic: bool = Field(
         False,
-        description="Compute the per-method Gibbard–Satterthwaite individual "
-                    "manipulability rate (slow; opt-in). Off for the live read-out. "
+        description="Compute a per-method Gibbard–Satterthwaite individual "
+                    "manipulability estimate (slow; opt-in): first 15 voters only, not "
+                    "every ballot tried. Off for the live read-out. "
                     "Caps num_voters at 500 (the response's num_voters says how many ran).",
     )
     seed: int = Field(42, ge=0)

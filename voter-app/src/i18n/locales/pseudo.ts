@@ -1614,7 +1614,7 @@ const pseudo: TranslationKeys = {
     error: '⟦Érréúr~~~ lórs~~ dé~ lá~ símúlátíóñ.~~~~⟧',
     method: '⟦Méthódé~~~ dé~ vóté~~⟧',
     manipulable: '⟦Máñípúláblé~~~~⟧',
-    notManipulable: '⟦✓~ Nóñ~~ máñípúláblé~~~~⟧',
+    notManipulable: '⟦✓~ Áúçúñ~~ méñsóñgé~~~ páyáñt~~~ tróúvé~~~⟧',
     manipulators: '⟦máñípúlátéúrs~~~~~⟧',
     sincereWinner: '⟦Váíñqúéúr~~~~ síñçèré~~~⟧',
     mapTitle: '⟦Cárté~~ ídéólógíqúé~~~~ —~ máñípúlátéúrs~~~~~ éñ~ róúgé~~⟧',
