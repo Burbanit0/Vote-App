@@ -2,5 +2,5 @@
 # These replace its requirement when semgrep.txt is compiled (uv pip compile --override), and
 # the lock is then installed with --no-deps: pip refuses a pin that contradicts Semgrep's own.
 # Remove a line once Semgrep accepts the fixed version.
-mcp==1.30.0
+mcp>=1.30.0,<2
 wcmatch>=13.0.0

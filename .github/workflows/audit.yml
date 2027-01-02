@@ -54,8 +54,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.14", cache: "pip" }
       # --no-deps: the lock overrides two of Semgrep's pins (semgrep-overrides.txt), which pip
-      # would refuse to resolve. The lock is complete, and hashed.
-      - run: pip install --no-deps --require-hashes -r .github/requirements/semgrep.txt # it feeds the required Semgrep SAST check
+      # would refuse to resolve. pip check must then report those two and nothing else, so a lock
+      # recompiled without the overrides, or one missing a package, fails here.
+      - run: |
+          pip install --no-deps --require-hashes -r .github/requirements/semgrep.txt # it feeds the required Semgrep SAST check
+          test "$(pip check | sed -E 's/^semgrep [^ ]+ has requirement ([a-z]+).*/\1/' | sort | xargs)" = "mcp wcmatch"
       # Strict: --error makes Semgrep exit non-zero on any finding → the job fails.
       # The report is still uploaded (if: always()) so findings are downloadable.
       - name: Run Semgrep (gating)
