@@ -20,11 +20,17 @@ class TestManipulability:
         assert r.status_code == 200, r.text
         assert {m["method"] for m in r.json()["results"]} == {"plurality", "borda"}
 
-    def test_the_same_seed_gives_the_same_figures(self, client):
-        params = {"num_candidates": 4, "num_voters": 60, "seed": 7}
+    def test_the_same_seed_gives_the_same_electorate(self, client, monkeypatch):
+        """Read on the rankings: the figures are often all 0, with or without a seed."""
+        seen = []
+        real = compare_module.ranking
+        monkeypatch.setattr(compare_module, "ranking",
+                            lambda *a: seen.append(real(*a)) or seen[-1])
+        params = {"num_candidates": 4, "num_voters": 60, "seed": 7, "methods": "plurality"}
         first = client.get("/api/v2/simulations/manipulability", params=params)
         assert first.status_code == 200, first.text
         assert first.json() == client.get("/api/v2/simulations/manipulability", params=params).json()
+        assert seen[:60] == seen[60:]
 
     def test_candidate_positions_set_the_electorate(self, client, monkeypatch):
         """One candidate amid the voters, one in a far corner: nearly all rank the first one

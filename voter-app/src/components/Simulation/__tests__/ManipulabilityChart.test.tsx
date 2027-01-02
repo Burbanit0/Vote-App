@@ -124,13 +124,13 @@ describe('ManipulabilityChart', () => {
 
   it('sends the map and the seed, and shows the number of voters really used', async () => {
     apiClient.GET.mockResolvedValue({
-      data: { num_voters: 500, results: [makeResult(3)] },
+      data: { num_voters: 450, results: [makeResult(3)] },
       error: undefined,
     });
     renderChart();
     fireEvent.click(screen.getByRole('button', { name: /Analyser la manipulabilité/i }));
-    // 900 were asked of the app, the chart sends at most 500 and reports what came back.
-    await waitFor(() => expect(screen.getByText(/500 électeurs/)).toBeInTheDocument());
+    // 900 in the app, 500 sent at most, and what the reply says is what is shown.
+    await waitFor(() => expect(screen.getByText(/450 électeurs/)).toBeInTheDocument());
     expect(screen.queryByText(/900/)).not.toBeInTheDocument();
     expect(apiClient.GET.mock.calls[0][1].params.query).toMatchObject({
       num_voters: 500,
