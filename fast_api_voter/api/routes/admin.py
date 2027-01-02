@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import importlib.util
 import ipaddress
+import json
 import re
 import sys
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
@@ -28,6 +29,8 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from starlette.websockets import WebSocketClose
 
 from api.core.config import get_settings
+from api.domain.polity import atlas_flow_fr
+from api.domain.polity.agents import ISSUES
 from api.domain.polity.atlas_flow import flow_run, page_content
 from api.domain.polity.explorer_workers import explorer_roots
 from api.domain.polity.run_catalog import RunRoot, find_run, list_runs
@@ -128,10 +131,25 @@ def atlas_font_faces() -> FileResponse:
 admin_app.mount("/atlas/fonts", StaticFiles(directory=_PAGE / "fonts"))
 
 
+Lang = Literal["en", "fr"]
+"""The page asks for the app's language; the old atlas stays in English."""
+
+
+def _french() -> dict[str, str]:
+    """The French of what the page shows of content.json and of the engine's issues, keyed by the English."""
+    texts: dict[str, str] = json.loads((_PAGE / "content.fr.json").read_text(encoding="utf-8"))
+    return texts
+
+
+@admin_app.get("/atlas/i18n.js")
+def atlas_strings() -> FileResponse:
+    return _file("i18n.js", "text/javascript")
+
+
 @admin_app.get("/atlas/data")
-def atlas_data() -> Response:
+def atlas_data(lang: Lang = "en") -> Response:
     tool = _tool()
-    return JSONResponse(page_content(tool.load_content(), tool.commit()))
+    return JSONResponse(page_content(tool.load_content(), tool.commit(), _french() if lang == "fr" else {}))
 
 
 @admin_app.get("/atlas/runs")
@@ -140,12 +158,18 @@ def atlas_runs() -> Response:
 
 
 @admin_app.get("/atlas/run/{key}")
-def atlas_run(key: str) -> Response:
+def atlas_run(key: str, lang: Lang = "en") -> Response:
     roots, max_bytes = _roots()
     entry = find_run(roots, key, max_bytes)
     if entry is None:
         raise HTTPException(status_code=404, detail="no such run")
-    run = flow_run(entry.run_dir, _tool().load_content()["lanes"])
+    lanes = _tool().load_content()["lanes"]
+    if lang == "fr":
+        texts = _french()
+        issues = [texts.get(issue.name, issue.name) for issue in ISSUES]
+        run = flow_run(entry.run_dir, lanes, partial(atlas_flow_fr.sentence, issues=issues))
+    else:
+        run = flow_run(entry.run_dir, lanes)
     return JSONResponse({**run, "key": key, "path": entry.relative_path})
 
 
