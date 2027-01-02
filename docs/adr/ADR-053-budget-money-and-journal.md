@@ -51,7 +51,7 @@ Once a year the run books what the policy in force costs and brings in, in years
   run's closing tick opens a year that is never run, so no budget is voted there.
 - **Journal.** `budget_proposed` and `budget_voted` (with `blocked` or `overridden`), apart from the bill events so budgets
   are not counted among bills (R1). A budget takes its `bill_id` from the bills' counter, so a `coalition_ruptured` names
-  one thing. The record view and the pages do not read the two events yet.
+  one thing. The record view does not read the two events yet; the atlas's Flow page shows them (UI-9).
 
 ## The interest a budget must cover (the owner, 2026-12-29)
 

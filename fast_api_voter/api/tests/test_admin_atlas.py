@@ -73,7 +73,7 @@ def test_every_journal_sentence_has_a_french_one() -> None:
     # The quiet types get no sentence on the page.
     kinds = {name.split(":")[0] for names in PHASE_EVENTS.values() for name in names} - _QUIET
     # These are written outside the two tables.
-    own = {kind for kind in kinds if kind.startswith("petition_")} | {"bill_proposed", "bill_reviewed", "bill_enacted", "coalition_ruptured"}
+    own = {kind for kind in kinds if kind.startswith("petition_")} | {"bill_proposed", "bill_reviewed", "bill_enacted", "coalition_ruptured", "budget_proposed"}
     assert kinds - own - set(atlas_flow_fr.SENTENCES) - set(atlas_flow_fr.NAMES) == set()
     assert set(atlas_flow_fr.NAMES) <= kinds
 
@@ -109,14 +109,30 @@ def test_a_french_sentence_agrees_with_what_it_counts_and_names(kind: str, paylo
     ("bill_enacted", {"bill_id": 1}, "le projet de loi 1 devient loi"),
     ("coalition_ruptured", {"bill_id": 1, "leavers": [2]}, "le parti 2 quitte le gouvernement sur le projet de loi 1"),
     ("coalition_ruptured", {"bill_id": 1, "leavers": [2, 4]}, "les partis 2 et 4 quittent le gouvernement sur le projet de loi 1"),
+    ("coalition_ruptured", {"bill_id": 3, "leavers": [2], "budget": True}, "le parti 2 quitte le gouvernement sur le budget 3"),
     ("petition_launched", {"target": 5, "signed_ratio": 0.25}, "pétition lancée contre le citoyen 5\u00a0: 25\u00a0% de signataires"),
     ("budget_voted", {"bill_id": 3, "blocked": True, "yes_seats": 40, "no_seats": 60},
      "budget 3 bloqué\u00a0: 40 pour / 60 contre"),
+    ("budget_proposed", {"bill_id": 3, "agenda_setter": "government", "dimensions": [0, 1, 2]},
+     "budget 3 proposé par le gouvernement\u00a0: impôts, dépenses publiques et aide sociale"),
+    ("budget_proposed", {"bill_id": 4, "agenda_setter": "president", "dimensions": []},
+     "budget 4 proposé par le président\u00a0: aucune ligne déplacée"),
     ("a_new_event", {}, "a new event (le citoyen 9)"),
 ])
 def test_the_french_of_the_bills_the_ruptures_and_the_petitions(kind: str, payload: dict[str, Any], said: str) -> None:
     event = {"event_type": kind, "citizen_id": 9, "payload": payload}
-    assert atlas_flow_fr.sentence(event, ["impôts"]) == said
+    issues = ["impôts"] if kind != "budget_proposed" else ["impôts", "dépenses publiques", "aide sociale"]
+    assert atlas_flow_fr.sentence(event, issues) == said
+
+
+@pytest.mark.parametrize("dimensions, said", [
+    ([0, 1, 2], "budget 3 proposed by the president: taxation, public spending and welfare"),
+    ([0, 10], "budget 3 proposed by the president: taxation and healthcare"),
+    ([], "budget 3 proposed by the president: no line moved"),
+])
+def test_the_journal_names_the_lines_of_a_budget(dimensions: list[int], said: str) -> None:
+    payload = {"bill_id": 3, "agenda_setter": "president", "dimensions": dimensions}
+    assert summary({"event_type": "budget_proposed", "citizen_id": 9, "payload": payload}) == said
 
 
 def test_the_recorded_reasons_reach_the_page_as_they_were_written(tmp_path: Path) -> None:
@@ -150,6 +166,40 @@ def test_the_recorded_reasons_reach_the_page_as_they_were_written(tmp_path: Path
     # A run without the setting is read as it always was: nothing added to its election or its bill's path.
     assert without["reasons"] == {"wake": {}, "confidence": {}} and "why" not in without["elections"][0]
     assert [len(step) for step in without["bills"][0]["st"]] == [2, 9, 6]
+
+
+def test_the_budget_reaches_the_page_by_quarter_as_it_was_written(tmp_path: Path) -> None:
+    opening = {"spending": 1.0, "revenue": 1.0, "interest": 0.0, "debt": 0.0}
+    later = {"spending": 1.1, "revenue": 0.9, "interest": 0.1, "debt": 6.0}
+    draft = {"bill_id": 1, "agenda_setter": "president", "proposer": 0, "dimensions": [0], "status_quo": [0.5],
+             "proposal": [0.4]}
+    vote = {"bill_id": 1, "yes_seats": 60, "no_seats": 40, "yes_parties": [0], "passed": 1, "why": {"parties": []}}
+    end = {"year": 1, "cause": "bankruptcy", "debt": 6.0, "ceiling": 5.0}
+    (tmp_path / "with").mkdir()
+    run = flow_run(_write_run(tmp_path / "with", [
+        _event(0, "budget_status", None, **opening),
+        _event(1, "legislative_result", None, seats={"0": 60, "1": 40}),
+        _event(1, "budget_status", None, **opening),
+        _event(1, "budget_proposed", 0, **draft),
+        _event(1, "budget_voted", None, **vote),
+        _event(1, "coalition_ruptured", None, bill_id=1, leavers=[1]),
+        _event(1, "coalition_ruptured", None, bill_id=2, leavers=[0]),  # over a bill, not the budget
+        _event(2, "budget_status", None, **later),
+        _event(2, "society_ended", None, **end),
+    ]), _lanes())
+
+    books, last = [1.0, 1.0, 0.0, 0.0], [1.1, 0.9, 0.1, 6.0]
+    assert run["budgets"] == {
+        0: {"books": books, "before": None},
+        1: {"books": books, "before": books, "draft": draft, "vote": {**vote, "seats": [60, 40]}, "left": [1]},
+        2: {"books": last, "before": books, "end": end},
+    }
+    # The journal's sentence says which of the two the coalition broke over, and the page gets the payloads as written.
+    assert [row[5] for row in run["ev"] if run["types"][row[1]] == "coalition_ruptured"] == [
+        "party 1 leaves the government over budget 1", "party 0 leaves the government over bill 2",
+    ]
+    (tmp_path / "without").mkdir()
+    assert flow_run(_write_run(tmp_path / "without", [_event(0, "elected", 0, office="president")]), _lanes())["budgets"] == {}
 
 
 def test_the_fixture_run_is_read_whole_and_nothing_is_added() -> None:
