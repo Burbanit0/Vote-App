@@ -224,6 +224,12 @@ describe('stories — load-bearing outcomes hold on the seeded electorate', () =
     expect(Math.min(...first)).toBe(first[weak]);
     expect(ranks.filter((r) => r[0] === weak).every((r) => r[1] === strong)).toBe(true);
     expect(winnerAt('utile', 'irv')).toBe('Écolo');
+    expect(winnerAt('utile', 'approval')).toBe('Écolo');
+    // The opening names the weaker one as the favourite, and only that one.
+    for (const bundle of [pgEn, pgFr]) {
+      expect(bundle.stories.utile.steps.sincere).toContain('Gauche');
+      expect(bundle.stories.utile.steps.sincere).not.toContain('Écolo');
+    }
     expect(pgEn.stories.utile.steps.tempt).toContain('drop Gauche for the sturdier Écolo');
     expect(pgFr.stories.utile.steps.tempt).toContain('abandonner Gauche pour Écolo');
     for (const bundle of [pgEn, pgFr]) {
