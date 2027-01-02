@@ -53,8 +53,8 @@ npm run test:e2e           # Playwright, chromium + firefox + webkit + mobile + 
 It runs on every PR that touches `voter-app/**`, `e2e.yml` itself, the `/admin/atlas` page's files
 (`fast_api_voter/scripts/engine_atlas/` and `fast_api_voter/scripts/build_engine_atlas.py`), or the backend's
 runtime code (`fast_api_voter/**` minus `scripts/`, `api/tests/` and `*.md`), in two shards; the required
-"Playwright E2E" is the aggregator job that merges their reports. It needs the backend on `:4434` (`uvicorn api.main:app --port 4434` in
-`fast_api_voter/`) — Assemblée mode and two Laboratoire fiches hit it; Playwright
+"Playwright E2E" is the aggregator job that merges their reports. It needs the backend on `:4434` (`RATELIMIT_ENABLED=false uvicorn api.main:app --port 4434` in
+`fast_api_voter/`; with the rate limit on, a full local run goes over 120 requests a minute and gets 429) — Assemblée mode and two Laboratoire fiches hit it; Playwright
 starts the frontend itself. Start it with `POLITY_RUN_ROOTS` unset, so `/api/v2/polity`
 serves exactly the committed fixture run (`fast_api_voter/polity_fixtures/`).
 The `static` project's setup (`tests/e2e/static.setup.ts`) builds the static site and runs
