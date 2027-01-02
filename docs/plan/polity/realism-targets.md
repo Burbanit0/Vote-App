@@ -303,13 +303,13 @@ interval is in the range, and shown **not met** when none of it is; in between, 
 |---|---|---:|---:|---:|
 | R1 bills enacted, 60% to 85% | width, points | ±6 | ±4 | ±3 |
 | | shown met if the figure is | 66% to 79% | 64% to 81% | 63% to 82% |
-| | shown not met if under | 54% | 56% | 57% |
+| | shown not met if under, or over | 54%, 91% | 56%, 89% | 57%, 88% |
 | R2 re-elected when running, 60% to 80% | width, points | ±10 | ±7 | ±5 |
 | | shown met if the figure is | 70% only | 67% to 73% | 65% to 75% |
-| | shown not met if under | 50% | 53% | 55% |
+| | shown not met if under, or over | 50%, 90% | 53%, 87% | 55%, 85% |
 | R3 legislative turnout change, -0.10 to 0.00 | width | ±0.036 | ±0.025 | ±0.017 |
 | | shown met if the figure is | -0.064 to -0.036 | -0.075 to -0.025 | -0.083 to -0.017 |
-| | shown not met if under | -0.136 | -0.125 | -0.117 |
+| | shown not met if under, or over | -0.136, +0.036 | -0.125, +0.025 | -0.117, +0.017 |
 
 The page reads two blocks of 30 apart, so each has the 30-seed width. Its verdicts above compare the figures themselves
 with the range and are left as written.
@@ -328,8 +328,8 @@ with the range and are left as written.
 | | same seeds, every run redrawn | 0.030 to 0.045 (0.021 to 0.031) | 0.021 to 0.032 (0.015 to 0.022) | 0.014 to 0.025 (0.010 to 0.017) |
 | | same seeds, most runs unchanged | 0.018 (0.012) | 0.014 (0.010) | 0.011 (0.007) |
 
-- **"Every run redrawn"** is the oriented issues and the budget: all rows differ, and pairing takes at most 30% off the
-  width for bills and re-election, more for turnout. **"Most runs unchanged"** is the runoff count alone (29 of 180 rows
+- **"Every run redrawn"** is the oriented issues and the budget: all rows differ, and pairing takes about a third off the
+  width at most for bills and re-election, more for turnout. **"Most runs unchanged"** is the runoff count alone (29 of 180 rows
   differ): one example, not a rule.
 - **These say what can be told from chance, not what is large enough to matter.**
 - **Counting each bill apart would be wrong:** at 30 seeds it gives ±3 points on bills, less than half the width by seed.
