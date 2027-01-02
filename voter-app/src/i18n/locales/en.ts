@@ -345,6 +345,33 @@ const en: TranslationKeys = {
   },
 
   simulation: {
+    manip: {
+      run: '▶ Analyse manipulability',
+      running: 'Analysing…',
+      failed: 'The analysis failed',
+      sample_one:
+        '{{count}} method · {{voters}} voters · {{elections}} elections averaged, {{tried}} voters tried in each',
+      sample_other:
+        '{{count}} methods · {{voters}} voters · {{elections}} elections averaged, {{tried}} voters tried in each',
+      what: '<strong>The Gibbard-Satterthwaite theorem</strong> says that from three candidates on, any method without a lottery or a dictator can sometimes reward a lie. This chart shows, for <strong>each method</strong>, the share of tried voters for whom one was found, averaged over many drawn elections. Voters are drawn on the opinion map, following the ideology preset, and rank the candidates from nearest to farthest. Each changes their ballot alone: they swap two neighbouring candidates among their first four, or move one candidate to the very top or bottom. Other lies are not tried, so this is a <strong>low estimate</strong>.',
+      howToRead:
+        'A bar is the average and the line around it its 95% interval. Group 1 has the lowest averages. These elections do not tell apart the methods of one group: their order inside it means nothing. Methods are compared election by election, so two lines can overlap and still sit in different groups. With hundreds of voters one ballot rarely changes a result, so most elections reward no lie at all; 0% means none of the elections drawn showed one, not that the method is safe.',
+      chartTitle: 'Share of voters for whom a lie pays, per method',
+      chartSubtitle: '— average of {{elections}} elections',
+      noneApart: 'These elections do not tell any of these methods apart.',
+      group: 'group {{n}}',
+      axis: 'Manipulation rate (%)',
+      table: 'Detail per method',
+      method: 'Method',
+      groupColumn: 'Group',
+      rate: 'Average and 95% interval',
+      elections: 'Elections with a lie found',
+      gainColumn: 'Average gain (ranks)',
+      found: 'A lie was found in {{found}} of {{elections}} elections',
+      gain: 'Average gain: {{gain}} rank(s)',
+      prompt:
+        'Click <strong>Analyse manipulability</strong> to compare the voting methods over many elections drawn around your map. It takes a few seconds, more with many candidates.',
+    },
     recalculating: 'Updating…',
     bayesianRegret: 'Bayesian regret',
     runningEllipsis: 'Simulation\u2026',

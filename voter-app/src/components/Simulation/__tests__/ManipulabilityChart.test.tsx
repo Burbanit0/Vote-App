@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import ManipulabilityChart from '../ManipulabilityChart';
 
 vi.mock('../../../api/client', () => ({
@@ -9,14 +9,6 @@ const { apiClient } = (await import('../../../api/client')) as unknown as {
   apiClient: { GET: jest.Mock };
 };
 
-interface MockManipResult {
-  method: string;
-  manipulability_rate: number | null;
-  average_gain: number;
-  num_manipulators: number;
-  num_sampled: number;
-}
-
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   BarChart: ({
@@ -24,67 +16,52 @@ vi.mock('recharts', () => ({
     data,
   }: {
     children?: React.ReactNode;
-    data?: { manipulability_rate: number }[];
+    data?: { label: string; figure: string; whisker: number[] }[];
   }) => (
     <div
       data-testid="bar-chart"
-      data-points={data?.length}
-      data-rates={data?.map((d) => d.manipulability_rate).join(',')}
+      data-labels={data?.map((d) => d.label).join('|')}
+      data-figures={data?.map((d) => d.figure).join('|')}
+      data-whiskers={JSON.stringify(data?.map((d) => d.whisker))}
     >
       {children}
     </div>
   ),
   Bar: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   CartesianGrid: () => null,
-  Cell: () => null,
-  // Real recharts calls `formatter` for each bar's label; the mock calls it directly with a number
-  // and with something that is not one, so both of its outcomes are exercised.
-  LabelList: ({ formatter }: { formatter?: (v: unknown) => string }) =>
-    formatter ? (
-      <div data-testid="manip-label">
-        {formatter(12.34)}|{formatter(undefined)}
-      </div>
-    ) : null,
-  ReferenceLine: () => null,
-  // Real recharts computes its own tick values; the mock calls the
-  // formatter directly so the `%`-suffix formatting is exercised.
-  XAxis: ({ tickFormatter }: { tickFormatter?: (value: number) => string }) =>
-    tickFormatter ? <div data-testid="manip-x-tick">{tickFormatter(37)}</div> : null,
+  Cell: ({ fillOpacity }: { fillOpacity?: number }) => (
+    <span data-testid="cell" data-opacity={fillOpacity} />
+  ),
+  ErrorBar: () => null,
+  // Real recharts computes its own tick values; the mock calls the formatter directly.
+  XAxis: ({
+    tickFormatter,
+    domain,
+  }: {
+    tickFormatter?: (value: number) => string;
+    domain?: number[];
+  }) => (
+    <div data-testid="manip-x-tick" data-domain={domain?.join(',')}>
+      {tickFormatter?.(37)}
+    </div>
+  ),
   YAxis: () => null,
-  // Real recharts calls `content` on hover with the active point's payload;
-  // the mock invokes it directly (content here is the ManipTooltip
-  // component reference itself) so its rate-based color/label thresholds
-  // are exercised instead of only handing recharts an unused reference.
+  // Real recharts calls `content` on hover with the active point's payload.
   Tooltip: ({
     content: Content,
   }: {
-    content?: React.ComponentType<{ active?: boolean; payload?: { payload: MockManipResult }[] }>;
-  }) =>
-    Content ? (
-      <Content
-        active
-        payload={[
-          {
-            payload: {
-              method: 'borda',
-              manipulability_rate: 12.3,
-              average_gain: 0.8,
-              num_manipulators: 24,
-              num_sampled: 200,
-            },
-          },
-        ]}
-      />
-    ) : null,
+    content: React.ComponentType<{ active: boolean; payload: { payload: object }[] }>;
+  }) => <Content active payload={[{ payload: result('borda', 12.3, 2) }]} />,
 }));
 
-function makeResult(rate: number) {
+function result(method: string, rate: number, group: number, withGain = 24) {
   return {
-    method: 'plurality',
+    method,
     manipulability_rate: rate,
-    average_gain: 0.5,
-    num_manipulators: Math.round((rate / 100) * 200),
-    num_sampled: 200,
+    margin: 1.5,
+    group,
+    num_elections_with_gain: withGain,
+    average_gain: 0.8,
   };
 }
 
@@ -96,8 +73,15 @@ const BASE_PARAMS = {
   seed: 7,
 };
 
-function renderChart() {
-  return render(<ManipulabilityChart baseParams={BASE_PARAMS} />);
+async function run(results: object[]) {
+  apiClient.GET.mockResolvedValue({
+    data: { num_voters: 450, num_elections: 185, num_trials: 10, results },
+    error: undefined,
+  });
+  render(<ManipulabilityChart baseParams={BASE_PARAMS} />);
+  fireEvent.click(screen.getByRole('button', { name: /Analyse manipulability/ }));
+  await waitFor(() => expect(screen.getByTestId('bar-chart')).toBeInTheDocument());
+  return screen.getByTestId('bar-chart');
 }
 
 beforeEach(() => {
@@ -105,144 +89,93 @@ beforeEach(() => {
 });
 
 describe('ManipulabilityChart', () => {
-  it('renders the analyze button before any run', () => {
-    renderChart();
-    expect(screen.getByRole('button', { name: /Analyser la manipulabilité/i })).toBeInTheDocument();
+  it('explains what is computed before any run', () => {
+    render(<ManipulabilityChart baseParams={BASE_PARAMS} />);
+    expect(screen.getByText(/Gibbard-Satterthwaite/)).toBeInTheDocument();
+    expect(screen.getByText(/averaged over many drawn elections/)).toBeInTheDocument();
+    expect(screen.queryByTestId('bar-chart')).not.toBeInTheDocument();
   });
 
-  it('runs the analysis and renders the chart with formatted axis ticks', async () => {
-    apiClient.GET.mockResolvedValue({
-      data: { num_voters: 150, results: [makeResult(3), makeResult(45)] },
-      error: undefined,
-    });
-    renderChart();
-    fireEvent.click(screen.getByRole('button', { name: /Analyser la manipulabilité/i }));
-    await waitFor(() => expect(screen.getByTestId('bar-chart')).toBeInTheDocument());
-    // numericTickFormatter(v => `${v} %`) applied to a raw axis value of 37.
-    expect(screen.getByTestId('manip-x-tick')).toHaveTextContent('37 %');
-  });
-
-  it('sends the map and the seed, and shows the number of voters really used', async () => {
-    apiClient.GET.mockResolvedValue({
-      data: { num_voters: 450, results: [makeResult(3)] },
-      error: undefined,
-    });
-    renderChart();
-    fireEvent.click(screen.getByRole('button', { name: /Analyser la manipulabilité/i }));
+  it('sends the map and the seed, and says what the figures were computed on', async () => {
+    await run([result('plurality', 3, 1)]);
     // 900 in the app, 500 sent at most, and what the reply says is what is shown.
-    await waitFor(() => expect(screen.getByText(/450 électeurs/)).toBeInTheDocument());
-    expect(screen.queryByText(/900/)).not.toBeInTheDocument();
-    expect(apiClient.GET.mock.calls[0][1].params.query).toMatchObject({
+    expect(screen.getByTestId('manip-sample')).toHaveTextContent(
+      '1 method · 450 voters · 185 elections averaged, 10 voters tried in each'
+    );
+    const { query } = apiClient.GET.mock.calls[0][1].params;
+    expect(query).toMatchObject({
       num_voters: 500,
       ideology: 'polarized',
       candidate_x: [-0.5, 0.5],
       candidate_y: [0, 0.2],
       seed: 7,
     });
+    expect(query).not.toHaveProperty('num_trials');
+  });
+
+  it('keeps the server’s order, names each group, and shades the blocks in turn', async () => {
+    const chart = await run([
+      result('borda', 0, 1, 0),
+      result('approval', 0.4, 1),
+      result('irv', 2.31, 2),
+      result('plurality', 0.9, 2),
+    ]);
+    expect(chart.getAttribute('data-labels')).toBe(
+      'Borda · group 1|Approval · group 1|IRV · group 2|Plurality · group 2'
+    );
+    // No election showed a lie: no "± 1.5", which would read as a measured interval.
+    expect(chart.getAttribute('data-figures')).toBe('0 %|0.4 % ± 1.5|2.3 % ± 1.5|0.9 % ± 1.5');
+    // The whisker stops at 0 below, and the axis reaches past the highest one.
+    expect(JSON.parse(chart.getAttribute('data-whiskers') ?? '')).toEqual([
+      [0, 1.5],
+      [0.4, 1.5],
+      [1.5, 1.5],
+      [0.9, 1.5],
+    ]);
+    expect(screen.getByTestId('manip-x-tick')).toHaveAttribute('data-domain', '0,5');
+    expect(screen.getByTestId('manip-x-tick')).toHaveTextContent('37 %');
+    expect(screen.getAllByTestId('cell').map((c) => c.getAttribute('data-opacity'))).toEqual([
+      '1',
+      '1',
+      '0.5',
+      '0.5',
+    ]);
+    expect(screen.queryByTestId('manip-none-apart')).not.toBeInTheDocument();
+
+    const rows = screen.getAllByRole('row');
+    expect(rows).toHaveLength(5);
+    expect(within(rows[3]).getByText('2.3 % ± 1.5')).toBeInTheDocument();
+    expect(within(rows[3]).getByText('24 / 185')).toBeInTheDocument();
+    // The old verdicts said whether one election was close, not how a method behaves.
+    expect(screen.queryByText(/Resistant|Vulnerable|Moderate/)).not.toBeInTheDocument();
+  });
+
+  it('says so when the elections tell no method apart', async () => {
+    await run([result('borda', 0, 1), result('irv', 60, 1)]);
+    expect(screen.getByTestId('manip-none-apart')).toHaveTextContent(
+      'do not tell any of these methods apart'
+    );
+    expect(screen.getByTestId('manip-x-tick')).toHaveAttribute('data-domain', '0,62');
+  });
+
+  it('gives the figure, the elections and the gain on hover', async () => {
+    await run([result('borda', 12.3, 1)]);
+    expect(screen.getByText('A lie was found in 24 of 185 elections')).toBeInTheDocument();
+    expect(screen.getByText('Average gain: 0.80 rank(s)')).toBeInTheDocument();
+  });
+
+  it('leaves out a method with no rate', async () => {
+    const chart = await run([
+      result('borda', 1, 1),
+      { method: 'schulze', manipulability_rate: null, group: null },
+    ]);
+    expect(chart.getAttribute('data-labels')).toBe('Borda · group 1');
   });
 
   it('surfaces a failed analysis', async () => {
-    // The API error path: the component shows the thrown Error's own message
-    // (it used to route through a util that first looked for an axios-shaped
-    // `response.data.error`, a shape nothing in this app throws).
     apiClient.GET.mockResolvedValue({ data: undefined, error: { detail: 'boom' } });
-    renderChart();
-    fireEvent.click(screen.getByRole('button', { name: /Analyser la manipulabilité/i }));
-    await waitFor(() => expect(screen.getByText("Erreur lors de l'analyse")).toBeInTheDocument());
-  });
-
-  it('tooltip colour-codes the manipulability rate and renders its label and counts', async () => {
-    apiClient.GET.mockResolvedValue({
-      data: { num_voters: 150, results: [makeResult(3), makeResult(45)] },
-      error: undefined,
-    });
-    renderChart();
-    fireEvent.click(screen.getByRole('button', { name: /Analyser la manipulabilité/i }));
-    await waitFor(() => expect(screen.getByTestId('bar-chart')).toBeInTheDocument());
-    // The mocked Tooltip always feeds the ManipTooltip component a fixed
-    // 12.3% / "borda" payload — real ManipTooltip logic classifies that as
-    // "Modérée" (5% ≤ rate < 20%) and renders the sampled/manipulator counts.
-    expect(screen.getByText(/12\.3 % — Modérée/)).toBeInTheDocument();
-    expect(screen.getByText(/24 \/ 200 électeurs testés/)).toBeInTheDocument();
-  });
-
-  it('excludes methods with a null manipulability_rate from the chart', async () => {
-    apiClient.GET.mockResolvedValue({
-      data: {
-        num_voters: 150,
-        results: [
-          makeResult(10),
-          {
-            method: 'schulze',
-            manipulability_rate: null,
-            average_gain: 0,
-            num_manipulators: 0,
-            num_sampled: 200,
-          },
-        ],
-      },
-      error: undefined,
-    });
-    renderChart();
-    fireEvent.click(screen.getByRole('button', { name: /Analyser la manipulabilité/i }));
-    await waitFor(() => expect(screen.getByTestId('bar-chart')).toBeInTheDocument());
-    expect(screen.getByText(/1 méthode/)).toBeInTheDocument();
-  });
-
-  it('shows every method, with what the chart means and the detail table, for everyone', async () => {
-    // Beginner/Expert used to cut the chart to the 3 most resistant methods and hide the table.
-    const methods = ['plurality', 'borda', 'irv', 'approval', 'schulze'];
-    apiClient.GET.mockResolvedValue({
-      data: {
-        num_voters: 150,
-        results: methods.map((m, i) => ({ ...makeResult(5 + i * 7), method: m })),
-      },
-      error: undefined,
-    });
-    renderChart();
-    // What it means is there before any run, not only for a "beginner".
-    expect(screen.getByText(/Gibbard-Satterthwaite/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Analyser la manipulabilité/i }));
-    await waitFor(() => expect(screen.getByTestId('bar-chart')).toBeInTheDocument());
-    expect(screen.getByText(/5 méthodes/)).toBeInTheDocument();
-    // Every method is a bar of the chart, not only the most resistant three.
-    expect(screen.getByTestId('bar-chart')).toHaveAttribute('data-points', String(methods.length));
-    expect(screen.getByText('Détail par méthode')).toBeInTheDocument();
-    // One row per method in the detail table (plus its header row).
-    expect(screen.getAllByRole('row')).toHaveLength(methods.length + 1);
-  });
-
-  it('ranks a long list of methods, most resistant first, and scrolls it inside the card', async () => {
-    // Unsorted from the backend, 14 methods: the old beginner view kept only the first 3 by rate.
-    const rates = [31, 4, 18, 9, 44, 2, 27, 13, 36, 7, 22, 40, 15, 25];
-    apiClient.GET.mockResolvedValue({
-      data: {
-        num_voters: 150,
-        results: rates.map((r, i) => ({ ...makeResult(r), method: `m${i}` })),
-      },
-      error: undefined,
-    });
-    renderChart();
-    fireEvent.click(screen.getByRole('button', { name: /Analyser la manipulabilité/i }));
-    await waitFor(() => expect(screen.getByTestId('bar-chart')).toBeInTheDocument());
-    const chart = screen.getByTestId('bar-chart');
-    expect(chart).toHaveAttribute('data-points', String(rates.length));
-    expect(chart.getAttribute('data-rates')).toBe([...rates].sort((a, b) => a - b).join(','));
-    // 14 bars would stand ~730px tall: the card scrolls instead of lengthening the page.
-    expect(screen.getByTestId('manip-chart-scroll')).toHaveStyle({
-      maxHeight: '520px',
-      overflowY: 'auto',
-    });
-  });
-
-  it('labels each bar with its rate to one decimal, and a dash where there is none', async () => {
-    apiClient.GET.mockResolvedValue({
-      data: { num_voters: 150, results: [makeResult(3), makeResult(45)] },
-      error: undefined,
-    });
-    renderChart();
-    fireEvent.click(screen.getByRole('button', { name: /Analyser la manipulabilité/i }));
-    await waitFor(() => expect(screen.getByTestId('bar-chart')).toBeInTheDocument());
-    expect(screen.getByTestId('manip-label')).toHaveTextContent('12.3 %|—');
+    render(<ManipulabilityChart baseParams={BASE_PARAMS} />);
+    fireEvent.click(screen.getByRole('button', { name: /Analyse manipulability/ }));
+    await waitFor(() => expect(screen.getByText('The analysis failed')).toBeInTheDocument());
   });
 });

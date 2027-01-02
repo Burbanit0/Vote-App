@@ -120,6 +120,7 @@ class ManipulabilityResponse(BaseModel):
     num_voters:     int
     ideology:       str
     num_trials:     int
+    num_elections:  int
     results:        Any
 
 

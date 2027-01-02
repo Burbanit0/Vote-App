@@ -14,6 +14,8 @@ delegates kept as a rollback target.
 """
 import random
 from itertools import chain
+from math import factorial, sqrt
+from statistics import fmean, stdev
 from typing import Any, Dict, List, Optional, Tuple
 
 
@@ -88,23 +90,59 @@ _DEFAULT_POSITIONS = [
     (0.7, -0.5), (0.2, -0.6), (-0.2, 0.7), (0.9, 0.1),
 ]
 
+#: Elections one request averages: as many as its size allows, within these two.
+_MIN_ELECTIONS, _MAX_ELECTIONS = 5, 300
+#: Work one request may spend, in candidates² x voters x distinct ballots searched. One unit
+#: takes 1 to 2.5 µs (measured, 2 to 8 candidates), so about 5 to 12 s where the budget binds.
+_WORK_BUDGET = 5_000_000
+
+
+def _elections_for(num_candidates: int, num_voters: int, tested: int) -> int:
+    """Fixed by the request's size, not by the clock: the same seed gives the same figures."""
+    distinct = min(tested, factorial(num_candidates))
+    fits = _WORK_BUDGET // (num_candidates**2 * num_voters * distinct)
+    return max(_MIN_ELECTIONS, min(_MAX_ELECTIONS, fits))
+
+
+def _groups(rates: Dict[str, list[float]]) -> Dict[str, int]:
+    """Groups the methods the elections do not tell apart; 1 has the lowest averages.
+
+    Two methods differ when the mean of their election-by-election gap is over twice its
+    standard error. A new group starts only where every method below differs from every
+    method above, so two that do not differ always share one.
+    """
+    def differ(a: str, b: str) -> bool:
+        gaps = [y - x for x, y in zip(rates[a], rates[b])]
+        return abs(fmean(gaps)) > 2 * stdev(gaps) / sqrt(len(gaps))
+
+    order = sorted(rates, key=lambda m: fmean(rates[m]))
+    group, groups = 1, {}
+    for i, method in enumerate(order):
+        if i and all(differ(a, b) for a in order[:i] for b in order[i:]):
+            group += 1
+        groups[method] = group
+    return groups
+
 
 def _manipulability_worker(params: Dict[str, Any]) -> Tuple[Dict[str, Any], int]:
     """
     Estimate the Gibbard-Satterthwaite manipulability index for multiple
-    voting methods on a synthetic population. `params` carries the (string or
+    voting methods, averaged over many synthetic elections. `params` carries the (string or
     typed) query parameters: num_candidates, num_voters, num_trials, ideology,
     methods, and optionally seed and candidate_x / candidate_y (map positions,
     which then set the number of candidates).
 
-    The electorate is the parliament views' own (`_assembly_voters`: centrist,
+    `num_trials` is the number of voters tried in each election. The number of elections
+    follows from the size of the request (`_elections_for`).
+
+    Each electorate is the parliament views' own (`_assembly_voters`: centrist,
     polarized, or a wide cloud for any other ideology) on the spatial model, each
     voter ranking the candidates by distance.
     """
     try:
         num_candidates  = max(2, min(8,    int(params.get("num_candidates", 4))))
-        num_voters      = max(50, min(2000, int(params.get("num_voters",     500))))
-        num_trials_arg  = max(10, min(500,  int(params.get("num_trials",     200))))
+        num_voters      = max(50, min(500,  int(params.get("num_voters",     500))))
+        num_trials_arg  = max(10, min(50,   int(params.get("num_trials",     10))))
         ideology_dist   = params.get("ideology", "random") or "random"
         methods_arg     = params.get("methods", "all") or "all"
         seed            = params.get("seed")
@@ -126,25 +164,16 @@ def _manipulability_worker(params: Dict[str, Any]) -> Tuple[Dict[str, Any], int]
 
     # Without a seed: random either way, but from its own pair.
     rng = unseeded_rng_pair()[0] if seed is None else _seeded_rng_pair(int(seed))[0]
-    voter_seed = rng.randrange(2**32) if seed is None else int(seed)
+    specs = [{"name": n, "x": x, "y": y} for n, (x, y) in zip(candidate_names, positions)]
 
-    try:
-        points = _assembly_voters(num_voters, voter_seed, ideology_dist)
+    def _election(election_seed: int) -> list[list[str]]:
+        """The sincere rankings of one drawn electorate."""
+        points = _assembly_voters(num_voters, election_seed, ideology_dist)
         utilities = spatial_profile(
-            [{"name": n, "x": x, "y": y} for n, (x, y) in zip(candidate_names, positions)],
-            num_voters, 2, False, voter_seed,
+            specs, num_voters, 2, False, election_seed,
             voters=[{"x": float(x), "y": float(y)} for x, y in points],
         )[0]
-    except Exception as exc:
-        return log_and_error_response(
-            log, "simulation.manipulability.population_build_failed",
-            {"error": f"Population build failed: {exc}"},
-        )
-
-    # ── Build sincere rankings ─────────────────────────────────────────────
-    rankings: list[list[str]] = [
-        ranking(candidate_names, utilities[i].__getitem__, i) for i in utilities
-    ]
+        return [ranking(candidate_names, utilities[i].__getitem__, i) for i in utilities]
 
     # ── Select methods ─────────────────────────────────────────────────────
     if str(methods_arg).strip().lower() == "all":
@@ -157,43 +186,77 @@ def _manipulability_worker(params: Dict[str, Any]) -> Tuple[Dict[str, Any], int]
     # ── Compute manipulability per method ──────────────────────────────────
     from api.engine.utils.gibbard_satterthwaite import compute_manipulability_index
 
-    # One sample seed for the whole loop: every method is scored on the same
-    # sampled voters, so the rates are comparable. Threading one advancing
-    # generator through gave each method its own subset.
-    sample_seed = rng.randrange(2**32)
+    tested = min(num_trials_arg, num_voters)
+    num_elections = _elections_for(num_candidates, num_voters, tested)
+    rates: Dict[str, list[float]] = {m: [] for m in target_methods}
+    gains = dict.fromkeys(target_methods, 0.0)
+    examples: Dict[str, list[Any]] = {m: [] for m in target_methods}
+    errors: Dict[str, str] = {}
 
-    results = []
-    for method in target_methods:
+    for _ in range(num_elections):
+        # One seed per election for every method: they are scored on the same electorates
+        # and the same tried voters, so they can be compared election by election.
+        election_seed = rng.randrange(2**32)
         try:
-            result = compute_manipulability_index(method, rankings, num_trials=num_trials_arg,
-                                                  rng=random.Random(sample_seed))
-            results.append(result)
+            rankings = _election(election_seed)
         except Exception as exc:
-            log.warning("simulation.manipulability.method_failed", method=method, exc_info=True)
-            results.append({
-                "method": method,
-                "manipulability_rate": None,
-                "average_gain": 0.0,
-                "num_manipulators": 0,
-                "num_sampled": 0,
-                "examples": [],
-                "error": str(exc),
-            })
+            return log_and_error_response(
+                log, "simulation.manipulability.population_build_failed",
+                {"error": f"Population build failed: {exc}"},
+            )
+        for method in target_methods:
+            if method in errors:
+                continue
+            try:
+                result = compute_manipulability_index(method, rankings, num_trials=tested,
+                                                      rng=random.Random(election_seed))
+                if "error" in result:
+                    errors[method] = result["error"]
+                    continue
+                rates[method].append(100 * result["num_manipulators"] / result["num_sampled"])
+                gains[method] += result["average_gain"] * result["num_manipulators"]
+                examples[method] += result["examples"][:3 - len(examples[method])]
+            except Exception as exc:
+                log.warning("simulation.manipulability.method_failed", method=method, exc_info=True)
+                errors[method] = str(exc)
 
-    # Sort: unknown/error last, then by rate descending
-    results.sort(
-        key=lambda r: (r.get("manipulability_rate") is None, -(r.get("manipulability_rate") or 0)),
-    )
+    groups = _groups({m: r for m, r in rates.items() if m not in errors})
+    results: list[Dict[str, Any]] = []
+    for method in target_methods:
+        if method in errors:
+            results.append({
+                "method": method, "manipulability_rate": None, "margin": None, "group": None,
+                "num_elections_with_gain": 0, "average_gain": 0.0, "num_manipulators": 0,
+                "num_sampled": 0, "examples": [], "error": errors[method],
+            })
+            continue
+        r = rates[method]
+        manipulators = round(sum(r) * tested / 100)
+        results.append({
+            "method": method,
+            "manipulability_rate": round(fmean(r), 2),
+            # Half-width of the 95 % interval around the average.
+            "margin": round(1.96 * stdev(r) / sqrt(len(r)), 2),
+            "group": groups[method],
+            "num_elections_with_gain": sum(x > 0 for x in r),
+            "average_gain": round(gains[method] / manipulators, 3) if manipulators else 0.0,
+            "num_manipulators": manipulators,
+            "num_sampled": tested * len(r),
+            "examples": examples[method],
+        })
+
+    # By group, lowest first, the unknown ones last; inside a group the order asked for,
+    # which ranks nothing.
+    results.sort(key=lambda r: (r["group"] is None, r["group"] or 0))
 
     return {
         "num_candidates": num_candidates,
         "num_voters":     num_voters,
         "ideology":       ideology_dist,
-        "num_trials":     num_trials_arg,
+        "num_trials":     tested,
+        "num_elections":  num_elections,
         "results":        results,
     }, 200
-
-
 
 
 # ── Vote-steps (step-by-step counting animation) ──────────────────────────────

@@ -1119,12 +1119,16 @@ export interface paths {
         };
         /**
          * Gibbard-Satterthwaite manipulability index
-         * @description Share of sampled voters found able to gain by swapping two neighbouring candidates in
+         * @description Share of tried voters found able to gain by swapping two neighbouring candidates in
          *     their ranking (first four places) or moving one candidate to the top or the bottom, one
-         *     voter at a time: a lower estimate for them. Voters are drawn around the map (`ideology`:
-         *     centrist, polarized, anything else, left_skewed and right_skewed included, a wide
-         *     cloud) and rank candidates by distance;
-         *     candidate_x and candidate_y place the candidates and set their number.
+         *     voter at a time: a lower estimate for them, averaged over many drawn elections.
+         *
+         *     Voters are drawn around the map (`ideology`: centrist, polarized, anything else,
+         *     left_skewed and right_skewed included, a wide cloud) and rank candidates by distance;
+         *     candidate_x and candidate_y place the candidates and set their number. num_voters is
+         *     held to 50..500. The number of elections (`num_elections`, 5 to 300) falls as the request
+         *     grows. Each result has the average, its 95 % half-width (`margin`), and a `group`:
+         *     methods in one group are not told apart by these elections.
          */
         get: operations["manipulability_api_v2_simulations_manipulability_get"];
         put?: never;
@@ -4962,6 +4966,8 @@ export interface components {
             ideology: string;
             /** Num Candidates */
             num_candidates: number;
+            /** Num Elections */
+            num_elections: number;
             /** Num Trials */
             num_trials: number;
             /** Num Voters */
@@ -10496,6 +10502,7 @@ export interface operations {
             query?: {
                 num_candidates?: number;
                 num_voters?: number;
+                /** @description Voters tried in each election (10 to 50). */
                 num_trials?: number;
                 ideology?: string;
                 methods?: string;

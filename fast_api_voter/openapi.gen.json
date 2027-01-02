@@ -7219,6 +7219,10 @@
             "title": "Num Candidates",
             "type": "integer"
           },
+          "num_elections": {
+            "title": "Num Elections",
+            "type": "integer"
+          },
           "num_trials": {
             "title": "Num Trials",
             "type": "integer"
@@ -7236,6 +7240,7 @@
           "num_voters",
           "ideology",
           "num_trials",
+          "num_elections",
           "results"
         ],
         "title": "ManipulabilityResponse",
@@ -16528,7 +16533,7 @@
     },
     "/api/v2/simulations/manipulability": {
       "get": {
-        "description": "Share of sampled voters found able to gain by swapping two neighbouring candidates in\ntheir ranking (first four places) or moving one candidate to the top or the bottom, one\nvoter at a time: a lower estimate for them. Voters are drawn around the map (`ideology`:\ncentrist, polarized, anything else, left_skewed and right_skewed included, a wide\ncloud) and rank candidates by distance;\ncandidate_x and candidate_y place the candidates and set their number.",
+        "description": "Share of tried voters found able to gain by swapping two neighbouring candidates in\ntheir ranking (first four places) or moving one candidate to the top or the bottom, one\nvoter at a time: a lower estimate for them, averaged over many drawn elections.\n\nVoters are drawn around the map (`ideology`: centrist, polarized, anything else,\nleft_skewed and right_skewed included, a wide cloud) and rank candidates by distance;\ncandidate_x and candidate_y place the candidates and set their number. num_voters is\nheld to 50..500. The number of elections (`num_elections`, 5 to 300) falls as the request\ngrows. Each result has the average, its 95 % half-width (`margin`), and a `group`:\nmethods in one group are not told apart by these elections.",
         "operationId": "manipulability_api_v2_simulations_manipulability_get",
         "parameters": [
           {
@@ -16552,11 +16557,13 @@
             }
           },
           {
+            "description": "Voters tried in each election (10 to 50).",
             "in": "query",
             "name": "num_trials",
             "required": false,
             "schema": {
-              "default": 200,
+              "default": 10,
+              "description": "Voters tried in each election (10 to 50).",
               "title": "Num Trials",
               "type": "integer"
             }

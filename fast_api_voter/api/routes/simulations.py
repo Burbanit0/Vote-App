@@ -57,19 +57,23 @@ _Axis = Annotated[float, Field(ge=-1, le=1)]
 async def manipulability(
     num_candidates: int = 4,
     num_voters: int = 500,
-    num_trials: int = 200,
+    num_trials: Annotated[int, Query(description="Voters tried in each election (10 to 50).")] = 10,
     ideology: str = "random",
     methods: str = "all",
     seed: Annotated[Optional[int], Query(ge=0, description="Same seed, same figures.")] = None,
     candidate_x: Annotated[Optional[list[_Axis]], Query(min_length=2, max_length=8)] = None,
     candidate_y: Annotated[Optional[list[_Axis]], Query(min_length=2, max_length=8)] = None,
 ) -> Dict[str, Any]:
-    """Share of sampled voters found able to gain by swapping two neighbouring candidates in
+    """Share of tried voters found able to gain by swapping two neighbouring candidates in
     their ranking (first four places) or moving one candidate to the top or the bottom, one
-    voter at a time: a lower estimate for them. Voters are drawn around the map (`ideology`:
-    centrist, polarized, anything else, left_skewed and right_skewed included, a wide
-    cloud) and rank candidates by distance;
-    candidate_x and candidate_y place the candidates and set their number."""
+    voter at a time: a lower estimate for them, averaged over many drawn elections.
+
+    Voters are drawn around the map (`ideology`: centrist, polarized, anything else,
+    left_skewed and right_skewed included, a wide cloud) and rank candidates by distance;
+    candidate_x and candidate_y place the candidates and set their number. num_voters is
+    held to 50..500. The number of elections (`num_elections`, 5 to 300) falls as the request
+    grows. Each result has the average, its 95 % half-width (`margin`), and a `group`:
+    methods in one group are not told apart by these elections."""
     return await run_passthrough(_manipulability_worker, {
         "num_candidates": num_candidates,
         "num_voters": num_voters,

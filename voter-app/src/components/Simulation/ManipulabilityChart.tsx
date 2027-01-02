@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -9,8 +10,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  LabelList,
-  ReferenceLine,
+  ErrorBar,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -26,21 +26,23 @@ import { apiClient } from '../../api/client';
 interface ManipResult {
   method: string;
   manipulability_rate: number | null;
+  /** Half-width of the 95 % interval around the rate. */
+  margin: number;
+  /** Methods of one group are not told apart by the elections drawn; 1 has the lowest rates. */
+  group: number;
+  num_elections_with_gain: number;
   average_gain: number;
-  num_manipulators: number;
-  num_sampled: number;
-  examples?: Array<{
-    voter_id: number;
-    sincere_rank: number;
-    strategic_rank: number;
-    sincere_winner?: string;
-    strategic_winner?: string;
-  }>;
-  error?: string;
 }
 
 /** A result that has a rate (the others are left out of the chart). */
 type RatedResult = ManipResult & { manipulability_rate: number };
+
+/** What the figures were computed on, which is not always what was asked for. */
+interface Sample {
+  num_voters: number;
+  num_elections: number;
+  num_trials: number;
+}
 
 interface Props {
   baseParams: {
@@ -52,26 +54,20 @@ interface Props {
   };
 }
 
-// ── Colour coding ─────────────────────────────────────────────────────────────
+const BAR_COLOUR = '#3b6ea8';
 
-function rateColor(rate: number): string {
-  if (rate < 5) return '#1b5e20'; // green  — resistant
-  if (rate < 20) return '#b35c00'; // orange — moderate
-  return '#b71c1c'; // red    — vulnerable
-}
-
-function rateLabel(rate: number): string {
-  if (rate < 5) return 'Résistante';
-  if (rate < 20) return 'Modérée';
-  return 'Vulnérable';
-}
+/** No interval where no election showed a lie: "± 0.0" would read as certainty. */
+const figure = (r: RatedResult) =>
+  r.num_elections_with_gain
+    ? `${r.manipulability_rate.toFixed(1)} % ± ${r.margin.toFixed(1)}`
+    : '0 %';
 
 // ── Custom tooltip ────────────────────────────────────────────────────────────
 
-function ManipTooltip({ active, payload }: TooltipContentProps) {
+function ManipTooltip({ active, payload, elections }: TooltipContentProps & { elections: number }) {
+  const { t } = useTranslation();
   if (!active || !payload?.length) return null;
-  const d: ManipResult = payload[0].payload;
-  const rate = d.manipulability_rate ?? 0;
+  const d: RatedResult = payload[0].payload;
   return (
     <div
       style={{
@@ -84,21 +80,15 @@ function ManipTooltip({ active, payload }: TooltipContentProps) {
         maxWidth: 280,
       }}
     >
-      <div className="font-bold mb-1" style={{ color: rateColor(rate) }}>
-        {rate.toFixed(1)} % — {rateLabel(rate)}
-      </div>
+      <div className="font-bold mb-1">{figure(d)}</div>
       <div className="text-muted-foreground" style={{ lineHeight: 1.5 }}>
-        Au moins {rate.toFixed(1)} % des électeurs testés peuvent améliorer leur résultat en ne
-        votant pas sincèrement.
+        {t('simulation.manip.found', { found: d.num_elections_with_gain, elections })}
       </div>
       {d.average_gain > 0 && (
         <div className="mt-1">
-          Gain moyen : <strong>{d.average_gain.toFixed(2)}</strong> rang(s)
+          {t('simulation.manip.gain', { gain: d.average_gain.toFixed(2) })}
         </div>
       )}
-      <div className="text-muted-foreground mt-1" style={{ fontSize: '0.75rem' }}>
-        {d.num_manipulators} / {d.num_sampled} électeurs testés
-      </div>
     </div>
   );
 }
@@ -106,17 +96,17 @@ function ManipTooltip({ active, payload }: TooltipContentProps) {
 // ── ManipulabilityChart ───────────────────────────────────────────────────────
 
 const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
+  const { t } = useTranslation();
   const methodLabels = useMethodLabels();
 
   const [data, setData] = useState<RatedResult[]>([]);
-  // The number of voters the figures were computed on, which is not always the number asked for.
-  const [numVoters, setNumVoters] = useState(0);
+  const [sample, setSample] = useState<Sample>({ num_voters: 0, num_elections: 0, num_trials: 0 });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const runAnalysis = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setFailed(false);
     try {
       const { data: resp, error: apiErr } = await apiClient.GET(
         '/api/v2/simulations/manipulability',
@@ -126,31 +116,38 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
               candidate_x: baseParams.candidate_x,
               candidate_y: baseParams.candidate_y,
               seed: baseParams.seed,
-              num_voters: Math.min(500, baseParams.num_voters), // cap for speed
+              num_voters: Math.min(500, baseParams.num_voters),
               ideology: baseParams.ideology_distribution,
-              num_trials: 200,
               methods: 'all',
             },
           },
         }
       );
-      if (apiErr || !resp) throw new Error("Erreur lors de l'analyse");
-      const { results, num_voters } = resp as { results: ManipResult[]; num_voters: number };
-      setNumVoters(num_voters);
-      // Most resistant first: "the lower, the better" reads as a ranking of every method.
-      const rated = results.filter((r): r is RatedResult => r.manipulability_rate !== null);
-      setData(rated.sort((a, b) => a.manipulability_rate - b.manipulability_rate));
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Erreur lors de l'analyse");
+      if (apiErr || !resp) throw new Error('manipulability request refused');
+      const { results, ...computedOn } = resp as Sample & { results: ManipResult[] };
+      setSample(computedOn);
+      // The server's order: by group, and inside a group an order that ranks nothing.
+      setData(results.filter((r): r is RatedResult => r.manipulability_rate !== null));
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
   }, [baseParams]);
 
-  const chartData = data.map((d) => ({
-    ...d,
-    label: methodLabels[d.method] ?? d.method,
-  }));
+  const chartData = data.map((d) => {
+    const name = methodLabels[d.method] ?? d.method;
+    return {
+      ...d,
+      name,
+      label: `${name} · ${t('simulation.manip.group', { n: d.group })}`,
+      figure: figure(d),
+      whisker: [Math.min(d.margin, d.manipulability_rate), d.margin],
+    };
+  });
+  // At least 5 %, so that a run of tiny rates is not drawn as a landslide.
+  const axisMax = Math.max(5, ...data.map((d) => Math.ceil(d.manipulability_rate + d.margin)));
+  const noneApart = data.length > 1 && data.every((d) => d.group === data[0].group);
 
   return (
     <div>
@@ -160,16 +157,20 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
           {loading ? (
             <>
               <Spinner size="sm" className="me-2" />
-              Analyse…
+              {t('simulation.manip.running')}
             </>
           ) : (
-            '▶ Analyser la manipulabilité'
+            t('simulation.manip.run')
           )}
         </Button>
         {data.length > 0 && (
-          <small className="text-muted-foreground">
-            {data.length} méthode{data.length !== 1 ? 's' : ''} · {numVoters.toLocaleString()}{' '}
-            électeurs
+          <small className="text-muted-foreground" data-testid="manip-sample">
+            {t('simulation.manip.sample', {
+              count: data.length,
+              voters: sample.num_voters,
+              elections: sample.num_elections,
+              tried: sample.num_trials,
+            })}
           </small>
         )}
       </div>
@@ -180,80 +181,38 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
         className="mb-3"
         style={{ fontSize: '0.85rem', borderLeft: '3px solid #0d6efd' }}
       >
-        <strong>Le théorème de Gibbard-Satterthwaite</strong> dit qu'à partir de trois candidats,
-        toute méthode sans tirage au sort ni dictateur peut parfois récompenser un mensonge. Ce
-        graphique montre, pour <strong>chaque méthode</strong>, la part des électeurs testés (200 au
-        plus, tirés au hasard) pour qui on en a trouvé un. Les électeurs sont tirés sur la carte des
-        opinions, selon le préréglage d'idéologie, et classent les candidats du plus proche au plus
-        lointain. Chacun change son bulletin seul : il échange deux candidats voisins parmi ses
-        quatre premiers, ou place un candidat tout en haut ou tout en bas. Les autres mensonges ne
-        sont pas essayés : sur ces électeurs, c'est une <strong>estimation basse</strong>. Avec des
-        centaines d'électeurs, un bulletin seul change rarement le résultat : 0 % veut dire qu'aucun
-        électeur testé n'a trouvé mieux dans cette élection-ci, pas que la méthode est à l'abri.
+        <p className="mb-2">
+          <Trans i18nKey="simulation.manip.what" components={{ strong: <strong /> }} />
+        </p>
+        <p className="mb-0">{t('simulation.manip.howToRead')}</p>
       </Alert>
 
       {/* ── Error ── */}
-      {error && <Alert variant="danger">{error}</Alert>}
+      {failed && <Alert variant="danger">{t('simulation.manip.failed')}</Alert>}
 
       {/* ── Chart ── */}
       {chartData.length > 0 && (
         <Card className="mb-3">
           <CardHeader className="block space-y-0 border-b border-border px-4 py-2">
-            <strong>Taux de manipulabilité par méthode</strong>
+            <strong>{t('simulation.manip.chartTitle')}</strong>
             <span className="text-muted-foreground ms-2" style={{ fontSize: '0.82rem' }}>
-              — % des électeurs testés pour qui un mensonge payant a été trouvé
+              {t('simulation.manip.chartSubtitle', { elections: sample.num_elections })}
             </span>
           </CardHeader>
           <CardBody>
-            <div className="flex gap-4 mb-3 flex-wrap" style={{ fontSize: '0.82rem' }}>
-              <span>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    width: 12,
-                    height: 12,
-                    borderRadius: 2,
-                    background: '#1b5e20',
-                    marginRight: 4,
-                  }}
-                />
-                Résistante (&lt; 5 %)
-              </span>
-              <span>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    width: 12,
-                    height: 12,
-                    borderRadius: 2,
-                    background: '#b35c00',
-                    marginRight: 4,
-                  }}
-                />
-                Modérée (5–20 %)
-              </span>
-              <span>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    width: 12,
-                    height: 12,
-                    borderRadius: 2,
-                    background: '#b71c1c',
-                    marginRight: 4,
-                  }}
-                />
-                Vulnérable (&gt; 20 %)
-              </span>
-            </div>
+            {noneApart && (
+              <p className="mb-2" data-testid="manip-none-apart" style={{ fontSize: '0.85rem' }}>
+                <strong>{t('simulation.manip.noneApart')}</strong>
+              </p>
+            )}
 
             {/* Every method is a bar: past a dozen, the chart scrolls inside its card. */}
             <div data-testid="manip-chart-scroll" style={{ maxHeight: 520, overflowY: 'auto' }}>
-              <ResponsiveContainer width="100%" height={chartData.length * 48 + 60}>
+              <ResponsiveContainer width="100%" height={chartData.length * 40 + 60}>
                 <BarChart
                   data={chartData}
                   layout="vertical"
-                  margin={{ top: 4, right: 60, left: 0, bottom: 16 }}
+                  margin={{ top: 4, right: 0, left: 0, bottom: 16 }}
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -262,45 +221,45 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
                   />
                   <XAxis
                     type="number"
-                    domain={[0, 100]}
+                    domain={[0, axisMax]}
                     tickFormatter={numericTickFormatter((v) => `${v} %`)}
                     tick={{ fontSize: 11 }}
                     label={{
-                      value: 'Taux de manipulation (%)',
+                      value: t('simulation.manip.axis'),
                       position: 'insideBottom',
                       offset: -10,
                       fontSize: 11,
                       fill: '#6c757d',
                     }}
                   />
-                  <YAxis type="category" dataKey="label" width={110} tick={{ fontSize: 12 }} />
-                  <Tooltip content={ManipTooltip} />
-
-                  {/* Threshold reference line at 5 % */}
-                  <ReferenceLine
-                    x={5}
-                    stroke="#f59e0b"
-                    strokeDasharray="5 3"
-                    strokeWidth={2}
-                    label={{
-                      value: 'Seuil 5 %',
-                      position: 'top',
-                      fontSize: 11,
-                      fill: '#b45309',
-                    }}
+                  <YAxis type="category" dataKey="label" width={170} tick={{ fontSize: 12 }} />
+                  {/* The figures in a column of their own: beside a bar, the whisker would cross them. */}
+                  <YAxis
+                    yAxisId="figures"
+                    orientation="right"
+                    type="category"
+                    dataKey="figure"
+                    width={92}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 12 }}
+                  />
+                  <Tooltip
+                    content={(props) => (
+                      <ManipTooltip {...props} elections={sample.num_elections} />
+                    )}
                   />
 
-                  <Bar dataKey="manipulability_rate" radius={[0, 4, 4, 0]} maxBarSize={28}>
+                  <Bar dataKey="manipulability_rate" radius={[0, 4, 4, 0]} maxBarSize={22}>
                     {chartData.map((entry, i) => (
-                      <Cell key={i} fill={rateColor(entry.manipulability_rate)} />
+                      // One shade per group, turn about, so the blocks show.
+                      <Cell key={i} fill={BAR_COLOUR} fillOpacity={entry.group % 2 ? 1 : 0.5} />
                     ))}
-                    <LabelList
-                      dataKey="manipulability_rate"
-                      position="right"
-                      formatter={(v: unknown) =>
-                        typeof v === 'number' ? `${v.toFixed(1)} %` : '—'
-                      }
-                      style={{ fontSize: '0.8rem', fill: 'var(--bs-body-color, #333)' }}
+                    <ErrorBar
+                      dataKey="whisker"
+                      direction="x"
+                      width={4}
+                      stroke="currentColor"
                     />
                   </Bar>
                 </BarChart>
@@ -314,7 +273,7 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
       {data.length > 0 && (
         <Card>
           <CardHeader className="block space-y-0 border-b border-border px-4 py-2">
-            <strong>Détail par méthode</strong>
+            <strong>{t('simulation.manip.table')}</strong>
           </CardHeader>
           <CardBody className="p-0">
             <Table
@@ -323,53 +282,34 @@ const ManipulabilityChart: React.FC<Props> = ({ baseParams }) => {
             >
               <thead className="table-light">
                 <tr>
-                  <th>Méthode</th>
-                  <th className="text-center">Taux (%)</th>
-                  <th className="text-center">Gain moyen (rangs)</th>
-                  <th className="text-center">Manipulateurs</th>
-                  <th className="text-center">Résistance</th>
+                  <th>{t('simulation.manip.method')}</th>
+                  <th className="text-center">{t('simulation.manip.groupColumn')}</th>
+                  <th className="text-center">{t('simulation.manip.rate')}</th>
+                  <th className="text-center">{t('simulation.manip.elections')}</th>
+                  <th className="text-center">{t('simulation.manip.gainColumn')}</th>
                 </tr>
               </thead>
               <tbody>
-                {data.map((r) => {
-                  const rate = r.manipulability_rate;
-                  return (
-                    <tr key={r.method}>
-                      <td className="font-semibold">{methodLabels[r.method] ?? r.method}</td>
-                      <td className="text-center" style={{ color: rateColor(rate) }}>
-                        <strong>{rate.toFixed(1)}</strong>
-                      </td>
-                      <td className="text-center">{r.average_gain.toFixed(2)}</td>
-                      <td className="text-center text-muted-foreground">
-                        {r.num_manipulators} / {r.num_sampled}
-                      </td>
-                      <td className="text-center">
-                        <span
-                          style={{
-                            padding: '2px 8px',
-                            borderRadius: 12,
-                            fontSize: '0.75rem',
-                            background: rateColor(rate),
-                            color: 'white',
-                          }}
-                        >
-                          {rateLabel(rate)}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {chartData.map((r) => (
+                  <tr key={r.method}>
+                    <td className="font-semibold">{r.name}</td>
+                    <td className="text-center">{r.group}</td>
+                    <td className="text-center">{r.figure}</td>
+                    <td className="text-center text-muted-foreground">
+                      {r.num_elections_with_gain} / {sample.num_elections}
+                    </td>
+                    <td className="text-center">{r.average_gain.toFixed(2)}</td>
+                  </tr>
+                ))}
               </tbody>
             </Table>
           </CardBody>
         </Card>
       )}
 
-      {!data.length && !loading && !error && (
+      {!data.length && !loading && !failed && (
         <Alert variant="info" style={{ fontSize: '0.88rem' }}>
-          Cliquez sur <strong>Analyser la manipulabilité</strong> pour estimer le taux de
-          manipulation de chaque méthode de vote sur la population configurée. L'analyse peut
-          prendre quelques secondes.
+          <Trans i18nKey="simulation.manip.prompt" components={{ strong: <strong /> }} />
         </Alert>
       )}
     </div>

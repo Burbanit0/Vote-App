@@ -347,6 +347,33 @@ const fr = {
   },
 
   simulation: {
+    manip: {
+      run: '▶ Analyser la manipulabilité',
+      running: 'Analyse…',
+      failed: "Erreur lors de l'analyse",
+      sample_one:
+        '{{count}} méthode · {{voters}} électeurs · moyenne de {{elections}} élections, {{tried}} électeurs essayés dans chacune',
+      sample_other:
+        '{{count}} méthodes · {{voters}} électeurs · moyenne de {{elections}} élections, {{tried}} électeurs essayés dans chacune',
+      what: "<strong>Le théorème de Gibbard-Satterthwaite</strong> dit qu'à partir de trois candidats, toute méthode sans tirage au sort ni dictateur peut parfois récompenser un mensonge. Ce graphique montre, pour <strong>chaque méthode</strong>, la part des électeurs essayés pour qui on en a trouvé un, en moyenne sur de nombreuses élections tirées au sort. Les électeurs sont tirés sur la carte des opinions, selon le préréglage d'idéologie, et classent les candidats du plus proche au plus lointain. Chacun change son bulletin seul : il échange deux candidats voisins parmi ses quatre premiers, ou place un candidat tout en haut ou tout en bas. Les autres mensonges ne sont pas essayés : c'est une <strong>estimation basse</strong>.",
+      howToRead:
+        "Une barre est la moyenne et le trait autour d'elle son intervalle à 95 %. Le groupe 1 a les moyennes les plus basses. Ces élections ne départagent pas les méthodes d'un même groupe : leur ordre à l'intérieur ne veut rien dire. Les méthodes sont comparées élection par élection : deux traits peuvent se chevaucher et appartenir à des groupes différents. Avec des centaines d'électeurs, un bulletin seul change rarement le résultat, donc la plupart des élections ne récompensent aucun mensonge ; 0 % veut dire qu'aucune des élections tirées n'en a montré, pas que la méthode est à l'abri.",
+      chartTitle: 'Part des électeurs pour qui un mensonge paie, par méthode',
+      chartSubtitle: '— moyenne de {{elections}} élections',
+      noneApart: 'Ces élections ne départagent aucune de ces méthodes.',
+      group: 'groupe {{n}}',
+      axis: 'Taux de manipulation (%)',
+      table: 'Détail par méthode',
+      method: 'Méthode',
+      groupColumn: 'Groupe',
+      rate: 'Moyenne et intervalle à 95 %',
+      elections: 'Élections avec un mensonge trouvé',
+      gainColumn: 'Gain moyen (rangs)',
+      found: 'Un mensonge trouvé dans {{found}} élections sur {{elections}}',
+      gain: 'Gain moyen : {{gain}} rang(s)',
+      prompt:
+        'Cliquez sur <strong>Analyser la manipulabilité</strong> pour comparer les méthodes sur de nombreuses élections tirées autour de votre carte. Quelques secondes, davantage avec beaucoup de candidats.',
+    },
     recalculating: 'Recalcul…',
     bayesianRegret: 'Régret bayésien',
     runningEllipsis: 'Simulation…',
