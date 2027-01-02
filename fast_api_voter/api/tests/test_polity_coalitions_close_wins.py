@@ -4,9 +4,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from polity_coalitions_close_wins import contests, deciding_count, governments, lives, partnerships  # noqa: E402
+from polity_coalitions_close_wins import check_recorded, contests, deciding_count, governments, lives, partnerships  # noqa: E402
 
 from api.domain.polity.simple_rules import BLANK_LABEL  # noqa: E402
 
@@ -28,6 +30,15 @@ def test_a_government_ends_at_the_next_formation_and_the_last_term_is_left_out()
 
     assert lives(spells, elections=[0, 16, 32, 48]) == [(16, False), (4, True), (12, False)]
     assert partnerships(spells, end=56) == [(20, False), (12, False), (8, True)]
+    # an election on the last tick: the new set never governs, and the one it replaces is not still standing
+    assert partnerships([(8, 24, (1, 2)), (24, 24, (3, 4))], end=24) == [(16, False)]
+    assert partnerships([(8, 24, (1, 2)), (24, 24, (1, 2))], end=24) == [(16, True)]
+
+
+def test_a_replay_that_differs_from_the_recorded_run_stops_the_reading() -> None:
+    check_recorded({"seed": 1, "won": 2}, {"seed": 1, "won": 2})
+    with pytest.raises(SystemExit, match="seed 1.*won"):
+        check_recorded({"seed": 1, "won": 2}, {"seed": 1, "won": 3})
 
 
 def test_a_contest_follows_both_parties_to_the_next_election() -> None:

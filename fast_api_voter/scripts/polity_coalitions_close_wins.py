@@ -67,12 +67,13 @@ def lives(spells: Sequence[Spell], elections: Sequence[int]) -> list[tuple[int, 
 
 
 def partnerships(spells: Sequence[Spell], end: int) -> list[tuple[int, bool]]:
-    """(ticks, still standing at the end) of every unbroken time in office of one set of two or more parties."""
+    """(ticks, still in office at the end) of every unbroken time in office of one set of two or more parties. An
+    election can fall on the run's last tick: a set first formed there never held office, and one it replaces has ended."""
     found = []
     for parties, group in itertools.groupby(spells, key=lambda s: s[2]):
         unbroken = list(group)
-        if len(parties) > 1:
-            found.append((unbroken[-1][1] - unbroken[0][0], unbroken[-1][1] == end))
+        if len(parties) > 1 and unbroken[0][0] < end:
+            found.append((unbroken[-1][1] - unbroken[0][0], unbroken[-1] == spells[-1]))
     return found
 
 
@@ -100,6 +101,13 @@ def contests(events: Sequence[Mapping[str, Any]], counts: Counts) -> list[dict[s
     return rows
 
 
+def check_recorded(row: Mapping[str, Any], stored: Mapping[str, Any]) -> None:
+    """A replay that is not the recorded run stops the whole reading: no run is dropped."""
+    if row != stored:
+        differs = [key for key in {*row, *stored} if row.get(key) != stored.get(key)]
+        raise SystemExit(f"seed {stored['seed']}: the replayed run is not the recorded one: {sorted(differs)}")
+
+
 def read_run(stored: Mapping[str, Any]) -> dict[str, Any]:
     seed = stored["seed"]
     counts: dict[int, tuple[list[list[str]], dict[str, int | None]]] = {}
@@ -119,8 +127,7 @@ def read_run(stored: Mapping[str, Any]) -> dict[str, Any]:
 
     with mock.patch.object(engine, "_presidential_ballots", watched), mock.patch.object(budget_test, "run_simulation", kept):
         row = json.loads(json.dumps(budget_test.read_run(budget_test.settings_of(ARM), seed)))
-    if row != stored:
-        raise SystemExit(f"seed {seed}: the replayed run is not the recorded one: {[k for k in row if row[k] != stored.get(k)]}")
+    check_recorded(row, stored)
 
     end = round(row["years"] * 4)
     spells = governments(events, end)
@@ -129,7 +136,7 @@ def read_run(stored: Mapping[str, Any]) -> dict[str, Any]:
         time["coalition" if len(parties) > 1 else "one party" if parties else "no majority"] += stop - start
     return {
         "seed": seed, "lives": lives(spells, [e["tick"] for e in events if e["event_type"] == "legislative_result"]),
-        "partnerships": partnerships(spells, end), "time": time, "contests": contests(events, counts),
+        "partnerships": partnerships(spells, end), "spells": spells, "time": time, "contests": contests(events, counts),
     }
 
 
