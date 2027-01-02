@@ -43,7 +43,7 @@ event's short fields only.
 - Who stays home for having given up or being away has no `distance`: the candidates were not weighed.
 - A recorded model run cannot be replayed (`--replay-calls-from`) with `--reasons` added or removed: the replay asks
   for the same config hash. The setting changes no request, so this could be lifted.
-- The atlas's Flow page still says these are not recorded, on a run that holds them.
+- The atlas's Flow page shows them (UI-8), except a budget's votes: it draws no card for a budget.
 - The polls, legislative elections, amendment votes and referendums are not among the seven.
 - A `--resume` of a run started with `--reasons` needs the flag again (the setting is in the config hash while it is on,
   and absent from it while it is off).

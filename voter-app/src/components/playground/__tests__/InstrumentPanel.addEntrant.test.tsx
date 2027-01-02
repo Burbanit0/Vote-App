@@ -18,6 +18,7 @@ import {
   DEFAULT_PLAYGROUND,
 } from '../../../stores/useElectionStore';
 import { MAX_CANDIDATES } from '../../../lib/candidateEditing';
+import { isByHand } from '../../../lib/challenges';
 
 // A double-click on an empty spot of the leader map adds an entrant there, under the editor's
 // rules: a name no one has, and no more than MAX_CANDIDATES.
@@ -74,6 +75,8 @@ describe('InstrumentPanel — double-click on the map adds an entrant', () => {
     expect(added.x).toBeCloseTo(0, 5);
     expect(added.y).toBeCloseTo(0, 5);
     expect(added.z).toBe(0); // as the editor's newcomer: every candidate has a depth
+    // The visitor's own edit: what lets the challenges tick (lib/challenges.ts).
+    expect(isByHand(useElectionStore.getState().config.candidates)).toBe(true);
     // Up and to the right of the centre is positive on both axes.
     fireEvent.doubleClick(map, { clientX: 345, clientY: 115 });
     expect(candidates()[4].x).toBeGreaterThan(0.3);

@@ -42,9 +42,31 @@ also say which story it was.
 the Playground, guessing real elections, and the other stories (seats, blank vote, and the four
 where something else than the rule or the candidates changes).
 
-**Then, challenges** (a second step): a goal the app checks on your own electorate, such as
-"move one candidate so that plurality and Condorcet pick different winners". Three of them,
-ticked when met, nothing saved.
+**Then, challenges** (a second step): goals the app checks on your own electorate (see
+[below](#the-challenges-p7-2b)).
+
+## The challenges (P7-2b)
+
+The first example of this note, "move one candidate so that plurality and Condorcet pick
+different winners", cannot be used: it is already true on the default electorate (plurality
+elects Alice, Condorcet elects Carol). The owner agreed to these three on 2027-01-01:
+
+| Goal | Check | One way to meet it on the default electorate |
+|---|---|---|
+| Add a candidate who loses, yet changes who wins under plurality | a candidate the visitor added does not win, and the winner differs without them | add a fourth at (-0.1, -0.7): the winner goes from Alice to Carol |
+| Make Borda reject a candidate that more than half rank first | one has over half of the first choices, Borda elects another | drag Carol to (-0.9, -0.9) |
+| Get instant runoff to reject a head-to-head champion ranked first by under one voter in four | a Condorcet champion under 25 %, not the instant-runoff winner | add a fourth at (0.05, 0.1) |
+
+- A card under the map, leader mode, computer screens only. Hidden during a story, under
+  tactical voting (the goals count sincere ballots) and where the map has no candidates to move
+  (preferences that do not come from positions).
+- A goal ticks when the visitor's own move or added candidate turns it from false to true, once
+  the field has been still for half a second. A field loaded whole (a preset, a link) ticks
+  nothing: a goal that already holds is said so, unticked. With 8 candidates none of which the
+  visitor added, the first goal says there is no room.
+- The goals count the voters the page counts: after turnout and blank votes, counted again
+  without the spoiler for the first goal.
+- Nothing is saved: a reload starts over.
 
 ## How it would be tested
 
@@ -81,7 +103,7 @@ With the text replaced, the other five stories fit. The last layout would still 
 | Question | Decision |
 |---|---|
 | Where to guess first | In the guided stories |
-| Challenges in the first version | No, as a second step |
+| Challenges in the first version | No, as a second step (built in P7-2b) |
 | Must the visitor guess to go on | No, it stays optional |
 | A score at the end of a story | Not at first |
 | Phones | Left out for now |
@@ -92,5 +114,5 @@ Listed in the status table of [`WORK_ORDERS_2026-11.md`](WORK_ORDERS_2026-11.md)
 
 - **P7-2a. A guess inside the stories.** Branch `feat/story-guess`. The first version above:
   the six stories and the hidden other winners, on computer screens.
-- **P7-2b. Three challenges.** Branch `feat/playground-challenges`. After P7-2a. Which three
-  goals is settled when it starts.
+- **P7-2b. Three challenges.** Branch `feat/playground-challenges`. The three above, in
+  `lib/challenges.ts` and `components/playground/Challenges.tsx`.
