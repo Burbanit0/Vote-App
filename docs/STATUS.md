@@ -78,7 +78,10 @@ and exploration 13, scenario 22), and a run begun before does not resume. Realis
    bills enacted from 15% to about 60% (58% and 63% on two blocks of seeds at version 19) and is on in the scenario profile's rule runs
    since 2026-12-27. [Read at version 22](plan/polity/realism-targets.md#results-at-version-22) (2026-12-30), **no target is
    met** on both blocks of seeds: bills 55% and 56%, re-election 46% and 59%, legislative turnout change -0.110 and -0.055
-   (on 120 new seeds, which do not decide: 61%, 51% and -0.080); 13 and 8 of 30 runs inside the plausibility band. Re-election has three settings
+   (on 120 new seeds, which do not decide: 61%, 51% and -0.080); 13 and 8 of 30 runs inside the plausibility band.
+   Since 2027-01-02 a version is read on
+   [one block of 120 seeds with its margin](plan/polity/realism-targets.md#amendment-2027-01-02-one-block-of-120-seeds)
+   (the owner's call); none has been read that way yet. Re-election has three settings
    built, off too (ADR-049, #1260): with all three on, 78% of the presidents who run again win instead
    of 42%, inside the 60% to 80% target on seeds 1-30 (not yet checked on other seeds). With ADR-048 on as well
    it is 86%, above the target (neither was measured again at version 22). `develop` has the new `/polity` page and the reference runs since

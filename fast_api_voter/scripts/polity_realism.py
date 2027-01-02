@@ -1,4 +1,5 @@
-"""The three realism readings of docs/plan/polity/realism-targets.md, on the rule-only scenario twin.
+"""The three realism readings of docs/plan/polity/realism-targets.md, on the rule-only scenario twin, each with its
+margin: the 95% interval over resamples of the runs (the page's amendment of 2027-01-02).
 
 Usage (from fast_api_voter/):  PYTHONHASHSEED=0 python scripts/polity_realism.py [--first-seed 1] [--seeds 30]
        [--set legislation.coalition_discipline=true ...] [--out runs.json]
@@ -14,10 +15,11 @@ import concurrent.futures
 import dataclasses
 import functools
 import json
+import random
 import statistics
 import sys
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -107,8 +109,31 @@ def read_run(settings: Sequence[str], seed: int) -> tuple[collections.Counter[st
     return count, None if cut_short else turnout_change(turnout), trajectory["plausibility_failed"], presidential
 
 
-def share(part: int, whole: int) -> str:
-    return f"{part}/{whole} = {part / whole:.0%}" if whole else "n/a"
+def interval(rows: Sequence[Any], figure: Callable[[Sequence[Any]], float]) -> tuple[float, float]:
+    """A figure's margin: its 95% interval over 10,000 resamples of the runs, the run being the unit."""
+    rng = random.Random(20261230)  # the draws of the version 22 reading, so its intervals come out again
+    values = sorted(figure(rng.choices(rows, k=len(rows))) for _ in range(10_000))
+    return values[250], values[9749]
+
+
+def share(rows: Sequence[dict[str, Any]], part: str, whole: str) -> str:
+    """Two counts pooled over the runs, with the margin of their ratio."""
+    def pooled(sample: Sequence[dict[str, Any]], key: str) -> int:
+        return sum(row.get(key, 0) for row in sample)
+
+    top, bottom = pooled(rows, part), pooled(rows, whole)
+    if not bottom:
+        return "n/a"
+    low, high = interval(rows, lambda sample: pooled(sample, part) / max(pooled(sample, whole), 1))
+    return f"{top}/{bottom} = {top / bottom:.0%}, 95% interval {low:.1%} to {high:.1%}"
+
+
+def median_change(changes: Sequence[float]) -> str:
+    """R3 over the runs, with its margin."""
+    if not changes:
+        return "n/a"
+    low, high = interval(changes, statistics.median)
+    return f"{statistics.median(changes):+.3f}, 95% interval {low:+.3f} to {high:+.3f}"
 
 
 def main() -> None:
@@ -118,7 +143,6 @@ def main() -> None:
     parser.add_argument("--set", action="append", default=[], metavar="SECTION.FIELD=VALUE")
     parser.add_argument("--out", type=Path, help="one row per run, as JSON")
     args = parser.parse_args()
-    total: collections.Counter[str] = collections.Counter()
     checks: collections.Counter[str] = collections.Counter()
     rows: list[dict[str, object]] = []
     changes: list[float] = []
@@ -126,17 +150,15 @@ def main() -> None:
     seeds = range(args.first_seed, args.first_seed + args.seeds)
     with concurrent.futures.ProcessPoolExecutor() as pool:
         for seed, (count, change, failed, presidential) in zip(seeds, pool.map(functools.partial(read_run, args.set), seeds)):
-            total.update(count)
             checks.update(failed)
             if change is not None:
                 changes.append(change)
                 in_band += not failed
             rows.append({"seed": seed, **count, "r3": change, "failed": failed, "presidential_turnout": presidential})
-    print(f"R1 executive bills enacted: {share(total['enacted'], total['bills'])}")
-    print(f"R2 eligible presidents re-elected when running: {share(total['won'], total['ran'])}")
-    print(f"   (reported) eligible presidents who run: {share(total['ran'], total['eligible'])}")
-    print("R3 turnout change, last two against first two legislative elections, median: "
-          + (f"{statistics.median(changes):+.3f}" if changes else "n/a"))
+    print(f"R1 executive bills enacted: {share(rows, 'enacted', 'bills')}")
+    print(f"R2 eligible presidents re-elected when running: {share(rows, 'won', 'ran')}")
+    print(f"   (reported) eligible presidents who run: {share(rows, 'ran', 'eligible')}")
+    print(f"R3 turnout change, last two against first two legislative elections, median: {median_change(changes)}")
     if len(changes) < args.seeds:
         print(f"   runs cut short by bankruptcy: {args.seeds - len(changes)}/{args.seeds} (not in R3, not inside the band)")
     print(f"   runs inside the plausibility band: {in_band}/{args.seeds}")

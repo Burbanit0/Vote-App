@@ -5,6 +5,8 @@
 > **Version 22 is not the current one.** Since version 23 (2026-12-31) rule runs have a yearly budget
 > ([ADR-053](../../adr/ADR-053-budget-money-and-journal.md#turned-on-the-owners-2026-12-31)) and the targets have not been
 > read again. To draw the societies of an older version with a command below, add `--set budget.enabled=false`.
+> **Since 2027-01-02** a version is read on one block of 120 seeds, each figure with its margin
+> ([amendment](#amendment-2027-01-02-one-block-of-120-seeds)). No version has been read that way yet.
 
 **Why.** Before the next release the owner wants a more realistic society. The plausibility band
 (`trajectory.PLAUSIBILITY_BAND`) checks effective parties, turnout level, volatility and how stable views are. It says
@@ -59,12 +61,14 @@ The band stays as it is. On 2026-12-24, 10 of 30 runs passed all four of its che
 ## How they are measured
 
 ```bash
-cd fast_api_voter && PYTHONHASHSEED=0 python scripts/polity_realism.py            # the baseline seeds, 1-30
-cd fast_api_voter && PYTHONHASHSEED=0 python scripts/polity_realism.py --first-seed 31   # the holdout
+cd fast_api_voter && PYTHONHASHSEED=0 python scripts/polity_realism.py            # the work seeds, 1-30
+cd fast_api_voter && PYTHONHASHSEED=0 python scripts/polity_realism.py --first-seed 5001 --seeds 120   # a version's reading
 ```
 
 The rule-only scenario profile (v12 when written), 30 years, 100 citizens, 14 seats. CPU, under a minute.
 Since 2026-12-28 the script also prints the runs failing each of the band's checks, and `--out` writes one row per run.
+Since 2027-01-02 it prints a margin with each target and with the share who run
+([amendment](#amendment-2027-01-02-one-block-of-120-seeds)).
 
 **Note, 2026-12-28:** seeds 31-60 have since been used by the [failure signs](failure-signs.md), and 61-90 by the
 [coalition rules' test](coalition-rules-tests.md) and the re-reading below. Neither is a holdout for a new change: it needs
@@ -124,6 +128,8 @@ In brackets, the 95% interval from resampling the runs. "At 0" is version 19 wit
 **The targets.**
 
 - **R3 is met:** both blocks are in range. On seeds 1-30 the interval reaches below -0.10.
+  *(Pointer, 2027-01-02: by the rule of the
+  [amendment](#amendment-2027-01-02-one-block-of-120-seeds), seeds 1-30 do not say.)*
 - **R1 is not met:** 58% on seeds 1-30, under the range, and 63% on 61-90. Both intervals hold 60%: these runs do not say
   which side the true share is on.
 - **R2 is not met:** 49% and 56%, under the range on both blocks. Both intervals reach past 60%, barely on 1-30.
@@ -229,11 +235,16 @@ one [published](#results-at-version-19)).
 
 - **R1 is not met:** under the range on both blocks, where version 19 was under on one. Both intervals hold 60%, as does
   the one of the added seeds, where it is just inside (60.7%).
+  *(Pointer, 2027-01-02: by the rule of the
+  [amendment](#amendment-2027-01-02-one-block-of-120-seeds), these seeds do not say.)*
 - **R2 is not met:** under the range on both blocks. On the added seeds it is clearly short: the whole interval is under 60%.
 - **R3 is not met, where it was at version 19:** seeds 1-30 are 0.010 under the range, and the interval holds -0.10.
   Seeds 61-90 and the added seeds are inside (on the added seeds, the whole interval). Version 22 less version 19 is
   -0.038 [-0.062, +0.025] on 1-30, +0.007 [-0.025, +0.038] on 61-90 and 0.000 [-0.015, +0.020] on the added seeds: these
   runs do not show that legislative turnout falls further than at version 19.
+  *(Pointer, 2027-01-02: by the rule of the
+  [amendment](#amendment-2027-01-02-one-block-of-120-seeds), seeds 1-30 do not say, and 61-90 and
+  the added seeds show it met.)*
 
 **Version 22 less version 19, same seeds.** R1: -3.4 points [-10.6, +4.4] on 1-30, -6.3 [-13.1, +0.4] on 61-90, +0.9
 [-2.6, +4.5] on the added seeds. R2: -2.2 [-15.4, +10.5], +3.4 [-5.9, +13.2], +1.7 [-4.9, +8.1]. None is told apart from
@@ -311,8 +322,9 @@ interval is in the range, and shown **not met** when none of it is; in between, 
 | | shown met if the figure is | -0.064 to -0.036 | -0.075 to -0.025 | -0.083 to -0.017 |
 | | shown not met if under, or over | -0.136, +0.036 | -0.125, +0.025 | -0.117, +0.017 |
 
-The page reads two blocks of 30 apart, so each has the 30-seed width. Its verdicts above compare the figures themselves
-with the range and are left as written.
+The page read two blocks of 30 apart until the
+[amendment](#amendment-2027-01-02-one-block-of-120-seeds), so each has the 30-seed width. Its verdicts
+above compare the figures themselves with the range and are left as written.
 
 **Two versions, each on n seeds.** The smallest change seen 4 times in 5; in brackets, the one seen 1 time in 2.
 
@@ -342,12 +354,42 @@ with the range and are left as written.
 - **Limits:** the widths are those of version 22's societies; a change that makes runs differ more or less moves them.
   The 4 times in 5 assumes a roughly normal spread. R3 is a median of figures in steps, so its widths are rough.
 
+## Amendment 2027-01-02: one block of 120 seeds
+
+Decided by the owner on 2027-01-02, on the [widths above](#what-30-60-and-120-seeds-can-show). Asked "Realism targets:
+should we judge them on one block of 120 runs with its margin, instead of two blocks of 30?", the answer was "use 120
+runs". No range changes, and the past readings and their verdicts stay as written.
+
+**From this date a version is read on one block, seeds 5001-5120 (120 runs), and each figure is given with its margin:**
+the 95% interval from 10,000 resamples of the block's runs, the run being the unit. The script prints it
+([how they are measured](#how-they-are-measured)).
+
+- A target is **met** when the whole interval is in the range, and **not met** when none of it is. In between, **the
+  seeds do not say**.
+- This replaces "in range on both blocks of 30" and, in the [rules for reaching them](#rules-for-reaching-them), the
+  confirmation on seeds 31-60.
+- The share of eligible presidents who run is given with its margin too. It has no range.
+
+**Why these seeds.** No run or test recorded in the repository or in `/data/polity-runs` had used a seed from 5001 to
+5120 when this was written, so nothing was set or chosen on them. The block is named before any run on it, so it cannot
+be picked after seeing figures. It is the same block for every version, so two versions can be compared seed by seed,
+which narrows the difference (see the table above).
+
+**What keeps it worth something.** No change is developed, tuned or tested on 5001-5120: work stays on seeds 1-30, and a
+test of a change names its own seeds in its own rules, as before. After the first reading the block's figures are known.
+A change designed to move them would not be confirmed by it.
+
+**No version has been read on this block.** On 2026-12-31 the owner chose to read the targets again once more engine
+changes are in.
+
 ## Rules for reaching them
 
 - A change is a mechanism with a reason that does not mention the target. A setting that fixes the number directly (for
   example a bonus to incumbents) does not count.
 - Every change reports all three readings, the reported share and the band, not only the one it aims at.
-- Work on seeds 1-30. A target is met only when seeds 31-60, not looked at until then, are also in range.
+- Work on seeds 1-30. Whether a target is met is read on seeds 5001-5120, with its margin
+  ([amendment of 2027-01-02](#amendment-2027-01-02-one-block-of-120-seeds); before it, a target was met only when
+  seeds 31-60, not looked at until then, were also in range).
 - A target that cannot be reached without breaking another is reported to the owner, not tuned around.
 - Changing a range after seeing a result is a dated amendment here, with the reason.
 
