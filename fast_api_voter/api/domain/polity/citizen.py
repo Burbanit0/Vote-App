@@ -70,6 +70,9 @@ class Citizen:
     # rule for a successor). mandates_served itself stays every presidency won, which is what "a former
     # officeholder" reads (declare_candidacy's keep_record).
     short_terms: int = 0
+    # ADR-059: the president this citizen approved of at the last approval reading, whose bad results they discount until
+    # the next one. None for those who did not approve, and while vote.blame_discount is 0.
+    approved_president: int | None = None
     # ADR-049: whether their last presidential win came from outside a party nomination; cleared when a recall
     # calls a snap election.
     won_as_outsider: bool = False

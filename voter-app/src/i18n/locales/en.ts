@@ -786,7 +786,7 @@ const en: TranslationKeys = {
       example:
         'A voter who prefers Bob might vote Alice (2nd choice) to prevent Carol — worst choice — from winning. This is "tactical voting". Higher scores mean the method encourages this behavior.',
       interpretation:
-        '0% = sincere voting is always optimal. 50%+ = the method strongly encourages strategic voting.',
+        '0% = no profitable lie was found. 50%+ = the method strongly encourages strategic voting.',
     },
     winner_stability: {
       title: 'Winner Stability',
@@ -1583,7 +1583,7 @@ const en: TranslationKeys = {
     error: 'Simulation error.',
     method: 'Voting method',
     manipulable: 'Manipulable',
-    notManipulable: '✓ Not manipulable',
+    notManipulable: '✓ No profitable lie found',
     manipulators: 'manipulators',
     sincereWinner: 'Sincere winner',
     mapTitle: 'Ideological map — manipulators in red',

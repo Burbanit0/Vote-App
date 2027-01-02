@@ -113,7 +113,7 @@ party needs to win seats.
 | Values lens, Pareto frontier | Remove the dominated methods, then let weights highlight one of the rest; never a ranking | `lib/scorecard.ts` |
 | Robustness | How often the same winner returns over re-drawn seeds | `lib/playgroundRobustness.ts` |
 | Equilibrium | Whether the sincere winner survives iterated better-response voting | `lib/playgroundEquilibrium.ts` |
-| Manipulability | How often a coalition can change the result by voting insincerely | `gibbard_satterthwaite.py`, `/api/v2/simulations/manipulability` |
+| Manipulability | Share of voters found able to gain by voting insincerely, one at a time: a lower estimate, not every ballot is tried | `gibbard_satterthwaite.py`, `/api/v2/simulations/manipulability` |
 
 ## Vote Lab interface
 

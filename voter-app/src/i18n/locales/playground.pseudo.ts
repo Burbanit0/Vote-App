@@ -675,7 +675,7 @@ const pgPseudo: PlaygroundKeys = {
     blankLabNote:
       '⟦Póúr~~ çómpósér~~~ úñ~ résúltát~~~ à~ lá~ máíñ~~ ét~ çómpárér~~~ lés~~ qúátré~~~ régímés~~~ →~ fíçhé~~ Vóté~~ bláñç~~ dú~ Lábórátóíré.~~~~~⟧',
     svIntro:
-      '⟦Párt~~ dés~~ éléçtéúrs~~~~ qúí~~ póúrráíéñt~~~~ ámélíórér~~~~ léúr~~ résúltát~~~ éñ~ vótáñt~~~ íñsíñçèréméñt~~~~~ (Gíbbárd–Sáttérthwáíté,~~~~~~~~~ pár~~ fórçé~~ brúté).~~~ Plús~~ ç’ést~~ bás,~~ plús~~ lá~ méthódé~~~ résísté.~~~ Cálçúl~~~ lóúrd~~ —~ à~ lá~ démáñdé,~~~ hórs~~ léçtúré~~~ témps-réél.~~~~⟧',
+      '⟦Párt~~ dés~~ éléçtéúrs~~~~ qúí~~ póúrráíéñt~~~~ óbtéñír~~~ úñ~ résúltát~~~ qú’íls~~~ préfèréñt~~~~ éñ~ vótáñt~~~ áútréméñt~~~~ qúé~~ çé~ qú’íls~~~ péñséñt~~~ vráíméñt,~~~~ lés~~ áútrés~~~ ñé~ çháñgéáñt~~~~ ríéñ~~ (Gíbbárd–Sáttérthwáíté).~~~~~~~~~ Áú~ plús~~ 15~ éléçtéúrs~~~~ sóñt~~ éssáyés,~~~ úñ~ pár~~ úñ.~~ Méthódés~~~ qúí~~ çómptéñt~~~ dés~~ çlásséméñts~~~~ :~ tóús~~ lés~~ órdrés~~~ póssíblés~~~~ júsqú’à~~~ 4~ çáñdídáts,~~~~ 100~~ órdrés~~~ tírés~~ áú~ hásárd~~~ à~ pártír~~~ dé~ 5.~ Méthódés~~~ qúí~~ çómptéñt~~~ dés~~ ñótés~~ :~ séúléméñt~~~~ «~ lá~ ñóté~~ máxímálé~~~ à~ úñ~ çáñdídát,~~~~ zéró~~ áúx~~ áútrés~~~ ».~ Tóútés~~~ lés~~ fáçóñs~~~ d’y~~ gágñér~~~ ñé~ sóñt~~ pás~~ éssáyéés~~~ :~ súr~~ çés~~ éléçtéúrs,~~~~ ç’ést~~ dóñç~~ úñé~~ éstímátíóñ~~~~ bássé.~~~ Póúr~~ tóút~~ l’éléçtórát,~~~~~ lá~ vráíé~~ párt~~ péút~~ êtré~~ plús~~ háúté~~ óú~ plús~~ bássé.~~~ Úñ~ çhíffré~~~ plús~~ bás~~ véút~~ díré~~ móíñs~~ dé~ çás~~ tróúvés~~~ íçí,~~ pás~~ qúé~~ lá~ méthódé~~~ ést~~ à~ l’ábrí.~~~ Cálçúl~~~ lóúrd~~ —~ à~ lá~ démáñdé,~~~ hórs~~ léçtúré~~~ témps-réél.~~~~⟧',
     svComputing: '⟦Cálçúl…~~~ (qúélqúés~~~~ séçóñdés)~~~~⟧',
     youTitle: '⟦◆~ Fáút-íl~~~ vótér~~ sélóñ~~ vós~~ çóñvíçtíóñs~~~~ ?~⟧',
     youSubtitle:
@@ -683,7 +683,7 @@ const pgPseudo: PlaygroundKeys = {
     svRun: '⟦▶~ Cálçúlér~~~ lá~ vúlñérábílíté~~~~~ strátégíqúé~~~~⟧',
     svError: '⟦Cálçúl~~~ íñdíspóñíblé~~~~~ (báçkéñd).~~~~ Rééssáyéz~~~~ áprès~~ rédémárrágé.~~~~~⟧',
     svFooter:
-      '⟦Bárré~~ =~ párt~~ d’éléçtéúrs~~~~ ávéç~~ úñ~ méñsóñgé~~~ prófítáblé~~~~ (0~ %~ =~ áúçúñ~~ ñ’y~~ gágñé).~~~⟧',
+      '⟦Bárré~~ =~ párt~~ dés~~ éléçtéúrs~~~~ éssáyés~~~ póúr~~ qúí~~ úñ~ méñsóñgé~~~ páyáñt~~~ á~ été~~ tróúvé~~~ (0~ %~ =~ áúçúñ~~ tróúvé,~~~ pás~~ qú’íl~~ ñ’éñ~~ éxísté~~~ áúçúñ).~~~ Lé~ búllétíñ~~~ áléátóíré~~~~ ñ’ést~~ pás~~ éssáyé~~~ :~ sóñ~~ 0~ %~ víéñt~~ d’úñ~~ théórèmé,~~~~ y~ méñtír~~~ ñé~ sért~~ jámáís.~~~⟧',
     svColManip: '⟦Máñípúláblé~~~~⟧',
     svColNoShow: '⟦Nó-shów~~~⟧',
     svColLnh: '⟦LNH~~⟧',

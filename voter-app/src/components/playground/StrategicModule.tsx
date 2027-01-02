@@ -8,7 +8,8 @@ import { type Rule } from '../../lib/playgroundVoting';
 import { useVotingLabels } from '../../hooks/useVotingLabels';
 
 // StrategicModule (on-demand) — three per-method strategy signals:
-//  · manipulability rate (Gibbard–Satterthwaite, brute-force ballot perturbation);
+//  · manipulability (Gibbard–Satterthwaite): a low estimate from a few voters and ballots, see
+//    compare_all_methods in simulation_metrics.py;
 //  · no-show / participation — computed LIVE on this electorate (a favourite-group
 //    that would gain by abstaining);
 //  · Later-No-Harm — a KNOWN, profile-invariant property (literature), so it is a

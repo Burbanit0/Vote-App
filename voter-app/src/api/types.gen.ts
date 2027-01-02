@@ -1117,7 +1117,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Gibbard-Satterthwaite manipulability index */
+        /**
+         * Gibbard-Satterthwaite manipulability index
+         * @description Share of sampled voters found able to gain by swapping two neighbouring candidates in
+         *     their ranking (first three pairs only), one voter at a time: a lower estimate for them.
+         */
         get: operations["manipulability_api_v2_simulations_manipulability_get"];
         put?: never;
         post?: never;
@@ -6528,7 +6532,7 @@ export interface components {
             candidates: components["schemas"]["ProfileCandidateSpec"][];
             /**
              * Compute Strategic
-             * @description Compute the per-method Gibbard–Satterthwaite individual manipulability rate (slow; opt-in). Off for the live read-out. Caps num_voters at 500 (the response's num_voters says how many ran).
+             * @description Compute a per-method Gibbard–Satterthwaite individual manipulability estimate (slow; opt-in): first 15 voters only, not every ballot tried. Off for the live read-out. Caps num_voters at 500 (the response's num_voters says how many ran).
              * @default false
              */
             compute_strategic: boolean;

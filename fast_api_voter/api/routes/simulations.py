@@ -57,6 +57,8 @@ async def manipulability(
     ideology: str = "random",
     methods: str = "all",
 ) -> Dict[str, Any]:
+    """Share of sampled voters found able to gain by swapping two neighbouring candidates in
+    their ranking (first three pairs only), one voter at a time: a lower estimate for them."""
     return await run_passthrough(_manipulability_worker, {
         "num_candidates": num_candidates,
         "num_voters": num_voters,
