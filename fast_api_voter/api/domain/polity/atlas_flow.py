@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from api.domain.polity.agents import ISSUES
@@ -235,22 +236,33 @@ _PAGE_PHASES = {
 """The phases the page stages in their own way."""
 
 
-def page_content(content: Mapping[str, Any], sha: str) -> dict[str, Any]:
-    """The atlas's content.json in the shape the Flow page reads."""
-    mechanics = {
-        key: {**mech, "refs": [[ref.get("label"), ref["file"], ref["line"]] for ref in mech.get("refs", [])]}
-        for key, mech in content["mechanics"].items()
+def _mechanic(mech: Mapping[str, Any], said: Callable[[str], str]) -> dict[str, Any]:
+    shown = ("name", "when", "who", "inputs", "decision", "note")
+    return {
+        **mech,
+        **{field: said(mech[field]) for field in shown if mech.get(field)},
+        "knobs": [[knob[0], said(knob[1]), *knob[2:]] for knob in mech.get("knobs", [])],
+        "refs": [[said(ref["label"]) if ref.get("label") else None, ref["file"], ref["line"]] for ref in mech.get("refs", [])],
     }
+
+
+def page_content(content: Mapping[str, Any], sha: str, texts: Mapping[str, str] = MappingProxyType({})) -> dict[str, Any]:
+    """The atlas's content.json in the shape the Flow page reads. `texts` translates what the page shows, keyed by the
+    English (flow/content.fr.json); a string it does not have stays as it is."""
+
+    def said(text: str) -> str:
+        return texts.get(text, text)
+
     return {
         "sha": sha,
         "at": {key: 1 + [phase.__name__ for phase in TICK_PHASES].index(name) for key, name in _PAGE_PHASES.items()},
-        "issues": [[issue.name, issue.low, issue.high] for issue in ISSUES],
-        "M": mechanics,
-        "kinds": content["kinds"],
-        "fams": {family["id"]: family["name"] for family in content["families"]},
+        "issues": [[said(issue.name), said(issue.low), said(issue.high)] for issue in ISSUES],
+        "M": {key: _mechanic(mech, said) for key, mech in content["mechanics"].items()},
+        "kinds": {kind: said(name) for kind, name in content["kinds"].items()},
+        "fams": {family["id"]: said(family["name"]) for family in content["families"]},
         "phases": [
-            {"n": p["n"], "name": p["name"], "cad": p["cadence"], "does": p["does"].replace("{phases}", str(len(TICK_PHASES))),
-             "m": p["mechanics"]}
+            {"n": p["n"], "name": said(p["name"]), "cad": p["cadence"],
+             "does": said(p["does"]).replace("{phases}", str(len(TICK_PHASES))), "m": p["mechanics"]}
             for p in content["phases"]
         ],
     }
@@ -387,7 +399,9 @@ def _bill_of(bills: dict[int, dict[str, Any]], kind: str, p: Mapping[str, Any]) 
     return bills.get(p.get("bill_id", -1)) if kind in _BILL_STEPS else None
 
 
-def _replay(events: Sequence[Event], mechanics: Mapping[str, str]) -> tuple[list[str], list[list[Any]], list[dict[str, Any]], set[str]]:
+def _replay(
+    events: Sequence[Event], mechanics: Mapping[str, str], say: Callable[[Event], str]
+) -> tuple[list[str], list[list[Any]], list[dict[str, Any]], set[str]]:
     """Every event as [tick, type, citizen or -1, value, phase, sentence?, bill?], the bills with their path, and the
     mechanics the model decided for (_model_mechanics)."""
     phases = _phase_numbers()
@@ -407,7 +421,7 @@ def _replay(events: Sequence[Event], mechanics: Mapping[str, str]) -> tuple[list
             seats = _dense(p["seats"])
         bill = _bill_of(bills, kind, p)
         if kind not in _QUIET:
-            row.append(_sentence(event))
+            row.append(say(event))
             if bill is not None:
                 row.append(bill["id"])
         rows.append(row)
@@ -614,9 +628,10 @@ def _rules(config: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-_AMENDABLE_RULES = {"petition.signature_threshold": "signatureShare", "legitimacy.recall_floor": "floor"}
-"""The constitution's articles (config.ARTICLES) among the settings of `_rules`. Not the assembly's size: an amendment
-to it holds from the next election on, so the page counts the sitting assembly's seats instead."""
+_AMENDABLE_RULES = {"petition.signature_threshold": "signatureShare", "legitimacy.recall_floor": "floor",
+                    "institutions.assembly_seats": "assemblySeats"}
+"""The constitution's articles (config.ARTICLES) among the settings of `_rules`. A sitting assembly keeps its size until
+the next election: the page counts its seats, and takes `assemblySeats` only while none has been elected."""
 
 
 def _amended(events: Sequence[Event]) -> list[list[Any]]:
@@ -628,15 +643,18 @@ def _amended(events: Sequence[Event]) -> list[list[Any]]:
     ]
 
 
-def flow_run(run_dir: Path, lanes: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Everything the Flow page draws of one run. A run still being written is read up to its last whole line."""
+def flow_run(
+    run_dir: Path, lanes: Sequence[Mapping[str, Any]], say: Callable[[Event], str] = _sentence
+) -> dict[str, Any]:
+    """Everything the Flow page draws of one run. A run still being written is read up to its last whole line. `say` is
+    the journal's sentence for an event (atlas_flow_fr for the French)."""
     view = RunView.load(run_dir)
     config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
     run, llm = config.get("run") or {}, config.get("llm") or {}
     census_rows = view.snapshots
     population = int(run.get("population_size") or 1 + max((int(r["citizen_id"]) for r in census_rows), default=-1))
     mechanics = _lane_mechanics(lanes)
-    types, rows, bills, model = _replay(view.events, mechanics)
+    types, rows, bills, model = _replay(view.events, mechanics, say)
     ticks, acts = _ticks(view.events, view.last_tick)
     ended = next((e["payload"] for e in view.events if e["event_type"] == "society_ended"), None)
     return {
