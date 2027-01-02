@@ -64,11 +64,12 @@ for arg in "$@"; do
   esac
 done
 
+# RATELIMIT_ENABLED=false: one address, the suite goes over 120 requests a minute (429).
 echo "▶ Starting the backend under coverage.py on :$BACKEND_PORT"
 rm -f "$BACKEND_COVERAGE_FILE"
 (
   cd "$BACKEND_DIR" && \
-  PYTHONPATH="$BACKEND_DIR" COVERAGE_FILE="$BACKEND_COVERAGE_FILE" \
+  RATELIMIT_ENABLED=false PYTHONPATH="$BACKEND_DIR" COVERAGE_FILE="$BACKEND_COVERAGE_FILE" \
     python -m coverage run scripts/run_e2e_coverage_server.py --port "$BACKEND_PORT"
 ) &
 BACKEND_PID=$!

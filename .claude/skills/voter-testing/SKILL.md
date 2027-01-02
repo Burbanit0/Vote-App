@@ -232,8 +232,8 @@ CLAUDE.md states the rule; this is what it looks like in a real spec.
 
   Tests run in `fr-FR` locale (pinned in the Playwright config) precisely so
   a testid-only suite can't quietly regress into matching French copy instead.
-- **Local run**: start the backend first (`uvicorn api.main:app --port 4434`
-  in `fast_api_voter/`), then `npm run test:e2e` from `voter-app/` — Playwright
+- **Local run**: start the backend first (`RATELIMIT_ENABLED=false uvicorn api.main:app --port 4434`
+  in `fast_api_voter/`: one address goes over the rate limit), then `npm run test:e2e` from `voter-app/` — Playwright
   starts the frontend itself. Only Assemblée mode and two Laboratoire fiches
   actually call the backend; everything else is a fixture-free render.
 - **A test that only passes on retry is not green.** `e2e.yml` runs
