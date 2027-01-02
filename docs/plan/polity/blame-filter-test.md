@@ -1,6 +1,7 @@
 # Blame filter: the test on seeds
 
-> **status:** rules written 2027-01-02, **not approved, not run.** The setting tested is
+> **status:** rules written 2027-01-02, **approved by the owner on 2027-01-02** ("Approve and run", B1 to B5 as
+> written), not run yet. The setting tested is
 > [ADR-059](../../adr/ADR-059-blame-filter.md)'s `vote.blame_discount`, built and off.
 
 **The question.** If citizens who approve of the president discount bad results, is a president who runs again
@@ -104,9 +105,12 @@ They decide nothing, and a failed one is reported as failed.
 
 ## Before the run
 
-- **The runner is not written.** It is to be written before the run, reusing the readings of
-  [`polity_budget_test.py`](../../../fast_api_voter/scripts/polity_budget_test.py), with the recalls counted (the
-  realism script's rows do not hold them).
+- **The runner** is `fast_api_voter/scripts/polity_blame_test.py`, committed before the run. It reuses the readings of
+  [`polity_budget_test.py`](../../../fast_api_voter/scripts/polity_budget_test.py), with the recalls and the mean
+  approval counted from the same journal. The expected effects are read on the figures themselves, each step's interval
+  printed beside.
+- **Seen while checking the runner** (after the approval, before the run): its whole output on seeds 1-6, which the
+  test does not use. No rule, margin or arm changed after it.
 - If a command or a check fails, the fault is fixed and every arm is run again on the same seeds. No seed is replaced. A
   margin or a rule changed after a result is a dated amendment here, with the reason.
 
