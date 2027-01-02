@@ -1,0 +1,6 @@
+# Semgrep (1.190.0) requires mcp==1.29.0 and wcmatch~=8.3, both with security advisories.
+# These replace its requirement when semgrep.txt is compiled (uv pip compile --override), and
+# the lock is then installed with --no-deps: pip refuses a pin that contradicts Semgrep's own.
+# Remove a line once Semgrep accepts the fixed version.
+mcp>=1.30.0,<2
+wcmatch>=13.0.0
