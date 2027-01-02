@@ -146,13 +146,15 @@ run it after a client change too. Never hand-edit the fixture either: no hook bl
 touches `voter-app/`.
 
 **Which electorate the backend reads** (D5 of `docs/plan/vote-app/WORK_ORDERS_2026-11.md`: one
-sampler, the client's, and no second fixture). `/profile-simulate`, on the spatial sources, reads
-the request's `voters`: the Playground's own points, after its turnout (`profilePayload.ts`), and
-the scores follow from them and the candidates as `computeScores` does. It still samples its own
-for a request without `voters`, and for a composed electorate's paradox rate. Every other
-endpoint still samples its own electorate, the parliament side included (`/assembly`,
-`/assembly-scorecard`, `/issue-voting`, `/structural-fairness`), with its own generator, so its
-voters are not the ones on the map.
+sampler, the client's, and no second fixture). `/profile-simulate` (on the spatial sources),
+`/assembly`, `/issue-voting` and `/structural-fairness` read the request's `voters`: the
+Playground's own points, after its turnout (`voter-app/src/services/shownVoters.ts`). They still
+sample their own for a request without `voters`. `/assembly-scorecard` and a composed
+electorate's paradox rate draw many electorates and always use the backend's sampler, as does
+every other endpoint. The parliament stories' figures are checked by posting the browser's own
+request, `fast_api_voter/api/tests/story_parliament_request.json`, written by
+`shownVoters.test.ts`: after a change to `sampleVoters` or to those stories, run
+`npx vitest run shownVoters -u`, then the backend's `test_story_parliament_figures.py`.
 
 ## Playground architecture
 

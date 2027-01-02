@@ -1402,6 +1402,23 @@
           },
           "turnout": {
             "$ref": "#/components/schemas/TurnoutConfig"
+          },
+          "voters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VoterPoint"
+                },
+                "maxItems": 1000,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The client's voters, after its turnout: at most num_voters of them. When given they are the electorate: nothing is sampled, and `ideology`, `electorate` and any `turnout` are ignored. Absent: sampled here.",
+            "title": "Voters"
           }
         },
         "required": [
@@ -6409,6 +6426,23 @@
               }
             ],
             "title": "Voter Stances"
+          },
+          "voters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VoterPoint"
+                },
+                "maxItems": 1000,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The client's voters, after its turnout: at most num_voters of them. When given they are the electorate: nothing is sampled, and `ideology`, `electorate` and any `turnout` are ignored. Absent: sampled here.",
+            "title": "Voters"
           }
         },
         "title": "IssueVotingRequest",
@@ -12398,6 +12432,23 @@
             "minimum": 0.0,
             "title": "Seed",
             "type": "integer"
+          },
+          "voters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VoterPoint"
+                },
+                "maxItems": 1000,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The client's voters, after its turnout: at most num_voters of them. When given they are the electorate: nothing is sampled, and `ideology`, `electorate` and any `turnout` are ignored. Absent: sampled here.",
+            "title": "Voters"
           }
         },
         "required": [

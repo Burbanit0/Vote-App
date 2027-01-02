@@ -59,10 +59,14 @@ export function useAssembly(
   const [loading, setLoading] = React.useState(false);
   // Keyed on the request body itself (see useProfileDiagnostics): the hand-picked list this
   // replaces went stale once already, and had to be kept in step with the payload by hand.
-  const key = JSON.stringify({
-    enabled,
-    body: enabled ? toAssemblyPayload(config, playground) : null,
-  });
+  const key = React.useMemo(
+    () =>
+      JSON.stringify({
+        enabled,
+        body: enabled ? toAssemblyPayload(config, playground) : null,
+      }),
+    [enabled, config, playground]
+  );
 
   React.useEffect(() => {
     if (!enabled) return;
