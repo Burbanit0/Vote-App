@@ -62,11 +62,14 @@ const CampaignSwimlane: React.FC<Props> = ({ snapshots, methodStability, candida
     return () => clearTimeout(id);
   }, []);
 
-  // Reset on new data
-  useEffect(() => {
+  // Reset on new data, during the render: an effect also ran after the first one, and could drop
+  // a hover made as soon as the rows were drawn.
+  const [shownSnapshots, setShownSnapshots] = useState(snapshots);
+  if (shownSnapshots !== snapshots) {
+    setShownSnapshots(snapshots);
     setSelectedCand(null);
     setHovered(null);
-  }, [snapshots]);
+  }
 
   // ── Derived values ──────────────────────────────────────────────────────
   const candColorMap = useMemo(
@@ -284,7 +287,11 @@ const CampaignSwimlane: React.FC<Props> = ({ snapshots, methodStability, candida
 
       {/* Selected candidate panel */}
       {selectedCand && (
-        <div className="flex items-center gap-2 mt-2 flex-wrap" style={{ fontSize: '0.75rem' }}>
+        <div
+          className="flex items-center gap-2 mt-2 flex-wrap"
+          style={{ fontSize: '0.75rem' }}
+          data-testid="swimlane-selected"
+        >
           <Badge style={{ background: candColorMap[selectedCand], fontSize: '0.72rem' }}>
             {selectedCand}
           </Badge>

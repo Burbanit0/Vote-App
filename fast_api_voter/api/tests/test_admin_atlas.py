@@ -13,7 +13,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.core.config import get_settings
-from api.domain.polity.atlas_flow import PHASE_EVENTS, flow_run, page_content, summary
+from api.domain.polity import atlas_flow_fr
+from api.domain.polity.atlas_flow import _QUIET, PHASE_EVENTS, flow_run, page_content, summary
 from api.domain.polity.events import EVENT_TYPES
 from api.domain.polity.run_polity_simulation import TICK_PHASES
 from api.routes import admin
@@ -44,6 +45,111 @@ def test_the_page_s_content_is_the_atlas_s_with_the_engine_s_own_phases() -> Non
     assert page["at"]["accountability"] == PHASE["_phase_accountability"]
     assert set(page["M"]) == set(content["mechanics"])
     assert all(len(ref) == 3 for mechanic in page["M"].values() for ref in mechanic["refs"])
+
+
+def test_every_string_the_page_shows_of_the_content_has_its_french() -> None:
+    # A changed or new English string in content.json (or a new issue) fails here until content.fr.json follows.
+    class Asked(dict[str, str]):
+        def __init__(self) -> None:
+            super().__init__()
+            self.asked: set[str] = set()
+
+        def get(self, key: str, default: Any = None) -> Any:
+            self.asked.add(key)
+            return default
+
+    asked, content = Asked(), admin._tool().load_content()
+    page_content(content, "x", asked)
+    # A single word that a reference or a setting gives is a name in the code: it stays.
+    code = {text for m in content["mechanics"].values()
+            for text in [r.get("label") for r in m.get("refs", [])] + [k[1] for k in m.get("knobs", [])]
+            if text and " " not in text}
+    french = admin._french()
+    assert asked.asked - code - set(french) == set()
+    assert set(french) - asked.asked == set()
+
+
+def test_every_journal_sentence_has_a_french_one() -> None:
+    # The quiet types get no sentence on the page.
+    kinds = {name.split(":")[0] for names in PHASE_EVENTS.values() for name in names} - _QUIET
+    # These are written outside the two tables.
+    own = {kind for kind in kinds if kind.startswith("petition_")} | {"bill_proposed", "bill_reviewed", "bill_enacted", "coalition_ruptured"}
+    assert kinds - own - set(atlas_flow_fr.SENTENCES) - set(atlas_flow_fr.NAMES) == set()
+    assert set(atlas_flow_fr.NAMES) <= kinds
+
+
+@pytest.mark.parametrize("move, said", [("join 2", "rejoindre le parti 2"), ("found 5", "fonder le parti 5"),
+                                        ("leave", "quitter"), ("", "aucun")])
+def test_a_party_move_is_said_in_french_with_its_party(move: str, said: str) -> None:
+    said_of = atlas_flow_fr.summary({"event_type": "forum_post", "citizen_id": 7, "payload": {"party_move": move}})
+    assert said_of.endswith(f"mouvement de parti\u00a0: {said}")
+
+
+@pytest.mark.parametrize("kind, payload, said", [
+    ("campaign_run", {"audience": "undecided"}, "auprès des indécis"),
+    ("campaign_run", {"audience": "base"}, "auprès de la base du parti"),
+    ("campaign_run", {"audience": "base", "citizens": 1}, "1 citoyen touché"),
+    ("legislative_result", {"seats": {"0": 2, "1": 1}}, "parti 1 1 siège"),
+    ("party_founded", {"party_id": 3, "members": 4}, "4 membres"),
+    ("coalition_formed", {"coalition": [0], "rounds_used": 1}, "en 1 tour"),
+    ("coalition_formed", {"coalition": [0, 2], "rounds_used": 2}, "en 2 tours"),
+    ("constitution_amended", {"version": 2, "article": "a", "old": 0.25, "new": 0.15}, "a 0,25 -> 0,15"),
+])
+def test_a_french_sentence_agrees_with_what_it_counts_and_names(kind: str, payload: dict[str, Any], said: str) -> None:
+    sentence = atlas_flow_fr.summary({"event_type": kind, "citizen_id": 1, "payload": payload})
+    assert re.search(re.escape(said) + r"(?!\w)", sentence), sentence
+
+
+@pytest.mark.parametrize("kind, payload, said", [
+    ("bill_proposed", {"bill_id": 1, "proposer": 7, "agenda_setter": "president", "dimensions": [0, 1]},
+     "projet de loi 1 proposé par le citoyen 7, président\u00a0: impôts et enjeu 1"),
+    ("bill_proposed", {"bill_id": 2, "proposer": 3, "agenda_setter": "government", "dimensions": [0]},
+     "projet de loi 2 proposé par le gouvernement, parti 3\u00a0: impôts"),
+    ("bill_reviewed", {"bill_id": 1, "yes": 6, "no": 4}, "la chambre examine le projet de loi 1\u00a0: 6 pour / 4 contre"),
+    ("bill_enacted", {"bill_id": 1}, "le projet de loi 1 devient loi"),
+    ("coalition_ruptured", {"bill_id": 1, "leavers": [2]}, "le parti 2 quitte le gouvernement sur le projet de loi 1"),
+    ("coalition_ruptured", {"bill_id": 1, "leavers": [2, 4]}, "les partis 2 et 4 quittent le gouvernement sur le projet de loi 1"),
+    ("petition_launched", {"target": 5, "signed_ratio": 0.25}, "pétition lancée contre le citoyen 5\u00a0: 25\u00a0% de signataires"),
+    ("budget_voted", {"bill_id": 3, "blocked": True, "yes_seats": 40, "no_seats": 60},
+     "budget 3 bloqué\u00a0: 40 pour / 60 contre"),
+    ("a_new_event", {}, "a new event (le citoyen 9)"),
+])
+def test_the_french_of_the_bills_the_ruptures_and_the_petitions(kind: str, payload: dict[str, Any], said: str) -> None:
+    event = {"event_type": kind, "citizen_id": 9, "payload": payload}
+    assert atlas_flow_fr.sentence(event, ["impôts"]) == said
+
+
+def test_the_recorded_reasons_reach_the_page_as_they_were_written(tmp_path: Path) -> None:
+    wake = {"holder": 0, "distance": [None, 0.4], "woken": [1], "no_sign": {"exited": [1]}}
+    ballots, election = {"keep": [1], "remove": []}, {"candidates": [0], "ballot": [None, [0]]}
+    bill = {"bill_id": 1, "proposer": 0, "agenda_setter": "president", "dimensions": [0], "status_quo": [0.5], "proposal": [0.6]}
+    voted = {"bill_id": 1, "reading": 1, "yes_seats": 1, "no_seats": 0, "yes_parties": [0], "passed": True}
+    reviewed = {"bill_id": 1, "yes": 1, "no": 0, "veto": False}
+    parties, members = [[0, 0.5, 0.4, "closer"]], [[1, 1, 0.5, 0.4]]
+
+    def journal(reasons: bool) -> list[dict[str, Any]]:
+        def why(value: Any) -> dict[str, Any]:
+            return {"why": value} if reasons else {}
+
+        return [
+            _event(0, "elected", 0, office="president", **why(election)),
+            *([_event(0, "wake_check", None, **wake)] if reasons else []),
+            _event(1, "confidence_vote_result", 0, office="president", keep=1, ballots=1, retained=True, **why(ballots)),
+            _event(2, "bill_proposed", None, **bill),
+            _event(2, "bill_voted", None, **voted, **why({"parties": parties})),
+            _event(2, "bill_reviewed", None, **reviewed, **why({"members": members})),
+        ]
+
+    for name in ("with", "without"):
+        (tmp_path / name).mkdir()
+    with_, without = (flow_run(_write_run(tmp_path / name, journal(name == "with")), _lanes()) for name in ("with", "without"))
+    assert with_["reasons"] == {"wake": {0: wake}, "confidence": {1: ballots}}
+    assert with_["elections"][0]["why"] == election
+    [_, vote, review] = with_["bills"][0]["st"]
+    assert vote[-1] == parties and review[-1] == members
+    # A run without the setting is read as it always was: nothing added to its election or its bill's path.
+    assert without["reasons"] == {"wake": {}, "confidence": {}} and "why" not in without["elections"][0]
+    assert [len(step) for step in without["bills"][0]["st"]] == [2, 9, 6]
 
 
 def test_the_fixture_run_is_read_whole_and_nothing_is_added() -> None:
@@ -179,11 +285,11 @@ def test_an_amended_threshold_is_listed_from_its_tick_and_the_founding_one_stays
     run = flow_run(_write_run(tmp_path, [
         *_president(),
         amended(1, "petition.signature_threshold", 0.25, 0.15),
-        amended(1, "institutions.assembly_seats", 100, 40),  # holds from the next election: not one of these
+        amended(1, "institutions.assembly_seats", 100, 40),
         amended(2, "legitimacy.recall_floor", 0.2, 0.3),
     ]), _lanes())
 
-    assert run["amended"] == [[1, "signatureShare", 0.15], [2, "floor", 0.3]]
+    assert run["amended"] == [[1, "signatureShare", 0.15], [1, "assemblySeats", 40], [2, "floor", 0.3]]
     assert run["rules"]["signatureShare"] == 0.25 and run["rules"]["floor"] == 0.2
 
 
@@ -305,6 +411,7 @@ def test_the_page_and_everything_it_loads_come_from_this_server(client: TestClie
     page = client.get("/atlas")
     assert page.status_code == 200 and "<title>Engine atlas</title>" in page.text
     assert "makeFlow" in client.get("/atlas/flow.js").text
+    assert "votelab_lang" in client.get("/atlas/i18n.js").text
     faces = client.get("/atlas/fonts.css")
     fonts = re.findall(r"url\([\"']?([^\"')]+)", faces.text)
     assert fonts and all(client.get(f"/atlas/{font}").status_code == 200 for font in fonts)
@@ -324,6 +431,21 @@ def test_the_data_the_runs_and_one_run(client: TestClient) -> None:
     assert run["key"] == listed["key"] and run["n"] == 40 and run["path"] == "explorer-fixture"
     assert client.get(f"/atlas/old/run?k={listed['key']}").json()["meta"]["ticks"] == 12
     assert client.get("/atlas/old/runs").json()[0]["key"] == listed["key"]
+
+
+def test_the_data_and_a_run_in_french_when_the_page_asks(client: TestClient) -> None:
+    english, french = (client.get(f"/atlas/data?lang={lang}").json() for lang in ("en", "fr"))
+    assert english["phases"][4]["name"] == "Presidential election" and french["phases"][4]["name"] == "Élection présidentielle"
+    assert french["issues"][0] == ["fiscalité", "impôts bas", "impôts élevés"]
+    assert french["M"]["petitions"]["name"] == "Pétitions, votes de confiance et rappel"
+
+    [listed] = client.get("/atlas/runs").json()
+    runs = {lang: client.get(f"/atlas/run/{listed['key']}?lang={lang}").json() for lang in ("en", "fr")}
+    sentences = {lang: [row[5] for row in run["ev"] if len(row) > 5] for lang, run in runs.items()}
+    assert len(sentences["fr"]) == len(sentences["en"]) > 0
+    assert any(s.startswith("le citoyen ") and " est élu président" in s for s in sentences["fr"])
+    assert not [s for s in sentences["fr"] if re.search(r"\b(the|citizen|party|bill)\b", s)]
+    assert client.get("/atlas/data?lang=de").status_code == 422
 
 
 @pytest.mark.parametrize("path", [
@@ -357,5 +479,5 @@ def test_a_run_that_reaches_outside_its_root_is_not_served(tmp_path: Path, monke
 
 def test_the_data_is_behind_the_lock_too() -> None:
     with TestClient(admin.admin_app, base_url="http://localhost:4434", client=("192.168.1.18", 5000)) as remote:
-        for path in ("/atlas/data", "/atlas/runs", "/atlas/fonts.css", "/atlas/old/", "/atlas/flow.js"):
+        for path in ("/atlas/data", "/atlas/runs", "/atlas/fonts.css", "/atlas/old/", "/atlas/flow.js", "/atlas/i18n.js"):
             assert remote.get(path).status_code == 404
